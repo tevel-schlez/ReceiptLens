@@ -81,3 +81,48 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 
 ## Official Jorunal 
+
+### 2026-12-02 — Domain model, glossary and AGENTS.md (#3)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-02 |
+| Start | 19:49 |
+| End | 20:45 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Tzohar — individual session) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Read the lecturer's M1 requirements (`project/` in melhadad/llm-se-2027) and the course material on requirements, DDD and verification (W2, W4, the LLM Verification notes).
+- Review the repo and teammates' branches (`roni/specs`, `2-m1-document-architecture-decisions-and-the-repair-loop`) to avoid duplicated work and conflicting terms.
+- Issue [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3): define the domain model, write the glossary, define Auto-posted and Needs Review measurably, add `AGENTS.md`.
+
+#### Achieved
+
+- [x] Domain model with class and lifecycle diagrams, DDD building blocks, invariants INV-1..INV-8, bounded contexts, the AI / not-AI split, scope exclusions and open questions Q1–Q6 (commit 192c4c9, `docs/domain-model.md`).
+- [x] Glossary: 23 entries in the course format plus a compact amounts table. Auto-posted is defined as five deterministic conditions AP-1..AP-5, and Needs Review stores one review reason per failed condition (commit ab6a7c5).
+- [x] `AGENTS.md` (and `CLAUDE.md` importing it) pointing coding agents to the glossary and domain model, as the glossary guide requires (commit 7ac71cd).
+- [x] Checked that every `[[link]]` in the glossary resolves to an entry, and every bold domain term in `domain-model.md` is defined.
+- [x] Wrote a list of M1 gaps not covered by any issue, to share in the team chat.
+- [ ] Consistency check against the OpenSpec specs (#1) and `verifiability.md` (#4) — not done: neither draft exists yet. Teammates' branches contain no domain terms, so terms were aligned with the wording in issues #1, #2 and #4.
+- [ ] Mermaid diagrams render check — not done locally. Check on GitHub after push.
+
+#### Blockers / Decisions
+
+- Decision: Merchant and receipt date are optional and are not Auto-posted conditions, because CORD v2 removed `store_info` from its published labels ([CORD README](https://github.com/clovaai/cord)). A condition we cannot measure on our dataset would not be verifiable.
+- Decision: Amounts are integers in the smallest currency unit, so the Arithmetic Contract can use exact equality without float rounding.
+- Decision: keep `auto_posted` and `posted` (confirmed by a Reviewer) as separate statuses so auto-post precision can be measured. A Correction on an auto-posted receipt counts as an auto-post error.
+- Decision: "Repair Limit" is the preferred term. "Retry limit" (used in #4) is listed under Avoid. Its value is left to the repair-loop ADR (#2).
+- Decision: a Correction never edits the Ledger. On a posted receipt it appends a reversal and a new posting (event-sourced ledger, per the P1 brief).
+- Blocker: the Arithmetic Contract formulas in the P1 brief do not cover discounts or void lines, which exist in CORD (Q1). This needs a decision in the OpenSpec requirements (#1).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Share the M1 gaps list and open questions Q1–Q6 in the team chat | Shay Hahiashvili | 2026-12-03 |
+| Push branch `3-m1-define-the-domain-model-and-glossary` and open a PR for review | Shay Hahiashvili | 2026-12-03 |
+| Decide discounts / tolerance in the Arithmetic Contract (Q1, Q2) | Roni Ostrovsky | 2026-12-05 |
+| Set the Repair Limit value and the duplicate-hash choice in the ADRs (Q3, Q4) | Tevel Schlezinger | 2026-12-05 |
+| Check terms in the OpenSpec specs and verifiability.md drafts against the glossary | Shay Hahiashvili | 2026-12-06 |
