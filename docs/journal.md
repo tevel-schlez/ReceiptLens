@@ -88,7 +88,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-02 |
 | Start | 19:49 |
-| End | 20:45 |
+| End | 21:27 |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Tzohar — individual session) |
 | Type | individual work session with Claude Code |
 
@@ -97,6 +97,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - Read the lecturer's M1 requirements (`project/` in melhadad/llm-se-2027) and the course material on requirements, DDD and verification (W2, W4, the LLM Verification notes).
 - Review the repo and teammates' branches (`roni/specs`, `2-m1-document-architecture-decisions-and-the-repair-loop`) to avoid duplicated work and conflicting terms.
 - Issue [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3): define the domain model, write the glossary, define Auto-posted and Needs Review measurably, add `AGENTS.md`.
+- Self-review of the draft, then check the open questions against real CORD v2 labels instead of guessing.
 
 #### Achieved
 
@@ -106,6 +107,8 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] Checked that every `[[link]]` in the glossary resolves to an entry, and every bold domain term in `domain-model.md` is defined.
 - [x] Wrote a list of M1 gaps not covered by any issue, to share in the team chat.
 - [ ] Consistency check against the OpenSpec specs (#1) and `verifiability.md` (#4) — not done: neither draft exists yet. Teammates' branches contain no domain terms, so terms were aligned with the wording in issues #1, #2 and #4.
+- [x] Self-review found that the Arithmetic Contract assumed every receipt prints a subtotal. Measured on the 100 CORD dev labels with a new script: the brief's rules pass only 53/100 correctly labelled receipts, and the proposed refinements (Q1, Q2, Q7) pass 90/100. Recorded in domain-model.md §10, with AP-3 and the Amount, Subtotal and Discount entries updated (commit ab69b8b, `docs/analysis/cord_contract_check.py`).
+- [x] Found that amount text uses comma, dot and space as thousands separators, plus `.00` decimals. The currency normalisation rule is now in the Amount entry.
 - [ ] Mermaid diagrams render check — not done locally. Check on GitHub after push.
 
 #### Blockers / Decisions
@@ -115,14 +118,16 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - Decision: keep `auto_posted` and `posted` (confirmed by a Reviewer) as separate statuses so auto-post precision can be measured. A Correction on an auto-posted receipt counts as an auto-post error.
 - Decision: "Repair Limit" is the preferred term. "Retry limit" (used in #4) is listed under Avoid. Its value is left to the repair-loop ADR (#2).
 - Decision: a Correction never edits the Ledger. On a posted receipt it appends a reversal and a new posting (event-sourced ledger, per the P1 brief).
-- Blocker: the Arithmetic Contract formulas in the P1 brief do not cover discounts or void lines, which exist in CORD (Q1). This needs a decision in the OpenSpec requirements (#1).
+- Decision (proposed to #1): when the subtotal is missing, use the sum of line amounts; subtract discounts; accept tax-inclusive line prices; tolerance of 1 rupiah. Backed by the measurement in domain-model.md §10.
+- Decision: the baseline (Tesseract + regex) is not part of #3. Raised with the team as unowned work, because the lecturer lists it under M2 while our milestone text lists it under M1.
+- Blocker: the final contract rules (Q1, Q2, Q7) need Roni's decision in the OpenSpec requirements (#1). Until then, AP-3 refers to the proposal.
 
 #### Next
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Share the M1 gaps list and open questions Q1–Q6 in the team chat | Shay Hahiashvili | 2026-12-03 |
+| Share the M1 gaps list, the CORD contract finding and open questions Q1–Q7 in the team chat | Shay Hahiashvili | 2026-12-03 |
 | Push branch `3-m1-define-the-domain-model-and-glossary` and open a PR for review | Shay Hahiashvili | 2026-12-03 |
-| Decide discounts / tolerance in the Arithmetic Contract (Q1, Q2) | Roni Ostrovsky | 2026-12-05 |
+| Decide the Arithmetic Contract refinements (Q1, Q2, Q7) | Roni Ostrovsky | 2026-12-05 |
 | Set the Repair Limit value and the duplicate-hash choice in the ADRs (Q3, Q4) | Tevel Schlezinger | 2026-12-05 |
 | Check terms in the OpenSpec specs and verifiability.md drafts against the glossary | Shay Hahiashvili | 2026-12-06 |
