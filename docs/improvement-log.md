@@ -1,0 +1,64 @@
+# ReceiptLens Improvement Log
+
+Every time an AI agent gets something wrong during the project, it goes here. Record the *failure* and its class, not only the fix. Write entries on the day they happen. The log is evidence for the milestone reflections and for M4.
+
+## Taxonomy
+
+Classify every entry as exactly one of these (taxonomy from the course W3 lab):
+
+| Class | Meaning | Where the fix usually belongs |
+| --- | --- | --- |
+| `capability` | the model could not do this | change the task, or the model |
+| `context` | it could have, but did not know something | what the agent is given to read |
+| `tool` | it lacked a way to act or to check | tooling |
+| `spec` | the request was ambiguous and it guessed | the specification |
+| `concept` | it used the wrong idea or the wrong name | the domain model |
+| `bug` | ordinary defect, nothing AI-specific | the code |
+
+## Entry template
+
+```markdown
+### E<n> — <short title>
+
+- **Date**: YYYY-MM-DD
+- **Author**: <name>
+- **What happened**: ...
+- **Class**: `<class>` — why this class
+- **Evidence**: <commit / session file / journal entry>
+- **What we did about it**: ...
+- **Did it work?**: ...
+```
+
+---
+
+## Entries
+
+### E3 — Untracked file silently not moved
+
+- **Date**: 2026-12-02
+- **Author**: Shay Hahiashvili (Claude Code session, #3)
+- **What happened**: To move the session export into `history/`, the agent ran `git mv -k <file> history/ || mv <file> history/`. `git mv -k` skips untracked files and still exits 0, so the `mv` fallback never ran and the commit failed with "pathspec did not match".
+- **Class**: `tool` — the agent's command did not check the result of the move before committing.
+- **Evidence**: [history/2026-12-02-shay-issue3.md](../history/2026-12-02-shay-issue3.md), end of session; fixed in commit f539996
+- **What we did about it**: used a plain `mv`, then checked `git status`.
+- **Did it work?**: yes. The file is committed in `history/`.
+
+### E2 — Wrong slide deck taken as the requirements lecture
+
+- **Date**: 2026-12-02
+- **Author**: Shay Hahiashvili (Claude Code session, #3)
+- **What happened**: While reading the course material, the agent assumed `slides/2027-02.pdf` was the W2 requirements lecture, based on the file name. It was the foundation-models deck. The requirements content was in `2027-01.pdf`.
+- **Class**: `context` — nothing told the agent which deck covered which week. It guessed from file names.
+- **Evidence**: [history/2026-12-02-shay-issue3.md](../history/2026-12-02-shay-issue3.md) (course-material reading step)
+- **What we did about it**: searched both decks' text for "requirement", "verifiab", "ADR" and read the matching sections.
+- **Did it work?**: yes. No wrong content reached the deliverables. Lesson: check the content, not the file name.
+
+### E1 — Arithmetic Contract copied from the brief without checking the data
+
+- **Date**: 2026-12-02
+- **Author**: Shay Hahiashvili (Claude Code session, #3)
+- **What happened**: The first domain model draft (commit 192c4c9) took the P1 brief's rules as given: Σ lines = subtotal; subtotal + tax + service = total. Missing Amounts counted as a violation. A self-review asked whether every receipt has a subtotal. Measuring the 100 CORD dev labels showed that only 53/100 *correctly labelled* receipts pass these rules: 33 have no subtotal, 8 have tax-inclusive line prices, 6 have a discount. Even perfect extraction could never auto-post more than about half the receipts.
+- **Class**: `context` — the agent had no view of the dataset when it wrote the rules. Once given the data, it found the problem immediately.
+- **Evidence**: commits 192c4c9 (before) and ab69b8b (after); `docs/analysis/cord_contract_check.py`; domain-model.md §10
+- **What we did about it**: proposed refinements (Q1, Q2, Q7). A missing subtotal falls back to the line sum, discounts are subtracted, tax-inclusive prices are accepted, and a tolerance of 1 rupiah is allowed. Re-measured: 90/100 pass. The final decision goes to the OpenSpec requirements (#1).
+- **Did it work?**: yes for the domain model. The upper bound rose from 53 to 90. Whether the looser rules let wrong extractions through is still to be measured (#4). Lesson: check every rule taken from the brief against the dataset before it goes into a spec.
