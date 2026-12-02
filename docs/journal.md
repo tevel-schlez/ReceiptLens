@@ -110,6 +110,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] Self-review found that the Arithmetic Contract assumed every receipt prints a subtotal. Measured on the 100 CORD dev labels with a new script: the brief's rules pass only 53/100 correctly labelled receipts, and the proposed refinements (Q1, Q2, Q7) pass 90/100. Recorded in domain-model.md §10, with AP-3 and the Amount, Subtotal and Discount entries updated (commit ab69b8b, `docs/analysis/cord_contract_check.py`).
 - [x] Found that amount text uses comma, dot and space as thousands separators, plus `.00` decimals. The currency normalisation rule is now in the Amount entry.
 - [x] Started [docs/improvement-log.md](improvement-log.md) with the course W3 taxonomy and three entries from this session (E1: contract not checked against data; E2: wrong slide deck; E3: silent `git mv`).
+- [x] Pushed the branch and opened PR [#5](https://github.com/tevel-schlez/ReceiptLens/pull/5) (`Closes #3`), tagging the owners of #1, #2 and #4 on the open questions.
 - [x] Session history exported to [history/2026-12-02-shay-issue3.md](../history/2026-12-02-shay-issue3.md).
 - [ ] Mermaid diagrams render check — not done locally. Check on GitHub after push.
 
@@ -129,7 +130,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Task | Owner | Target date |
 | --- | --- | --- |
 | Share the M1 gaps list, the CORD contract finding and open questions Q1–Q7 in the team chat | Shay Hahiashvili | 2026-12-03 |
-| Push branch `3-m1-define-the-domain-model-and-glossary` and open a PR for review | Shay Hahiashvili | 2026-12-03 |
+| Get PR [#5](https://github.com/tevel-schlez/ReceiptLens/pull/5) reviewed by a teammate and check that the Mermaid diagrams render | Shay Hahiashvili | 2026-12-04 |
 | Decide the Arithmetic Contract refinements (Q1, Q2, Q7) | Roni Ostrovsky | 2026-12-05 |
 | Set the Repair Limit value and the duplicate-hash choice in the ADRs (Q3, Q4) | Tevel Schlezinger | 2026-12-05 |
 | Check terms in the OpenSpec specs and verifiability.md drafts against the glossary | Shay Hahiashvili | 2026-12-06 |
