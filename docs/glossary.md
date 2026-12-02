@@ -70,7 +70,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Code name:** `Amount` (value object, proposed): `Amount.value: int`, `Amount.currency: str`
 
-**Example:** The text `"Rp 45,500"` becomes `Amount(value=45500, currency="IDR")`.
+**Example:** `"Rp 45,500"`, `"45.500"` and `"45 500"` all become `Amount(value=45500, currency="IDR")`. `"Rp 42000.00"` becomes 42000, not 4200000: one or two digits after the last separator are a decimal part. All these formats appear in CORD v2 (domain-model.md §10).
 
 **Related:** [[Arithmetic Contract]], [[Receipt]]
 
@@ -78,7 +78,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 ### Arithmetic Contract
 
-**Definition:** The set of rules a Receipt's own numbers must satisfy, checked at runtime: (INV-1) the Line Item amounts add up to the subtotal; (INV-2) subtotal + tax + service charge = total. It is the project's architectural hook.
+**Definition:** The set of rules a Receipt's own numbers must satisfy, checked at runtime: (INV-1) the Line Item amounts add up to the subtotal; (INV-2) subtotal + tax + service charge = total. It is the project's architectural hook. Refinements for a missing subtotal, discounts, tax-inclusive prices and rounding are proposed with CORD evidence in domain-model.md §10 (Q1, Q2, Q7).
 
 **Not to be confused with:** *Arithmetic Validation* — the contract is the rules. Arithmetic Validation is the step that checks them.
 
@@ -90,7 +90,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Related:** [[Arithmetic Validation]], [[Repair Loop]], [[Amount]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook), domain-model.md §5. Discounts and rounding are open (Q1, Q2) and will be decided in the OpenSpec requirements ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook), domain-model.md §5, §10. The final rules are decided in the OpenSpec requirements ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)). The brief's rules as written pass only 53 of 100 correctly labelled dev receipts.
 
 ### Arithmetic Validation
 
@@ -116,7 +116,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 | --- | --- |
 | AP-1 | Extraction returned output, and that output passes schema validation. |
 | AP-2 | `total` is present. |
-| AP-3 | Arithmetic Validation reports no violated rule, within the Repair Limit. A rule that cannot be evaluated because its Amounts are missing counts as violated. Missing tax or service charge counts as 0. |
+| AP-3 | Arithmetic Validation reports no violated rule, within the Repair Limit. A missing tax, service charge or discount counts as 0. A missing subtotal is replaced by the sum of Line Item amounts (Q7). A rule that still cannot be evaluated counts as violated. |
 | AP-4 | The Receipt is not a Duplicate. |
 | AP-5 | `expense_category` is one value from the closed Expense Category list. |
 
@@ -357,11 +357,11 @@ These short terms are the Amounts printed on a Receipt.
 
 | Term | Definition | Avoid | Code name (proposed) | Related |
 | ---- | ---------- | ----- | --------- | ------- |
-| Subtotal | Sum of Line Item amounts before tax and service charge | sub total, net | `Receipt.subtotal` (CORD: `subtotal_price`) | INV-1, INV-2 |
+| Subtotal | Sum of Line Item amounts before tax and service charge. Missing on 33 of 100 CORD dev receipts. Then the sum of Line Item amounts is used (Q7). | sub total, net | `Receipt.subtotal` (CORD: `subtotal_price`) | INV-1, INV-2 |
 | Tax | Tax Amount for the whole receipt. Counts as 0 when absent. | VAT, PPN (use Tax in specs and code) | `Receipt.tax` (CORD: `tax_price`) | INV-2 |
 | Service Charge | Service Amount for the whole receipt. Counts as 0 when absent. | service, tip, gratuity | `Receipt.service_charge` (CORD: `service_price`) | INV-2 |
 | Total | The final Amount the customer paid. This is the Amount posted to the Ledger and scored by total exact match. | grand total, amount due, price | `Receipt.total` (CORD: `total_price`) | INV-2, AP-2 |
-| Discount | *Proposed (Q1).* An Amount subtracted before the total. | promo, reduction | `Receipt.discount` (CORD: `discount_price`) | INV-2 |
+| Discount | *Proposed (Q1).* An Amount subtracted before the total. Present on 6 of 100 CORD dev receipts. Counts as 0 when absent. | promo, reduction | `Receipt.discount` (CORD: `discount_price`) | INV-2 |
 
 ### Receipt Status
 

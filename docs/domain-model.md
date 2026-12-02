@@ -133,7 +133,7 @@ stateDiagram-v2
 | INV-7 | At most one active (not reversed) `posting` entry exists per Receipt | Ledger (deterministic) |
 | INV-8 | All Amounts in one arithmetic rule have the same currency | Arithmetic Validation (deterministic) |
 
-INV-1 and INV-2 together are the **Arithmetic Contract**. They are the rules in the P1 project brief. The exact handling of discounts and rounding belongs to the OpenSpec requirements ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)). See open question Q1.
+INV-1 and INV-2 together are the **Arithmetic Contract**. As written above, they are the rules in the P1 project brief. On CORD v2 dev labels, only 53 of 100 correctly labelled receipts satisfy them (§10). The refinements proposed in §10 (Q1, Q2, Q7) are decided in the OpenSpec requirements ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)).
 
 ## 6. Bounded contexts
 
@@ -173,9 +173,31 @@ Leaving these out is a scope decision. Adding any of them is a spec change.
 
 | ID | Question | Proposed answer | Decided in |
 | --- | --- | --- | --- |
-| Q1 | CORD receipts have discounts and void lines. Should the Arithmetic Contract include a `discount` Amount (subtotal − discount + tax + service = total)? | Yes. Add `discount` as an optional Amount before writing the spec, or many valid receipts will fail INV-2. | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
-| Q2 | Is equality exact, or is a tolerance allowed for rounding? | Exact equality on integer smallest-unit values. Revisit if dev-set data shows rounding cases. | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
+| Q1 | How should discounts and tax-inclusive prices be handled? | Add an optional `discount` Amount and subtract it. Also accept receipts whose line prices already include tax and service (Σ lines = subtotal + tax). Evidence in §10: 8 of 66 correctly labelled receipts with a subtotal fail INV-1 only because of tax-inclusive prices, and 6 of 100 have a discount. Void lines: none in the dev split. | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
+| Q2 | Is equality exact, or is a tolerance allowed for rounding? | Allow a tolerance of 1 (rupiah) in the arithmetic rules. Amounts like `Rp 5272.73` exist, and a tolerance of 1 adds 2 passing receipts over exact equality (§10). Amounts themselves stay integers. | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
 | Q3 | What is the Repair Limit? | Set in the repair-loop ADR. The glossary refers to it by name only. | ADR [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2) |
 | Q4 | Should duplicates be detected by a hash of the image bytes or a hash of the extracted Fields? | Image bytes (SHA-256), as in the project brief. It only catches re-uploads of the same file. | ADR [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2) |
 | Q5 | Which date does the monthly export use when a receipt has no date? | `receipt_date` if present, else `posted_at` | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
 | Q6 | What is the closed list of Expense Categories? | A short closed list, including `other`. It is labelled by the team (team-labelled dimension). | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
+| Q7 | What if the receipt prints no subtotal? | Use Σ line amounts as the subtotal. 33 of 100 dev receipts have no subtotal, and 32 of those satisfy Σ lines + tax + service = total. Under the brief's rules, all 33 would always Need Review. | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
+
+## 10. Evidence from CORD v2 dev labels
+
+Measured on 2026-12-02 with [analysis/cord_contract_check.py](analysis/cord_contract_check.py), over the ground-truth labels of the 100 receipts in the CORD v2 dev ("validation") split. Labels only: no model was run. A receipt that fails here would fail **even with perfect Extraction**, so the pass rate is the **upper bound on how many receipts can be Auto-posted**.
+
+| Contract version | Pass | Fail | Not checkable |
+| --- | --- | --- | --- |
+| P1 brief as written (subtotal required, exact) | 53 | 44 | 3 |
+| Proposed (Q1 + Q7), exact | 88 | 9 | 3 |
+| Proposed (Q1 + Q7), tolerance 1 (Q2) | 90 | 7 | 3 |
+| Proposed (Q1 + Q7), tolerance 100 | 91 | 6 | 3 |
+
+"Not checkable" means no `total_price` or a line without a price (3 receipts). These would Need Review with `missing_total`.
+
+Other facts found in the same labels:
+
+- **Fields:** the top-level groups are only `menu` (100), `total` (100) and `sub_total` (67). There is no merchant or date, which confirms that they cannot be Auto-posted conditions.
+- **Amount text formats:** the comma and the dot are both thousands separators (`45,500`, `23.000`). Other forms appear too: `154 000`, `Rp 42000.00`, `Rp 5272.73`, `@ 12.000`. Currency normalisation must treat one or two trailing digits after a separator as a decimal part. Simply deleting non-digits would turn `35000.00` into 3,500,000.
+- **Payment fields** (`cashprice`, `changeprice`, `creditcardprice`) appear on 64 receipts. They are out of scope (§8), and must not be mistaken for the total.
+
+Risk to keep in mind: every relaxation lets more *wrong* extractions pass by accident. The trade-off between auto-post rate and auto-post precision is measured in the verification plan ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)), not decided here.
