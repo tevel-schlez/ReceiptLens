@@ -1,0 +1,109 @@
+# Spec Delta
+
+## Purpose
+
+Lets a Reviewer check Receipts against their images, make Corrections, and confirm or reject them, so that posted numbers without full arithmetic support have a human decision.
+
+## ADDED Requirements
+
+### Requirement: Review Queue
+The Review Queue SHALL list every Receipt that Needs Review and every Provisionally Posted Receipt without a Reviewer's decision. Receipts that Need Review SHALL come first, and each group SHALL be ordered oldest first.
+
+#### Scenario: Queue order
+- **WHEN** the queue holds an older Provisionally Posted Receipt and a newer Receipt that Needs Review
+- **THEN** the Receipt that Needs Review is listed first
+
+#### Scenario: Reasons are shown
+- **WHEN** a Reviewer lists the queue
+- **THEN** each Receipt shows all its review reasons
+
+### Requirement: Review information
+The system SHALL show a Reviewer the image, the Fields, Rule Results, review reasons, repair changes and any Proposed Corrections of a Receipt.
+
+#### Scenario: Repaired Receipt
+- **WHEN** a Reviewer opens a repaired Receipt
+- **THEN** both the first extracted value and the repaired value are shown with the image
+
+### Requirement: Corrections
+The system SHALL record each change by a Reviewer as a Correction with the Field, old value, new value, Reviewer, time and optional reason. A Correction SHALL never be edited or deleted.
+
+#### Scenario: Correct a line amount
+- **WHEN** a Reviewer changes a line amount from 29.000 to 24.000
+- **THEN** a Correction with both values, the Reviewer and the time is stored
+
+#### Scenario: Undo a Correction
+- **WHEN** a Reviewer restores the earlier value
+- **THEN** a new Correction is stored and the first one remains
+
+### Requirement: Validation after a Correction
+After a Correction, the system SHALL run normalisation and Arithmetic Validation again and show the new Rule Results. It SHALL NOT call a model or start repair.
+
+#### Scenario: Corrected Receipt passes
+- **WHEN** a Correction makes the Subtotal Rule pass
+- **THEN** the new result is shown and the Receipt still waits for the Reviewer's decision
+
+### Requirement: Confirmation
+A Receipt that Needs Review or is Provisionally Posted SHALL become `posted` only when a Reviewer confirms it. Confirming a Receipt that Needs Review SHALL post it.
+
+#### Scenario: Confirm a Receipt that Needs Review
+- **WHEN** a Reviewer confirms it
+- **THEN** it is posted to the Ledger with the Reviewer recorded, and it leaves the queue
+
+#### Scenario: Confirm a Provisionally Posted Receipt without Corrections
+- **WHEN** a Reviewer confirms it
+- **THEN** its status becomes `posted`, the confirmation is recorded, and no second active posting exists
+
+#### Scenario: Rules still fail
+- **WHEN** a Reviewer confirms a Receipt that has a total although a rule still fails
+- **THEN** it is posted, and the failed rules are stored with the confirmation
+
+#### Scenario: No total
+- **WHEN** a Reviewer confirms a Receipt without a total
+- **THEN** the system returns a structured error and posts nothing
+
+### Requirement: Rejection
+A Reviewer SHALL be able to reject a Receipt that Needs Review or is Provisionally Posted. Rejecting a Provisionally Posted Receipt SHALL cancel its posting while keeping its history.
+
+#### Scenario: Reject a Provisionally Posted Receipt
+- **WHEN** a Reviewer rejects it
+- **THEN** its status is `rejected` and it has no active posting
+
+### Requirement: Only a Reviewer can decide
+The system SHALL refuse to confirm, reject or apply a Correction when the request does not come from an authenticated Reviewer, regardless of the interface used.
+
+#### Scenario: Agent tries to confirm
+- **WHEN** an Agent asks to confirm a Receipt
+- **THEN** the system returns a permission error and the Receipt is unchanged
+
+#### Scenario: Declared role is not enough
+- **WHEN** a request states that it comes from a human but has no Reviewer authentication
+- **THEN** the system returns a permission error
+
+### Requirement: No bulk confirmation
+The system SHALL accept a confirmation for one Receipt at a time.
+
+#### Scenario: Several Receipts
+- **WHEN** a request tries to confirm two Receipts
+- **THEN** the system refuses it and neither Receipt changes
+
+### Requirement: Proposed Corrections
+An Agent or Reviewer SHALL be able to make a Proposed Correction, and to preview its effect on Rule Results without storing it. A Proposed Correction SHALL NOT change the Receipt or its outcome until a Reviewer applies it.
+
+#### Scenario: Proposal that passes every rule
+- **WHEN** an Agent makes a Proposed Correction that would make every rule pass
+- **THEN** the Receipt stays in the Review Queue and is not posted
+
+#### Scenario: Dry-run
+- **WHEN** an Agent previews a Proposed Correction
+- **THEN** the resulting Rule Results are returned and nothing is stored
+
+#### Scenario: Reviewer applies a proposal
+- **WHEN** a Reviewer applies a Proposed Correction
+- **THEN** a Correction is stored that names the Reviewer and the proposal it came from
+
+### Requirement: Review data for improvement
+The system SHALL make stored Corrections, confirmations and rejections available with the Extraction, review reasons and repair classification they concern.
+
+#### Scenario: Find repeated errors
+- **WHEN** Corrections are exported for analysis
+- **THEN** each one can be linked to the model, prompt version and review reasons of its Receipt
