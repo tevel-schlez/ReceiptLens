@@ -96,7 +96,7 @@ classDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> received : receipt upload
-    received --> auto_posted : all Auto-posted conditions hold
+    received --> auto_posted : all Auto-posted conditions hold and the posting entry is appended
     received --> needs_review : any condition fails
     needs_review --> posted : Reviewer confirms (with or without Corrections)
     needs_review --> rejected : Reviewer rejects (not a receipt, unreadable, Duplicate)
@@ -104,7 +104,7 @@ stateDiagram-v2
     posted --> posted : Correction (reversal + new posting)
 ```
 
-`received` covers Extraction, Repair Attempts and Arithmetic Validation. The decision is made once, after the last Repair Attempt, so a receipt never moves from `auto_posted` back to `needs_review`. A posted receipt is fixed with a Correction, not by reopening it.
+`received` covers Extraction, Repair Attempts, Arithmetic Validation and the Ledger write. A receipt becomes `auto_posted` only when its posting Ledger Entry has been appended (INV-9). If the append fails, nothing is written: the receipt stays `received` and posting is retried. The retry is safe because INV-7 allows only one active posting. The decision is made once, after the last Repair Attempt, so a receipt never moves from `auto_posted` back to `needs_review`. A posted receipt is fixed with a Correction, not by reopening it.
 
 `auto_posted` and `posted` are kept as separate statuses on purpose. The project hook asks *what precision auto-posted receipts actually reach*. That can only be measured if receipts posted by the system and receipts confirmed by a human stay distinguishable. An `auto_posted` receipt keeps that status after a Correction. The Correction itself is the evidence that the automatic posting was wrong, which is how auto-post precision can be counted from the Ledger.
 
@@ -129,9 +129,10 @@ stateDiagram-v2
 | INV-3 | A Receipt is `auto_posted` only if every condition in the **Auto-posted** glossary entry holds | Posting service (deterministic) |
 | INV-4 | A Ledger Entry is never updated or deleted. Changes are new entries. | Ledger persistence (append-only) |
 | INV-5 | A `reversal` entry has the same `amount` as the entry it reverses (`reverses_entry_id`) and cancels it | Ledger (deterministic) |
-| INV-6 | Every change to an extracted Field after Extraction is a Correction with a Reviewer and a timestamp | Review service (deterministic) |
+| INV-6 | A Field changed by a person is always a Correction, recorded with the Reviewer and a timestamp. Only a Reviewer can make one. Changes made by Repair Attempts happen while the receipt is `received`, before the posting decision. They are recorded as Repair Attempts, not as Corrections. After the posting decision, a Field changes only through a Correction. | Review service (deterministic) |
 | INV-7 | At most one active (not reversed) `posting` entry exists per Receipt | Ledger (deterministic) |
 | INV-8 | All Amounts in one arithmetic rule have the same currency | Arithmetic Validation (deterministic) |
+| INV-9 | A Receipt has status `auto_posted` or `posted` if and only if it has exactly one active `posting` entry. The status change and the entry are written in one transaction: both or neither. | Ledger persistence (transaction) |
 
 INV-1 and INV-2 together are the **Arithmetic Contract**. As written above, they are the rules in the P1 project brief. On CORD v2 dev labels, only 53 of 100 correctly labelled receipts satisfy them (§10). The refinements proposed in §10 (Q1, Q2, Q7) are decided in the OpenSpec requirements ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)).
 
