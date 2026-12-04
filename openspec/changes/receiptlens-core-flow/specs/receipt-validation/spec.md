@@ -4,48 +4,66 @@
 
 Deterministically normalises extracted amounts, currencies and dates, and checks every Receipt against the Arithmetic Contract. It never uses AI.
 
+The arithmetic rules in this spec (VAL-07 to VAL-13) come from ADR 2, which needs a group decision.
+
 ## ADDED Requirements
 
-### Requirement: Deterministic validation
+### Requirement: VAL-01 Deterministic validation
 Normalisation and Arithmetic Validation SHALL NOT call a model and SHALL return the same result for the same extracted Fields and configuration.
+
+**Type:** constraint (AGENTS.md).
 
 #### Scenario: Repeated validation
 - **WHEN** the same extracted Fields are validated twice with the same configuration
 - **THEN** both results are identical
 
-### Requirement: Amount normalisation
-The system SHALL convert printed amount text to an Amount, an integer in the smallest currency unit, without floating-point arithmetic. Text that fits no supported format SHALL make the Field Unreadable.
+### Requirement: VAL-02 Amount normalisation
+The system SHALL convert printed amount text to an Amount, an integer in the smallest unit of the Receipt's currency, without floating-point arithmetic. Each currency SHALL have a configured number of decimal places: 2 for ILS, and 0 for IDR (whole rupiah, as in the glossary). Text that fits no supported format SHALL make the Field Unreadable.
+
+**Type:** functional.
+
+**Open decision:** IDR decimal places and rounding, with conflict 5 (ADR 6).
 
 #### Scenario: No separator
-- **WHEN** the printed amount is `100`
-- **THEN** it is read as 100 and is not scaled
+- **WHEN** the printed amount is `100` on an IDR receipt
+- **THEN** it becomes `Amount(value=100, currency="IDR")`
+
+#### Scenario: No separator in a currency with decimal places
+- **WHEN** the printed amount is `100` on an ILS receipt
+- **THEN** it becomes `Amount(value=10000, currency="ILS")`
 
 #### Scenario: One separator followed by three digits
-- **WHEN** the printed amount is `25.000`, `25,000` or `25 000`
-- **THEN** it is read as 25000
+- **WHEN** the printed amount is `25.000`, `25,000` or `25 000` on an IDR receipt
+- **THEN** it becomes `Amount(value=25000, currency="IDR")`
 
 #### Scenario: Repeated separator
-- **WHEN** the printed amount is `1.234.567`
-- **THEN** it is read as 1234567
+- **WHEN** the printed amount is `1.234.567` on an IDR receipt
+- **THEN** it becomes `Amount(value=1234567, currency="IDR")`
 
 #### Scenario: One or two digits after the separator
-- **WHEN** the printed amount is `25.50` or `25,50`
-- **THEN** it is read as twenty-five and fifty hundredths
+- **WHEN** the printed amount is `25.50`, `25,50` or `25.5` on an ILS receipt
+- **THEN** it becomes `Amount(value=2550, currency="ILS")`
+
+#### Scenario: Zero decimal part in IDR
+- **WHEN** the printed amount is `Rp 42000.00` on an IDR receipt
+- **THEN** it becomes `Amount(value=42000, currency="IDR")`, not 4200000
 
 #### Scenario: Two kinds of separator
-- **WHEN** the printed amount is `1,234.50` or `1.234,50`
-- **THEN** the last separator is read as the decimal separator
+- **WHEN** the printed amount is `1,234.50` or `1.234,50` on an ILS receipt
+- **THEN** the last separator is read as the decimal separator and it becomes `Amount(value=123450, currency="ILS")`
 
 #### Scenario: Currency marker
-- **WHEN** the printed amount is `Rp 12.000` or `@ 12.000`
-- **THEN** the marker is removed and it is read as 12000
+- **WHEN** the printed amount is `Rp 12.000` or `@ 12.000` on an IDR receipt
+- **THEN** the marker is removed and it becomes `Amount(value=12000, currency="IDR")`
 
 #### Scenario: Unsupported format
 - **WHEN** the printed amount is `12.34.5`
 - **THEN** the Field is Unreadable
 
-### Requirement: Currency is determined without conversion
+### Requirement: VAL-03 Currency is determined without conversion
 The system SHALL assign one currency to a Receipt from its printed marker, the configured meaning of an ambiguous marker, or the configured default, and SHALL record which source was used. It SHALL NOT convert between currencies.
+
+**Type:** functional.
 
 #### Scenario: Clear marker
 - **WHEN** the receipt prints `Rp`
@@ -59,8 +77,10 @@ The system SHALL assign one currency to a Receipt from its printed marker, the c
 - **WHEN** the receipt prints markers of two different currencies
 - **THEN** the review reason `currency_conflict` is reported
 
-### Requirement: Consistent separators
+### Requirement: VAL-04 Consistent separators
 The system SHALL report the review reason `inconsistent_separators` when amounts on one Receipt use the same separator with different meanings, or different separators with the same meaning. An amount without a separator is consistent with any.
+
+**Type:** functional.
 
 #### Scenario: Mixed thousands separators
 - **WHEN** one Receipt prints `25.000` and `10,000`
@@ -70,8 +90,10 @@ The system SHALL report the review reason `inconsistent_separators` when amounts
 - **WHEN** one Receipt prints `100` and `1.000`
 - **THEN** `inconsistent_separators` is not reported
 
-### Requirement: Plausible Range
+### Requirement: VAL-05 Plausible Range
 The system SHALL report the review reason `total_out_of_range` when the total is zero, negative, or outside the configured Plausible Range of its currency.
+
+**Type:** functional.
 
 #### Scenario: Scale error
 - **WHEN** every amount of an IDR receipt is read 1,000 times too small and its total is below the Plausible Range
@@ -81,19 +103,25 @@ The system SHALL report the review reason `total_out_of_range` when the total is
 - **WHEN** the printed total is 0
 - **THEN** `total_out_of_range` is reported
 
-### Requirement: Date normalisation
-The system SHALL convert the printed date to a calendar date. It SHALL use the configured day and month order for ambiguous dates, and SHALL report `missing_date` when there is no valid date.
+### Requirement: VAL-06 Date normalisation
+The system SHALL convert the printed date to a calendar date. It SHALL use the configured day and month order for ambiguous dates. When there is no valid date, the Receipt SHALL have no receipt date and the system SHALL record `missing_date`.
+
+**Type:** functional.
 
 #### Scenario: Ambiguous date
 - **WHEN** the printed date is `03/04/2027` and the configured order is day first
 - **THEN** the receipt date is 3 April 2027
 
 #### Scenario: No valid date
-- **WHEN** the date is Not Printed, Unreadable, invalid, in the future, or older than the configured limit
-- **THEN** the Receipt has no receipt date and `missing_date` is reported
+- **WHEN** the date is Not Printed, Unreadable, Not Extracted, invalid, in the future, or older than the configured limit
+- **THEN** the Receipt has no receipt date and `missing_date` is recorded
 
-### Requirement: Rule Results
-Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can be computed, `not_applicable` when the receipt does not print what it needs, or `uncheckable` when a needed value is Unreadable or depends on an earlier failure.
+### Requirement: VAL-07 Rule Results
+Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can be computed, `not_applicable` when the receipt does not print what it needs, or `uncheckable` when a needed value is Unreadable or Not Extracted, or depends on an earlier failure.
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: Contradiction
 - **WHEN** a line prints quantity 3, unit price 12.000 and line amount 24.000
@@ -107,8 +135,12 @@ Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can b
 - **WHEN** a line's unit price is Unreadable and its line amount is readable
 - **THEN** the Line Rule gives `uncheckable` for that line
 
-### Requirement: Not Printed counts as zero
-In arithmetic rules, a Not Printed discount, tax, service charge, other charge, printed rounding or line amount SHALL count as 0. The total SHALL never count as 0 and SHALL never be replaced by a calculated value.
+### Requirement: VAL-08 Absent values in rules
+In arithmetic rules, a Not Printed discount, tax, service charge, other charge, printed rounding or line amount SHALL count as 0. A Not Extracted Field SHALL be treated like an Unreadable one. The total SHALL never count as 0 and SHALL never be replaced by a calculated value.
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: No tax printed
 - **WHEN** tax is Not Printed, the subtotal is 24.000 and the total is 24.000
@@ -119,18 +151,30 @@ In arithmetic rules, a Not Printed discount, tax, service charge, other charge, 
 - **THEN** the Total Rule gives `uncheckable`
 
 #### Scenario: Missing total
-- **WHEN** the total is Not Printed or Unreadable
+- **WHEN** the total is Not Printed, Unreadable or Not Extracted
 - **THEN** the Total Rule gives `uncheckable` and `missing_total` is reported
 
-### Requirement: Exact comparison
+#### Scenario: Line Items Not Extracted
+- **WHEN** the Line Items are Not Extracted and the subtotal is printed
+- **THEN** the Subtotal Rule gives `uncheckable`, and no line amount counts as 0
+
+### Requirement: VAL-09 Exact comparison
 Arithmetic rules SHALL compare Amounts exactly, with no tolerance.
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 5), group decision, made after the CORD rerun (task 1.1).
 
 #### Scenario: Difference of one
 - **WHEN** the two sides of a rule differ by one smallest unit
 - **THEN** the rule gives `fail`
 
-### Requirement: Line Rule
+### Requirement: VAL-10 Line Rule
 For each Line Item with a printed quantity, unit price and line amount, the system SHALL check that quantity x unit price - line discount equals the line amount. The receipt-level result SHALL be `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable, otherwise `pass` if any line passes, otherwise `not_applicable`.
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: One failing line
 - **WHEN** one line fails and all other lines pass
@@ -140,8 +184,12 @@ For each Line Item with a printed quantity, unit price and line amount, the syst
 - **WHEN** one line passes and the others are `not_applicable`
 - **THEN** the receipt-level Line Rule result is `pass`
 
-### Requirement: Subtotal Rule
+### Requirement: VAL-11 Subtotal Rule
 The system SHALL check that line amounts, including priced sub-items and excluding voided items, equal the printed subtotal, the subtotal plus tax, or the subtotal plus tax and service charge.
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: Lines equal subtotal
 - **WHEN** line amounts are 10.000 and 14.000 and the subtotal is 24.000
@@ -159,8 +207,12 @@ The system SHALL check that line amounts, including priced sub-items and excludi
 - **WHEN** a line amount is Unreadable and the subtotal is printed
 - **THEN** the Subtotal Rule gives `uncheckable`
 
-### Requirement: Total Rule
+### Requirement: VAL-12 Total Rule
 The system SHALL check that subtotal - discount + service charge + other charge + printed rounding, plus tax when tax is not already included, equals the printed total. When no subtotal is printed, it SHALL use the sum of line amounts and add only what the line prices do not already include.
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: Tax added
 - **WHEN** the subtotal is 24.000, tax is 2.400 and the total is 26.400
@@ -186,8 +238,12 @@ The system SHALL check that subtotal - discount + service charge + other charge 
 - **WHEN** the subtotal is Unreadable
 - **THEN** the Total Rule gives `uncheckable`
 
-### Requirement: One Tax Treatment
+### Requirement: VAL-13 One Tax Treatment
 The same Tax Treatment SHALL satisfy both the Subtotal Rule and the Total Rule when both can be computed, and SHALL be recorded. If several treatments satisfy them, the system SHALL record the first in the order `added`, `included`, `lines_include_tax`, `lines_include_tax_and_service`.
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: Rules need different treatments
 - **WHEN** line amounts are 26.400, the subtotal is 24.000, tax is 2.400 and the total is 24.000

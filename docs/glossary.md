@@ -463,13 +463,31 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3). Storing the reasons makes the routing decision auditable and lets evaluation count failures by cause.
 
+### Not Extracted
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The state of a Field that the extractor does not extract at all, so nothing is known about it. Each extractor declares the Fields it extracts, and deterministic code marks every other Field Not Extracted. The model never sets this state. In arithmetic rules a Not Extracted Field is treated like an Unreadable one, and field-level F1 counts it as a miss.
+
+**Not to be confused with:** *Not Printed* — a Not Printed Field is known to be absent from the receipt. *Unreadable* — an Unreadable Field is on the receipt, and the extractor tried to read it.
+
+**Avoid:** skipped, not read, unknown (alone)
+
+**Code name:** `not_extracted` (proposed)
+
+**Example:** The Baseline extracts only the total and the date, so the Line Items and the subtotal of every receipt it processes are Not Extracted.
+
+**Related:** [[Not Printed]], [[Unreadable]], [[Baseline]], [[Field]]
+
+**Source / decision:** PR [#6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review, [ADR 2](adr/m1-decisions.md)
+
 ### Not Printed
 
 **Status:** Proposed, pending team decision.
 
 **Definition:** The state of a Field that does not appear on the receipt. A Not Printed Amount counts as 0 in arithmetic rules, except the total.
 
-**Not to be confused with:** *Unreadable* — an Unreadable Field is on the receipt but cannot be read.
+**Not to be confused with:** *Unreadable* — an Unreadable Field is on the receipt but cannot be read. *Not Extracted* — the extractor did not look for the Field.
 
 **Avoid:** missing (alone), empty, null
 
@@ -823,7 +841,7 @@ These short terms are the Amounts printed on a Receipt.
 
 **Example:** A posted Receipt with a torn-off date appears in the Undated count of the monthly report.
 
-**Related:** [[Provisionally Posted]], [[Ledger]]
+**Related:** [[Auto-posted]], [[Ledger]]
 
 **Source / decision:** [ADR 4](adr/m1-decisions.md)
 
@@ -833,7 +851,7 @@ These short terms are the Amounts printed on a Receipt.
 
 **Definition:** The state of a Field that is printed on the receipt but cannot be read or normalised. A rule that needs it is `uncheckable`.
 
-**Not to be confused with:** *Not Printed* — see that entry.
+**Not to be confused with:** *Not Printed* and *Not Extracted* — see those entries.
 
 **Avoid:** missing (alone), illegible
 

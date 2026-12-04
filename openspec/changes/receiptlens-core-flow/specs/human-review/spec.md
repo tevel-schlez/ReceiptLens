@@ -6,8 +6,12 @@ Lets a Reviewer check Receipts against their images, make Corrections, and confi
 
 ## ADDED Requirements
 
-### Requirement: Review Queue
-The Review Queue SHALL list every Receipt that Needs Review and every Provisionally Posted Receipt without a Reviewer's decision. Receipts that Need Review SHALL come first, and each group SHALL be ordered oldest first.
+### Requirement: REV-01 Review Queue
+The Review Queue SHALL list every Receipt that Needs Review and every Provisionally Posted Receipt without a Reviewer's decision. Receipts that Need Review SHALL come first, and each group SHALL be ordered oldest first. A Receipt SHALL leave the queue when a Reviewer confirms or rejects it.
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 1), group decision.
 
 #### Scenario: Queue order
 - **WHEN** the queue holds an older Provisionally Posted Receipt and a newer Receipt that Needs Review
@@ -17,15 +21,19 @@ The Review Queue SHALL list every Receipt that Needs Review and every Provisiona
 - **WHEN** a Reviewer lists the queue
 - **THEN** each Receipt shows all its review reasons
 
-### Requirement: Review information
-The system SHALL show a Reviewer the image, the Fields, Rule Results, review reasons, repair changes and any Proposed Corrections of a Receipt.
+### Requirement: REV-02 Review information
+The system SHALL show a Reviewer the image, the Fields, Rule Results, review reasons, repair changes with their repair source, and any Proposed Corrections of a Receipt.
+
+**Type:** functional.
 
 #### Scenario: Repaired Receipt
 - **WHEN** a Reviewer opens a repaired Receipt
-- **THEN** both the first extracted value and the repaired value are shown with the image
+- **THEN** the first extracted value, the repaired value and whether it came from a Blind Extraction or a Repair Attempt are shown with the image
 
-### Requirement: Corrections
+### Requirement: REV-03 Corrections
 The system SHALL record each change by a Reviewer as a Correction with the Field, old value, new value, Reviewer, time and optional reason. A Correction SHALL never be edited or deleted.
+
+**Type:** functional.
 
 #### Scenario: Correct a line amount
 - **WHEN** a Reviewer changes a line amount from 29.000 to 24.000
@@ -35,23 +43,29 @@ The system SHALL record each change by a Reviewer as a Correction with the Field
 - **WHEN** a Reviewer restores the earlier value
 - **THEN** a new Correction is stored and the first one remains
 
-### Requirement: Validation after a Correction
+### Requirement: REV-04 Validation after a Correction
 After a Correction, the system SHALL run normalisation and Arithmetic Validation again and show the new Rule Results. It SHALL NOT call a model or start repair.
+
+**Type:** functional.
 
 #### Scenario: Corrected Receipt passes
 - **WHEN** a Correction makes the Subtotal Rule pass
 - **THEN** the new result is shown and the Receipt still waits for the Reviewer's decision
 
-### Requirement: Confirmation
-A Receipt that Needs Review or is Provisionally Posted SHALL become `posted` only when a Reviewer confirms it. Confirming a Receipt that Needs Review SHALL post it.
+### Requirement: REV-05 Confirmation
+A Receipt that Needs Review or is Provisionally Posted SHALL become `posted` only when a Reviewer confirms it. Confirming a Receipt that Needs Review SHALL post it, and the status and the posting SHALL be written in one atomic write (LED-03).
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 1), group decision.
 
 #### Scenario: Confirm a Receipt that Needs Review
 - **WHEN** a Reviewer confirms it
-- **THEN** it is posted to the Ledger with the Reviewer recorded, and it leaves the queue
+- **THEN** it is posted to the Ledger with the Reviewer recorded, its status is `posted`, and it leaves the queue
 
 #### Scenario: Confirm a Provisionally Posted Receipt without Corrections
 - **WHEN** a Reviewer confirms it
-- **THEN** its status becomes `posted`, the confirmation is recorded, and no second active posting exists
+- **THEN** its status becomes `posted`, the confirmation is recorded, it leaves the queue, and no second active posting exists
 
 #### Scenario: Rules still fail
 - **WHEN** a Reviewer confirms a Receipt that has a total although a rule still fails
@@ -61,15 +75,27 @@ A Receipt that Needs Review or is Provisionally Posted SHALL become `posted` onl
 - **WHEN** a Reviewer confirms a Receipt without a total
 - **THEN** the system returns a structured error and posts nothing
 
-### Requirement: Rejection
-A Reviewer SHALL be able to reject a Receipt that Needs Review or is Provisionally Posted. Rejecting a Provisionally Posted Receipt SHALL cancel its posting while keeping its history.
+### Requirement: REV-06 Rejection
+A Reviewer SHALL be able to reject a Receipt that Needs Review or is Provisionally Posted. A rejected Receipt SHALL have status `rejected`, no active posting, and SHALL leave the Review Queue. Rejecting a Provisionally Posted Receipt SHALL append a reversal of its posting and no new posting, in the same atomic write as the status change, and SHALL keep its history.
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 1), group decision.
+
+#### Scenario: Reject a Receipt that Needs Review
+- **WHEN** a Reviewer rejects it
+- **THEN** its status is `rejected`, no Ledger Entry is appended, and it leaves the queue
 
 #### Scenario: Reject a Provisionally Posted Receipt
 - **WHEN** a Reviewer rejects it
-- **THEN** its status is `rejected` and it has no active posting
+- **THEN** a reversal of its posting is appended, its status is `rejected`, it has no active posting, it leaves the queue, and its history still shows the posting and the reversal
 
-### Requirement: Only a Reviewer can decide
+### Requirement: REV-07 Only a Reviewer can decide
 The system SHALL refuse to confirm, reject or apply a Correction when the request does not come from an authenticated Reviewer, regardless of the interface used.
+
+**Type:** quality attribute (security).
+
+**Open decision:** ADR 5 (conflict 8).
 
 #### Scenario: Agent tries to confirm
 - **WHEN** an Agent asks to confirm a Receipt
@@ -79,15 +105,21 @@ The system SHALL refuse to confirm, reject or apply a Correction when the reques
 - **WHEN** a request states that it comes from a human but has no Reviewer authentication
 - **THEN** the system returns a permission error
 
-### Requirement: No bulk confirmation
+### Requirement: REV-08 No bulk confirmation
 The system SHALL accept a confirmation for one Receipt at a time.
+
+**Type:** quality attribute (security).
 
 #### Scenario: Several Receipts
 - **WHEN** a request tries to confirm two Receipts
 - **THEN** the system refuses it and neither Receipt changes
 
-### Requirement: Proposed Corrections
+### Requirement: REV-09 Proposed Corrections
 An Agent or Reviewer SHALL be able to make a Proposed Correction, and to preview its effect on Rule Results without storing it. A Proposed Correction SHALL NOT change the Receipt or its outcome until a Reviewer applies it.
+
+**Type:** functional.
+
+**Open decision:** ADR 5 (conflict 8).
 
 #### Scenario: Proposal that passes every rule
 - **WHEN** an Agent makes a Proposed Correction that would make every rule pass
@@ -101,8 +133,10 @@ An Agent or Reviewer SHALL be able to make a Proposed Correction, and to preview
 - **WHEN** a Reviewer applies a Proposed Correction
 - **THEN** a Correction is stored that names the Reviewer and the proposal it came from
 
-### Requirement: Review data for improvement
-The system SHALL make stored Corrections, confirmations and rejections available with the Extraction, review reasons and repair classification they concern.
+### Requirement: REV-10 Review data for improvement
+The system SHALL make stored Corrections, confirmations and rejections available with the Extraction, review reasons, repair classification and repair source they concern.
+
+**Type:** functional.
 
 #### Scenario: Find repeated errors
 - **WHEN** Corrections are exported for analysis

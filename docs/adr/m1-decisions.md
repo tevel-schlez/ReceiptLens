@@ -6,7 +6,9 @@
 | Proposed by | Roni |
 | Deciders | Whole team |
 
-No decision here is final. `Proposed` means Roni's preferred option, waiting for a team decision. `Pending` means not decided.
+No decision here is final. `Proposed` means Roni's preferred option, waiting for a team decision. `Needs group decision` means the option is disputed and the whole team decides it together. `Pending` means not decided.
+
+**Ownership:** Tevel owns the final ADR files ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)), agreed between Roni and Tevel on 2026-12-04. This file is input to them: once the team decides an ADR, it moves into Tevel's ADR files and is removed from here (task 1.7).
 
 Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens project description](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm).
 
@@ -15,7 +17,7 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 | ADR | Topic | Status | Likely to change? |
 | --- | --- | --- | --- |
 | [1](#adr-1-ledger-entries-and-category-allocations) | Ledger Entries and Category Allocations | Proposed | |
-| [2](#adr-2-arithmetic-rules-and-posting-outcomes) | Arithmetic rules and posting outcomes | Proposed | |
+| [2](#adr-2-arithmetic-rules-and-posting-outcomes) | Arithmetic rules and posting outcomes | **Needs group decision** | **Yes** |
 | [3](#adr-3-repairing-a-failed-receipt) | Repairing a failed receipt | Proposed | |
 | [4](#adr-4-missing-or-invalid-dates) | Missing or invalid dates | Proposed | |
 | [5](#adr-5-who-can-confirm-a-receipt) | Who can confirm a receipt | Proposed | **Yes** |
@@ -45,12 +47,12 @@ These compare the ADRs with [glossary.md](../glossary.md), [domain-model.md](../
 | 3 | Category | One per Receipt | Per Line Item, as Category Allocations (ADR 1) | ADR |
 | 4 | Rules | INV-1 and INV-2; a rule that cannot be evaluated counts as violated | Adds the Line Rule and four Rule Results (ADR 2) | ADR |
 | 5 | Tolerance | 1 rupiah (Q2) | Zero (ADR 2) | ADR |
-| 6 | Repair | Re-prompt names the rule and shows the numbers | Blind Extractions first; re-prompt withholds the target (ADR 3) | ADR |
-| 7 | Missing date | Not an Auto-posted condition; export falls back to `posted_at` (Q5) | Provisionally Posted and Undated (ADR 4) | ADR |
+| 6 | Repair | Re-prompt names the rule and shows the numbers | Re-prompt withholds the target; Blind Extractions as an extra, separately measured step; repairs classified by evidence (ADR 3) | ADR |
+| 7 | Missing date | Not an Auto-posted condition; export falls back to `posted_at` (Q5) | Not a condition either; the posting is Undated instead of using `posted_at` (ADR 4) | ADR |
 | 8 | Reviewer | No user accounts; `posted_by` is system or reviewer | Human secret at confirmation, Agent recorded (ADR 5) | ADR |
 | 9 | Amounts | Integers in the smallest unit | Previously exact decimals | **Team documents** |
 
-Rows 1, 3 and 4 should be decided together, because they change the core of the domain model.
+Rows 1, 3 and 4 should be decided together, because they change the core of the domain model. Rows 1, 4 and 5 are ADR 2, which needs a group decision.
 
 ### Evidence and its limits
 
@@ -117,7 +119,9 @@ One category per Receipt removes Category Allocations and simplifies ADRs 2 and 
 
 ## ADR 2: Arithmetic rules and posting outcomes
 
-**Status:** Proposed (conflicts 1, 4, 5)
+**Status:** **Needs group decision** (conflicts 1, 4, 5)
+
+> This ADR is disputed and must be decided by the whole team together, not approved in review. It changes the core of the domain model: the posting outcomes, the arithmetic rules and the tolerance. The specs mark every requirement that depends on it with **Open decision: ADR 2**. The list is in the "Decisions still open" table of the [proposal](../../openspec/changes/receiptlens-core-flow/proposal.md). Measure the rules first (Open points).
 
 ### Context
 
@@ -154,13 +158,13 @@ The brief promises that every posted number satisfies the receipt's arithmetic o
 | `pass` | Math done, numbers agree | `2 x 12 = 24` |
 | `fail` | Math done, numbers disagree | `3 x 12 = 36`, line says 24 |
 | `not_applicable` | The receipt does not print what the rule needs | Line says only `Coffee 24` |
-| `uncheckable` | Printed but Unreadable, or blocked by an earlier failure | Unit price is smudged |
+| `uncheckable` | Printed but Unreadable or Not Extracted, or blocked by an earlier failure | Unit price is smudged |
 
 - A receipt-level Line Rule result is `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable. Lines where it does not apply are ignored.
 - With no printed subtotal, a Line Rule failure makes the Total Rule `uncheckable`.
 - A quantity or unit price is never inferred.
 
-**Empty Fields:** Not Printed counts as 0, including a line amount. Unreadable makes the rule that needs it `uncheckable`. A missing total is never 0; the Total Rule is `uncheckable`.
+**Empty Fields:** Not Printed counts as 0, including a line amount. Unreadable and Not Extracted make the rule that needs them `uncheckable`. A missing total is never 0; the Total Rule is `uncheckable`.
 
 **Arithmetic outcome**, after repair (ADR 3) has been tried:
 
@@ -187,7 +191,7 @@ Otherwise                                -> Auto-posted
 
 A mixed-category Receipt needs B to pass, or C to pass on the line sum when no subtotal is printed.
 
-Arithmetic is one part of the Posting Policy. A Receipt with an invalid schema or a Duplicate Needs Review. Dates follow ADR 4, currency follows ADR 6 and categories follow ADR 8. Every Receipt that is not Auto-posted carries at least one review reason.
+Arithmetic is one part of the Posting Policy. A Receipt with an invalid schema or a Duplicate Needs Review. A missing date does not change the outcome (ADR 4), currency follows ADR 6 and categories follow ADR 8. The Posting Policy only decides; the Receipt Status changes in the same atomic write as the posting Ledger Entry (INV-9). Every Receipt that is not Auto-posted carries at least one review reason.
 
 ### Alternatives
 
@@ -212,13 +216,13 @@ Arithmetic is one part of the Posting Policy. A Receipt with an invalid schema o
 
 ### Open points
 
-- Measure these rules on `dev` by extending [cord_contract_check.py](../analysis/cord_contract_check.py).
+- Measure these rules on `dev` by extending [cord_contract_check.py](../analysis/cord_contract_check.py), with zero tolerance and with a tolerance of 1, **before** the group decides (task 1.1). No pass rate is cited for these rules until then.
 - Zero tolerance interacts with conflict 9: if rupiah Amounts are rounded to whole rupiah, a value such as `Rp 5272.73` can cause a difference of 1. See ADR 6.
 - Outcome for a zero or negative printed total. Suggestion: Needs Review.
 
 ### If the team decides differently
 
-Dropping Provisionally Posted also affects ADRs 3, 4 and 8, which use it.
+Dropping Provisionally Posted also affects ADRs 3 and 8, which use it.
 
 ---
 
@@ -232,19 +236,24 @@ The brief asks for a bounded Repair Loop and a measurement of its value and cost
 
 ### Decision
 
-1. When a rule fails, run **Blind Extractions**: extract the image again **without** telling the model what failed.
+The brief's Repair Loop is the **Repair Attempt** (step 3). Blind Extractions (steps 1 and 2) are an additional step with their own limit, measured as a separate experiment. Either limit can be 0.
+
+1. If configured, run **Blind Extractions**: extract the image again **without** telling the model what failed.
 2. Deterministic code looks for exactly one single-Field change, using Candidate Values seen in enough Extractions, that makes all rules needed for posting pass.
 3. If none is found, make a **Repair Attempt**: re-prompt with the violated rule. The prompt does not state the number that would make the rule pass.
 4. If it is still unresolved at the Repair Limit, ADR 2 outcomes apply.
 
-| Fix | Outcome if the needed rules pass |
-| --- | --- |
-| Only quantity or unit price; B and C unchanged | Auto-posted |
-| Amount from Blind Extractions, satisfying two independent rules | Auto-posted |
-| Amount from Blind Extractions, satisfying one rule | Provisionally Posted |
-| Amount from a Repair Attempt | Provisionally Posted until measured |
-| More than one Field changed, or several possible fixes | Provisionally Posted |
-| Total changed, line removed, or Field became Not Printed | Needs Review |
+A repair is classified by the **evidence** for what it changed, whichever step produced the new value. The step is recorded as the **repair source** (`blind_extraction` or `repair_attempt`) and does not change the outcome. This keeps the hook measurable: a Repair Attempt can lead to an Auto-posted Receipt, and its precision is reported per source.
+
+| Classification | What the repair changed | Outcome if the needed rules pass |
+| --- | --- | --- |
+| `non_posted_field` | Only quantity or unit price; B and C unchanged | Auto-posted |
+| `two_rules` | One Amount, satisfying two independent rules | Auto-posted |
+| `one_rule` | One Amount, satisfying one rule | Provisionally Posted |
+| `several_fields` | More than one Amount | Provisionally Posted |
+| `risky` | Total changed, line removed, or Field became Not Printed | Needs Review |
+
+Several possible single-Field changes from Blind Extractions are never applied; repair continues with a Repair Attempt.
 
 Independent rules available per Field:
 
@@ -268,7 +277,8 @@ Starting values to tune on `dev`: 3 Blind Extractions, and a Candidate Value mus
 | Option | Why not preferred |
 | --- | --- |
 | Re-prompt only, showing the numbers (team documents) | The model can fit its answer to the rule |
-| Never post a repaired Receipt automatically | More review, even for well-supported fixes |
+| Never post a repaired Receipt automatically | More review, even for well-supported repairs |
+| Every Repair Attempt value is Provisionally Posted (earlier draft) | No repaired Receipt can be Auto-posted in the "Repair Attempts only" arm, so the hook cannot be answered (PR #6 review) |
 | Treat every repaired Receipt as normal | Numbers may be fitted to the rule |
 | Use model confidence of 0.7 or higher | A second choice cannot exceed 0.5 if scores sum to 1; self-reported scores are unreliable and not available from every provider |
 
@@ -276,7 +286,8 @@ Starting values to tune on `dev`: 3 Blind Extractions, and a Candidate Value mus
 
 - Extra model calls, but only for receipts that fail a rule.
 - Blind Extractions can share the same mistake, so agreement alone never approves a fix.
-- Compare no repair, Blind Extractions only, and both steps.
+- Compare four arms: no repair, Repair Attempts only (the brief's Repair Loop), Blind Extractions only, and both steps.
+- A Repair Attempt may fit its answer to the named rule. The withheld target and the two-rule requirement limit this, and precision per repair source measures it.
 - Report precision per row. A row may move between Auto-posted and Provisionally Posted only against a threshold written before seeing the results.
 
 ### Open points
@@ -285,7 +296,7 @@ Starting values to tune on `dev`: 3 Blind Extractions, and a Candidate Value mus
 
 ### If the team decides differently
 
-A simpler loop that only re-prompts would make every Amount repair Provisionally Posted and remove the Blind Extraction rows.
+A loop that only re-prompts sets the Blind Extraction limit to 0. It is already measured as the "Repair Attempts only" arm, so no requirement changes.
 
 ---
 
@@ -299,27 +310,33 @@ Ledger queries and exports are monthly, but a Receipt may have no readable date.
 
 ### Decision
 
+The date is **not** a posting condition, as in the team documents. It never changes the outcome.
+
 | Date on the receipt | Outcome, if everything else allows Auto-posted |
 | --- | --- |
 | One valid date | Auto-posted |
-| Not Printed or Unreadable | Provisionally Posted, Undated |
-| Invalid, in the future, or older than a configured limit | Provisionally Posted, Undated |
+| Not Printed, Unreadable or Not Extracted | Auto-posted, Undated |
+| Invalid, in the future, or older than a configured limit | Auto-posted, Undated |
 | Could be day/month or month/day, such as 03/04 | Use the configured order |
 
-- An Undated posting belongs to no month. Monthly reports and exports leave it out but show the number of Undated postings and their total.
+- An Undated posting belongs to no month. Monthly reports and exports leave it out but show the number of Undated postings and their total, and Undated postings are listed for a Reviewer.
 - A Reviewer adds the date later with a Correction.
+- `missing_date` is stored in every decision record. It is shown as a review reason only when the Receipt is in the Review Queue for another reason.
 - AI copies the date as printed. Deterministic code converts it.
-- CORD results are reported with and without the `missing_date` review reason, so production needs no CORD mode.
+- CORD v2 has no date labels. Because the date does not affect the outcome, Auto-post Coverage and Auto-post Precision on CORD do not depend on a field that cannot be measured there.
 
 ### Alternatives
 
 | Option | Why not preferred |
 | --- | --- |
 | Needs Review | Fills the blocking queue |
+| Provisionally Posted, Undated (earlier draft) | Auto-post Coverage would depend on dates, which CORD cannot score (PR #6 review) |
 | Use the posting date (team documents, Q5) | Can silently put the expense in the wrong month |
 
 ### Consequences
 
+- Only the reporting differs from the team documents: Undated instead of the posting date. That is what conflict 7 now covers.
+- An Undated Auto-posted Receipt never reaches the Review Queue. The Undated list is the only way it gets a date.
 - Monthly reports are incomplete until Undated postings are resolved.
 - A plausible but misread date will be Auto-posted. The same risk applies to an ambiguous date.
 - Date accuracy needs its own measurement on SROIE.
@@ -330,7 +347,7 @@ Ledger queries and exports are monthly, but a Receipt may have no readable date.
 
 ### If the team decides differently
 
-Using Needs Review removes the Undated state from the Ledger and reports. Using `posted_at` removes the `missing_date` reason.
+Using Needs Review removes the Undated state from the Ledger and reports, and makes CORD coverage depend on dates again. Using `posted_at` removes the Undated state and the Undated list.
 
 ---
 
@@ -358,9 +375,10 @@ Human and Agent credentials are separate. Confirming needs a human secret, such 
 | `post_to_ledger` | Runs the Posting Policy only; a Receipt that Needs Review returns a structured error | Yes, through confirmation |
 | Confirm or reject | **No** | **Yes** |
 | Make a Correction | Propose only | Yes |
-| Reverse a posting | Only one it triggered, before a Reviewer confirms | Yes |
+| Reverse a posting | **No** | Only through a Correction or by rejecting a Provisionally Posted Receipt |
 
 - An Agent's Proposed Correction never leads to automatic posting, even if it passes every rule.
+- An Agent cannot reverse a posting. A reversal without a new posting would leave the Receipt with no active posting and no valid status under INV-9 (PR #6 review). An Agent that finds a wrong posting makes a Proposed Correction instead.
 - Reviewers see original and proposed values. There is no bulk confirm.
 - Every event records the actor, interface and source proposal.
 - The application layer enforces the rules, so interfaces contain no business logic. CLI and MCP behave the same with the same credential.
