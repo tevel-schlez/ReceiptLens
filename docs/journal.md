@@ -82,6 +82,59 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Jorunal 
 
+### 2026-12-04 — Addressing the PR #6 review of the preliminary specs (#1)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-04 |
+| Start | 14:18 |
+| End | 15:35 |
+| Members | Roni Ostrovsky (absent: Shay Hahiashvili, Tevel Schlezinger, Tzohar — individual session; ADR ownership agreed with Tevel separately) |
+| Type | review follow-up with Claude Code |
+
+#### Planned
+
+- Map every comment of the [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review (Shay's 8 points, Tevel's 7 inline comments) to a change, and leave none unaddressed.
+- Bring `roni/specs` up to date with `main` (INV-9 and the new INV-6 from #5).
+
+#### Achieved
+
+- [x] Merged `main` into `roni/specs` (commit 2c2182d).
+- [x] Upgraded the OpenSpec CLI from 1.16.0 to 2.3.0 and ran `openspec update`: the 1.x `.claude/commands/opsx/*` were removed and the skills refreshed (Shay 6b).
+- [x] Gave all 76 requirements a stable ID (ING, EXT, VAL, REP, CAT, POL, REV, LED) and a type: functional, quality attribute or constraint (Shay 8).
+- [x] Marked every requirement that depends on an undecided ADR with **Open decision**, and listed them in the [proposal](../openspec/changes/receiptlens-core-flow/proposal.md). ADR 2 is now `Needs group decision` (Shay 4, Tevel on categories and tolerance).
+- [x] Posting: the Posting Policy only decides; the Receipt Status and the posting Ledger Entry are written in one atomic write, and a failed write leaves the Receipt `received` (LED-03, LED-04; Shay 3, Tevel on the stored status).
+- [x] Repair: repairs are classified by evidence, not by the step that produced the value, and the repair source is stored. Repair Attempts are the brief's Repair Loop; Blind Extractions are an extra arm. Four evaluation arms (REP-08 to REP-10; Shay 1 and 2).
+- [x] Dates no longer change the outcome: an undated Receipt can be Auto-posted and is Undated (ADR 4; Shay 5).
+- [x] Agents can no longer reverse a posting (ADR 5, LED-10; Tevel on reversal without replacement).
+- [x] Amount scenarios state currency and integer, for IDR and ILS (VAL-02; Tevel).
+- [x] Added the Field state Not Extracted for the Baseline, with a proposed glossary entry (EXT-03; Tevel).
+- [x] Upload waits until the image is stored and the job queued, not for the model (ING-03).
+- [x] Removed `openspec/Project Topics.md`; the proposal links to the course file instead (Shay 6a).
+- [x] `openspec validate receiptlens-core-flow --strict` passes with CLI 2.3.0 (76 requirements, 164 scenarios).
+- [ ] Glossary entries Receipt Status, Needs Review, Review Queue, the lifecycle and the class diagram — not done: deferred to the follow-up PR after the ADR 2 and conflict 3 decisions, as Shay asked (task 1.3).
+- [x] Settled the ownership of the final ADR files with Tevel: they are Tevel's (#2). Recorded in [adr/m1-decisions.md](adr/m1-decisions.md) and task 1.7 (Shay 7).
+- [x] Committed and pushed to `roni/specs`: 07429e3 (OpenSpec tooling) and 252fb11 (review changes).
+- [x] Replied on [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6) with a [table mapping every review comment to its change](https://github.com/tevel-schlez/ReceiptLens/pull/6#issuecomment-7412941527), a reply in each of Tevel's 7 inline threads, and a [comment marking ADR 2 as a group decision](https://github.com/tevel-schlez/ReceiptLens/pull/6#issuecomment-7412794555).
+- [ ] Export the session history to `history/` — not done: the session was still open when this entry was written.
+
+#### Blockers / Decisions
+
+- Decision (Roni, proposed): a repair is judged by its evidence, whichever step produced it, so a Repair Attempt can lead to an Auto-posted Receipt ([ADR 3](adr/m1-decisions.md)).
+- Decision (Roni, proposed): a missing date never changes the outcome ([ADR 4](adr/m1-decisions.md)).
+- Decision (Roni, proposed): Agents cannot reverse postings ([ADR 5](adr/m1-decisions.md)).
+- Decision (Roni and Tevel): Tevel owns the final ADR files. Each ADR moves there from `m1-decisions.md` once the team decides it.
+- Blocker: ADR 2 (outcomes, rules, tolerance) needs a group decision. Measure the rules on CORD first (task 1.1).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Measure the ADR 2 rules on the CORD dev labels (task 1.1) | TBD | TBD |
+| Decide ADR 2 as a group | Whole team | TBD |
+| Move decided ADRs into Tevel's ADR files (task 1.7) | Tevel | TBD |
+| Export this session into `history/` | Roni | 2026-12-04 |
+
 ### 2026-12-02 — Preliminary OpenSpec specs and proposed M1 ADRs (#1)
 
 | Field | Value |
