@@ -30,8 +30,8 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 - [ ] 4.1 Implement the append-only Ledger with postings and reversals; verify tests show entries cannot be updated or deleted and at most one posting is active
 - [ ] 4.2 Write the Receipt Status and the posting in one atomic write; verify a forced write failure leaves the Receipt `received` with no Ledger Entry, that posting runs again without a second active posting, and that failures on every Delivery Attempt end in `needs_review` with `processing_failed` and the error recorded (LED-03, LED-04, ING-06)
 - [ ] 4.3 Implement Category Allocations; verify tests with random line amounts always add up exactly to the total
-- [ ] 4.4 Apply Corrections to posted Receipts; verify changed posted values append a reversal and posting, other changes append none, and an Agent cannot reverse a posting
-- [ ] 4.5 Implement monthly queries, the Undated list and CSV export; verify Undated, provisional, per-currency, reproducible-export and formula scenarios
+- [ ] 4.4 Apply Corrections to posted Receipts; verify changed posted values append a reversal and posting, other changes append none, a forced write failure stores neither the Correction nor any Ledger Entry, a repeated or outdated Reviewer action writes nothing new, concurrent writers never leave two active postings, and an Agent cannot reverse a posting (LED-09, LED-10, LED-16)
+- [ ] 4.5 Implement monthly queries, the Undated list and CSV export; verify Undated, provisional, per-currency, reproducible-export (including a receipt date corrected after the export) and formula scenarios
 
 ## 5. Ingestion
 

@@ -422,8 +422,8 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
   - all 92 relative links in the changed files resolve, anchors included;
   - REP-02, REP-11 and REP-12 together state one shared Repair Limit per Receipt, persistence across redelivery, and that failed repair calls count.
 - [ ] Check against `docs/verifiability.md` — not done: the file is empty.
-- [ ] Commit and push — not done: waiting for review.
-- [ ] Export this session to `history/` — not done: export after closing the session.
+- [x] Commit and push 
+- [x] Export this session to `history/` 
 
 #### Blockers / Decisions
 
@@ -443,3 +443,63 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 | Review the Shared Extractor Interface ADR and decide its open questions 1 to 6 | Whole team | 2026-12-08 |
 | Review the extraction and repair spec changes (EXT-03, EXT-04, REP-02, REP-06, REP-12) against PR #6 | Roni Ostrovsky | 2026-12-06 |
 | Draft the event-sourced ledger ADR | Tevel Schlezinger | 2026-12-08 |
+
+### 2026-12-05 — Draft the Event-Sourced Ledger ADR
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-05 |
+| Start | 00:42 |
+| End | 00:55 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Architecture design |
+
+#### Planned
+
+- Review the P1 project brief, the ledger and human-review specs, the domain model, the glossary, and ADR 12 in m1-decisions.md.
+- Compare reversal plus replacement with the amendment alternative documented in ADR 12.
+- Define which human corrections affect a posting, what history remains visible, and which changes must be saved in one transaction.
+- Draft the standalone ADR, align related project documents, and identify decisions the team still needs to make.
+
+#### Achieved
+
+- [x] Reviewed the P1 brief, the expense-ledger, human-review and posting-policy specs, the domain model, the glossary, the accepted [Async ADR](adr/asynchronous-receipt-processing.md) and ADR 12 in [m1-decisions.md](adr/m1-decisions.md#adr-12-position).
+- [x] Wrote the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Proposed):
+  - what a posting and a reversal record, and how the active posting is identified;
+  - how INV-7 is enforced: every Ledger write for a Receipt locks its row and checks the expected status, active posting and version, backed by unique constraints and a check at commit. This matches the Async ADR's final-write guard;
+  - which Corrections change the Ledger: only those that change posting content;
+  - one database transaction per Reviewer command, covering the Correction, the corrected Fields, the reversal, the replacement posting and the active-posting pointer;
+  - one Ledger position order for the whole history;
+  - the 100 ILS to 110 ILS example, separating current monthly reports from exports reproduced at a saved position, including a date moved from March to April;
+  - retries and concurrent Reviewer actions;
+  - reversal with a replacement versus a standalone reversal on rejection;
+  - a comparison of reversal plus replacement with the ADR 12 amendment alternative.
+- [x] Fixed ledger inconsistencies:
+  - [glossary.md](glossary.md): Correction, Ledger, Ledger Entry and Posting. The glossary implied every Correction on a posted Receipt appends Ledger Entries; it now matches LED-09.
+  - [domain-model.md](domain-model.md): §2 note and multiplicity, §3 lifecycle arrows, and §3 no longer claims Auto-post Precision can be counted from the Ledger.
+  - ADR 12 in [m1-decisions.md](adr/m1-decisions.md#adr-12-position) links the standalone ADR.
+  - OpenSpec expense-ledger: LED-09 names the atomic write and marks reversal plus new posting as the proposed mechanism pending ADR 12, with three new scenarios; LED-14 has a new scenario for a corrected date; new LED-16 covers repeated and concurrent Reviewer actions (Proposed).
+  - `design.md` and `tasks.md` (4.4, 4.5) updated.
+- [x] Checks: `openspec validate receiptlens-core-flow --strict` passes (83 requirements, 191 scenarios); all 93 relative links in the changed files resolve, anchors included.
+- [ ] Check against `docs/verifiability.md` — not done: the file is empty.
+- [x] Commit and push 
+- [x] Exported this session to [history/2026-12-05-tevel-issue2-ledger.md](../history/2026-12-05-tevel-issue2-ledger.md). It contains the Ledger portion of the conversation; the earlier Shared Extractor portion is preserved in [history/2026-12-05-tevel-issue2.md](../history/2026-12-05-tevel-issue2.md).
+
+#### Blockers / Decisions
+
+- Decision (Tevel): the Event-Sourced Ledger ADR stays Proposed. LED-09 keeps its atomicity guarantee and marks reversal plus new posting as the proposed mechanism pending ADR 12.
+- Not changed, waiting for team decisions: INV-9 and the Receipt Status entry omit `provisionally_posted` (ADR 2); the domain model's single `expense_category` versus Category Allocations (ADR 1).
+- Open: ADR 12 itself, reversal plus replacement or amendment.
+- Open: ADR 1 (Category Allocations) and ADR 2 (Provisionally Posted).
+- Open: how to remove an `auto_posted` or `posted` Receipt that should not be in the Ledger; several Corrections in one command giving one reversal and replacement; whether a Correction that makes a rule fail returns the Receipt to the Review Queue; Merchant names in reproduced exports; Reviewer identity (ADR 5); the event store (ADR 11).
+- Open: how Auto-post Precision is verified; `docs/verifiability.md` is empty.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review the Ledger changes, commit, push and open the PR for #2 | Tevel Schlezinger | 2026-12-05 |
+| Decide ADR 12 (reversal plus replacement or amendment) and the Event-Sourced Ledger ADR's open questions | Whole team | 2026-12-08 |
+| Review the expense-ledger spec changes (LED-09, LED-14, LED-16) against PR #6 | Roni Ostrovsky | 2026-12-06 |
+| Review the domain model and glossary changes on Corrections and Ledger Entries | Shay Hahiashvili | 2026-12-06 |
+| Document Auto-post Precision verification in `docs/verifiability.md` ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)) | Tevel Schlezinger | 2026-12-08 |

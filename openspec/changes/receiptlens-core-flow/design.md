@@ -154,7 +154,7 @@ A reversal copies the allocations of the posting it cancels. With one category p
 
 ### Changing a posted Receipt (ADR 12)
 
-Follows the team documents: a reversal and a new posting in one atomic write. Only the Ledger module knows this. Other modules ask it to apply a Correction, so switching to amendments changes one module and the two matching requirements in `expense-ledger`.
+Follows the team documents: a reversal and a new posting, only when the Correction changes what the active posting records (LED-09). The Correction, the corrected Receipt Fields, the reversal and the new posting are written in one database transaction. Every Ledger write for a Receipt (automatic posting, confirmation, Correction, rejection) locks that Receipt's row and checks its expected status, active posting and version, so a repeated or concurrent action cannot create a second active posting (LED-16). Only the Ledger module knows this. Other modules ask it to apply a Correction, so switching to amendments changes one module and the two matching requirements in `expense-ledger`. Details, including the 100 ILS to 110 ILS example, are in the [Event-Sourced Ledger ADR](../../../docs/adr/event-sourced-ledger.md) (Proposed).
 
 ### Who can decide (ADR 5)
 

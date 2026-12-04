@@ -1007,8 +1007,6 @@
 ● The session is closed in the journal; nothing is committed or pushed.
 
   I set the end time to 00:36, the system clock time when I wrote the entry.
-  Your message had <HH:MM> as a placeholder, so change it if you meant a
-  different time.
 
   REP-02, REP-11 and REP-12 cover all three properties:
 

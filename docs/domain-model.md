@@ -82,14 +82,14 @@ classDiagram
     Ledger "1" o-- "0..*" LedgerEntry : appends
     LedgerEntry "0..*" --> "1" Receipt : records
     Correction "0..*" --> "1" Receipt : changes a Field of
-    Correction "0..1" --> "0..2" LedgerEntry : causes (reversal + new posting)
+    Correction "0..*" --> "0..2" LedgerEntry : causes (reversal + new posting)
 ```
 
 **Reading the diagram:**
 
 - `*--` (filled diamond) means composition. A **Line Item** has no life outside its **Receipt**.
 - `[0..1]` means the field can be missing. CORD v2 has no merchant or date labels, and real receipts are often unreadable, so these fields are optional.
-- A **Correction** made on an already-posted receipt produces up to two Ledger Entries: a `reversal` of the old entry and a new `posting`. A Correction made before posting produces none.
+- A **Correction** made on an already-posted receipt produces two Ledger Entries, a `reversal` of the active posting and a new `posting`, only when it changes what the posting records: the total, currency, receipt date or category. A Correction that changes only evidence, such as a quantity, produces none, and so does a Correction made before posting. Several Corrections applied together produce at most one such pair (proposed, [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md)).
 
 ## 3. Receipt lifecycle
 
@@ -102,8 +102,8 @@ stateDiagram-v2
     received --> needs_review : Delivery Attempts used up (reason processing_failed)
     needs_review --> posted : Reviewer confirms (with or without Corrections)
     needs_review --> rejected : Reviewer rejects (not a receipt, unreadable, Duplicate)
-    auto_posted --> auto_posted : Correction (reversal + new posting)
-    posted --> posted : Correction (reversal + new posting)
+    auto_posted --> auto_posted : Correction (reversal + new posting if the posting changes)
+    posted --> posted : Correction (reversal + new posting if the posting changes)
 ```
 
 `received` covers Extraction, Repair Attempts, Arithmetic Validation and the Ledger write. A receipt becomes `auto_posted` only when its posting Ledger Entry has been appended (INV-9). If the append fails, nothing is written: the receipt stays `received` and posting runs again. Running it again is safe because INV-7 allows only one active posting. The decision is made once, after the last Repair Attempt, so a receipt never moves from `auto_posted` back to `needs_review`. A posted receipt is fixed with a Correction, not by reopening it.
@@ -112,7 +112,7 @@ A **Duplicate** never enters `received`. It is created directly as `needs_review
 
 If processing fails for a technical reason (a stopped worker, a storage error, Ledger writes that keep failing) on every allowed Delivery Attempt, the receipt moves to `needs_review` with reason `processing_failed`, and the underlying error is kept with it. This is distinct from `extraction_failed`, which means the model itself failed. Redelivery never breaks INV-7: the final write only applies while the receipt is still `received` and the worker still owns the job. The mechanism is in the [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md).
 
-`auto_posted` and `posted` are kept as separate statuses on purpose. The project hook asks *what precision auto-posted receipts actually reach*. That can only be measured if receipts posted by the system and receipts confirmed by a human stay distinguishable. An `auto_posted` receipt keeps that status after a Correction. The Correction itself is the evidence that the automatic posting was wrong, which is how auto-post precision can be counted from the Ledger.
+`auto_posted` and `posted` are kept as separate statuses on purpose. The project hook asks *what precision auto-posted receipts actually reach*. That can only be measured if receipts posted by the system and receipts confirmed by a human stay distinguishable. An `auto_posted` receipt keeps that status after a Correction. A reversal and new posting caused by a Correction are audit evidence that the posted content changed; a Correction to evidence only, such as a quantity, leaves the posting unchanged. Auto-post Precision itself is measured against labelled data, as its glossary entry defines, not from the Ledger alone.
 
 ## 4. DDD building blocks
 

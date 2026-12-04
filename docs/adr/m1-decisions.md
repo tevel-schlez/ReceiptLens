@@ -599,7 +599,9 @@ Changing the list affects the labelling rubric and evaluation only, as long as i
 
 ADRs 1, 2 and 4 rely on changing a posting after review, so this should be decided early.
 
-**Preliminary specs follow the team documents:** a Correction that changes a posted value (total, allocation, category or date) appends a `reversal` and a new `posting`. A Correction that changes only evidence, such as a quantity, appends no Ledger Entry. The glossary can be read as requiring a reversal and posting for every Correction on a posted Receipt, so this needs confirming.
+**Preliminary specs follow the team documents:** a Correction that changes a posted value (total, allocation, category or date) appends a `reversal` and a new `posting`. A Correction that changes only evidence, such as a quantity, appends no Ledger Entry. The glossary and domain model now say the same (they could earlier be read as requiring a reversal and posting for every Correction on a posted Receipt).
+
+**Standalone ADR:** the [Event-Sourced Ledger ADR](event-sourced-ledger.md) (Proposed) works this position out: what postings and reversals record, which writes commit together, how retries and concurrent Reviewer actions keep one active posting, and the comparison with amendment below. It proposes reversal plus replacement. The choice between the two stays a team decision.
 
 **Roni's leaning, kept as the alternative:**
 

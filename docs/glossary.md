@@ -262,7 +262,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Correction
 
-**Definition:** A recorded change by a Reviewer to one extracted Field of a Receipt, storing the old value, the new value, who changed it and when. It is never edited or deleted. If the Receipt is already posted, the Correction causes a reversal Ledger Entry and a new posting Ledger Entry.
+**Definition:** A recorded change by a Reviewer to one extracted Field of a Receipt, storing the old value, the new value, who changed it and when. It is never edited or deleted. If the Receipt is already posted and the Correction changes what its active posting records (the total, currency, receipt date, a category or a Category Allocation), it causes a reversal Ledger Entry and a new posting Ledger Entry, written together with the Correction. A Correction that changes only evidence, such as a quantity, causes no Ledger Entry.
 
 **Not to be confused with:** *Repair Attempt* — a Repair Attempt is the system asking the VLM again. A Correction is a human's decision.
 
@@ -274,7 +274,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Ledger Entry]], [[Reviewer]], [[Field]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("corrections are events"), domain-model.md INV-6. Storage is decided in the ADR ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("corrections are events"), domain-model.md INV-6, OpenSpec LED-09. Storage is proposed in the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Proposed, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
 
 ### Delivery Attempt
 
@@ -386,11 +386,11 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Ledger Entry]], [[Correction]], [[Posting]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("the ledger is event-sourced"), domain-model.md INV-4. Storage design is in the ADR ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("the ledger is event-sourced"), domain-model.md INV-4. Storage design is proposed in the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Proposed, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
 
 ### Ledger Entry
 
-**Definition:** One immutable record in the Ledger. It is either a `posting` (records a Receipt's total as an expense) or a `reversal` (cancels an earlier posting).
+**Definition:** One immutable record in the Ledger. It is either a `posting` (records a Receipt's total as an expense) or a `reversal` (cancels an earlier posting, which it references). A posting is active until a reversal cancels it; a Receipt has at most one active posting. *Proposed ([Event-Sourced Ledger ADR](adr/event-sourced-ledger.md)): a posting appended with a reversal after a Correction is a replacement posting and references the posting it replaces.*
 
 **Not to be confused with:** *Line Item* — a Line Item is one line printed on a receipt. A Ledger Entry is one record in our books for a whole Receipt.
 
@@ -556,7 +556,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Posting
 
-**Definition:** Appending a `posting` Ledger Entry for a Receipt. The system does it for Auto-posted receipts (automatic posting). A Reviewer does it when confirming a receipt in Human Review. The entry and the new Receipt status are written in one transaction (INV-9).
+**Definition:** Appending a `posting` Ledger Entry for a Receipt. The system does it for Auto-posted receipts (automatic posting). A Reviewer does it when confirming a receipt in Human Review, and when a Correction changes what the active posting records (together with a reversal). The entry and the new Receipt status are written in one transaction (INV-9).
 
 **Not to be confused with:** *Upload* — uploading creates a Receipt. Posting records it in the Ledger.
 

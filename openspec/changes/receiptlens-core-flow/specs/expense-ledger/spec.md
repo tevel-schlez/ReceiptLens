@@ -125,9 +125,11 @@ Every change to the Ledger SHALL keep its full history and SHALL be possible to 
 - **THEN** every posting, reversal, Correction, confirmation and rejection is returned in order with its actor, interface, time and source proposal, if any
 
 ### Requirement: LED-09 Changing a posted Receipt
-When a Correction changes the total, currency, receipt date, a category or a Category Allocation of a posted Receipt, the system SHALL append a reversal of the active posting and a new posting in one atomic write. A Correction that changes none of these SHALL append no Ledger Entry. The Receipt Status SHALL NOT change.
+When a Correction changes the total, currency, receipt date, a category or a Category Allocation of a posted Receipt, the system SHALL append a reversal of the active posting and a new posting, in one atomic write with the Correction and the corrected Fields. A Correction that changes none of these SHALL append no Ledger Entry. The Receipt Status SHALL NOT change.
 
 **Type:** functional.
+
+**Open decision:** ADR 12. Reversal plus new posting is the proposed mechanism; amendment is the alternative.
 
 #### Scenario: Corrected total
 - **WHEN** a Reviewer corrects the total of a posted Receipt from 54.500 to 45.500
@@ -140,6 +142,22 @@ When a Correction changes the total, currency, receipt date, a category or a Cat
 #### Scenario: Date added
 - **WHEN** a Reviewer adds the date of an Undated Receipt
 - **THEN** its new posting belongs to that month
+
+#### Scenario: Corrected total in the history and the report
+- **GIVEN** an Auto-posted Receipt dated in March whose active posting is 100.00 ILS
+- **WHEN** a Reviewer corrects its total to 110.00 ILS
+- **THEN** its history shows the posting of 100.00 ILS, the Correction, a reversal of 100.00 ILS and a posting of 110.00 ILS, in that order
+- **AND** only the posting of 110.00 ILS is active, the Receipt stays `auto_posted`, and the current March report counts 110.00 ILS for it
+
+#### Scenario: Correction write fails
+- **GIVEN** a posted Receipt whose active posting is 100.00 ILS
+- **WHEN** a Reviewer corrects its total to 110.00 ILS and the write fails
+- **THEN** the Reviewer gets a structured error, no Correction and no Ledger Entry are stored, the total is still 100.00 ILS, and the posting of 100.00 ILS is still active
+
+#### Scenario: Line amount that leaves the posting unchanged
+- **GIVEN** a posted Receipt whose Line Items all have the same category
+- **WHEN** a Reviewer corrects one line amount and not the total
+- **THEN** the Correction is stored and no Ledger Entry is appended
 
 ### Requirement: LED-10 Reversal
 A reversal SHALL cancel exactly one posting, with the same total and Category Allocations. A reversal SHALL be appended only as part of a Correction or of a Reviewer's rejection. An Agent SHALL NOT reverse a posting.
@@ -200,6 +218,12 @@ Each export SHALL record the Ledger position it was made from, and SHALL be repr
 - **WHEN** a posting is corrected after an export and the export is requested again at its recorded position
 - **THEN** the result equals the original export
 
+#### Scenario: Corrected date moves the expense
+- **GIVEN** a March export was saved at a Ledger position while a Receipt dated in March had an active posting of 110.00 ILS
+- **WHEN** a Reviewer later corrects that Receipt's date to a day in April
+- **THEN** the current March report no longer counts the Receipt, and the current April report counts 110.00 ILS for it
+- **AND** the March export requested again at its recorded position still counts 110.00 ILS for the Receipt in March
+
 ### Requirement: LED-15 Safe CSV export
 CSV exports SHALL NOT contain receipt text that a spreadsheet program would run as a formula.
 
@@ -208,3 +232,24 @@ CSV exports SHALL NOT contain receipt text that a spreadsheet program would run 
 #### Scenario: Formula in a Merchant name
 - **WHEN** a Merchant name is `=HYPERLINK("http://example.com")`
 - **THEN** the exported cell is stored as text
+
+### Requirement: LED-16 Repeated and concurrent Reviewer actions
+A Reviewer's Correction, confirmation or rejection that is sent again SHALL be applied at most once. An action made from an outdated view of the Receipt SHALL be refused with a structured error, and nothing from it SHALL be written. No combination of automatic posting and Reviewer actions SHALL leave a Receipt with more than one active posting (INV-7).
+
+**Type:** quality attribute (data integrity).
+
+**Open decision:** Event-Sourced Ledger ADR (Proposed).
+
+#### Scenario: Correction sent twice
+- **WHEN** the same Correction request of a Reviewer arrives twice, because the first reply was lost
+- **THEN** one Correction is stored, at most one reversal and one new posting are appended, and the second request returns the first result
+
+#### Scenario: Two Reviewers correct the same total
+- **GIVEN** two Reviewers open a posted Receipt whose active posting is 100.00 ILS
+- **WHEN** the first corrects the total to 110.00 ILS, and then the second, still seeing 100.00 ILS, corrects it to 120.00 ILS
+- **THEN** the first Correction is applied, the second is refused with a conflict error, and the posting of 110.00 ILS is the only active posting
+
+#### Scenario: Confirmation sent from two windows
+- **GIVEN** a Receipt that Needs Review
+- **WHEN** a Reviewer confirms it from two windows at the same time
+- **THEN** it has exactly one active posting and one recorded confirmation
