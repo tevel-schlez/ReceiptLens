@@ -60,6 +60,24 @@ Terms already used in the team's issues are kept as written: *arithmetic validat
 
 Code names marked *(proposed)* are not final. Whoever first writes the code confirms them in that PR and updates this file.
 
+### Agent
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI with an Agent token. It can make a Proposed Correction but can never confirm or reject a Receipt.
+
+**Not to be confused with:** *Reviewer* — a Reviewer is a person and can confirm. An Agent cannot.
+
+**Avoid:** bot, assistant, AI user
+
+**Code name:** `agent` (actor value, proposed)
+
+**Example:** Claude Code lists the Review Queue and makes a Proposed Correction for receipt R-0042.
+
+**Related:** [[Reviewer]], [[Proposed Correction]]
+
+**Source / decision:** [ADR 5](adr/m1-decisions.md)
+
 ### Amount
 
 **Definition:** A sum of money: an integer in the smallest unit of its currency, plus an ISO 4217 currency code. Deterministic code converts receipt text such as `"45,500"` into an Amount (currency normalisation). AI is not used for this.
@@ -108,6 +126,42 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1), [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2), domain-model.md §7
 
+### Auto-post Coverage
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The share of evaluated Receipts that are Auto-posted. Provisionally Posted Receipts are not counted.
+
+**Not to be confused with:** *Auto-post Precision* — coverage is how many Receipts are Auto-posted. Precision is how many of those are right.
+
+**Avoid:** auto-post rate, automation rate
+
+**Code name:** `auto_post_coverage` (proposed)
+
+**Example:** 60 of 100 Receipts are Auto-posted, so coverage is 60%.
+
+**Related:** [[Auto-posted]], [[Auto-post Precision]]
+
+**Source / decision:** [ADR 7](adr/m1-decisions.md)
+
+### Auto-post Precision
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The share of Auto-posted Receipts whose total, and every line amount used in the Category Allocations, match their labels. Provisionally Posted Receipts are reported separately.
+
+**Not to be confused with:** *Total exact match* — total exact match is measured over all evaluated Receipts and looks only at the total.
+
+**Avoid:** auto-post accuracy
+
+**Code name:** `auto_post_precision` (proposed)
+
+**Example:** 57 of 60 Auto-posted Receipts match their labels, so precision is 95%.
+
+**Related:** [[Auto-posted]], [[Auto-post Coverage]]
+
+**Source / decision:** [ADR 1](adr/m1-decisions.md)
+
 ### Auto-posted
 
 **Definition:** The status of a Receipt that the system posted to the Ledger with no human involved. The status is set only in the same transaction that appends the posting Ledger Entry. If that write fails, the Receipt stays `received` and posting is retried (INV-9). A Receipt is eligible to be Auto-posted **if and only if** all of these conditions hold after the last Repair Attempt:
@@ -133,6 +187,78 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 **Related:** [[Needs Review]], [[Posting]], [[Receipt Status]], [[Repair Limit]]
 
 **Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3), domain-model.md INV-3. Each AP-n condition is meant to become one verifiable claim in `docs/verifiability.md` ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)).
+
+### Baseline
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface.
+
+**Not to be confused with:** *Regression gate* — the gate compares a new version with an earlier one. The Baseline is a different approach.
+
+**Avoid:** benchmark, reference model
+
+**Code name:** baseline extractor (proposed)
+
+**Example:** The Baseline finds the total on an image with one regular expression.
+
+**Related:** [[Extraction]]
+
+**Source / decision:** [ADR 8](adr/m1-decisions.md)
+
+### Blind Extraction
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before.
+
+**Not to be confused with:** *Repair Attempt* — a Repair Attempt tells the model which rule was violated. A Blind Extraction does not.
+
+**Avoid:** blind re-read, retry, second reading
+
+**Code name:** `BlindExtraction` (proposed)
+
+**Example:** The Subtotal Rule fails, so the image is extracted three more times with the original prompt.
+
+**Related:** [[Extraction]], [[Candidate Value]], [[Repair Attempt]]
+
+**Source / decision:** [ADR 3](adr/m1-decisions.md)
+
+### Candidate Value
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** A value for one Field that appeared in the first Extraction or in a Blind Extraction and may replace the current value. It must have been read from the image.
+
+**Not to be confused with:** *Calculated value* — a number that was only computed to satisfy a rule is never a Candidate Value.
+
+**Avoid:** guess, alternative, suggestion
+
+**Code name:** `CandidateValue` (proposed)
+
+**Example:** A line amount is Rp 29,000 in two Extractions and Rp 24,000 in two. Both are Candidate Values.
+
+**Related:** [[Blind Extraction]], [[Field]]
+
+**Source / decision:** [ADR 3](adr/m1-decisions.md)
+
+### Category Allocation
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The part of a posting that belongs to one Expense Category. The Category Allocations of a posting add up exactly to its total and are computed by deterministic code. *Conflicts with the current domain model, where a Ledger Entry has one category.*
+
+**Not to be confused with:** *Line Item* — a Line Item is printed on the receipt. A Category Allocation is calculated and includes a share of tax, service charge and discounts.
+
+**Avoid:** split, share, category amount
+
+**Code name:** `CategoryAllocation` (proposed)
+
+**Example:** A total of 110 with line amounts food 60 and office 40 becomes food 66 and office 44.
+
+**Related:** [[Ledger Entry]], [[Expense Category]], [[Line Item]]
+
+**Source / decision:** [ADR 1](adr/m1-decisions.md)
 
 ### Correction
 
@@ -278,6 +404,24 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** Team template example entry, extended. [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm)
 
+### Line Rule
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The arithmetic rule that quantity x unit price - line discount equals the line amount. It is applied per Line Item. *Not in the current Arithmetic Contract.*
+
+**Not to be confused with:** *Subtotal Rule* — the Line Rule looks inside one Line Item. The Subtotal Rule adds Line Items up.
+
+**Avoid:** check A, line check
+
+**Code name:** `LINE_RULE` (proposed)
+
+**Example:** `Coffee 2 x 12,000 24,000` passes.
+
+**Related:** [[Line Item]], [[Arithmetic Contract]], [[Rule Result]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)
+
 ### Merchant
 
 **Definition:** The business that issued a Receipt. It is optional because CORD v2 removed store information from its published labels, and many receipts have no readable name.
@@ -319,6 +463,78 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3). Storing the reasons makes the routing decision auditable and lets evaluation count failures by cause.
 
+### Not Extracted
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The state of a Field that the extractor does not extract at all, so nothing is known about it. Each extractor declares the Fields it extracts, and deterministic code marks every other Field Not Extracted. The model never sets this state. In arithmetic rules a Not Extracted Field is treated like an Unreadable one, and field-level F1 counts it as a miss.
+
+**Not to be confused with:** *Not Printed* — a Not Printed Field is known to be absent from the receipt. *Unreadable* — an Unreadable Field is on the receipt, and the extractor tried to read it.
+
+**Avoid:** skipped, not read, unknown (alone)
+
+**Code name:** `not_extracted` (proposed)
+
+**Example:** The Baseline extracts only the total and the date, so the Line Items and the subtotal of every receipt it processes are Not Extracted.
+
+**Related:** [[Not Printed]], [[Unreadable]], [[Baseline]], [[Field]]
+
+**Source / decision:** PR [#6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review, [ADR 2](adr/m1-decisions.md)
+
+### Not Printed
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The state of a Field that does not appear on the receipt. A Not Printed Amount counts as 0 in arithmetic rules, except the total.
+
+**Not to be confused with:** *Unreadable* — an Unreadable Field is on the receipt but cannot be read. *Not Extracted* — the extractor did not look for the Field.
+
+**Avoid:** missing (alone), empty, null
+
+**Code name:** `not_printed` (proposed)
+
+**Example:** A receipt with no tax line has tax Not Printed.
+
+**Related:** [[Unreadable]], [[Field]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)
+
+### Other Charge
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** An Amount added to a receipt that is neither tax nor service charge. Counts as 0 when Not Printed.
+
+**Not to be confused with:** *Service Charge* — see Receipt Amounts.
+
+**Avoid:** extra, fee (alone)
+
+**Code name:** `Receipt.other_charge` (proposed; CORD: `othersvc_price`)
+
+**Example:** A packaging charge of Rp 2,000.
+
+**Related:** [[Total Rule]], [[Receipt Amounts]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)
+
+### Plausible Range
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The configured lowest and highest believable total for a currency. A Receipt whose total is outside it Needs Review, because arithmetic rules cannot see a scale error.
+
+**Not to be confused with:** *Tolerance* — a tolerance compares two numbers. A Plausible Range looks at one total.
+
+**Avoid:** amount cap, limit (alone)
+
+**Code name:** `PLAUSIBLE_RANGE` config value (proposed)
+
+**Example:** A total of Rp 25 is below the range for IDR, so the Receipt Needs Review.
+
+**Related:** [[Amount]], [[Needs Review]]
+
+**Source / decision:** [ADR 6](adr/m1-decisions.md)
+
 ### Posting
 
 **Definition:** Appending a `posting` Ledger Entry for a Receipt. The system does it for Auto-posted receipts (automatic posting). A Reviewer does it when confirming a receipt in Human Review. The entry and the new Receipt status are written in one transaction (INV-9).
@@ -334,6 +550,78 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 **Related:** [[Ledger Entry]], [[Auto-posted]]
 
 **Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("automatic posting"), [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm)
+
+### Posting Policy
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The deterministic set of conditions that decides whether a Receipt is Auto-posted, Provisionally Posted or Needs Review, and records the review reasons.
+
+**Not to be confused with:** *Arithmetic Validation* — Arithmetic Validation reports Rule Results. The Posting Policy decides what happens.
+
+**Avoid:** gate, router, decision engine
+
+**Code name:** `decide_posting()` (proposed)
+
+**Example:** A Receipt with a Line Rule failure and passing subtotal and total rules is Provisionally Posted.
+
+**Related:** [[Auto-posted]], [[Provisionally Posted]], [[Needs Review]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)
+
+### Printed Rounding
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** A rounding Amount shown on its own line of a receipt. It can be negative. Counts as 0 when Not Printed.
+
+**Not to be confused with:** *Tolerance* — Printed Rounding is on the receipt. A tolerance is a rule setting.
+
+**Avoid:** rounding error, adjustment
+
+**Code name:** `Receipt.printed_rounding` (proposed)
+
+**Example:** A line `Rounding -50`.
+
+**Related:** [[Total Rule]], [[Receipt Amounts]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)
+
+### Proposed Correction
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** A change to a Field suggested by an Agent or a Reviewer that has not been applied. It changes nothing until a Reviewer makes it a Correction.
+
+**Not to be confused with:** *Correction* — a Correction has been made by a Reviewer.
+
+**Avoid:** draft, suggestion, pending edit
+
+**Code name:** `propose_correction` (agent tool name from the project brief)
+
+**Example:** An Agent proposes changing `line_items[2].line_amount` to Rp 24,000.
+
+**Related:** [[Correction]], [[Agent]], [[Reviewer]]
+
+**Source / decision:** [ADR 5](adr/m1-decisions.md)
+
+### Provisionally Posted
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The status of a Receipt that the system posted to the Ledger and that also waits in the Review Queue, because its posted Amounts are supported but something else needs a human. *Not in the current domain model, where queued Receipts are not posted.*
+
+**Not to be confused with:** *Needs Review* — a Receipt that Needs Review is not in the Ledger. A Provisionally Posted Receipt is.
+
+**Avoid:** provisional (alone), soft-posted, pending
+
+**Code name:** `ReceiptStatus.PROVISIONALLY_POSTED` (proposed)
+
+**Example:** Subtotal and total rules pass, but one quantity does not match its line amount.
+
+**Related:** [[Auto-posted]], [[Needs Review]], [[Review Queue]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)
 
 ### Receipt
 
@@ -448,3 +736,129 @@ These short terms are the Amounts printed on a Receipt.
 **Related:** [[Human Review]], [[Correction]]
 
 **Source / decision:** domain-model.md §8 (no user accounts in M1)
+
+### Rule Result
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The result of one arithmetic rule: `pass`, `fail`, `not_applicable` or `uncheckable`. *The current glossary treats a rule that cannot be evaluated as violated.*
+
+**Not to be confused with:** *Posting outcome* — a Rule Result concerns one rule. The Posting Policy combines them.
+
+**Avoid:** check status
+
+**Code name:** `RuleResult` (enum, proposed)
+
+**Example:** A line with no printed unit price gives `not_applicable` for the Line Rule.
+
+**Related:** [[Arithmetic Validation]], [[Not Printed]], [[Unreadable]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)
+
+### Subtotal Rule
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The arithmetic rule that line amounts add up to the printed subtotal, or to subtotal + tax, or to subtotal + tax + service charge. Refines INV-1.
+
+**Not to be confused with:** *Total Rule* — see that entry.
+
+**Avoid:** check B
+
+**Code name:** `SUBTOTAL_RULE` (proposed)
+
+**Example:** Lines of 10,000 and 14,000 with subtotal 24,000 pass.
+
+**Related:** [[Arithmetic Contract]], [[Tax Treatment]], [[Total Rule]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)
+
+### Tax Treatment
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** How tax relates to the printed prices: `added`, `included`, `lines_include_tax` or `lines_include_tax_and_service`. Arithmetic Validation records the one that satisfies the rules.
+
+**Not to be confused with:** *Tax* — Tax is an Amount. Tax Treatment says how it takes part in the rules.
+
+**Avoid:** tax mode, tax type
+
+**Code name:** `TaxTreatment` (enum, proposed)
+
+**Example:** Subtotal 24,000, tax 2,400 and total 26,400 match `added`.
+
+**Related:** [[Subtotal Rule]], [[Total Rule]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)
+
+### Total Rule
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The arithmetic rule that subtotal - discount + service charge + other charge + printed rounding + tax (unless already included) equals the printed total. Refines INV-2.
+
+**Not to be confused with:** *Subtotal Rule* — the Subtotal Rule compares Line Items with the subtotal.
+
+**Avoid:** check C
+
+**Code name:** `TOTAL_RULE` (proposed)
+
+**Example:** Subtotal 24,000 + tax 2,400 = total 26,400.
+
+**Related:** [[Arithmetic Contract]], [[Tax Treatment]], [[Subtotal Rule]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)
+
+### Uncategorized
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The system value for a Line Item that received no valid Expense Category. AI cannot choose it. *The current glossary sends such Receipts to Needs Review (AP-5).*
+
+**Not to be confused with:** *`other`* — `other` is a valid category chosen by AI.
+
+**Avoid:** unknown, none
+
+**Code name:** `uncategorized` (proposed)
+
+**Example:** The categorizer skips one Line Item on every try, so it becomes Uncategorized.
+
+**Related:** [[Expense Category]], [[Provisionally Posted]]
+
+**Source / decision:** [ADR 8](adr/m1-decisions.md)
+
+### Undated
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The state of a posting whose Receipt has no valid date. It belongs to no month until a Reviewer adds the date.
+
+**Not to be confused with:** *Posting time* — `posted_at` is when the system posted it, not the receipt date.
+
+**Avoid:** dateless, no-date
+
+**Code name:** `receipt_date = null` (proposed)
+
+**Example:** A posted Receipt with a torn-off date appears in the Undated count of the monthly report.
+
+**Related:** [[Auto-posted]], [[Ledger]]
+
+**Source / decision:** [ADR 4](adr/m1-decisions.md)
+
+### Unreadable
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The state of a Field that is printed on the receipt but cannot be read or normalised. A rule that needs it is `uncheckable`.
+
+**Not to be confused with:** *Not Printed* and *Not Extracted* — see those entries.
+
+**Avoid:** missing (alone), illegible
+
+**Code name:** `unreadable` (proposed)
+
+**Example:** A smudged subtotal.
+
+**Related:** [[Not Printed]], [[Rule Result]]
+
+**Source / decision:** [ADR 2](adr/m1-decisions.md)

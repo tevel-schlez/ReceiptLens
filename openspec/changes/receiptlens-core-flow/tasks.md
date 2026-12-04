@@ -1,0 +1,73 @@
+# Tasks
+
+Draft. Groups 2 and later depend on the team decisions in group 1. Requirement IDs refer to the specs of this change.
+
+## 1. Team decisions
+
+- [ ] 1.1 Extend `docs/analysis/cord_contract_check.py` with the Line Rule, Subtotal Rule, Total Rule and Tax Treatments of ADR 2; verify it reports pass, fail and uncheckable counts for the CORD validation labels with zero tolerance and with a tolerance of 1, and record them in `domain-model.md` §10 before task 1.2
+- [ ] 1.2 Decide ADR 2 as a group (conflicts 1, 4 and 5), then ADRs 1, 3-6, 8 and 12, conflicts 3 and 6-9, and the decimal places for IDR; verify each ADR in `docs/adr/m1-decisions.md` is `Accepted` or `Rejected` with a date
+- [ ] 1.3 In the follow-up PR on the glossary and domain model, align with the decisions: the Receipt Status, Needs Review and Review Queue entries, the lifecycle in §3, INV-9 (add `provisionally_posted` if adopted), the class diagram (Category Allocations if conflict 3 is adopted), and the proposed entries; verify no entry is still marked as conflicting
+- [ ] 1.4 Update these specs to match the decisions and remove the resolved **Open decision** lines; verify `openspec validate receiptlens-core-flow --strict` passes
+- [ ] 1.5 Ask course staff the questions listed in `m1-decisions.md`; verify each answer is recorded there
+- [ ] 1.6 Decide the stack and storage (ADRs 11 and 16); verify both are recorded as `Accepted`
+- [ ] 1.7 Move each decided ADR from `m1-decisions.md` into Tevel's ADR files for #2 (ownership agreed 2026-12-04); verify every link to an ADR in the specs, glossary and journal still resolves
+
+## 2. Rules and normalisation
+
+- [ ] 2.1 Set up the backend package and test runner; verify an empty test run passes and the domain core imports no LLM SDK
+- [ ] 2.2 Implement Field states, including Not Extracted, and Amount, currency and date normalisation; verify tests cover every scenario in VAL-02 to VAL-06
+- [ ] 2.3 Implement the three arithmetic rules, Rule Results and Tax Treatment; verify tests cover every scenario in VAL-07 to VAL-13
+- [ ] 2.4 Implement the Plausible Range and separator reasons; verify a Receipt scaled by 1,000 reports `total_out_of_range`
+- [ ] 2.5 Add each requirement as a claim in `docs/verifiability.md` under its ID; verify every claim links to a test
+
+## 3. Posting Policy
+
+- [ ] 3.1 Implement the Posting Policy and decision record; verify tests cover every row of the ADR 2 table and every scenario in `posting-policy`, including a Receipt without a date that is eligible for Auto-posted
+- [ ] 3.2 Compute Auto-post Precision and Auto-post Coverage; verify with a fixed example of 100 labelled Receipts that gives 95% and 60%
+
+## 4. Ledger
+
+- [ ] 4.1 Implement the append-only Ledger with postings and reversals; verify tests show entries cannot be updated or deleted and at most one posting is active
+- [ ] 4.2 Write the Receipt Status and the posting in one atomic write; verify a forced write failure leaves the Receipt `received` with no Ledger Entry, and that posting runs again without a second active posting (LED-03, LED-04)
+- [ ] 4.3 Implement Category Allocations; verify tests with random line amounts always add up exactly to the total
+- [ ] 4.4 Apply Corrections to posted Receipts; verify changed posted values append a reversal and posting, other changes append none, and an Agent cannot reverse a posting
+- [ ] 4.5 Implement monthly queries, the Undated list and CSV export; verify Undated, provisional, per-currency, reproducible-export and formula scenarios
+
+## 5. Ingestion
+
+- [ ] 5.1 Implement upload, image storage and receipt status; verify valid, invalid-format and too-large scenarios
+- [ ] 5.2 Implement Duplicate detection; verify both Duplicate scenarios
+- [ ] 5.3 Implement the job queue and the upload hand-off; verify an unavailable queue returns a structured error and creates no Receipt, and a job delivered twice gives at most one active posting
+- [ ] 5.4 Add the object store, queue, worker and persistence to `build/compose.yaml`; verify `docker compose up` starts all services
+
+## 6. Extraction and categorization
+
+- [ ] 6.1 Implement the Extractor interface and schema validation with a fake extractor; verify invalid-output and unavailable scenarios
+- [ ] 6.2 Implement the Baseline with its declared Fields; verify it runs on a CORD `dev` image through the same interface and every other Field is Not Extracted
+- [ ] 6.3 Implement the VLM extractor with stored provenance; verify switching extractors needs only configuration
+- [ ] 6.4 Implement the categorizer, its validation and fallback, and the drinks rule; verify every scenario in `expense-categorization`
+- [ ] 6.5 Add images with printed instructions and smudged subtotals to the tests; verify printed instructions change no outcome and record how often a smudged subtotal is read as Not Printed
+
+## 7. Repair
+
+- [ ] 7.1 Implement the change search, repair classification and repair source with fake Extractions; verify tests cover every row of the ADR 3 table and that the source never changes the classification
+- [ ] 7.2 Implement Blind Extractions and Repair Attempts with separate limits; verify tests inspect requests for leaked Rule Results and target values
+- [ ] 7.3 Store every attempt; verify a `dev` run reports total exact match, Auto-post Precision, Auto-post Coverage, tokens and cost for four arms: repair off, Repair Attempts only, Blind Extractions only, and both, with precision broken down by repair source
+
+## 8. Human review
+
+- [ ] 8.1 Implement the Review Queue, Corrections and re-validation; verify queue order and Correction scenarios
+- [ ] 8.2 Implement confirmation and rejection; verify every confirmation and rejection scenario, including that both leave the queue
+- [ ] 8.3 Implement authenticated roles per ADR 5; verify an Agent cannot confirm, reject, correct or reverse through any available interface
+- [ ] 8.4 Implement Proposed Corrections and dry-run; verify a proposal that passes every rule does not post the Receipt
+
+## 9. Integration
+
+- [ ] 9.1 Run one Receipt for each posting outcome from upload to Ledger; verify status, review reasons, Ledger Entries and history
+- [ ] 9.2 Reject a Provisionally Posted Receipt end to end; verify it has no active posting, is not in the queue, and its full history remains
+
+## Workflow follow-up
+
+- Write the remaining capabilities as separate changes: `model-gateway`, `application-api`, `cli`, `web-gui`, `agent-tools` and `extraction-evaluation`.
+- Deliver the dataset split and draft thresholds (ADR 7) for M1.
+- Archive this change after the team accepts it and implementation is complete.

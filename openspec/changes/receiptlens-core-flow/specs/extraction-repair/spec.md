@@ -1,0 +1,161 @@
+# Spec Delta
+
+## Purpose
+
+Tries to repair a Receipt that does not pass Arithmetic Validation, within fixed limits, and records how strong the evidence for each repair is.
+
+The Repair Loop of the brief is the Repair Attempt: a re-prompt that names the violated rule. Blind Extractions are an additional step, measured as a separate experiment. Repair follows ADR 3 (conflict 6) and depends on the outcomes of ADR 2, which needs a group decision.
+
+## ADDED Requirements
+
+### Requirement: REP-01 Repair trigger
+The system SHALL start repair only when the arithmetic results of a schema-valid Receipt do not make it eligible for Auto-posted. A `not_applicable` result SHALL NOT start repair.
+
+**Type:** functional.
+
+**Open decision:** ADR 2 (conflict 1), group decision.
+
+#### Scenario: Failing rule
+- **WHEN** the Subtotal Rule gives `fail`
+- **THEN** repair starts
+
+#### Scenario: No unit prices printed
+- **WHEN** the Line Rule gives `not_applicable` and the other rules pass
+- **THEN** repair does not start
+
+### Requirement: REP-02 Repair is bounded
+The system SHALL NOT exceed the configured number of Blind Extractions or the Repair Limit for one Receipt. Each limit SHALL be configurable separately, including 0. Setting both to 0 SHALL turn repair off.
+
+**Type:** constraint (course brief).
+
+#### Scenario: Limit reached
+- **WHEN** the Repair Limit is reached and the arithmetic results are unchanged
+- **THEN** no further model call is made for repair and the Posting Policy uses the current Rule Results
+
+#### Scenario: Repair off
+- **WHEN** both limits are 0
+- **THEN** a failing Receipt reaches the Posting Policy without further Extractions
+
+#### Scenario: Repair Attempts only
+- **WHEN** the Blind Extraction limit is 0 and the Repair Limit is greater than 0
+- **THEN** a failing Receipt gets Repair Attempts and no Blind Extraction
+
+#### Scenario: Blind Extractions only
+- **WHEN** the Repair Limit is 0 and the Blind Extraction limit is greater than 0
+- **THEN** a failing Receipt gets Blind Extractions and no Repair Attempt
+
+### Requirement: REP-03 Blind Extractions come before Repair Attempts
+When Blind Extractions are configured, the system SHALL make them before any Repair Attempt. A Blind Extraction SHALL NOT tell the model which rule failed or what it returned before.
+
+**Type:** functional.
+
+**Open decision:** ADR 3 (conflict 6).
+
+#### Scenario: Blind request
+- **WHEN** a Blind Extraction is made
+- **THEN** its request contains no Rule Result and no earlier extracted value
+
+### Requirement: REP-04 Candidate Values are read, not calculated
+The system SHALL only apply a Candidate Value from Blind Extractions that was read from the image in at least the configured number of Extractions. It SHALL limit the number of Candidate Values per Field. No repair step SHALL apply a calculated value.
+
+**Type:** functional.
+
+**Open decision:** ADR 3 (conflict 6).
+
+#### Scenario: Value never read
+- **WHEN** only a value that appeared in no Extraction would make the rules pass
+- **THEN** that value is not applied and may be shown to a Reviewer as calculated
+
+#### Scenario: Not enough agreement
+- **WHEN** a value appears in fewer Extractions than configured
+- **THEN** it is not used as a Candidate Value
+
+### Requirement: REP-05 A unique single-Field change
+From Blind Extractions, the system SHALL apply a change only when exactly one change of one Field makes the Receipt eligible for Auto-posted by its arithmetic results. The choice SHALL be deterministic.
+
+**Type:** functional.
+
+**Open decision:** ADR 3 (conflict 6).
+
+#### Scenario: One possible change
+- **WHEN** exactly one Candidate Value for one line amount makes all needed rules pass
+- **THEN** the system applies it
+
+#### Scenario: Several possible changes
+- **WHEN** two different single-Field changes would each make the needed rules pass
+- **THEN** neither is applied and repair continues with a Repair Attempt, if the limit allows
+
+### Requirement: REP-06 Repair Attempt
+A Repair Attempt SHALL give the model the image and the violated rule, or the Unreadable Field, and SHALL NOT state the number that would make the rule pass.
+
+**Type:** functional.
+
+**Open decision:** ADR 3 (conflict 6).
+
+#### Scenario: Target is withheld
+- **WHEN** a Repair Attempt is made because the subtotal and the line amounts differ
+- **THEN** the request names the rule and the Fields involved, and contains neither the required value nor the difference
+
+### Requirement: REP-07 Changes are found deterministically
+The system SHALL determine what a repair changed by comparing it with the first Extraction, and SHALL NOT rely on the model's description of the change.
+
+**Type:** constraint (model output is untrusted, AGENTS.md).
+
+#### Scenario: Unreported change
+- **WHEN** a Repair Attempt also changes a tax Amount
+- **THEN** the change is recorded even if the model does not mention it
+
+### Requirement: REP-08 Evidence of a repair
+The system SHALL classify every repair that makes the needed rules pass by the evidence for what it changed, whichever step produced the new value: `non_posted_field`, `two_rules`, `one_rule`, `several_fields` or `risky`. If several apply, the strictest SHALL be used, in the order `risky`, `several_fields`, `one_rule`, `two_rules`, `non_posted_field`.
+
+**Type:** functional.
+
+**Open decision:** ADR 3 (conflict 6); ADR 2 (conflict 1), group decision.
+
+#### Scenario: Quantity only
+- **WHEN** a repair changes only a quantity or unit price and the Subtotal Rule and Total Rule results are unchanged
+- **THEN** it is classified `non_posted_field`
+
+#### Scenario: Two independent rules
+- **WHEN** a Candidate Value changes a line amount and then both the Line Rule for that line and the Subtotal Rule give `pass`
+- **THEN** it is classified `two_rules` with source `blind_extraction`
+
+#### Scenario: Subtotal change
+- **WHEN** a Candidate Value changes the subtotal and then both the Subtotal Rule and the Total Rule give `pass`
+- **THEN** it is classified `two_rules`
+
+#### Scenario: Repair Attempt supported by two rules
+- **WHEN** a Repair Attempt changes only the subtotal and then both the Subtotal Rule and the Total Rule give `pass`
+- **THEN** it is classified `two_rules` with source `repair_attempt`
+
+#### Scenario: One rule
+- **WHEN** a repair changes the tax Amount and only the Total Rule supports it
+- **THEN** it is classified `one_rule`
+
+#### Scenario: Several Amounts changed
+- **WHEN** a repair changes more than one Amount Field
+- **THEN** it is classified `several_fields`
+
+#### Scenario: Evidence removed or total changed
+- **WHEN** a repair changes the total, removes a line, or changes a Field to Not Printed
+- **THEN** it is classified `risky`
+
+### Requirement: REP-09 Repair source
+The system SHALL record the repair source of every repair: `blind_extraction` or `repair_attempt`. The source SHALL NOT change the repair classification or the Posting Policy decision.
+
+**Type:** functional.
+
+**Open decision:** ADR 3 (conflict 6).
+
+#### Scenario: Same evidence, different source
+- **WHEN** one Receipt is repaired by a Blind Extraction and another by a Repair Attempt, and both repairs are classified `two_rules`
+- **THEN** both are eligible for Auto-posted, and their stored repair sources differ
+
+### Requirement: REP-10 Every attempt is kept
+The system SHALL store every Blind Extraction and Repair Attempt with its output, Rule Results, model, prompt version, tokens, cost and the change applied.
+
+**Type:** quality attribute (auditability, measurability).
+
+#### Scenario: Measure the Repair Loop
+- **WHEN** an evaluation runs with repair off, with Repair Attempts only, with Blind Extractions only, and with both steps
+- **THEN** total exact match, Auto-post Precision, Auto-post Coverage, tokens and cost can be reported for each, and Auto-post Precision can be broken down by repair source and repair classification

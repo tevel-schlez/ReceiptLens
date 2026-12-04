@@ -120,6 +120,63 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Draft the domain model and glossary | Shay Hahiashvili | 2026-12-08 |
 | Draft `docs/verifiability.md` and define how to evaluate the project hook | Aviel | 2026-12-08 |
 
+### 2026-12-02 — Preliminary OpenSpec specs and proposed M1 ADRs (#1)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-02 |
+| Start | 15:30 |
+| End | 23:00 |
+| Members | Roni Ostrovsky (absent: Shay Hahiashvili, Tevel Schlezinger, Tzohar — individual session) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Split ReceiptLens into OpenSpec capabilities, with what is in and out of scope for each.
+- Mark which parts use AI and which must stay deterministic.
+- List the open questions and assumptions that need an ADR.
+- Write preliminary M1 specs that use the team glossary (issue [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)).
+
+#### Achieved
+
+- [x] Split the system into 14 capabilities: 8 for the core flow, 6 left for later changes. Scope and AI boundary are in the [proposal](../openspec/changes/receiptlens-core-flow/proposal.md).
+- [x] Wrote proposed ADRs 1–6 and 8 with alternatives, consequences and open points. ADR 7 and ADRs 9–16 are recorded as pending ([adr/m1-decisions.md](adr/m1-decisions.md)).
+- [x] Merged the domain model and glossary branch (#3) into `roni/specs` (commit 8c11f2c) and compared them with the ADRs. Listed 9 conflicts, with the position the preliminary specs use for each.
+- [x] Corrected the ADRs using the CORD evidence in [domain-model.md](domain-model.md) §10: the Subtotal Rule now accepts line prices that include tax, and currency normalisation covers spaces and repeated separators.
+- [x] Added 22 proposed glossary entries. Existing entries were not changed.
+- [x] Added the glossary to `openspec/config.yaml`.
+- [x] Created the OpenSpec change [receiptlens-core-flow](../openspec/changes/receiptlens-core-flow/): proposal, 8 specs (73 requirements, 144 scenarios), design and draft tasks. `openspec validate --strict` passes.
+- [ ] Measure the proposed arithmetic rules on CORD labels — not done: an attempt to read the CORD train labels did not succeed, and the measurements in domain-model.md §10 are for a different set of rules. Added as task 2.1.
+- [ ] Commit and open a PR — not done: the files still need review.
+- [ ] Export the session history to `history/` — not done: the session was still open when this entry was written.
+
+#### Blockers / Decisions
+
+All decisions below are Roni's proposals and need a team decision. Links to alternatives are in [adr/m1-decisions.md](adr/m1-decisions.md).
+
+- Decision (proposed, ADR 1): one Ledger and at most one active posting per Receipt, with Line Items as evidence. A posting can be divided between several Expense Categories through Category Allocations.
+- Decision (proposed, ADR 2; answers Q1, Q2, Q7): Line Rule, Subtotal Rule and Total Rule, four Rule Results, zero tolerance, and four Tax Treatments. When the subtotal is not printed, use the sum of line amounts.
+- Decision (proposed, ADR 2): add a third outcome, Provisionally Posted, for Receipts that are posted and still wait in the Review Queue.
+- Decision (proposed, ADR 3): Blind Extractions come before any Repair Attempt. The outcome of a repaired Receipt depends on what changed and how many rules support it.
+- Decision (proposed, ADR 4; differs from Q5): a Receipt with no valid date is Provisionally Posted and Undated.
+- Decision (proposed, ADR 5, likely to change): an Agent can only make Proposed Corrections. Confirming needs a human secret typed at that moment.
+- Decision (proposed, ADR 6): no currency conversion. Totals are shown per currency.
+- Decision (proposed, ADR 8; answers Q6): a closed category list per Line Item. Whether `drinks` stays is unsure.
+- Decision: ADR 7 (dataset split and thresholds) is pending and left out of the specs. The brief lists both as M1 deliverables, so they need an owner.
+- Decision: the preliminary specs follow the team documents for Corrections on posted Receipts (reversal and new posting). ADR 12 stays pending, with an alternative recorded.
+- Blocker: conflicts 1 (outcomes), 3 (categories) and 4 (rules) change the core of the domain model and need to be decided with Shay. The smallest unit for rupiah must be decided together with the tolerance.
+- Blocker: several ADRs overlap with the ADR issue ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)) and need to be aligned with Tevel.
+- Blocker: four questions for course staff are open (end of `adr/m1-decisions.md`).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Decide conflicts 1, 3 and 4, and the rupiah unit with the tolerance | Whole team | 2026-12-05 |
+| Assign an owner for the dataset split and draft thresholds (ADR 7) | Whole team | 2026-12-05 |
+| Ask course staff the four open questions | TBD | TBD |
+| Measure the proposed arithmetic rules on the CORD dev labels | TBD | TBD |
+
 ### 2026-12-02 — Domain model, glossary and AGENTS.md (#3)
 
 | Field | Value |
@@ -217,3 +274,56 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Update the domain model and glossary to reflect the agreed terminology and lifecycle | Shay Hahiashvili | 2026-12-06 |
 | Draft the asynchronous processing ADR and review its overlap with the proposed ADRs in PR #6 | Tevel Schlezinger | 2026-12-06 |
 | Re-review PR #6 and merge once the outstanding comments are resolved | Tevel Schlezinger | 2026-12-07 |
+
+### 2026-12-04 — Addressing the PR #6 review of the preliminary specs (#1)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-04 |
+| Start | 14:18 |
+| End | 15:35 |
+| Members | Roni Ostrovsky (absent: Shay Hahiashvili, Tevel Schlezinger, Tzohar — individual session; ADR ownership agreed with Tevel separately) |
+| Type | review follow-up with Claude Code |
+
+#### Planned
+
+- Map every comment of the [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review (Shay's 8 points, Tevel's 7 inline comments) to a change, and leave none unaddressed.
+- Bring `roni/specs` up to date with `main` (INV-9 and the new INV-6 from #5).
+
+#### Achieved
+
+- [x] Merged `main` into `roni/specs` (commit 2c2182d).
+- [x] Upgraded the OpenSpec CLI from 1.16.0 to 2.3.0 and ran `openspec update`: the 1.x `.claude/commands/opsx/*` were removed and the skills refreshed (Shay 6b).
+- [x] Gave all 76 requirements a stable ID (ING, EXT, VAL, REP, CAT, POL, REV, LED) and a type: functional, quality attribute or constraint (Shay 8).
+- [x] Marked every requirement that depends on an undecided ADR with **Open decision**, and listed them in the [proposal](../openspec/changes/receiptlens-core-flow/proposal.md). ADR 2 is now `Needs group decision` (Shay 4, Tevel on categories and tolerance).
+- [x] Posting: the Posting Policy only decides; the Receipt Status and the posting Ledger Entry are written in one atomic write, and a failed write leaves the Receipt `received` (LED-03, LED-04; Shay 3, Tevel on the stored status).
+- [x] Repair: repairs are classified by evidence, not by the step that produced the value, and the repair source is stored. Repair Attempts are the brief's Repair Loop; Blind Extractions are an extra arm. Four evaluation arms (REP-08 to REP-10; Shay 1 and 2).
+- [x] Dates no longer change the outcome: an undated Receipt can be Auto-posted and is Undated (ADR 4; Shay 5).
+- [x] Agents can no longer reverse a posting (ADR 5, LED-10; Tevel on reversal without replacement).
+- [x] Amount scenarios state currency and integer, for IDR and ILS (VAL-02; Tevel).
+- [x] Added the Field state Not Extracted for the Baseline, with a proposed glossary entry (EXT-03; Tevel).
+- [x] Upload waits until the image is stored and the job queued, not for the model (ING-03).
+- [x] Removed `openspec/Project Topics.md`; the proposal links to the course file instead (Shay 6a).
+- [x] `openspec validate receiptlens-core-flow --strict` passes with CLI 2.3.0 (76 requirements, 164 scenarios).
+- [ ] Glossary entries Receipt Status, Needs Review, Review Queue, the lifecycle and the class diagram — not done: deferred to the follow-up PR after the ADR 2 and conflict 3 decisions, as Shay asked (task 1.3).
+- [x] Settled the ownership of the final ADR files with Tevel: they are Tevel's (#2). Recorded in [adr/m1-decisions.md](adr/m1-decisions.md) and task 1.7 (Shay 7).
+- [x] Committed and pushed to `roni/specs`: 07429e3 (OpenSpec tooling) and 252fb11 (review changes).
+- [x] Replied on [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6) with a [table mapping every review comment to its change](https://github.com/tevel-schlez/ReceiptLens/pull/6#issuecomment-7412941527), a reply in each of Tevel's 7 inline threads, and a [comment marking ADR 2 as a group decision](https://github.com/tevel-schlez/ReceiptLens/pull/6#issuecomment-7412794555).
+- [ ] Export the session history to `history/` — not done: the session was still open when this entry was written.
+
+#### Blockers / Decisions
+
+- Decision (Roni, proposed): a repair is judged by its evidence, whichever step produced it, so a Repair Attempt can lead to an Auto-posted Receipt ([ADR 3](adr/m1-decisions.md)).
+- Decision (Roni, proposed): a missing date never changes the outcome ([ADR 4](adr/m1-decisions.md)).
+- Decision (Roni, proposed): Agents cannot reverse postings ([ADR 5](adr/m1-decisions.md)).
+- Decision (Roni and Tevel): Tevel owns the final ADR files. Each ADR moves there from `m1-decisions.md` once the team decides it.
+- Blocker: ADR 2 (outcomes, rules, tolerance) needs a group decision. Measure the rules on CORD first (task 1.1).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Measure the ADR 2 rules on the CORD dev labels (task 1.1) | TBD | TBD |
+| Decide ADR 2 as a group | Whole team | TBD |
+| Move decided ADRs into Tevel's ADR files (task 1.7) | Tevel | TBD |
+| Export this session into `history/` | Roni | 2026-12-04 |
