@@ -9,7 +9,7 @@ The Posting Policy only decides. The stored Receipt Status changes in the same a
 ## ADDED Requirements
 
 ### Requirement: POL-01 Deterministic decision
-The Posting Policy SHALL use only recorded validation, repair, currency, category and Duplicate results. It SHALL NOT call a model or use model confidence.
+The Posting Policy SHALL use only recorded validation, repair, currency and category results. It SHALL NOT call a model or use model confidence. It runs only for Receipts that are processed: a Duplicate Needs Review at upload and never reaches it (ING-05).
 
 **Type:** constraint (AGENTS.md).
 
@@ -25,8 +25,8 @@ The Posting Policy SHALL give every processed Receipt exactly one decision. When
 **Open decision:** ADR 2 (conflict 1), group decision.
 
 #### Scenario: Two conditions
-- **WHEN** a Receipt is a Duplicate and has one Line Item that is `uncategorized`
-- **THEN** it Needs Review and carries both `duplicate` and `no_category`
+- **WHEN** a Receipt has no total and has one Line Item that is `uncategorized`
+- **THEN** it Needs Review and carries both `missing_total` and `no_category`
 
 ### Requirement: POL-03 Eligible for Auto-posted
 A Receipt SHALL be eligible for Auto-posted if and only if no condition for Needs Review or Provisionally Posted applies. Being eligible is the decision. The Receipt becomes `auto_posted` only when its posting is written (LED-03). How the arithmetic results were reached, by the first Extraction or by a repair, SHALL NOT matter except through the repair classification. The receipt date SHALL NOT affect eligibility.
@@ -83,15 +83,16 @@ A Receipt SHALL Need Review when the Total Rule does not give `pass`, the Subtot
 - **THEN** the Receipt Needs Review with reason `unreadable_line_amount`
 
 ### Requirement: POL-05 Other conditions for Needs Review
-A Receipt SHALL Need Review when any of `extraction_failed`, `schema_invalid`, `missing_total`, `duplicate`, `currency_conflict` or `total_out_of_range` applies, or when its repair is classified `risky`.
+A Receipt SHALL Need Review when any of `extraction_failed`, `schema_invalid`, `missing_total`, `currency_conflict` or `total_out_of_range` applies, or when its repair is classified `risky`. Two reasons are set outside the Posting Policy: `duplicate` at upload (ING-05) and `processing_failed` when processing cannot finish (ING-06).
 
 **Type:** functional.
 
 **Open decision:** ADR 2 (conflict 1), group decision.
 
 #### Scenario: Duplicate
-- **WHEN** a Receipt is a Duplicate and all rules pass
-- **THEN** it Needs Review with reason `duplicate`
+- **GIVEN** the system detected that an uploaded receipt image has the same SHA-256 hash as a previously uploaded image
+- **WHEN** the status of the duplicate Receipt is requested
+- **THEN** the response returns status `needs_review` with reason `duplicate`
 
 #### Scenario: Total changed by repair
 - **WHEN** repair changed the total and all rules then pass

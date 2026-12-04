@@ -24,25 +24,41 @@ The system SHALL start repair only when the arithmetic results of a schema-valid
 - **THEN** repair does not start
 
 ### Requirement: REP-02 Repair is bounded
-The system SHALL NOT exceed the configured number of Blind Extractions or the Repair Limit for one Receipt. Each limit SHALL be configurable separately, including 0. Setting both to 0 SHALL turn repair off.
+Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, and every Blind Extraction if adopted, SHALL consume one call from it, and together they SHALL NOT exceed it. The first Extraction SHALL NOT count. There SHALL be no separate Blind Extraction limit. Each step SHALL be possible to switch off, and a Repair Limit of 0 SHALL turn repair off.
 
 **Type:** constraint (course brief).
 
+**Open decision:** ADR 3 (conflict 6): whether Blind Extractions are adopted.
+
 #### Scenario: Limit reached
-- **WHEN** the Repair Limit is reached and the arithmetic results are unchanged
+- **GIVEN** a Repair Limit of 2, with Blind Extractions switched off
+- **WHEN** a Receipt still fails after 2 Repair Attempts
 - **THEN** no further model call is made for repair and the Posting Policy uses the current Rule Results
 
+#### Scenario: First Extraction is not counted
+- **GIVEN** a Repair Limit of 2
+- **WHEN** a Receipt fails every rule after every Extraction
+- **THEN** at most 3 Extraction calls are made for it: the first Extraction and 2 repair calls
+
+#### Scenario: Shared limit
+- **GIVEN** a Repair Limit of 4, with both steps switched on
+- **WHEN** a Receipt still fails after 3 Blind Extractions
+- **THEN** it gets at most 1 Repair Attempt
+
 #### Scenario: Repair off
-- **WHEN** both limits are 0
-- **THEN** a failing Receipt reaches the Posting Policy without further Extractions
+- **GIVEN** a Repair Limit of 0
+- **WHEN** a Receipt fails a rule
+- **THEN** it reaches the Posting Policy without further Extractions
 
 #### Scenario: Repair Attempts only
-- **WHEN** the Blind Extraction limit is 0 and the Repair Limit is greater than 0
-- **THEN** a failing Receipt gets Repair Attempts and no Blind Extraction
+- **GIVEN** a Repair Limit greater than 0, with Blind Extractions switched off
+- **WHEN** a Receipt fails a rule
+- **THEN** it gets Repair Attempts and no Blind Extraction
 
 #### Scenario: Blind Extractions only
-- **WHEN** the Repair Limit is 0 and the Blind Extraction limit is greater than 0
-- **THEN** a failing Receipt gets Blind Extractions and no Repair Attempt
+- **GIVEN** a Repair Limit greater than 0, with Repair Attempts switched off
+- **WHEN** a Receipt fails a rule
+- **THEN** it gets Blind Extractions and no Repair Attempt
 
 ### Requirement: REP-03 Blind Extractions come before Repair Attempts
 When Blind Extractions are configured, the system SHALL make them before any Repair Attempt. A Blind Extraction SHALL NOT tell the model which rule failed or what it returned before.
@@ -159,3 +175,13 @@ The system SHALL store every Blind Extraction and Repair Attempt with its output
 #### Scenario: Measure the Repair Loop
 - **WHEN** an evaluation runs with repair off, with Repair Attempts only, with Blind Extractions only, and with both steps
 - **THEN** total exact match, Auto-post Precision, Auto-post Coverage, tokens and cost can be reported for each, and Auto-post Precision can be broken down by repair source and repair classification
+
+### Requirement: REP-11 The repair count survives restarts
+The count of Blind Extractions and Repair Attempts SHALL hold for the Receipt across processing restarts. A repair call that was started SHALL count even if processing stopped before its result was saved, and processing the Receipt again SHALL NOT reset the count.
+
+**Type:** constraint (course brief: bounded budget).
+
+#### Scenario: Processing restarts during repair
+- **GIVEN** a Repair Limit of 4, and a Receipt whose processing stopped after 3 repair calls were started
+- **WHEN** the Receipt is processed again
+- **THEN** at most 1 more repair call is made for it, and the first Extraction is not counted

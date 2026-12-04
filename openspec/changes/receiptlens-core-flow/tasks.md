@@ -28,7 +28,7 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 ## 4. Ledger
 
 - [ ] 4.1 Implement the append-only Ledger with postings and reversals; verify tests show entries cannot be updated or deleted and at most one posting is active
-- [ ] 4.2 Write the Receipt Status and the posting in one atomic write; verify a forced write failure leaves the Receipt `received` with no Ledger Entry, and that posting runs again without a second active posting (LED-03, LED-04)
+- [ ] 4.2 Write the Receipt Status and the posting in one atomic write; verify a forced write failure leaves the Receipt `received` with no Ledger Entry, that posting runs again without a second active posting, and that failures on every Delivery Attempt end in `needs_review` with `processing_failed` and the error recorded (LED-03, LED-04, ING-06)
 - [ ] 4.3 Implement Category Allocations; verify tests with random line amounts always add up exactly to the total
 - [ ] 4.4 Apply Corrections to posted Receipts; verify changed posted values append a reversal and posting, other changes append none, and an Agent cannot reverse a posting
 - [ ] 4.5 Implement monthly queries, the Undated list and CSV export; verify Undated, provisional, per-currency, reproducible-export and formula scenarios
@@ -36,8 +36,8 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 ## 5. Ingestion
 
 - [ ] 5.1 Implement upload, image storage and receipt status; verify valid, invalid-format and too-large scenarios
-- [ ] 5.2 Implement Duplicate detection; verify both Duplicate scenarios
-- [ ] 5.3 Implement the job queue and the upload hand-off; verify an unavailable queue returns a structured error and creates no Receipt, and a job delivered twice gives at most one active posting
+- [ ] 5.2 Implement Duplicate detection; verify a Duplicate is created `needs_review` with `duplicate`, refers to the original, has no ProcessingJob and no Extraction, and that two simultaneous identical uploads give exactly one original (ING-05)
+- [ ] 5.3 Implement the PostgreSQL-backed ProcessingJob queue and the upload hand-off per the async ADR; verify `202 Accepted` only after the Receipt and its ProcessingJob commit together, a failed database transaction leaves neither, a stale worker's result is discarded, and a job delivered twice gives at most one active posting (ING-03, ING-04, ING-06)
 - [ ] 5.4 Add the object store, queue, worker and persistence to `build/compose.yaml`; verify `docker compose up` starts all services
 
 ## 6. Extraction and categorization
@@ -51,7 +51,7 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 ## 7. Repair
 
 - [ ] 7.1 Implement the change search, repair classification and repair source with fake Extractions; verify tests cover every row of the ADR 3 table and that the source never changes the classification
-- [ ] 7.2 Implement Blind Extractions and Repair Attempts with separate limits; verify tests inspect requests for leaked Rule Results and target values
+- [ ] 7.2 Implement Blind Extractions and Repair Attempts under one shared Repair Limit that is persisted per Receipt; verify tests inspect requests for leaked Rule Results and target values, and that a restarted worker never exceeds the Repair Limit (REP-02)
 - [ ] 7.3 Store every attempt; verify a `dev` run reports total exact match, Auto-post Precision, Auto-post Coverage, tokens and cost for four arms: repair off, Repair Attempts only, Blind Extractions only, and both, with precision broken down by repair source
 
 ## 8. Human review

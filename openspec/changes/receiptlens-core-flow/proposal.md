@@ -58,7 +58,7 @@ Requirements marked **Open decision** may change. ADR 2 needs a group decision. 
 | **ADR 2, group decision.** Conflict 4: the three rules and four Rule Results | VAL-07, VAL-08, VAL-10, VAL-11, VAL-12, VAL-13, POL-04 |
 | **ADR 2, group decision.** Conflict 5: zero tolerance, decided after the CORD rerun (task 1.1) | VAL-09 |
 | Conflict 3: categories per Line Item (ADR 1), group decision | CAT-02, CAT-03, CAT-06, LED-07 |
-| Conflict 6: Blind Extractions and a Repair Attempt that withholds the target (ADR 3) | REP-03 to REP-06, REP-08, REP-09 |
+| Conflict 6: Blind Extractions and a Repair Attempt that withholds the target (ADR 3) | REP-02 (Blind Extractions only; the shared Repair Limit is decided), REP-03 to REP-06, REP-08, REP-09 |
 | Conflict 7: Undated postings instead of the posting time (ADR 4) | LED-11 |
 | Conflict 8: Reviewer authentication (ADR 5) | REV-07, REV-09, LED-10 |
 | Decimal places for IDR and rounding (ADR 6, with conflict 5) | VAL-02 |
@@ -70,7 +70,7 @@ If ADR 2 adopts Provisionally Posted, the glossary entries Receipt Status, Needs
 
 | Capability | AI? | Out of scope |
 | --- | --- | --- |
-| `receipt-ingestion` | No | Email or bank import, PDF, several receipts in one photo, matching two photos of one receipt |
+| `receipt-ingestion` | No | Email or bank import, PDF, several receipts in one photo, matching two photos of one receipt, upload idempotency keys |
 | `receipt-extraction` | **Yes** (VLM) | Inferring missing values, fine-tuning, handwriting |
 | `receipt-validation` | No | Currency conversion, tax-law checks, fraud detection, currencies with three decimal places |
 | `extraction-repair` | **Only** the model calls; triggers, limits, choice of change and outcome are deterministic | Applying a calculated value, unbounded attempts, sources outside the image |
@@ -86,7 +86,7 @@ If ADR 2 adopts Provisionally Posted, the glossary entries Receipt Status, Needs
 ## Notes for verification (#4)
 
 - **Dates do not affect the outcome.** CORD v2 has no date labels, so the Extraction of dates cannot be scored on it. A missing date therefore does not change the posting decision (POL-03): the posting is Undated and is listed for a Reviewer (LED-11). Auto-post Coverage and Auto-post Precision do not depend on dates and are computed with the production configuration (POL-09). Date accuracy needs another dataset, such as SROIE, or stays unmeasured.
-- **Four evaluation arms for repair** (REP-02, REP-10): repair off, Repair Attempts only (the brief's Repair Loop), Blind Extractions only, and both. Auto-post Precision is reported per repair source and per repair classification.
+- **Four evaluation arms for repair** (REP-02, REP-10): repair off, Repair Attempts only (the brief's Repair Loop), Blind Extractions only, and both. All four use one shared Repair Limit per Receipt, so their token cost is bounded the same way. Auto-post Precision is reported per repair source and per repair classification.
 - **The Baseline** marks every Field it does not extract as Not Extracted (EXT-03). Field-level F1 counts a Not Extracted Field as a miss.
 - **No pass rate is cited for the ADR 2 rules.** The CORD figures in `domain-model.md` §10 were measured with different rules. Task 1.1 measures the ADR 2 rules before the tolerance is decided.
 

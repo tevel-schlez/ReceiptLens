@@ -327,3 +327,56 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 | Decide ADR 2 as a group | Whole team | TBD |
 | Move decided ADRs into Tevel's ADR files (task 1.7) | Tevel | TBD |
 | Export this session into `history/` | Roni | 2026-12-04 |
+
+### 2026-12-04 — Draft asynchronous receipt processing ADR
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-04 |
+| Start | 19:19 |
+| End | 23:14 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Architecture design |
+
+#### Planned
+
+- Review the ingestion requirements and existing architecture notes.
+- Define what must be saved before the API acknowledges a receipt upload.
+- Document how the API hands off work to the worker and how the system handles worker crashes and repeated job delivery.
+- Compare the queue alternatives and draft the standalone async ADR.
+
+#### Achieved
+
+- [x] Reviewed the P1 brief, the merged domain model and glossary, and the preliminary specs and ADRs in [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6). Listed where they disagreed on the upload hand-off, Duplicates, failed Ledger writes and repair limits.
+- [x] Merged PR #6's branch `roni/specs` into the #2 branch, so the specs and `m1-decisions.md` could be aligned with the ADR (commit 3e47612). The journal conflict was resolved by keeping every entry.
+- [x] Wrote the [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md): a PostgreSQL-backed ProcessingJob queue and a separate worker; the image is stored first, then the Receipt and its ProcessingJob commit in one database transaction before `202 Accepted`; exact-byte Duplicates go straight to `needs_review` with no ProcessingJob, enforced by a partial unique index; claim ownership; Delivery Attempts ending in `processing_failed`; and one shared Repair Limit that survives redelivery.
+- [x] Aligned the OpenSpec change `receiptlens-core-flow`: ING-01 to ING-05 revised and ING-06 to ING-09 added; REP-02 revised and REP-11 added; LED-04, POL-01, POL-02 and POL-05 revised; `design.md`, `tasks.md` and `proposal.md` updated. All changed behaviour has Given/When/Then scenarios. `openspec validate receiptlens-core-flow --strict` passes (81 requirements, 180 scenarios).
+- [x] Updated [domain-model.md](domain-model.md): the lifecycle shows Duplicates going directly to `needs_review` and the `processing_failed` end state; ProcessingJob is described as infrastructure; Q4 is decided, and Q3 is decided for the shared Repair Limit (its value and the Blind Extraction questions stay open).
+- [x] Updated [glossary.md](glossary.md): new technical terms ProcessingJob and Delivery Attempt; Duplicate, Needs Review (`processing_failed`), Repair Limit, Repair Attempt, Blind Extraction and Receipt Status aligned.
+- [x] Updated [m1-decisions.md](adr/m1-decisions.md): ADR 11 links to the async ADR; ADR 3 and ADR 10 describe the shared Repair Limit instead of separate limits. No ADR status was changed.
+- [ ] Commit and open the PR for #2 — not done: the changes are waiting for review.
+- [x] Exported this session to [history/2026-12-04-tevel-issue2.md](../history/2026-12-04-tevel-issue2.md).
+- [ ] `docs/adr/event-sourced-ledger.md` and `docs/adr/shared-extractor-interface.md` — not done: both files are still empty.
+
+#### Blockers / Decisions
+
+- Decision (team approved, final): the [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) is Accepted.
+- Decision (team approved, final): each Receipt has exactly one shared Repair Limit. Every Repair Attempt, and every Blind Extraction if Blind Extraction is adopted, consumes one attempt from it, the first Extraction is outside it, and job redelivery does not reset it. There is no separate Blind Extraction limit.
+- Decision: `m1-decisions.md` stays. ADR 3 and the Blind Extraction glossary entry stay Proposed; the other ADRs keep their statuses.
+- Open: whether to adopt Blind Extraction at all (ADR 3).
+- Open: the rule for switching from Blind Extractions to Repair Attempts, and the Repair Limit value (proposed default 4; ADR 10).
+- Open: the HTTP status code for a Duplicate upload, and whether an upload that matches a rejected original is a Duplicate.
+- Open: every numeric setting in the ADR (lease, Delivery Attempts, backoff, posting runs) is a proposed default until measured on `dev`.
+- Open: ADR 11 still has to decide the event store and the object store; ADR 16 the rest of the stack (PostgreSQL is fixed).
+- Coordination: this branch now contains PR #6 and edits Roni's spec files. New commits on `roni/specs` may conflict with it.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review the changes, commit, push and open the PR for #2 | Tevel Schlezinger | 2026-12-05 |
+| Review the ingestion, repair, ledger and posting-policy spec changes against PR #6 | Roni Ostrovsky | 2026-12-06 |
+| Review the domain model and glossary changes (lifecycle, ProcessingJob, Delivery Attempt, review reasons) | Shay Hahiashvili | 2026-12-06 |
+| Decide whether to adopt Blind Extraction and, if so, the switching rule | Whole team | 2026-12-08 |
+| Decide the Duplicate HTTP status code and the rejected-original case | Whole team | 2026-12-08 |
+| Draft the event-sourced ledger and shared extractor interface ADRs | Tevel Schlezinger | 2026-12-08 |

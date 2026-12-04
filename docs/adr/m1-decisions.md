@@ -236,7 +236,7 @@ The brief asks for a bounded Repair Loop and a measurement of its value and cost
 
 ### Decision
 
-The brief's Repair Loop is the **Repair Attempt** (step 3). Blind Extractions (steps 1 and 2) are an additional step with their own limit, measured as a separate experiment. Either limit can be 0.
+The brief's Repair Loop is the **Repair Attempt** (step 3). Blind Extractions (steps 1 and 2) are an additional step, measured as a separate experiment. Blind Extractions and Repair Attempts consume one shared Repair Limit per Receipt; the first Extraction is outside it, and redelivery does not reset it (decided in the [asynchronous receipt processing ADR](asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts)). Either step can be switched off.
 
 1. If configured, run **Blind Extractions**: extract the image again **without** telling the model what failed.
 2. Deterministic code looks for exactly one single-Field change, using Candidate Values seen in enough Extractions, that makes all rules needed for posting pass.
@@ -270,7 +270,7 @@ Independent rules available per Field:
 - Every Extraction is stored with model, prompt version, tokens and cost.
 - Repair can be switched off for measurement.
 
-Starting values to tune on `dev`: 3 Blind Extractions, and a Candidate Value must appear in at least 2 of the 4 Extractions.
+Starting value to tune on `dev`: a Candidate Value must appear in at least 2 Extractions. The Repair Limit value and the rule for switching from Blind Extractions to Repair Attempts are open (ADR 10).
 
 ### Alternatives
 
@@ -292,11 +292,11 @@ Starting values to tune on `dev`: 3 Blind Extractions, and a Candidate Value mus
 
 ### Open points
 
-- Repair Limit (ADR 10). The glossary's Repair Limit counts Repair Attempts only, so Blind Extractions need their own limit.
+- The Repair Limit value and the rule for switching from Blind Extractions to Repair Attempts (ADR 10). The shared limit itself is decided.
 
 ### If the team decides differently
 
-A loop that only re-prompts sets the Blind Extraction limit to 0. It is already measured as the "Repair Attempts only" arm, so no requirement changes.
+A loop that only re-prompts switches Blind Extractions off. It is already measured as the "Repair Attempts only" arm, so no requirement changes.
 
 ---
 
@@ -587,8 +587,8 @@ Changing the list affects the labelling rubric and evaluation only, as long as i
 | ADR | Question | Starting suggestion |
 | --- | --- | --- |
 | 9 | Provider, model and fallback | Choose on `dev` quality, cost and latency |
-| 10 | Repair Limit and Blind Extraction limit | Compare values on `dev`, with token cost |
-| 11 | Event store, queue and object store | Postgres for events and queue, if load allows |
+| 10 | Repair Limit value, and when to switch from Blind Extractions to Repair Attempts | Compare values on `dev`, with token cost. The limit is shared by both steps ([async ADR](asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts)). |
+| 11 | Event store, queue and object store | Postgres for events and queue, if load allows. The queue and upload hand-off are covered by the standalone [asynchronous receipt processing ADR](asynchronous-receipt-processing.md). |
 | 12 | Changing a posted Receipt (**likely to change**) | See below |
 | 13 | Re-process old Receipts when the model changes? | No; store model and prompt version |
 | 14 | Image retention and third-party API privacy | None yet |

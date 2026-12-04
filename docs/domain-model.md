@@ -95,16 +95,22 @@ classDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> received : receipt upload
+    [*] --> received : receipt upload (not a Duplicate)
+    [*] --> needs_review : Duplicate upload (reason duplicate, never processed)
     received --> auto_posted : all Auto-posted conditions hold and the posting entry is appended
     received --> needs_review : any condition fails
+    received --> needs_review : Delivery Attempts used up (reason processing_failed)
     needs_review --> posted : Reviewer confirms (with or without Corrections)
     needs_review --> rejected : Reviewer rejects (not a receipt, unreadable, Duplicate)
     auto_posted --> auto_posted : Correction (reversal + new posting)
     posted --> posted : Correction (reversal + new posting)
 ```
 
-`received` covers Extraction, Repair Attempts, Arithmetic Validation and the Ledger write. A receipt becomes `auto_posted` only when its posting Ledger Entry has been appended (INV-9). If the append fails, nothing is written: the receipt stays `received` and posting is retried. The retry is safe because INV-7 allows only one active posting. The decision is made once, after the last Repair Attempt, so a receipt never moves from `auto_posted` back to `needs_review`. A posted receipt is fixed with a Correction, not by reopening it.
+`received` covers Extraction, Repair Attempts, Arithmetic Validation and the Ledger write. A receipt becomes `auto_posted` only when its posting Ledger Entry has been appended (INV-9). If the append fails, nothing is written: the receipt stays `received` and posting runs again. Running it again is safe because INV-7 allows only one active posting. The decision is made once, after the last Repair Attempt, so a receipt never moves from `auto_posted` back to `needs_review`. A posted receipt is fixed with a Correction, not by reopening it.
+
+A **Duplicate** never enters `received`. It is created directly as `needs_review` with reason `duplicate`, linked to the original Receipt, in the same database transaction as the upload. It is never extracted and the Posting Policy never runs for it. Only Receipts that require background processing (every Receipt that is not a Duplicate) have a ProcessingJob.
+
+If processing fails for a technical reason (a stopped worker, a storage error, Ledger writes that keep failing) on every allowed Delivery Attempt, the receipt moves to `needs_review` with reason `processing_failed`, and the underlying error is kept with it. This is distinct from `extraction_failed`, which means the model itself failed. Redelivery never breaks INV-7: the final write only applies while the receipt is still `received` and the worker still owns the job. The mechanism is in the [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md).
 
 `auto_posted` and `posted` are kept as separate statuses on purpose. The project hook asks *what precision auto-posted receipts actually reach*. That can only be measured if receipts posted by the system and receipts confirmed by a human stay distinguishable. An `auto_posted` receipt keeps that status after a Correction. The Correction itself is the evidence that the automatic posting was wrong, which is how auto-post precision can be counted from the Ledger.
 
@@ -145,6 +151,8 @@ ReceiptLens has two bounded contexts. Each has its own language and trust level.
 | **Extraction** | Yes: VLM for Fields, LLM for Expense Category | Raw model output, Repair Attempts | Output is **untrusted**: it is a proposal |
 | **Ledger** | No | Receipt status, Ledger Entries, Corrections, Duplicate detection, currency normalisation | Deterministic and auditable |
 
+**ProcessingJob** and **Delivery Attempt** are infrastructure concepts, not domain entities. They belong to neither context and appear in no invariant. They only decide *when* the worker runs. The domain rules (INV-1 to INV-9) hold whatever happens to a ProcessingJob. See the [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md).
+
 An **anti-corruption layer** sits between them: schema validation (Pydantic) of the model output, then Arithmetic Validation. Model output reaches the Ledger only through this layer. Inside the Extraction context, labels may follow the VLM's or CORD's names (`menu.nm`, `total.total_price`). The layer maps them to our terms (`LineItem.description`, `Receipt.total`), so names from the dataset and from the model's training data do not leak into the domain. The domain core has no import of an LLM SDK (course requirement 1.3).
 
 ## 7. Where AI is and is not used (domain view)
@@ -176,8 +184,8 @@ Leaving these out is a scope decision. Adding any of them is a spec change.
 | --- | --- | --- | --- |
 | Q1 | How should discounts and tax-inclusive prices be handled? | Add an optional `discount` Amount and subtract it. Also accept receipts whose line prices already include tax and service (Σ lines = subtotal + tax). Evidence in §10: 8 of 66 correctly labelled receipts with a subtotal fail INV-1 only because of tax-inclusive prices, and 6 of 100 have a discount. Void lines: none in the dev split. | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
 | Q2 | Is equality exact, or is a tolerance allowed for rounding? | Allow a tolerance of 1 (rupiah) in the arithmetic rules. Amounts like `Rp 5272.73` exist, and a tolerance of 1 adds 2 passing receipts over exact equality (§10). Amounts themselves stay integers. | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
-| Q3 | What is the Repair Limit? | Set in the repair-loop ADR. The glossary refers to it by name only. | ADR [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2) |
-| Q4 | Should duplicates be detected by a hash of the image bytes or a hash of the extracted Fields? | Image bytes (SHA-256), as in the project brief. It only catches re-uploads of the same file. | ADR [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2) |
+| Q3 | What is the Repair Limit? | **Decided:** each Receipt has exactly one shared Repair Limit. Every Repair Attempt, and every Blind Extraction if Blind Extraction is adopted, consumes one call from it. The first Extraction is outside it, and job redelivery does not reset it. There is no separate limit for Blind Extractions. **Open:** the value (proposed default 4, to be measured on `dev`), whether to adopt Blind Extraction (ADR 3), and if so the rule for switching from Blind Extractions to Repair Attempts. | [Async ADR](adr/asynchronous-receipt-processing.md) §6 and [proposed defaults](adr/asynchronous-receipt-processing.md#proposed-defaults) |
+| Q4 | Should duplicates be detected by a hash of the image bytes or a hash of the extracted Fields? | **Decided:** image bytes (SHA-256), as in the project brief. It only catches re-uploads of the same file. A Duplicate goes straight to `needs_review` and is not processed. Matching different photos of one receipt is deferred. | [Async ADR](adr/asynchronous-receipt-processing.md) §2 |
 | Q5 | Which date does the monthly export use when a receipt has no date? | `receipt_date` if present, else `posted_at` | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
 | Q6 | What is the closed list of Expense Categories? | A short closed list, including `other`. It is labelled by the team (team-labelled dimension). | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |
 | Q7 | What if the receipt prints no subtotal? | Use Σ line amounts as the subtotal. 33 of 100 dev receipts have no subtotal, and 32 of those satisfy Σ lines + tax + service = total. Under the brief's rules, all 33 would always Need Review. | OpenSpec [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) |

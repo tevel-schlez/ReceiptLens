@@ -42,7 +42,7 @@ The system SHALL write a posting Ledger Entry and the Receipt's new status in on
 - **THEN** it has exactly one active posting while it waits in the Review Queue
 
 ### Requirement: LED-04 Ledger write errors
-If a posting write fails, nothing SHALL be written and the Receipt SHALL keep its previous status. Posting SHALL run again up to the configured number of times. If every run fails, the Receipt SHALL stay in its previous status and the failure SHALL be recorded with it.
+If a posting write fails, nothing SHALL be written and the Receipt SHALL keep its previous status. Posting SHALL run again up to the configured number of posting runs within the current Delivery Attempt. When the posting runs are used up during automatic processing, the current Delivery Attempt SHALL fail (ING-06): the Receipt is processed again if Delivery Attempts remain, and gets `processing_failed` only when they are exhausted.
 
 **Type:** quality attribute (reliability).
 
@@ -50,9 +50,21 @@ If a posting write fails, nothing SHALL be written and the Receipt SHALL keep it
 - **WHEN** the Posting Policy decides a Receipt is eligible for Auto-posted and the Ledger write fails
 - **THEN** no Ledger Entry is appended, the Receipt stays `received`, and posting runs again
 
-#### Scenario: Every run fails
-- **WHEN** posting has failed the configured number of times
-- **THEN** the Receipt stays `received`, has no Ledger Entry, and the failure is recorded with the Receipt
+#### Scenario: Posting runs used up with Delivery Attempts left
+- **GIVEN** 3 Delivery Attempts are configured, and the Ledger write fails for every posting run of Delivery Attempt 1
+- **WHEN** the posting runs of Delivery Attempt 1 are used up
+- **THEN** Delivery Attempt 1 fails, and the Receipt stays `received` with no Ledger Entry and without `processing_failed`
+- **AND** the Receipt is processed again in Delivery Attempt 2, with a new count of posting runs
+
+#### Scenario: Recovered on the next Delivery Attempt
+- **GIVEN** the Ledger write fails for every posting run of Delivery Attempt 1 and succeeds in Delivery Attempt 2
+- **WHEN** Delivery Attempt 2 finishes
+- **THEN** the Receipt is `auto_posted` with exactly one active posting and does not carry `processing_failed`
+
+#### Scenario: Posting runs used up on the last Delivery Attempt
+- **GIVEN** the Ledger write fails for every posting run of every Delivery Attempt
+- **WHEN** the posting runs of the last configured Delivery Attempt are used up
+- **THEN** the Receipt has status `needs_review` with reason `processing_failed`, has no Ledger Entry, and the Ledger write error can be read with the Receipt
 
 #### Scenario: Posting runs again after a lost reply
 - **WHEN** a posting was written but its success was not seen, and posting runs again

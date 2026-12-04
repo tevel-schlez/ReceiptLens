@@ -210,7 +210,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Proposed, pending team decision.
 
-**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before.
+**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit. Whether to adopt Blind Extraction at all is still open (ADR 3).
 
 **Not to be confused with:** *Repair Attempt* — a Repair Attempt tells the model which rule was violated. A Blind Extraction does not.
 
@@ -276,21 +276,37 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("corrections are events"), domain-model.md INV-6. Storage is decided in the ADR ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
 
+### Delivery Attempt
+
+**Definition:** *Technical term.* One claim of a ProcessingJob by a worker. A claim that ends in a crash or a technical error still counts. When the configured number of Delivery Attempts is used up, the Receipt Needs Review with reason `processing_failed`.
+
+**Not to be confused with:** *Repair Attempt* — a Repair Attempt is a model call because a rule failed, and counts against the Repair Limit. A Delivery Attempt is the worker running the whole job again because processing failed. Neither counts against the other.
+
+**Avoid:** retry (alone), re-run, redelivery count
+
+**Code name:** `processing_jobs.attempt_count`, `processing_jobs.max_attempts` (proposed)
+
+**Example:** The worker stops during Extraction. The claim expires, another worker claims the job, and that is Delivery Attempt 2.
+
+**Related:** [[ProcessingJob]], [[Needs Review]], [[Repair Attempt]]
+
+**Source / decision:** [Asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §3–§5
+
 ### Duplicate
 
-**Definition:** A Receipt whose content hash (SHA-256 of the uploaded image bytes) equals the content hash of a Receipt uploaded earlier. Detection is deterministic.
+**Definition:** A Receipt whose content hash (SHA-256 of the uploaded image bytes) equals the content hash of an earlier Receipt, the original. Detection is deterministic and happens at upload. A Duplicate is created directly with status `needs_review` and review reason `duplicate`, refers to the original, and is never processed: it has no ProcessingJob, no Extraction and no Posting Policy decision. Of several identical uploads, even simultaneous ones, exactly one is the original.
 
-**Not to be confused with:** *Two purchases from the same shop* — two different photos are never Duplicates, even if every Field matches.
+**Not to be confused with:** *Two purchases from the same shop* — two different photos are never Duplicates, even if every Field matches. Matching different photos of one paper receipt is deferred.
 
 **Avoid:** copy, repeat, double
 
-**Code name:** `Receipt.content_hash` (proposed), review reason `duplicate`
+**Code name:** `Receipt.content_hash`, `Receipt.duplicate_of` (proposed), review reason `duplicate`
 
-**Example:** The same file `IMG_0042.jpg` is uploaded twice. The second upload is a Duplicate and Needs Review.
+**Example:** The same file `IMG_0042.jpg` is uploaded twice. The second upload returns a new receipt id with status `needs_review`, reason `duplicate`, and refers to the first.
 
-**Related:** [[Receipt]], [[Needs Review]]
+**Related:** [[Receipt]], [[Needs Review]], [[ProcessingJob]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("duplicate detection (content hash)"). Hashing the image bytes vs. the Fields is open (Q4, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("duplicate detection (content hash)"). Image bytes, not Fields (Q4), and immediate review: [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §2.
 
 ### Expense Category
 
@@ -440,16 +456,19 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Needs Review
 
-**Definition:** The status of a Receipt where at least one Auto-posted condition (AP-1 to AP-5) is false. The Receipt waits in the Review Queue, and every failed condition is stored as a review reason.
+**Definition:** The status of a Receipt where at least one Auto-posted condition (AP-1 to AP-5) is false, or could not be evaluated because processing failed. The Receipt waits in the Review Queue, and every reason is stored as a review reason.
 
-| Review reason | Failed condition |
-| --- | --- |
-| `extraction_failed` | AP-1: no output (error or timeout) |
-| `schema_invalid` | AP-1: output does not pass schema validation |
-| `missing_total` | AP-2 |
-| `arithmetic_failed` | AP-3: a rule is still violated when the Repair Limit is reached |
-| `duplicate` | AP-4 |
-| `no_category` | AP-5 |
+| Review reason | Failed condition | Set by |
+| --- | --- | --- |
+| `extraction_failed` | AP-1: the model returned no output (error or timeout) after the configured tries and fallback | Posting Policy |
+| `schema_invalid` | AP-1: output does not pass schema validation | Posting Policy |
+| `missing_total` | AP-2 | Posting Policy |
+| `arithmetic_failed` | AP-3: a rule is still violated when the Repair Limit is reached | Posting Policy |
+| `duplicate` | AP-4: set at upload. The Receipt is never processed. | Ingestion |
+| `no_category` | AP-5 | Posting Policy |
+| `processing_failed` | None could be evaluated: every Delivery Attempt failed for a technical reason (stopped worker, storage error, Ledger writes that keep failing). The underlying error is stored with the Receipt. | Processing, after the last Delivery Attempt |
+
+`extraction_failed` is only for a failure of the model. A technical failure of the processing itself is always `processing_failed`.
 
 **Not to be confused with:** *Human Review* — see that entry.
 
@@ -587,6 +606,22 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** [ADR 2](adr/m1-decisions.md)
 
+### ProcessingJob
+
+**Definition:** *Technical term.* The durable record of background work for one Receipt that requires processing. It is saved in the same database transaction as the Receipt, before the upload is acknowledged. Only Receipts that are not Duplicates have one. Its state is `queued`, `running`, `done` (the Receipt was decided) or `dead` (every Delivery Attempt failed). It is an infrastructure concept, not a domain entity.
+
+**Not to be confused with:** *Receipt Status* — the ProcessingJob's state describes the job. The Receipt Status describes the Receipt.
+
+**Avoid:** task, message
+
+**Code name:** `processing_jobs` table (proposed)
+
+**Example:** An upload of a new image commits a Receipt `received` and a ProcessingJob `queued`, then returns `202 Accepted`. A worker claims the job and the job ends `done`.
+
+**Related:** [[Delivery Attempt]], [[Receipt Status]], [[Duplicate]]
+
+**Source / decision:** [Asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §2–§3
+
 ### Proposed Correction
 
 **Status:** Proposed, pending team decision.
@@ -653,13 +688,15 @@ These short terms are the Amounts printed on a Receipt.
 
 ### Receipt Status
 
-**Definition:** Where a Receipt is in its lifecycle. It is exactly one of `received`, `auto_posted`, `needs_review`, `posted` or `rejected`. `received` lasts until the posting decision is made and, for a posted receipt, its Ledger Entry is written. The diagram is in domain-model.md §3.
+**Definition:** Where a Receipt is in its lifecycle. It is exactly one of `received`, `auto_posted`, `needs_review`, `posted` or `rejected`. `received` lasts until the posting decision is made and, for a posted receipt, its Ledger Entry is written. A Duplicate skips `received` and starts as `needs_review`. A Receipt whose Delivery Attempts are all used up moves from `received` to `needs_review` with reason `processing_failed`. The diagram is in domain-model.md §3.
+
+**Not to be confused with:** *ProcessingJob state* — `queued`, `running`, `done` and `dead` describe the background job, not the Receipt.
 
 **Avoid:** state, stage, phase
 
 **Code name:** `ReceiptStatus` (enum, proposed)
 
-**Example:** After upload and Extraction a Receipt is `received`, then becomes `auto_posted` or `needs_review`.
+**Example:** After upload a Receipt is `received`, then becomes `auto_posted` or `needs_review`. A Duplicate upload is `needs_review` from the start.
 
 **Related:** [[Auto-posted]], [[Needs Review]], [[Human Review]]
 
@@ -669,7 +706,7 @@ These short terms are the Amounts printed on a Receipt.
 
 **Definition:** One retry of Extraction after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, and runs Arithmetic Validation again on the new output. Each attempt is counted, and its tokens are recorded.
 
-**Not to be confused with:** *Correction* — see that entry. A retry after a network error is also not a Repair Attempt, because no rule was violated.
+**Not to be confused with:** *Correction* — see that entry. A retry after a network error is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
 **Avoid:** retry (alone), re-extraction, self-correction, fix
 
@@ -683,19 +720,19 @@ These short terms are the Amounts printed on a Receipt.
 
 ### Repair Limit
 
-**Definition:** The maximum number of Repair Attempts for one Receipt. When it is reached and a rule is still violated, the Receipt Needs Review with reason `arithmetic_failed`.
+**Definition:** The maximum number of Blind Extractions and Repair Attempts together for one Receipt: one shared limit. The first Extraction does not count. Every Repair Attempt counts against it, and so does every Blind Extraction if Blind Extraction is adopted (still open, ADR 3); there is no separate limit for Blind Extractions. The count holds for the Receipt as a whole: a repair call that was started counts even if the worker stopped before saving it, and a new Delivery Attempt does not reset it. When the limit is reached and a rule is still violated, the Receipt Needs Review with reason `arithmetic_failed`.
 
-**Not to be confused with:** *Token budget* — the Repair Limit counts attempts. Token cost is measured separately for the hook evaluation.
+**Not to be confused with:** *Token budget* — the Repair Limit counts model calls. Token cost is measured separately for the hook evaluation. *Delivery Attempts* — those count how often the whole job ran, not repair calls.
 
-**Avoid:** retry limit, max retries, repair budget
+**Avoid:** retry limit, max retries, repair budget, Blind Extraction limit
 
 **Code name:** `REPAIR_LIMIT` config value (proposed)
 
-**Example:** With a Repair Limit of 2, a receipt gets at most 3 Extraction calls: the first one and 2 repairs.
+**Example:** With a Repair Limit of 4, a failing receipt gets at most 5 Extraction calls: the first one and 4 repair calls, in any mix of Blind Extractions and Repair Attempts. If the worker stops after the third repair call, the next Delivery Attempt may make only 1 more.
 
-**Related:** [[Repair Attempt]], [[Repair Loop]], [[Needs Review]]
+**Related:** [[Repair Attempt]], [[Blind Extraction]], [[Repair Loop]], [[Needs Review]], [[Delivery Attempt]]
 
-**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("repair limit"). The value is set in the repair-loop ADR ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)) (Q3).
+**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("repair limit"). Shared limit and persistence across redelivery: [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §6. The proposed default is 4 ([proposed defaults](adr/asynchronous-receipt-processing.md#proposed-defaults)), to be measured on `dev` (Q3). Whether to adopt Blind Extraction, and if so the rule for switching from Blind Extractions to Repair Attempts, are open.
 
 ### Repair Loop
 

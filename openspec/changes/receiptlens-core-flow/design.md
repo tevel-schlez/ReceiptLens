@@ -25,9 +25,21 @@ See [proposal.md](proposal.md) for motivation. There is no application code yet:
 ### Pipeline
 
 ```
-upload --> store image --> queue job --> return receipt id (status received)
-                                |              or a structured error (ING-03)
-                                v
+upload --> validate --> SHA-256 --> store image (fails: error, no Receipt)
+                                        |
+              one database transaction: exact-byte Duplicate?
+              |                                          |
+        yes (ING-05)                               no (ING-03)
+   Receipt needs_review, reason            Receipt received
+   duplicate, linked to original,          + ProcessingJob
+   no ProcessingJob                                |
+              |                                    |
+           commit --> new receipt id,           commit --> 202 Accepted,
+                      status needs_review                  status received
+                                                   |
+                                (transaction fails: error, nothing committed)
+                                                   |
+                                                   v  worker claims the ProcessingJob
               +------- worker --------+
               | extraction       [AI] |
               | schema validation     |
@@ -49,10 +61,13 @@ upload --> store image --> queue job --> return receipt id (status received)
      | + new Receipt Status       |
      +----------------------------+
        fails: nothing written, Receipt stays received,
-       posting runs again (LED-04)
+       posting runs again (LED-04); after the Delivery
+       Attempts are used up: needs_review, processing_failed (ING-06)
 ```
 
-The upload request waits only for the image to be stored and the job to be queued, not for the model (ING-03). The worker produces results and the domain core decides. **Alternative:** let the worker post directly. Rejected because untrusted output would reach the Ledger without the anti-corruption layer.
+The upload request waits only for the image to be stored and for the Receipt and its ProcessingJob to commit together, not for the model (ING-03). An exact-byte Duplicate gets no ProcessingJob and is never processed (ING-05). The worker is a separate deployable unit. It runs the model calls and the deterministic validation in its own process, and hands the results to the application layer, which runs the Posting Policy and writes the outcome. **Alternative:** let the worker post directly. Rejected because untrusted output would reach the Ledger without the anti-corruption layer.
+
+The PostgreSQL-backed queue, claim ownership, Delivery Attempts and how the Repair Limit survives redelivery are decided in the [asynchronous receipt processing ADR](../../../docs/adr/asynchronous-receipt-processing.md).
 
 ### Decision and status are separate
 
@@ -85,11 +100,11 @@ Arithmetic Validation tries the four treatments in a fixed order and records the
 
 ### Repair order and evidence
 
-The brief's Repair Loop is the Repair Attempt. Blind Extractions are an optional first step with their own limit:
+The brief's Repair Loop is the Repair Attempt. Blind Extractions are an optional first step. Both share one Repair Limit per Receipt; the first Extraction does not count (REP-02):
 
-1. Blind Extractions, if their limit is above 0.
+1. Blind Extractions, if switched on. Each one counts against the Repair Limit; there is no separate limit for them.
 2. Search for one unique single-Field change among Candidate Values.
-3. Repair Attempts, up to the Repair Limit.
+3. Repair Attempts, if switched on, with what is left of the Repair Limit. The rule for switching from Blind Extractions to Repair Attempts is open (async ADR); job redelivery does not reset the count (REP-11).
 4. Classify by comparison with the first Extraction.
 
 A repair is classified by the evidence for what it changed (`two_rules`, `one_rule`, and so on), not by the step that produced the value. The step is stored separately as the repair source. A value from a Repair Attempt that two independent rules confirm can therefore be Auto-posted, and Auto-post Precision can be reported per source. That is what the hook asks for. **Alternative:** make every Repair Attempt value Provisionally Posted. Rejected because no repaired Receipt could then be Auto-posted in the "Repair Attempts only" arm, so the hook could not be measured.
