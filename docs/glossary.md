@@ -164,7 +164,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 ### Auto-posted
 
-**Definition:** The status of a Receipt that the system posted to the Ledger with no human involved. A Receipt is Auto-posted **if and only if** all of these conditions hold after the last Repair Attempt:
+**Definition:** The status of a Receipt that the system posted to the Ledger with no human involved. The status is set only in the same transaction that appends the posting Ledger Entry. If that write fails, the Receipt stays `received` and posting is retried (INV-9). A Receipt is eligible to be Auto-posted **if and only if** all of these conditions hold after the last Repair Attempt:
 
 | ID | Condition (each one is true or false and computed by deterministic code) |
 | --- | --- |
@@ -519,7 +519,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Posting
 
-**Definition:** Appending a `posting` Ledger Entry for a Receipt. The system does it for Auto-posted receipts (automatic posting). A Reviewer does it when confirming a receipt in Human Review.
+**Definition:** Appending a `posting` Ledger Entry for a Receipt. The system does it for Auto-posted receipts (automatic posting). A Reviewer does it when confirming a receipt in Human Review. The entry and the new Receipt status are written in one transaction (INV-9).
 
 **Not to be confused with:** *Upload* — uploading creates a Receipt. Posting records it in the Ledger.
 
@@ -635,7 +635,7 @@ These short terms are the Amounts printed on a Receipt.
 
 ### Receipt Status
 
-**Definition:** Where a Receipt is in its lifecycle. It is exactly one of `received`, `auto_posted`, `needs_review`, `posted` or `rejected`. The diagram is in domain-model.md §3.
+**Definition:** Where a Receipt is in its lifecycle. It is exactly one of `received`, `auto_posted`, `needs_review`, `posted` or `rejected`. `received` lasts until the posting decision is made and, for a posted receipt, its Ledger Entry is written. The diagram is in domain-model.md §3.
 
 **Avoid:** state, stage, phase
 
