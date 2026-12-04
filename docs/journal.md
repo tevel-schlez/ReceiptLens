@@ -356,6 +356,7 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 - [x] Updated [m1-decisions.md](adr/m1-decisions.md): ADR 11 links to the async ADR; ADR 3 and ADR 10 describe the shared Repair Limit instead of separate limits. No ADR status was changed.
 - [ ] Commit and open the PR for #2 — not done: the changes are waiting for review.
 - [x] Exported this session to [history/2026-12-04-tevel-issue2.md](../history/2026-12-04-tevel-issue2.md).
+- [x] Consolidated history: [section 1 of history/2026-12-04-to-05-tevel-issue2.md](../history/2026-12-04-to-05-tevel-issue2.md#1-asynchronous-receipt-processing-adr). It adds the final check at 23:19, which the export does not contain, reconstructed from the raw transcript.
 - [ ] `docs/adr/event-sourced-ledger.md` and `docs/adr/shared-extractor-interface.md` — not done: both files are still empty.
 
 #### Blockers / Decisions
@@ -424,6 +425,7 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 - [ ] Check against `docs/verifiability.md` — not done: the file is empty.
 - [x] Commit and push 
 - [x] Export this session to `history/` 
+- [x] Consolidated history: [section 2 of history/2026-12-04-to-05-tevel-issue2.md](../history/2026-12-04-to-05-tevel-issue2.md#2-shared-extractor-interface-adr). Its opening, before the conversation was compacted, is reconstructed from the raw transcript.
 
 #### Blockers / Decisions
 
@@ -450,7 +452,7 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 | --- | --- |
 | Date | 2026-12-05 |
 | Start | 00:42 |
-| End | 00:55 |
+| End | 01:17 |
 | Members | Tevel Schlezinger (individual session) |
 | Type | Architecture design |
 
@@ -482,8 +484,22 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
   - `design.md` and `tasks.md` (4.4, 4.5) updated.
 - [x] Checks: `openspec validate receiptlens-core-flow --strict` passes (83 requirements, 191 scenarios); all 93 relative links in the changed files resolve, anchors included.
 - [ ] Check against `docs/verifiability.md` — not done: the file is empty.
-- [x] Commit and push 
+- [x] Committed and pushed the Ledger work to the #2 branch (commit cc760e6).
+- [x] Opened [PR #7](https://github.com/tevel-schlez/ReceiptLens/pull/7) to `main`: "M1: Document ReceiptLens architecture decisions and align OpenSpec". It contains:
+  - the Accepted Async ADR and the Proposed Shared Extractor and Event-Sourced Ledger ADRs;
+  - the OpenSpec, domain model, glossary, `m1-decisions.md` and journal alignment;
+  - the session exports.
+  The PR links #2 and supersedes [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6), which is left open for the team's review.
+- [x] Verified the overlap with PR #6:
+  - this branch merges `roni/specs` at its current head `6d76b4f`, including the review fixes `07429e3` (OpenSpec 2.3.0) and `252fb11`, which answer all seven inline review comments;
+  - `git log HEAD..origin/roni/specs` is empty;
+  - PR #6 has had no review activity since `6d76b4f`; Tevel's "changes requested" review is still formally on record.
+- [x] Checks run before opening the PR:
+  - `openspec validate receiptlens-core-flow --strict` is valid (83 requirements, 191 scenarios);
+  - the branch had no unpushed commits and a clean working tree;
+  - no secrets or `.env` files in the diff against `main`.
 - [x] Exported this session to [history/2026-12-05-tevel-issue2-ledger.md](../history/2026-12-05-tevel-issue2-ledger.md). It contains the Ledger portion of the conversation; the earlier Shared Extractor portion is preserved in [history/2026-12-05-tevel-issue2.md](../history/2026-12-05-tevel-issue2.md).
+- [x] Consolidated history: [section 3 of history/2026-12-04-to-05-tevel-issue2.md](../history/2026-12-04-to-05-tevel-issue2.md#3-event-sourced-ledger-adr), through the creation of PR #7 and the final journal update.
 
 #### Blockers / Decisions
 
@@ -498,7 +514,7 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Review the Ledger changes, commit, push and open the PR for #2 | Tevel Schlezinger | 2026-12-05 |
+| Review and approve [PR #7](https://github.com/tevel-schlez/ReceiptLens/pull/7); close PR #6 as superseded once the team agrees | Whole team | 2026-12-06 |
 | Decide ADR 12 (reversal plus replacement or amendment) and the Event-Sourced Ledger ADR's open questions | Whole team | 2026-12-08 |
 | Review the expense-ledger spec changes (LED-09, LED-14, LED-16) against PR #6 | Roni Ostrovsky | 2026-12-06 |
 | Review the domain model and glossary changes on Corrections and Ledger Entries | Shay Hahiashvili | 2026-12-06 |

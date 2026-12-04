@@ -1,3 +1,25 @@
+# ReceiptLens M1, Issue #2: Claude Code conversation, 2026-12-04 to 2026-12-05
+
+Tevel Schlezinger's Claude Code sessions for [Issue #2](https://github.com/tevel-schlez/ReceiptLens/issues/2) (Architecture & Decisions): the three standalone ADRs, through the creation of [PR #7](https://github.com/tevel-schlez/ReceiptLens/pull/7) and the final journal update. Times are local (UTC+2), as in [docs/journal.md](../docs/journal.md).
+
+**Sources.** All three sessions ran in one Claude Code conversation. Most of this file is the text of the `/export` files made at the time, unchanged. Two parts that no export contained were recovered from the local raw transcript and are marked **Reconstructed** (between `BEGIN RECONSTRUCTED` and `END RECONSTRUCTED` comments). Overlap between exports appears once.
+
+| Section | Source |
+| --- | --- |
+| [1. Asynchronous Receipt Processing ADR](#1-asynchronous-receipt-processing-adr) | `/export` file `history/2026-12-04-tevel-issue2.md`, then a reconstructed final check |
+| [2. Shared Extractor Interface ADR](#2-shared-extractor-interface-adr) | Reconstructed opening (before the conversation was compacted), then `/export` file `history/2026-12-05-tevel-issue2-full.md` |
+| [3. Event-Sourced Ledger ADR](#3-event-sourced-ledger-adr) | `/export` file `history/2026-12-05-tevel-issue2-full.md` |
+
+**Left out:** the model's internal reasoning, system reminders, file-attachment and IDE metadata in reconstructed parts, and the automatic summary Claude Code wrote when it compacted the conversation. In `/export` text, long tool output is already shortened by the export (for example `… +20 lines`).
+
+---
+
+## 1. Asynchronous Receipt Processing ADR
+
+2026-12-04, 19:19 – 23:14 (journal times). [Journal entry](../docs/journal.md#2026-12-04--draft-asynchronous-receipt-processing-adr).
+
+> A first attempt at 19:14 sent the same opening prompt in a separate Claude Code session, which ended at once with the error "Credit balance is too low". No work was done in it; the prompt was sent again at 19:19, below.
+
 
 ❯ <ide_opened_file>The user opened the file /home/tevel/projects/software-engin
   eering-with-llms/llms-project/history/2026-12-02-shay-issue3.md in the IDE.
@@ -3798,3 +3820,2470 @@
     2026-12-04-tevel-issue2.md isn't in use.
   - Path: the path is relative to the project root, which is the session's
     working directory, so the file lands in history/.
+
+### Final check (after the export)
+
+Tevel's last prompt of this session was sent at 23:19, after the export above was saved and after the journal's end time of 23:14.
+
+> **Reconstructed from the raw transcript** (transcript lines 1086–1140, 23:19 – 00:08). Rendered from the local Claude Code transcript, not by `/export`: prompts and replies are complete; tool calls show their name or description and the first lines of their result.
+
+<!-- BEGIN RECONSTRUCTED: Async final check -->
+
+❯ now please check that everything is done and that there is no ambiguity.
+
+● I'll check the repository state, the export, and the documents for anything contradictory or unresolved.
+
+● Bash(Check export, stray files, git state and validation)
+  ⎿  == history
+     total 840
+     drwxr-xr-x  2 tevel tevel   4096 Dec  4 23:18 .
+     drwxr-xr-x 10 tevel tevel   4096 Dec  4 23:18 ..
+     -rw-r--r--  1 tevel tevel 227731 Dec  4 22:22 2026-12-02-Roni-perliminary_specs.md
+     -rw-r--r--  1 tevel tevel 144127 Dec  4 10:59 2026-12-02-shay-issue3.md
+     … +24 lines
+
+● Bash(Check links, anchors, glossary links and stale wording)
+  ⎿  broken links: 0
+     missing ADR anchors: 0
+     unresolved [[links]]: 0
+     == stale wording
+     docs/adr/asynchronous-receipt-processing.md:41:  - REP-02 had separate limits for Blind Extractions and Repair Attempts (ADR 3).
+     docs/adr/asynchronous-receipt-processing.md:324:| **Separate limits for Blind Extractions and Repair Attempts** | The total number of repair calls per Receipt w
+     … +5 lines
+
+● Bash(Fix Blind Extraction ambiguity and update journal export item)
+  ⎿  ⚠ [WARNING] extraction-repair/spec.md: ADDED "REP-02 Repair is bounded": Requirement text is very long (>500 characters). Move examples and edge cases into scen
+     openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md:27:Each Receipt SHALL have exactly one shared Repair Limit. Every Bli
+
+● The marker counts toward REP-02's length, which pushes it past 500 characters. I'll tighten REP-02 and make it say "if adopted" for Blind Extractions, so it matches the other documents.
+
+● Bash(Shorten REP-02, re-validate, show result)
+  ⎿  Change 'receiptlens-core-flow' is valid
+     ### Requirement: REP-02 Repair is bounded
+     Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, and every Blind Extraction if adopted, SHALL consume one call from it, and togeth
+
+     **Type:** constraint (course brief).
+
+     … +7 lines
+
+● One more place: the "Decisions still open" table in `proposal.md` lists every requirement that depends on ADR 3, so REP-02 needs to be added there.
+
+● Bash(Add REP-02 to the ADR 3 open-decision row)
+  ⎿  61:| Conflict 6: Blind Extractions and a Repair Attempt that withholds the target (ADR 3) | REP-03 to REP-06, REP-08, REP-09 |
+     61:| Conflict 6: Blind Extractions and a Repair Attempt that withholds the target (ADR 3) | REP-02 (Blind Extractions only; the shared Repair Limit is decided),
+     Change 'receiptlens-core-flow' is valid
+     [This command modified 1 file you've previously read: openspec/changes/receiptlens-core-flow/proposal.md. Call Read before editing.]
+
+● The work is done, and I fixed the ambiguities I found. Strict OpenSpec validation passes, and every relative link, ADR anchor and glossary `[[link]]` resolves. Nothing is committed or pushed.
+
+  **What I fixed:**
+  1. **Blind Extraction no longer reads as adopted.** Several places said "every Blind Extraction consumes a call from the Repair Limit" as if Blind Extraction were adopted. They now say "if adopted (still open, ADR 3)". That covers ADR §6 and its open point, REP-02, Q3 in the domain model, the glossary's Repair Limit entry and your journal's decision line. Only the shared Repair Limit is stated as decided.
+  2. **REP-02 now carries "Open decision: ADR 3"**, like REP-03 to REP-09. I added it to the "Decisions still open" table in `proposal.md`, with a note that the shared Repair Limit itself is decided.
+  3. **The journal now marks the export as done**, links to `history/2026-12-04-tevel-issue2.md`, and no longer lists the export under Next.
+  4. **The journal no longer says "Q3 and Q4 are decided".** Q4 is decided, and Q3 is decided only for the shared limit; its value and the Blind Extraction questions stay open.
+
+  **Before you commit:**
+  - **Untracked files:** the export `history/2026-12-04-tevel-issue2.md` is untracked, so add it explicitly. The two empty ADR files, `event-sourced-ledger.md` and `shared-extractor-interface.md`, are untracked as well; leave them out unless you want empty files committed.
+  - **Two edits after the export:** I made the fixes above after you exported, so the export doesn't contain this last check. It says the journal export item was "not done", which is now out of date. Re-run the same `/export` command if you want them included.
+  - **Approval date:** the ADR records the team approval as "2026-12-04" with no link to where it happened. If it was in a meeting or chat, you could add a link or the date it actually happened.
+
+  **Still open, as recorded in the ADR and journal:**
+  - whether to adopt Blind Extraction, and if so when to switch to Repair Attempts;
+  - the Repair Limit value and the other numeric defaults;
+  - the HTTP status code for a Duplicate upload;
+  - whether an upload matching a rejected original counts as a Duplicate;
+  - the rest of ADR 11 and ADR 16.
+
+<!-- END RECONSTRUCTED: Async final check -->
+
+---
+
+## 2. Shared Extractor Interface ADR
+
+2026-12-05, 00:08 – 00:36 (journal times). [Journal entry](../docs/journal.md#2026-12-05--draft-the-shared-extractor-interface-adr).
+
+> **Reconstructed from the raw transcript** (transcript lines 1141–1224, 00:08 – 00:13). Rendered from the local Claude Code transcript, not by `/export`: prompts and replies are complete; tool calls show their name or description and the first lines of their result.
+
+<!-- BEGIN RECONSTRUCTED: Shared Extractor opening -->
+
+❯ @docs/journal.md @docs/adr/shared-extractor-interface.md  I am Tevel Schlezinger, working on ReceiptLens Milestone 1, Issue #2
+  (Architecture & Decisions). In this session, I plan to draft the
+  standalone Shared Extractor Interface ADR in the existing file
+  docs/adr/shared-extractor-interface.md.
+
+  ReceiptLens uses a VLM to extract structured receipt data from an image
+  and Tesseract with regex as its baseline. The goal is to document a
+  shared extraction contract so the worker can use either extractor and
+  interpret its output consistently.
+
+  Start by adding a new entry to docs/journal.md above the previous
+  session entries. Follow the existing journal template and use:
+
+  Title: 2026-12-05 — Draft the Shared Extractor Interface ADR
+  Date: 2026-12-05
+  Start: 00:08
+  Members: Tevel Schlezinger (individual session)
+  Type: Architecture design
+
+  Under Planned, record these goals:
+  - Review the extraction and repair requirements, the domain model,
+    the glossary, and the accepted Async ADR.
+  - Define the shared input, output, and failure behavior for the VLM
+    and Tesseract baseline.
+  - Document how the result distinguishes Not Extracted, Not Printed,
+    and Unreadable, and how validation handles each state.
+  - Explain how the basic extraction interface relates to feedback-guided
+    Repair Attempts and to Blind Extraction if the team adopts it.
+    Preserve the approved shared per-receipt Repair Limit.
+  - Draft the standalone ADR and align the affected OpenSpec requirements,
+    domain model, glossary, and design documentation. Flag any behavior
+    that still needs a team decision.
+
+  Leave End, Achieved, Blockers / Decisions, and Next blank until the
+  session ends. For now, edit only docs/journal.md. Show me the entry
+  you added and wait for my next instruction before drafting the ADR.
+
+● Bash(Check how the journal file ends)
+  ⎿  ecide the Duplicate HTTP status code and the rejected-original case | Whole team | 2026-12-08 |$
+     | Draft the event-sourced ledger and shared extractor interface ADRs | Tevel Schlezinger | 2026-12-08 |$
+
+● Bash(Append the new session entry to the journal)
+  ⎿  index 4074d86..a76e3c7 100644
+     --- a/docs/journal.md
+     +++ b/docs/journal.md
+     @@ -382,0 +383,24 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
+     +
+     +### 2026-12-05 — Draft the Shared Extractor Interface ADR
+     … +22 lines
+
+● I added the entry at the **end** of [docs/journal.md](docs/journal.md#L384), after your 2026-12-04 async ADR entry, not above the previous entries as you wrote. Last session you had me move an entry to the end because the team keeps the journal oldest-first, so I did the same here. If you do want it above the older entries this time, I'll move it.
+
+  ```markdown
+  ### 2026-12-05 — Draft the Shared Extractor Interface ADR
+
+  | Field | Value |
+  | --- | --- |
+  | Date | 2026-12-05 |
+  | Start | 00:08 |
+  | End | |
+  | Members | Tevel Schlezinger (individual session) |
+  | Type | Architecture design |
+
+  #### Planned
+
+  - Review the extraction and repair requirements, the domain model, the glossary, and the accepted Async ADR.
+  - Define the shared input, output, and failure behavior for the VLM and Tesseract baseline.
+  - Document how the result distinguishes Not Extracted, Not Printed, and Unreadable, and how validation handles each state.
+  - Explain how the basic extraction interface relates to feedback-guided Repair Attempts and to Blind Extraction if the team adopts it. Preserve the approved shared per-receipt Repair Limit.
+  - Draft the standalone ADR and align the affected OpenSpec requirements, domain model, glossary, and design documentation. Flag any behavior that still needs a team decision.
+
+  #### Achieved
+
+  #### Blockers / Decisions
+
+  #### Next
+  ```
+
+  I changed only `docs/journal.md`. End, Achieved, Blockers / Decisions and Next are blank, and I won't start the ADR until you tell me to.
+
+❯ @docs/adr/shared-extractor-interface.md  
+
+
+  Proceed with the Shared Extractor Interface ADR for ReceiptLens M1,
+  Issue #2. The session entry is already open in docs/journal.md.
+  Fill in the existing docs/adr/shared-extractor-interface.md in English.
+
+  Read the current OpenSpec extraction, validation, and repair specs,
+  the domain model, the glossary, the accepted Async ADR, and the
+  relevant sections of m1-decisions.md. Use the current requirement IDs
+  and glossary terms.
+
+  Document the following:
+
+  1. Shared contract
+     Describe how the worker calls either the VLM or the Tesseract + regex
+     baseline through the same basic extraction operation. Specify the
+     common image input, typed result, and how the worker distinguishes
+     a usable partial result from an execution or schema validation failure.
+     The extractor returns what it reads. Normalization, arithmetic
+     validation, and the posting decision remain outside the extractor.
+
+  2. Field states
+     Explain Not Printed, Unreadable, and Not Extracted. Each extractor
+     declares the fields it attempts to extract. Deterministic code assigns
+     Not Extracted to fields outside that declaration.
+     Include an example where Tesseract extracts the total but does not
+     inspect line items. Represent those items as Not Extracted. Do not
+     represent them as an empty list or use them as zero in arithmetic.
+     A rule that needs those fields is uncheckable.
+
+  3. Repair
+     Keep feedback-guided Repair Attempts as a separate capability that
+     the Tesseract baseline does not need to support. If Blind Extraction
+     is adopted, explain how it can reuse the basic extraction operation
+     without prior values or rule feedback. Preserve the approved shared
+     per-receipt Repair Limit. The initial extraction is outside the limit,
+     and job redelivery does not reset it. Leave Blind Extraction adoption,
+     the switching rule, and the final numeric limit open.
+
+  Use Status, Context, Decision, Alternatives, Consequences, Open Questions,
+  and References. Set this new ADR to Proposed. Preserve the accepted
+  decisions from the Async ADR.
+
+  Update any directly conflicting wording in OpenSpec, design.md,
+  domain-model.md, glossary.md, and m1-decisions.md. Reuse existing scenarios
+  where they already cover the intended behavior. If resolving a conflict
+  requires a new team decision, document it in Open Questions.
+
+  Run `openspec validate receiptlens-core-flow --strict`, check the links
+  you changed, and show me the diff by file. Summarize what you aligned
+  and what remains open. Keep this change to documentation and specs.
+  Leave the journal entry open and wait for my review before committing
+  or pushing.
+
+● I'll start with the extraction and validation specs, then the related glossary and domain-model sections.
+
+● Read(/home/tevel/projects/software-engineering-with-llms/llms-project/openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md)
+  ⎿  1	# Spec Delta
+     2	
+     3	## Purpose
+     4	
+     5	Reads the Fields of a Receipt from its image with a VLM and returns typed output that the rest of the system treats as untrusted.
+     6	
+     … +85 lines
+
+● Bash(Check git state and list validation requirements)
+  ⎿  M docs/journal.md
+     2635f76 implemented the asynchronic receipt processing decisions file in adr
+     3e47612 Merge PR #6 branch roni/specs into #2 branch
+     6d76b4f added history file
+     11:### Requirement: VAL-01 Deterministic validation
+     20:### Requirement: VAL-02 Amount normalisation
+     … +11 lines
+
+● I've read the extraction spec, and the earlier async work is now committed (`2635f76`). Next, the validation rules for absent Fields and the related glossary entries.
+
+● Bash(Read VAL-07/VAL-08 and posting-policy uses of uncheckable)
+  ⎿  ### Requirement: VAL-07 Rule Results
+     Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can be computed, `not_applicable` when the receipt does not print what it needs, or `
+
+     **Type:** functional.
+
+     **Open decision:** ADR 2 (conflict 4), group decision.
+     … +56 lines
+
+● Bash(Print the relevant glossary entries)
+  ⎿  ### Baseline
+     **Status:** Proposed, pending team decision.
+     **Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extract
+     **Not to be confused with:** *Regression gate* — the gate compares a new version with an earlier one. The Baseline is a different approach.
+     **Avoid:** benchmark, reference model
+     **Code name:** baseline extractor (proposed)
+     … +54 lines
+
+● Bash(Find extraction references in domain model and m1-decisions)
+  ⎿  9:A user uploads a photo of a **Receipt**. During **Extraction**, a VLM reads the photo and returns the receipt's **Fields**: the **Merchant**, the date, the **
+     72:        field_path
+     84:    Correction "0..*" --> "1" Receipt : changes a Field of
+     91:- `[0..1]` means the field can be missing. CORD v2 has no merchant or date labels, and real receipts are often unreadable, so these fields are optional.
+     109:`received` covers Extraction, Repair Attempts, Arithmetic Validation and the Ledger write. A receipt becomes `auto_posted` only when its posting Ledger Entr
+     111:A **Duplicate** never enters `received`. It is created directly as `needs_review` with reason `duplicate`, linked to the original Receipt, in the same datab
+     … +20 lines
+
+<!-- END RECONSTRUCTED: Shared Extractor opening -->
+
+> At 00:14 the conversation ran out of context and Claude Code compacted it. The compaction summary is not included. The text below is the `/export` file, which starts after that point.
+
+● I've found five conflicts between the extraction spec and the baseline,
+  including that EXT-01 requires fields the baseline doesn't read, so I'm
+  writing the ADR to resolve them. · summary
+
+● Write(docs/adr/shared-extractor-interface.md)
+  ⎿  Error: The user doesn't want to proceed with this tool use. The tool use
+     was rejected (eg. if it was a file edit, the new_string was NOT written to
+     the file). The user provided the following reason for the rejection:
+     Review and revise the Shared Extractor Interface ADR before we approve it.
+
+     1. Clarify the raw-versus-completed output contract. The baseline returns
+        only its declared fields, but the current ExtractionResult requires
+        every field before the worker fills in Not Extracted. Define what is
+        validated at the adapter boundary and what is validated after
+     deterministic
+        completion. Include both steps in the Tesseract example.
+
+     2. Align RepairRequest with REP-06. The prose allows a violated rule or an
+        Unreadable Field, but the type always requires violated_rule. If both
+     … +20 lines (ctrl+o to expand)
+  ⎿  Referenced file docs/journal.md
+  ⎿  Referenced file docs/adr/asynchronous-receipt-processing.md
+  ⎿  Referenced file docs/adr/m1-decisions.md
+  ⎿  Read openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md
+     (187 lines)
+  ⎿  Read openspec/changes/receiptlens-core-flow/specs/receipt-ingestion/spec.md
+     (165 lines)
+
+● I'll check the design text, glossary, domain-model and Async ADR wording that
+  the revision touches before rewriting.
+
+  Searched for 3 patterns, read 3 files, ran 2 shell commands (ctrl+o to expand)
+
+● Revising the ADR per your five notes; checking the ADR 9/10 and Summary
+  references first.
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● I'm writing the revised ADR next, covering raw versus completed output, the
+  RepairRequest with both REP-06 triggers, per-call accounting, and the example
+  scoped to the shown result. · summary
+
+● Write(docs/adr/shared-extractor-interface.md)
+  ⎿  Error: The user doesn't want to proceed with this tool use. The tool use
+     was rejected (eg. if it was a file edit, the new_string was NOT written to
+     the file). The user provided the following reason for the rejection:  Make
+     a final consistency pass on the Shared Extractor Interface ADR.
+
+     - In the field-state table, clarify that Not Printed counts as zero
+       only for fields explicitly covered by VAL-08. Keep missing subtotal,
+       date, and total behavior governed by their own rules.
+     - In section 7, mark retention of the last schema-valid result and the
+       review-reason behavior after a failed repair call as proposed, matching
+       Open Question 2. Preserve the accepted rule that failed repair calls
+       count against the shared Repair Limit.
+     - Revise the timeout consequence. A timeout consumes the repair budget
+     … +4 lines (ctrl+o to expand)
+
+● Applying the three corrections and writing the file.
+
+● Write(docs/adr/shared-extractor-interface.md)
+  ⎿  Wrote 357 lines to docs/adr/shared-extractor-interface.md
+       1 # ADR: Shared Extractor Interface
+       2
+       3 | Field | Value |
+       4 | --- | --- |
+       5 | Status | Proposed |
+       6 | Date | 2026-12-05 |
+       7 | Author | Tevel Schlezinger ([#2](https://github.com/tevel-schl
+         ez/ReceiptLens/issues/2)) |
+       8 | Deciders | Whole team |
+       9 | Depends on | [Asynchronous receipt processing ADR](asynchronou
+     … +349 lines (~27 KB) (ctrl+o to expand)
+
+● ADR written. Now aligning the specs, beginning with the extraction spec.
+
+● Update(openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md
+        )
+  ⎿  Added 1 line, removed 1 line
+      2 
+      3  ## Purpose
+      4 
+      5 -Reads the Fields of a Receipt from its image with a VLM and retu
+        -rns typed output that the rest of the system treats as untrusted
+        -.                                                               
+      5 +Reads the Fields of a Receipt from its image through the shared 
+        +Extractor interface, implemented by the VLM extractor and by the
+        + Baseline, and returns typed output that the rest of the system 
+        +treats as untrusted. The interface, its raw and completed schema
+        +s, and how repair calls are counted are in the [Shared Extractor
+        + Interface ADR](../../../../../docs/adr/shared-extractor-interfa
+        +ce.md) (Proposed).                                              
+      6 
+      7  ## ADDED Requirements
+      8 
+
+● Update(openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md
+        )
+  ⎿  Added 1 line, removed 1 line
+      29  - **THEN** the unit price is Not Printed
+      30 
+      31  ### Requirement: EXT-03 Absent values have three states
+      32 -Every Field without a value SHALL be in exactly one of three st
+         -ates. The model SHALL mark a Field it was asked for as either N
+         -ot Printed or Unreadable. Each extractor SHALL declare which Fi
+         -elds it extracts, and deterministic code SHALL mark every other
+         - Field as Not Extracted. Model output that marks a Field Not Ex
+         -tracted SHALL be treated as invalid.                           
+      32 +Every Field without a value SHALL be in exactly one of three st
+         +ates. Each extractor SHALL declare which Fields it extracts, an
+         +d its output SHALL contain exactly those Fields, each read, Not
+         + Printed or Unreadable. Deterministic code SHALL then mark ever
+         +y other Field as Not Extracted. Extractor output that marks a F
+         +ield Not Extracted, omits a declared Field or contains an undec
+         +lared one SHALL be treated as invalid.                         
+      33 
+      34  **Type:** functional.
+      35 
+
+● Update(openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md
+        )
+  ⎿  Added 5 lines
+      49  - **WHEN** the VLM output marks a declared Field as Not Extract
+          ed
+      50  - **THEN** the output does not pass schema validation
+      51 
+      52 +#### Scenario: Output does not match the declaration           
+      53 +- **GIVEN** an extractor that declares only the total and the r
+         +eceipt date                                                    
+      54 +- **WHEN** its output also contains a subtotal, or does not con
+         +tain the receipt date                                          
+      55 +- **THEN** the output does not pass schema validation and no Fi
+         +eld from it is used                                            
+      56 +                                                               
+      57  ### Requirement: EXT-04 Output is validated at the model bounda
+          ry
+      58  The system SHALL validate model output against a typed schema b
+          efore any other component uses it.
+      59 
+
+● Update(openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md
+        )
+  ⎿  Added 1 line, removed 1 line
+      55  - **THEN** the output does not pass schema validation and no Fi
+          eld from it is used
+      56 
+      57  ### Requirement: EXT-04 Output is validated at the model bounda
+          ry
+      58 -The system SHALL validate model output against a typed schema b
+         -efore any other component uses it.                             
+      58 +The system SHALL validate extractor output against a typed sche
+         +ma before any other component uses it. The configured tries and
+         + fallback after an error, timeout or schema failure SHALL belon
+         +g to the first Extraction and SHALL NOT consume the Repair Limi
+         +t. Every repair call consumes it, whatever its outcome (REP-02)
+         +.                                                              
+      59 
+      60  **Type:** constraint (course brief, AGENTS.md).
+      61 
+
+● Now the repair spec: REP-02 accounting and its scenarios, and an
+  Unreadable-Field scenario for REP-06.
+
+● Update(openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md)
+  ⎿  Added 1 line, removed 1 line
+      24  - **THEN** repair does not start
+      25 
+      26  ### Requirement: REP-02 Repair is bounded
+      27 -Each Receipt SHALL have exactly one shared Repair Limit. Every 
+         -Repair Attempt, and every Blind Extraction if adopted, SHALL co
+         -nsume one call from it, and together they SHALL NOT exceed it. 
+         -The first Extraction SHALL NOT count. There SHALL be no separat
+         -e Blind Extraction limit. Each step SHALL be possible to switch
+         - off, and a Repair Limit of 0 SHALL turn repair off.           
+      27 +Each Receipt SHALL have exactly one shared Repair Limit. Every 
+         +Repair Attempt, and every Blind Extraction if adopted, SHALL co
+         +nsume one call from it, also when the call times out or fails s
+         +chema validation, and together they SHALL NOT exceed it. The fi
+         +rst Extraction, including its tries (EXT-04), SHALL NOT count. 
+         +There SHALL be no separate Blind Extraction limit. Each step SH
+         +ALL be possible to switch off, and a Repair Limit of 0 SHALL tu
+         +rn repair off.                                                 
+      28 
+      29  **Type:** constraint (course brief).
+      30 
+
+● Update(openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md)
+  ⎿  Added 8 lines, removed 3 lines
+      36  - **THEN** no further model call is made for repair and the Pos
+          ting Policy uses the current Rule Results
+      37 
+      38  #### Scenario: First Extraction is not counted
+      39 -- **GIVEN** a Repair Limit of 2                                
+      40 -- **WHEN** a Receipt fails every rule after every Extraction   
+      41 -- **THEN** at most 3 Extraction calls are made for it: the firs
+         -t Extraction and 2 repair calls                                
+      39 +- **GIVEN** a Repair Limit of 2, and a first Extraction that ti
+         +mes out once and succeeds on its second try                    
+      40 +- **WHEN** the Receipt fails every rule after every Extraction 
+      41 +- **THEN** at most 2 repair calls are made after the first Extr
+         +action, and neither try of the first Extraction is counted     
+      42 
+      43 +#### Scenario: Failed repair calls still count                 
+      44 +- **GIVEN** a Repair Limit of 2, with Blind Extractions switche
+         +d off                                                          
+      45 +- **WHEN** the first Repair Attempt times out and the second fa
+         +ils schema validation                                          
+      46 +- **THEN** no further repair call is made, both calls are store
+         +d, and no Field from either is used                            
+      47 +                                                               
+      48  #### Scenario: Shared limit
+      49  - **GIVEN** a Repair Limit of 4, with both steps switched on
+      50  - **WHEN** a Receipt still fails after 3 Blind Extractions
+
+● Update(openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md)
+  ⎿  Added 9 lines
+      117  - **WHEN** a Repair Attempt is made because the subtotal and t
+           he line amounts differ
+      118  - **THEN** the request names the rule and the Fields involved,
+            and contains neither the required value nor the difference
+      119 
+      120 +#### Scenario: Unreadable Field is named                      
+      121 +- **WHEN** a Repair Attempt is made because the subtotal is Un
+          +readable and the Subtotal Rule is `uncheckable`               
+      122 +- **THEN** the request names the subtotal and contains no extr
+          +acted value                                                   
+      123 +                                                              
+      124 +#### Scenario: Extractor without Repair Attempts              
+      125 +- **GIVEN** the configured extractor is the Baseline, which do
+          +es not support Repair Attempts                                
+      126 +- **WHEN** a Receipt fails a rule                             
+      127 +- **THEN** no Repair Attempt is made, and the Posting Policy u
+          +ses the current Rule Results                                  
+      128 +                                                              
+      129  ### Requirement: REP-07 Changes are found deterministically
+      130  The system SHALL determine what a repair changed by comparing
+           it with the first Extraction, and SHALL NOT rely on the model'
+           s description of the change.
+      131 
+
+● Update(openspec/changes/receiptlens-core-flow/specs/receipt-ingestion/spec.md)
+  ⎿  Added 1 line, removed 1 line
+      139  - **AND** the other has status `needs_review` with reason `dup
+           licate`, refers to the first, and has no ProcessingJob
+      140 
+      141  ### Requirement: ING-06 Terminal processing failure
+      142 -A technical failure (a stopped worker, a storage error, or use
+          -d-up Ledger write runs, LED-04) SHALL fail the current Deliver
+          -y Attempt and record its error. If Delivery Attempts remain, t
+          -he Receipt SHALL stay `received` and be processed again. Only 
+          -when they are exhausted SHALL it get status `needs_review`, re
+          -ason `processing_failed` and the underlying error. `extraction
+          -_failed` is only for model failures (EXT-04).                 
+      142 +A technical failure (a stopped worker, a storage error, or use
+          +d-up Ledger write runs, LED-04) SHALL fail the current Deliver
+          +y Attempt and record its error. If Delivery Attempts remain, t
+          +he Receipt SHALL stay `received` and be processed again. Only 
+          +when they are exhausted SHALL it get status `needs_review`, re
+          +ason `processing_failed` and the underlying error. `extraction
+          +_failed` is only for extractor failures (EXT-04).             
+      143 
+      144  **Type:** quality attribute (reliability).
+      145 
+
+● Update(openspec/changes/receiptlens-core-flow/design.md)  ⎿  Added 1 line, removed 1 line
+      79 
+      80  ### Model calls behind two interfaces
+      81 
+      82 -An Extractor and a categorizer interface hide providers. The VL
+         -M extractor and the Baseline implement the same Extractor, and 
+         -each declares the Fields it extracts. Blind Extraction reuses t
+         -he normal extraction request, so it cannot leak a Rule Result. 
+         -A Repair Attempt uses a separate request type that has no field
+         - for a target value.                                           
+      82 +An Extractor and a categorizer interface hide providers. Catego
+         +rization is a separate LLM call behind the categorizer interfac
+         +e, not part of the Extractor. The VLM extractor and the Baselin
+         +e implement the same Extractor, and each declares the Fields it
+         + extracts. Its raw output holds exactly the declared Fields and
+         + is validated at the boundary; deterministic code then complete
+         +s it with Not Extracted for every other Field. Blind Extraction
+         + reuses the normal extraction request, which carries only the i
+         +mage, so it cannot leak a Rule Result. A Repair Attempt uses a 
+         +separate, optional operation whose request names the violated r
+         +ule or the Unreadable Field and has no field for any value. The
+         + Baseline does not support Repair Attempts. Details are in the 
+         +[Shared Extractor Interface ADR](../../../docs/adr/shared-extra
+         +ctor-interface.md) (Proposed).                                 
+      83 
+      84  ### Fields carry a state
+      85 
+
+● Update(openspec/changes/receiptlens-core-flow/design.md)
+  ⎿  Added 3 lines, removed 3 lines
+      87 
+      88  | State | Set by | Meaning | In arithmetic rules |
+      89  | --- | --- | --- | --- |
+      90 -| read | model | A value was extracted | Its Amount |          
+      91 -| Not Printed | model | Not on the receipt | 0, except the tota
+         -l |                                                            
+      92 -| Unreadable | model | On the receipt, cannot be read | `unchec
+         -kable` |                                                       
+      90 +| read | extractor | A value was extracted | Its Amount |      
+      91 +| Not Printed | extractor | Not on the receipt | 0 only for the
+         + Fields VAL-08 lists; the subtotal, date and total follow their
+         + own rules |                                                   
+      92 +| Unreadable | extractor | On the receipt, cannot be read | `un
+         +checkable` |                                                   
+      93  | Not Extracted | deterministic code | The extractor does not e
+          xtract this Field | `uncheckable`, like Unreadable |
+      94 
+      95  **Alternative:** nullable values. Rejected because null merges
+          the absent states, which lead to different outcomes. **Alternat
+          ive for the Baseline:** mark Fields it does not extract as Unre
+          adable. Rejected because it would describe the image wrongly an
+          d inflate `unreadable_line_amount`.
+
+● Update(openspec/changes/receiptlens-core-flow/design.md)
+  ⎿  Added 1 line, removed 1 line
+      104 
+      105  1. Blind Extractions, if switched on. Each one counts against
+           the Repair Limit; there is no separate limit for them.
+      106  2. Search for one unique single-Field change among Candidate V
+           alues.
+      107 -3. Repair Attempts, if switched on, with what is left of the R
+          -epair Limit. The rule for switching from Blind Extractions to 
+          -Repair Attempts is open (async ADR); job redelivery does not r
+          -eset the count (REP-11).                                      
+      107 +3. Repair Attempts, if switched on, with what is left of the R
+          +epair Limit. The rule for switching from Blind Extractions to 
+          +Repair Attempts is open (async ADR); job redelivery does not r
+          +eset the count (REP-11). Every repair call counts, also one th
+          +at times out or fails schema validation; the tries of the firs
+          +t Extraction do not (REP-02, EXT-04).                         
+      108  4. Classify by comparison with the first Extraction.
+      109 
+      110  A repair is classified by the evidence for what it changed (`t
+           wo_rules`, `one_rule`, and so on), not by the step that produc
+           ed the value. The step is stored separately as the repair sour
+           ce. A value from a Repair Attempt that two independent rules c
+           onfirm can therefore be Auto-posted, and Auto-post Precision c
+           an be reported per source. That is what the hook asks for. **A
+           lternative:** make every Repair Attempt value Provisionally Po
+           sted. Rejected because no repaired Receipt could then be Auto-
+           posted in the "Repair Attempts only" arm, so the hook could no
+           t be measured.
+
+● Specs and design done. Now the glossary entries.
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      192 
+      193  **Status:** Proposed, pending team decision.
+      194 
+      195 -**Definition:** The simplest credible implementation that the 
+          -AI must beat. For Extraction it is Tesseract OCR with regular 
+          -expressions, behind the same Extractor interface.             
+      195 +**Definition:** The simplest credible implementation that the 
+          +AI must beat. For Extraction it is Tesseract OCR with regular 
+          +expressions, behind the same Extractor interface. It declares 
+          +only the total and the receipt date, so every other Field is N
+          +ot Extracted. It does not support Repair Attempts.            
+      196 
+      197  **Not to be confused with:** *Regression gate* — the gate comp
+           ares a new version with an earlier one. The Baseline is a diff
+           erent approach.
+      198 
+
+● Update(docs/glossary.md)
+  ⎿  Added 2 lines, removed 2 lines
+      202 
+      203  **Example:** The Baseline finds the total on an image with one
+            regular expression.
+      204 
+      205 -**Related:** [[Extraction]]                                   
+      205 +**Related:** [[Extraction]], [[Not Extracted]]                
+      206 
+      207 -**Source / decision:** [ADR 8](adr/m1-decisions.md)           
+      207 +**Source / decision:** Course brief (P1: "Tesseract OCR + rege
+          +x for total and date"), [Shared Extractor Interface ADR](adr/s
+          +hared-extractor-interface.md) (Proposed)                      
+      208 
+      209  ### Blind Extraction
+      210 
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      210 
+      211  **Status:** Proposed, pending team decision.
+      212 
+      213 -**Definition:** An additional Extraction of the same image, ma
+          -de after a rule fails, where the model is not told which rule 
+          -failed or what it returned before. If enabled, each Blind Extr
+          -action consumes one attempt from the approved shared Repair Li
+          -mit. Whether to adopt Blind Extraction at all is still open (A
+          -DR 3).                                                        
+      213 +**Definition:** An additional Extraction of the same image, ma
+          +de after a rule fails, where the model is not told which rule 
+          +failed or what it returned before. It uses the same extraction
+          + request as the first Extraction: the image only. If enabled, 
+          +each Blind Extraction consumes one attempt from the approved s
+          +hared Repair Limit, also when it times out or fails schema val
+          +idation. Whether to adopt Blind Extraction at all is still ope
+          +n (ADR 3).                                                    
+      214 
+      215  **Not to be confused with:** *Repair Attempt* — a Repair Attem
+           pt tells the model which rule was violated. A Blind Extraction
+            does not.
+      216 
+
+● Update(docs/glossary.md)
+  ⎿  Added 2 lines, removed 2 lines
+      326 
+      327  ### Extraction
+      328 
+      329 -**Definition:** The AI step in which a VLM reads a Receipt ima
+          -ge and returns its Fields as structured, typed output. The out
+          -put is untrusted until it passes schema validation and Arithme
+          -tic Validation.                                               
+      329 +**Definition:** The step in which an extractor reads a Receipt
+          + image and returns its Fields as structured, typed output. In 
+          +production the extractor is a VLM; the Baseline is a second im
+          +plementation of the same Extractor interface. The output is un
+          +trusted until it passes schema validation and Arithmetic Valid
+          +ation. Further tries of the first Extraction after an error, a
+          + timeout or a schema failure belong to it and do not count aga
+          +inst the Repair Limit.                                        
+      330 
+      331 -**Not to be confused with:** *OCR* — OCR returns text only. Ex
+          -traction returns typed Fields. The Tesseract + regex baseline 
+          -is a second implementation of the same Extraction interface.  
+      331 +**Not to be confused with:** *OCR* — OCR returns text only. Ex
+          +traction returns typed Fields. *Expense Category assignment* —
+          + a separate LLM step outside the extractor.                   
+      332 
+      333  **Avoid:** parsing, reading, scanning, recognition
+      334 
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      338 
+      339  **Related:** [[Field]], [[Repair Attempt]], [[Arithmetic Valid
+           ation]]
+      340 
+      341 -**Source / decision:** [#1](https://github.com/tevel-schlez/Re
+          -ceiptLens/issues/1) ("field extraction"), domain-model.md §6  
+      341 +**Source / decision:** [#1](https://github.com/tevel-schlez/Re
+          +ceiptLens/issues/1) ("field extraction"), domain-model.md §6, 
+          +[Shared Extractor Interface ADR](adr/shared-extractor-interfac
+          +e.md) (Proposed)                                              
+      342 
+      343  ### Field
+      344 
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      486 
+      487  **Status:** Proposed, pending team decision.
+      488 
+      489 -**Definition:** The state of a Field that the extractor does n
+          -ot extract at all, so nothing is known about it. Each extracto
+          -r declares the Fields it extracts, and deterministic code mark
+          -s every other Field Not Extracted. The model never sets this s
+          -tate. In arithmetic rules a Not Extracted Field is treated lik
+          -e an Unreadable one, and field-level F1 counts it as a miss.  
+      489 +**Definition:** The state of a Field that the extractor does n
+          +ot extract at all, so nothing is known about it. Each extracto
+          +r declares the Fields it extracts, and deterministic code mark
+          +s every other Field Not Extracted. The extractor never sets th
+          +is state: output that sets it fails schema validation. Line It
+          +ems that are Not Extracted are never an empty list. In arithme
+          +tic rules a Not Extracted Field is treated like an Unreadable 
+          +one, and field-level F1 counts it as a miss.                  
+      490 
+      491  **Not to be confused with:** *Not Printed* — a Not Printed Fie
+           ld is known to be absent from the receipt. *Unreadable* — an U
+           nreadable Field is on the receipt, and the extractor tried to
+           read it.
+      492 
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      498 
+      499  **Related:** [[Not Printed]], [[Unreadable]], [[Baseline]], [[
+           Field]]
+      500 
+      501 -**Source / decision:** PR [#6](https://github.com/tevel-schlez
+          -/ReceiptLens/pull/6) review, [ADR 2](adr/m1-decisions.md)     
+      501 +**Source / decision:** PR [#6](https://github.com/tevel-schlez
+          +/ReceiptLens/pull/6) review, [ADR 2](adr/m1-decisions.md), [Sh
+          +ared Extractor Interface ADR](adr/shared-extractor-interface.m
+          +d) (Proposed)                                                 
+      502 
+      503  ### Not Printed
+      504 
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      504 
+      505  **Status:** Proposed, pending team decision.
+      506 
+      507 -**Definition:** The state of a Field that does not appear on t
+          -he receipt. A Not Printed Amount counts as 0 in arithmetic rul
+          -es, except the total.                                         
+      507 +**Definition:** The state of a Field that does not appear on t
+          +he receipt. In arithmetic rules it counts as 0 only for a disc
+          +ount, tax, service charge, other charge, printed rounding or l
+          +ine amount (VAL-08). A Not Printed subtotal, date or total fol
+          +lows its own rule; the total never counts as 0.               
+      508 
+      509  **Not to be confused with:** *Unreadable* — an Unreadable Fiel
+           d is on the receipt but cannot be read. *Not Extracted* — the
+           extractor did not look for the Field.
+      510 
+
+● Update(docs/glossary.md)
+  ⎿  Added 2 lines, removed 2 lines
+      704 
+      705  ### Repair Attempt
+      706 
+      707 -**Definition:** One retry of Extraction after Arithmetic Valid
+          -ation fails. The worker re-prompts the VLM with the same image
+          - and the violated rule, and runs Arithmetic Validation again o
+          -n the new output. Each attempt is counted, and its tokens are 
+          -recorded.                                                     
+      707 +**Definition:** One feedback-guided model call after Arithmeti
+          +c Validation fails. The worker re-prompts the VLM with the sam
+          +e image and the violated rule, or the Unreadable Field, withou
+          +t the value that would make the rule pass, and runs Arithmetic
+          + Validation again on the new output. Each attempt consumes one
+          + call from the Repair Limit, also when it times out or fails s
+          +chema validation; repeating it is another Repair Attempt. Its 
+          +tokens are recorded.                                          
+      708 
+      709 -**Not to be confused with:** *Correction* — see that entry. A 
+          -retry after a network error is also not a Repair Attempt, beca
+          -use no rule was violated. Nor is a *Delivery Attempt* — see th
+          -at entry. Repair Attempts and Blind Extractions share the Repa
+          -ir Limit.                                                     
+      709 +**Not to be confused with:** *Correction* — see that entry. A 
+          +further try of the first Extraction after an error is also not
+          + a Repair Attempt, because no rule was violated. Nor is a *Del
+          +ivery Attempt* — see that entry. Repair Attempts and Blind Ext
+          +ractions share the Repair Limit.                              
+      710 
+      711  **Avoid:** retry (alone), re-extraction, self-correction, fix
+      712 
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      712 
+      713  **Code name:** `RepairAttempt` (proposed), `Receipt.repair_att
+           empts`
+      714 
+      715 -**Example:** Attempt 1: "Line amounts add up to Rp 54,500 but 
+          -you gave subtotal Rp 45,500. Re-read the line items and the su
+          -btotal."                                                      
+      715 +**Example:** Attempt 1: "The line amounts do not add up to the
+          + subtotal. Re-read the line items and the subtotal." The promp
+          +t states no amount, because the sum of the line amounts would 
+          +give away the value the rule needs (REP-06).                  
+      716 
+      717  **Related:** [[Repair Loop]], [[Repair Limit]], [[Arithmetic V
+           alidation]]
+      718 
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      728 
+      729  **Code name:** `REPAIR_LIMIT` config value (proposed)
+      730 
+      731 -**Example:** With a Repair Limit of 4, a failing receipt gets 
+          -at most 5 Extraction calls: the first one and 4 repair calls, 
+          -in any mix of Blind Extractions and Repair Attempts. If the wo
+          -rker stops after the third repair call, the next Delivery Atte
+          -mpt may make only 1 more.                                     
+      731 +**Example:** With a Repair Limit of 4, a failing receipt gets 
+          +at most 4 repair calls after its first Extraction, in any mix 
+          +of Blind Extractions and Repair Attempts. A repair call that t
+          +imes out still counts; further tries of the first Extraction d
+          +o not. If the worker stops after the third repair call, the ne
+          +xt Delivery Attempt may make only 1 more.                     
+      732 
+      733  **Related:** [[Repair Attempt]], [[Blind Extraction]], [[Repai
+           r Loop]], [[Needs Review]], [[Delivery Attempt]]
+      734 
+
+● Glossary done. Now domain-model.md and m1-decisions.md.
+
+● Update(docs/domain-model.md)
+  ⎿  Added 1 line, removed 1 line
+      159 
+      160  | Step | AI? | Reason |
+      161  | --- | --- | --- |
+      162 -| Reading Fields from the image | Yes (VLM) | Layouts vary too
+          - much for rules. This is what the baseline (Tesseract + regex)
+          - is compared against. |                                       
+      162 +| Reading Fields from the image | Yes (VLM) | Layouts vary too
+          + much for rules. This is what the baseline (Tesseract + regex)
+          + is compared against; both implement the same Extractor interf
+          +ace ([Shared Extractor Interface ADR](adr/shared-extractor-int
+          +erface.md), Proposed). |                                      
+      163  | Assigning an Expense Category | Yes (LLM) | It needs world k
+           nowledge of what shops sell. |
+      164  | Arithmetic Validation | **No** | LLMs are unreliable at arit
+           hmetic, and a check must not be produced by the system it chec
+           ks. |
+      165  | Currency normalisation (text → Amount) | **No** | Parsing `"
+           45,500"` is a deterministic function and can be fully tested.
+           |
+
+● Update(docs/adr/m1-decisions.md)
+  ⎿  Added 1 line, removed 1 line
+      240 
+      241  1. If configured, run **Blind Extractions**: extract the image
+            again **without** telling the model what failed.
+      242  2. Deterministic code looks for exactly one single-Field chang
+           e, using Candidate Values seen in enough Extractions, that mak
+           es all rules needed for posting pass.
+      243 -3. If none is found, make a **Repair Attempt**: re-prompt with
+          - the violated rule. The prompt does not state the number that 
+          -would make the rule pass.                                     
+      243 +3. If none is found, make a **Repair Attempt**: re-prompt with
+          + the violated rule, or the Unreadable Field. The prompt does n
+          +ot state the number that would make the rule pass. The request
+          + types, and which calls count against the Repair Limit, are in
+          + the [Shared Extractor Interface ADR](shared-extractor-interfa
+          +ce.md) (Proposed).                                            
+      244  4. If it is still unresolved at the Repair Limit, ADR 2 outcom
+           es apply.
+      245 
+      246  A repair is classified by the **evidence** for what it changed
+           , whichever step produced the new value. The step is recorded
+           as the **repair source** (`blind_extraction` or `repair_attemp
+           t`) and does not change the outcome. This keeps the hook measu
+           rable: a Repair Attempt can lead to an Auto-posted Receipt, an
+           d its precision is reported per source.
+
+● Update(docs/adr/m1-decisions.md)
+  ⎿  Added 1 line, removed 1 line
+      586 
+      587  | ADR | Question | Starting suggestion |
+      588  | --- | --- | --- |
+      589 -| 9 | Provider, model and fallback | Choose on `dev` quality, 
+          -cost and latency |                                            
+      589 +| 9 | Provider, model and fallback | Choose on `dev` quality, 
+          +cost and latency. The interface they implement is in the [Shar
+          +ed Extractor Interface ADR](shared-extractor-interface.md) (Pr
+          +oposed). |                                                    
+      590  | 10 | Repair Limit value, and when to switch from Blind Extra
+           ctions to Repair Attempts | Compare values on `dev`, with toke
+           n cost. The limit is shared by both steps ([async ADR](asynchr
+           onous-receipt-processing.md#6-repair-limit-across-delivery-att
+           empts)). |
+      591  | 11 | Event store, queue and object store | Postgres for even
+           ts and queue, if load allows. The queue and upload hand-off ar
+           e covered by the standalone [asynchronous receipt processing A
+           DR](asynchronous-receipt-processing.md). |
+      592  | 12 | Changing a posted Receipt (**likely to change**) | See
+           below |
+
+● Now checking for leftover conflicting wording, running strict validation, and
+  checking links.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● REP-02 is now over 500 characters. Tightening its wording without changing
+  meaning:
+
+● Update(openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md)
+  ⎿  Added 1 line, removed 1 line
+      24  - **THEN** repair does not start
+      25 
+      26  ### Requirement: REP-02 Repair is bounded
+      27 -Each Receipt SHALL have exactly one shared Repair Limit. Every 
+         -Repair Attempt, and every Blind Extraction if adopted, SHALL co
+         -nsume one call from it, also when the call times out or fails s
+         -chema validation, and together they SHALL NOT exceed it. The fi
+         -rst Extraction, including its tries (EXT-04), SHALL NOT count. 
+         -There SHALL be no separate Blind Extraction limit. Each step SH
+         -ALL be possible to switch off, and a Repair Limit of 0 SHALL tu
+         -rn repair off.                                                 
+      27 +Each Receipt SHALL have exactly one shared Repair Limit. Every 
+         +Repair Attempt, and every Blind Extraction if adopted, SHALL co
+         +nsume one call from it, even if the call times out or fails sch
+         +ema validation; together they SHALL NOT exceed it. The first Ex
+         +traction and its tries (EXT-04) SHALL NOT count. There SHALL be
+         + no separate Blind Extraction limit. Each step SHALL be switcha
+         +ble off; a Repair Limit of 0 turns repair off.                 
+      28 
+      29  **Type:** constraint (course brief).
+      30 
+  Ran 1 shell command (ctrl+o to expand)
+
+● Still over the limit, so I'll split it: REP-02 goes back to its original text,
+  and the counting of failed repair calls becomes its own requirement, REP-12,
+  which takes the scenario I added.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Update(openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md)
+  ⎿  Added 1 line, removed 1 line
+      24  - **THEN** repair does not start
+      25 
+      26  ### Requirement: REP-02 Repair is bounded
+      27 -Each Receipt SHALL have exactly one shared Repair Limit. Every 
+         -Repair Attempt, and every Blind Extraction if adopted, SHALL co
+         -nsume one call from it, even if the call times out or fails sch
+         -ema validation; together they SHALL NOT exceed it. The first Ex
+         -traction and its tries (EXT-04) SHALL NOT count. There SHALL be
+         - no separate Blind Extraction limit. Each step SHALL be switcha
+         -ble off; a Repair Limit of 0 turns repair off.                 
+      27 +Each Receipt SHALL have exactly one shared Repair Limit. Every 
+         +Repair Attempt, and every Blind Extraction if adopted, SHALL co
+         +nsume one call from it, and together they SHALL NOT exceed it. 
+         +The first Extraction SHALL NOT count. There SHALL be no separat
+         +e Blind Extraction limit. Each step SHALL be possible to switch
+         + off, and a Repair Limit of 0 SHALL turn repair off.           
+      28 
+      29  **Type:** constraint (course brief).
+      30 
+
+● Update(openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md)
+  ⎿  Removed 5 lines
+      40  - **WHEN** the Receipt fails every rule after every Extraction
+      41  - **THEN** at most 2 repair calls are made after the first Extr
+          action, and neither try of the first Extraction is counted
+      42 
+      43 -#### Scenario: Failed repair calls still count                 
+      44 -- **GIVEN** a Repair Limit of 2, with Blind Extractions switche
+         -d off                                                          
+      45 -- **WHEN** the first Repair Attempt times out and the second fa
+         -ils schema validation                                          
+      46 -- **THEN** no further repair call is made, both calls are store
+         -d, and no Field from either is used                            
+      47 -                                                               
+      43  #### Scenario: Shared limit
+      44  - **GIVEN** a Repair Limit of 4, with both steps switched on
+      45  - **WHEN** a Receipt still fails after 3 Blind Extractions
+
+● Update(openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md)
+  ⎿  Added 12 lines
+      194  - **GIVEN** a Repair Limit of 4, and a Receipt whose processin
+           g stopped after 3 repair calls were started
+      195  - **WHEN** the Receipt is processed again
+      196  - **THEN** at most 1 more repair call is made for it, and the
+           first Extraction is not counted
+      197 +                                                              
+      198 +### Requirement: REP-12 Every repair call counts              
+      199 +Every Repair Attempt, and every Blind Extraction if adopted, S
+          +HALL consume one call from the Repair Limit whatever its outco
+          +me, including an error, a timeout or a schema failure. Repeati
+          +ng a failed repair call SHALL consume another call. The tries 
+          +of the first Extraction (EXT-04) SHALL NOT consume the Repair 
+          +Limit. No Field from a failed repair call SHALL be used.      
+      200 +                                                              
+      201 +**Type:** constraint (course brief: bounded budget).          
+      202 +                                                              
+      203 +**Open decision:** review reason and Delivery Attempt after a 
+          +failed repair call ([Shared Extractor Interface ADR](../../../
+          +../../docs/adr/shared-extractor-interface.md), open question 2
+          +).                                                            
+      204 +                                                              
+      205 +#### Scenario: Failed repair calls still count                
+      206 +- **GIVEN** a Repair Limit of 2, with Blind Extractions switch
+          +ed off                                                        
+      207 +- **WHEN** the first Repair Attempt times out and the second f
+          +ails schema validation                                        
+      208 +- **THEN** no further repair call is made, both calls are stor
+          +ed, and no Field from either is used                          
+
+● Updating cross-references to the new REP-12.
+
+  Searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+
+● REP-12 is too long too, because the Open decision link counts toward the
+  limit. Shortening it:
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Strict validation passes. Here is the full diff:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The Shared Extractor Interface ADR is written at
+  docs/adr/shared-extractor-interface.md with status Proposed. openspec validate
+  receiptlens-core-flow --strict passes. All 92 relative links in the changed
+  files resolve, anchors included.
+
+  The ADR. The file is the version you last reviewed, with your three final
+  corrections applied and two references to REP-12 added (in the header and in
+  §7).
+  - Not Printed: counts as 0 only for the Fields VAL-08 lists. A missing
+    subtotal, date or total follows its own rule (VAL-12, ADR 4, VAL-08).
+  - Failed repair calls: in §7, keeping the last schema-valid result and the
+    review reason after a failed repair call are marked as proposed and tied to
+    Open Question 2. That a failed call counts against the Repair Limit is
+    stated as settled.
+  - Timeouts: a timed-out repair call uses one call from the Repair Limit and
+    adds to processing latency. Its tokens and cost are recorded as the provider
+    reports them, or as unknown if it reports nothing, never as 0.
+
+  Other changes, by file:
+
+  File: receipt-extraction spec
+  Change: The Purpose now covers both extractors. EXT-03: an extractor's
+    output must contain exactly its declared Fields. New scenario "Output does
+    not match the declaration". EXT-04: tries of the first Extraction don't
+    count against the Repair Limit.
+  ────────────────────────────────────────
+  File: extraction-repair spec
+  Change: The REP-02 scenario "First Extraction is not counted" now includes a
+    timed-out try. Two new REP-06 scenarios: an Unreadable Field as the
+    trigger, and the Baseline making no Repair Attempt. New REP-12 "Every
+    repair call counts", with the "Failed repair calls still count" scenario.
+  ────────────────────────────────────────
+  File: receipt-ingestion spec
+  Change: ING-06 now says "extractor failures" instead of "model failures".
+  ────────────────────────────────────────
+  File: design.md
+  Change: Categorization is a separate LLM call, not part of the Extractor.
+    Added the raw-then-completed output, both Repair Attempt triggers, and the
+    call counting rule. The Field-state table says "extractor" instead of
+    "model", and gives the narrower Not Printed rule.
+  ────────────────────────────────────────
+  File: tasks.md
+  Change: Task 7.2 now also tests that failed repair calls count.
+  ────────────────────────────────────────
+  File: glossary.md
+  Change: Updated Baseline, Blind Extraction, Extraction, Not Extracted, Not
+    Printed, Repair Attempt and Repair Limit. Two fixes: the Baseline source
+    cited ADR 8 (that's Expense Categories), and the Repair Attempt example
+    gave a sum that revealed the target value, which REP-06 forbids.
+  ────────────────────────────────────────
+  File: domain-model.md
+  Change: §7 links the new ADR.
+  ────────────────────────────────────────
+  File: m1-decisions.md
+  Change: ADR 3 step 3 adds the Unreadable Field trigger. The ADR 9 row links
+    the new ADR. No status changed.
+
+  REP-12 is a new requirement. I first added the failed-call rule to REP-02, but
+  that pushed REP-02 over the 500-character limit --strict enforces, so REP-02
+  keeps its original text. Check that you're happy with REP-12 being separate.
+
+  Open:
+  - Whether the Baseline reports a Field it can't find as Unreadable; the
+    glossary definition says Unreadable means printed.
+  - What happens to a Receipt after a failed repair call: its review reason and
+    whether the Delivery Attempt fails.
+  - Which trigger a Repair Attempt names when several rules fail or several
+    Fields are Unreadable.
+  - Whether a Repair Attempt may include the model's own earlier values.
+  - Whether Blind Extraction should run with the Baseline.
+  - Whether the Baseline can be the fallback, and whether repair calls use any
+    fallback.
+  - Still open from before: adopting Blind Extraction, the switching rule and
+    the Repair Limit value (ADR 3, ADR 10), and provider and model choice
+    (ADR 9).
+
+  The accepted Async ADR is unchanged. Nothing is committed or pushed, and the
+  journal entry is still open for your review.
+
+❯ Keep REP-12 as a separate requirement. Before closing the session, show
+  me the current wording of REP-02, REP-11, and REP-12 together. Verify
+  that they specify one shared per-Receipt budget, persistence across
+  redelivery, and that failed additional calls count.
+
+  Check docs/verifiability.md if present. If it covers the affected
+  requirements, flag or fix any mismatch with partial baseline output
+  or failed repair call counting. Keep unresolved behavior marked as
+  Proposed and preserve the accepted Async ADR.
+
+  Then complete the existing Shared Extractor session entry in
+  docs/journal.md using <HH:MM> as the end time. Record what was achieved,
+  which checks passed, and what remains open. Show me the final diff
+  before committing or pushing.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The three requirements cover all three properties. docs/verifiability.md
+  exists but had no hits for those terms, so I'll read it in full.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● docs/verifiability.md is empty, so there's nothing to compare. Now the journal
+  entry:
+
+  Read 1 file, ran 3 shell commands (ctrl+o to expand)
+
+● Update(docs/journal.md)
+  ⎿  Added 1 line, removed 1 line
+      387  | --- | --- |
+      388  | Date | 2026-12-05 |
+      389  | Start | 00:08 |
+      390 -| End | |                                                     
+      390 +| End | 00:36 |                                               
+      391  | Members | Tevel Schlezinger (individual session) |
+      392  | Type | Architecture design |
+      393 
+
+● Update(docs/journal.md)
+  ⎿  Added 39 lines
+      401 
+      402  #### Achieved
+      403 
+      404 +- [x] Reviewed the extraction, validation, repair, ingestion a
+          +nd posting-policy specs, the domain model, the glossary, the a
+          +ccepted [Async ADR](adr/asynchronous-receipt-processing.md) an
+          +d the relevant sections of [m1-decisions.md](adr/m1-decisions.
+          +md).                                                          
+      405 +- [x] Wrote the [Shared Extractor Interface ADR](adr/shared-ex
+          +tractor-interface.md) (Proposed):                             
+      406 +  - one `extract` operation whose request carries only the ima
+          +ge;                                                           
+      407 +  - a raw output that must hold exactly the extractor's declar
+          +ed Fields, validated in the adapter, then deterministically co
+          +mpleted with Not Extracted for every other Field and validated
+          + again;                                                       
+      408 +  - usable partial results kept apart from `schema_invalid`, `
+          +extraction_failed` and technical failures;                    
+      409 +  - Not Printed, Unreadable and Not Extracted, with a Baseline
+          + example (total and date read; Line Items Not Extracted, not a
+          +n empty list) scoped to that one result;                      
+      410 +  - categorization placed outside the extractor as a separate 
+          +LLM step;                                                     
+      411 +  - Repair Attempts as a separate, optional `repair` operation
+          + whose request names the violated rule or the Unreadable Field
+          + and holds no values; the Baseline does not support it;       
+      412 +  - Blind Extraction, if adopted, reusing `extract`;          
+      413 +  - call counting: tries of the first Extraction are outside t
+          +he Repair Limit; every repair call counts, including a failed 
+          +one or a repeat; counts survive redelivery.                   
+      414 +- [x] Aligned the OpenSpec change `receiptlens-core-flow`:    
+      415 +  - receipt-extraction: Purpose, EXT-03 (with a new scenario f
+          +or output that does not match the declaration) and EXT-04;    
+      416 +  - extraction-repair: the REP-02 "First Extraction is not cou
+          +nted" scenario, two new REP-06 scenarios, and new requirement 
+          +REP-12 "Every repair call counts", kept separate from REP-02; 
+      417 +  - receipt-ingestion: ING-06 wording;                        
+      418 +  - `design.md` and `tasks.md`.                               
+      419 +- [x] Updated [glossary.md](glossary.md): Baseline (its source
+          + wrongly cited ADR 8), Blind Extraction, Extraction, Not Extra
+          +cted, Not Printed, Repair Attempt (the example revealed the ta
+          +rget value, against REP-06) and Repair Limit. Updated [domain-
+          +model.md](domain-model.md) §7, and ADR 3 step 3 and the ADR 9 
+          +row in [m1-decisions.md](adr/m1-decisions.md). No ADR status w
+          +as changed, and the Async ADR was not edited.                 
+      420 +- [x] Checks:                                                 
+      421 +  - `openspec validate receiptlens-core-flow --strict` passes 
+          +(82 requirements, 184 scenarios);                             
+      422 +  - all 92 relative links in the changed files resolve, anchor
+          +s included;                                                   
+      423 +  - REP-02, REP-11 and REP-12 together state one shared Repair
+          + Limit per Receipt, persistence across redelivery, and that fa
+          +iled repair calls count.                                      
+      424 +- [ ] Check against `docs/verifiability.md` — not done: the fi
+          +le is empty.                                                  
+      425 +- [ ] Commit and push — not done: waiting for review.         
+      426 +- [ ] Export this session to `history/` — not done: export aft
+          +er closing the session.                                       
+      427 +                                                              
+      428  #### Blockers / Decisions
+      429 
+      430 +- Decision (Tevel): REP-12 stays a separate requirement. Addin
+          +g its rule to REP-02 would push REP-02 over the 500-character 
+          +limit of `--strict`.                                          
+      431 +- Decision (Tevel): every repair call consumes the shared Repa
+          +ir Limit, including one that times out, returns an error or fa
+          +ils schema validation, and a repeat of it. Tries of the first 
+          +Extraction do not.                                            
+      432 +- Open (Proposed in the ADR): the ADR itself, which is awaitin
+          +g team review.                                                
+      433 +- Open (Proposed in the ADR): what happens after a failed repa
+          +ir call. The proposal is that the Receipt keeps its last schem
+          +a-valid result, gets no review reason of its own and does not 
+          +fail the Delivery Attempt (open question 2).                  
+      434 +- Open (Proposed in the ADR): whether the Baseline reports a d
+          +eclared Field it does not find as Unreadable, which would need
+          + a change to the glossary's Unreadable definition (open questi
+          +on 1).                                                        
+      435 +- Open: which trigger a Repair Attempt names when several appl
+          +y; whether a Repair Attempt may include earlier values; Blind 
+          +Extraction with the Baseline; the Baseline as fallback, and fa
+          +llback during repair.                                         
+      436 +- Open (unchanged): adopting Blind Extraction and the switchin
+          +g rule (ADR 3), the Repair Limit value (ADR 10), and provider,
+          + model and fallback (ADR 9).                                  
+      437 +                                                              
+      438  #### Next
+      439 +                                                              
+      440 +| Task | Owner | Target date |                                
+      441 +| --- | --- | --- |                                           
+      442 +| Review the changes, commit, push and open the PR for #2 | Te
+          +vel Schlezinger | 2026-12-05 |                                
+      443 +| Review the Shared Extractor Interface ADR and decide its ope
+          +n questions 1 to 6 | Whole team | 2026-12-08 |                
+      444 +| Review the extraction and repair spec changes (EXT-03, EXT-0
+          +4, REP-02, REP-06, REP-12) against PR #6 | Roni Ostrovsky | 20
+          +26-12-06 |                                                    
+      445 +| Draft the event-sourced ledger ADR | Tevel Schlezinger | 202
+          +6-12-08 |                                                     
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The session is closed in the journal; nothing is committed or pushed.
+
+  I set the end time to 00:36, the system clock time when I wrote the entry.
+  Your message had <HH:MM> as a placeholder, so change it if you meant a
+  different time.
+
+  REP-02, REP-11 and REP-12 cover all three properties:
+
+  ▎ REP-02 Repair is bounded. Each Receipt SHALL have exactly one shared Repair
+  ▎ Limit. Every Repair Attempt, and every Blind Extraction if adopted, SHALL
+  ▎ consume one call from it, and together they SHALL NOT exceed it. The first
+  ▎ Extraction SHALL NOT count. There SHALL be no separate Blind Extraction
+  ▎ limit. Each step SHALL be possible to switch off, and a Repair Limit of 0
+  ▎ SHALL turn repair off.
+  ▎
+  ▎ REP-11 The repair count survives restarts. The count of Blind Extractions
+  ▎ and Repair Attempts SHALL hold for the Receipt across processing restarts. A
+  ▎ repair call that was started SHALL count even if processing stopped before
+  ▎ its result was saved, and processing the Receipt again SHALL NOT reset the
+  ▎ count.
+  ▎
+  ▎ REP-12 Every repair call counts. Every Repair Attempt, and every Blind
+  ▎ Extraction if adopted, SHALL consume one call from the Repair Limit even if
+  ▎ it fails with an error, a timeout or a schema failure, and a repeat SHALL
+  ▎ consume another. The tries of the first Extraction (EXT-04) SHALL NOT. No
+  ▎ Field from a failed repair call SHALL be used.
+  ▎ Open decision: outcome of a failed repair call (Shared Extractor Interface
+  ▎ ADR, question 2).
+
+  - One shared limit per Receipt: REP-02 states it, and its "Shared limit"
+    scenario (4 calls, 3 Blind Extractions, then at most 1 Repair Attempt) shows
+    it.
+  - Survives redelivery: REP-11, with a scenario where processing restarts after
+    3 of 4 calls were started and only 1 more is allowed.
+  - Failed calls count: REP-12, with a scenario where one call times out, the
+    next fails schema validation, and no third call is made. The first
+    Extraction's own tries stay outside the limit.
+  - Still Proposed: what happens to the Receipt after a failed repair call.
+    REP-12 marks it as an open decision, and the ADR marks it as proposed.
+
+  docs/verifiability.md is an empty file, so there was nothing to compare with
+  partial Baseline output or failed-call counting. The journal records this as
+  not done.
+
+  Checks: openspec validate receiptlens-core-flow --strict passes (82
+  requirements, 184 scenarios). All 92 relative links in the changed files
+  resolve, anchors included. The accepted Async ADR was not edited.
+
+  Final diff: 10 files changed. The journal diff is shown above. The other nine
+  files are unchanged since the diff in my previous message, apart from the end
+  time, which is in the journal.
+
+  Journal entry:
+  - Achieved: the ADR contents, the alignment by file, and the checks above.
+  - Not done: the docs/verifiability.md check (file empty), commit and push
+    (waiting for your review), and the session export.
+  - Decisions: REP-12 stays separate, and every repair call counts.
+  - Open: the ADR's questions 1 to 6 and the unchanged ADR 3, 9 and 10 items.
+  - Next: each task has an owner and a target date.
+
+  When you're ready, export the session with /export
+  history/2026-12-05-tevel-issue2.md. Then tell me whether to commit and push.
+
+---
+
+## 3. Event-Sourced Ledger ADR
+
+2026-12-05, 00:42 – 01:09 (journal times). [Journal entry](../docs/journal.md#2026-12-05--draft-the-event-sourced-ledger-adr).
+
+❯ I am Tevel Schlezinger, working on ReceiptLens M1, Issue #2
+  (Architecture & Decisions). This session focuses on the third standalone
+  ADR, Event-Sourced Ledger, in docs/adr/event-sourced-ledger.md.
+
+  ReceiptLens converts receipt images into auditable expense records.
+  The Ledger must preserve the original posting and the history of changes.
+  The goal of this session is to document how postings, human corrections,
+  and reversals affect the Ledger and how they are saved consistently.
+
+  Start by adding one session entry to docs/journal.md above the previous
+  entries, using the existing journal template.
+
+  Title: 2026-12-05 — Draft the Event-Sourced Ledger ADR
+  Date: 2026-12-05
+  Start: 00:42
+  Members: Tevel Schlezinger (individual session)
+  Type: Architecture design
+
+  Under Planned, include these goals:
+  - Review the P1 project brief, the ledger and human-review specs,
+    the domain model, the glossary, and ADR 12 in m1-decisions.md.
+  - Compare reversal plus replacement with the amendment alternative
+    documented in ADR 12.
+  - Define which human corrections affect a posting, what history remains
+    visible, and which changes must be saved in one transaction.
+  - Draft the standalone ADR, align related project documents, and identify
+    decisions the team still needs to make.
+
+  Leave End, Achieved, Blockers / Decisions, and Next blank for now.
+  For this step, edit only docs/journal.md. Show me the entry and wait
+  for my next instruction before drafting the ADR.
+
+● Earlier in Issue #2 you asked for session entries at the end of
+  docs/journal.md, even though the template says "above". I'll do the same here
+  and add this entry after the Shared Extractor entry.
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(docs/journal.md)
+  ⎿  Added 23 lines
+      443  | Review the Shared Extractor Interface ADR and decide its ope
+           n questions 1 to 6 | Whole team | 2026-12-08 |
+      444  | Review the extraction and repair spec changes (EXT-03, EXT-0
+           4, REP-02, REP-06, REP-12) against PR #6 | Roni Ostrovsky | 20
+           26-12-06 |
+      445  | Draft the event-sourced ledger ADR | Tevel Schlezinger | 202
+           6-12-08 |
+      446 +                                                              
+      447 +### 2026-12-05 — Draft the Event-Sourced Ledger ADR           
+      448 +                                                              
+      449 +| Field | Value |                                             
+      450 +| --- | --- |                                                 
+      451 +| Date | 2026-12-05 |                                         
+      452 +| Start | 00:42 |                                             
+      453 +| End | |                                                     
+      454 +| Members | Tevel Schlezinger (individual session) |          
+      455 +| Type | Architecture design |                                
+      456 +                                                              
+      457 +#### Planned                                                  
+      458 +                                                              
+      459 +- Review the P1 project brief, the ledger and human-review spe
+          +cs, the domain model, the glossary, and ADR 12 in m1-decisions
+          +.md.                                                          
+      460 +- Compare reversal plus replacement with the amendment alterna
+          +tive documented in ADR 12.                                    
+      461 +- Define which human corrections affect a posting, what histor
+          +y remains visible, and which changes must be saved in one tran
+          +saction.                                                      
+      462 +- Draft the standalone ADR, align related project documents, a
+          +nd identify decisions the team still needs to make.           
+      463 +                                                              
+      464 +#### Achieved                                                 
+      465 +                                                              
+      466 +#### Blockers / Decisions                                     
+      467 +                                                              
+      468 +#### Next                                                     
+
+● The journal had changed on disk since I last read it, so I'm checking that the
+  new entry sits correctly.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I added the new session entry at the end of docs/journal.md
+  (docs/journal.md#L447), after the Shared Extractor entry. Earlier in Issue #2
+  you asked for entries at the end, despite the template's "above". If you want
+  this one at the top this time, I'll move it.
+
+  ### 2026-12-05 — Draft the Event-Sourced Ledger ADR
+
+  | Field | Value |
+  | --- | --- |
+  | Date | 2026-12-05 |
+  | Start | 00:42 |
+  | End | |
+  | Members | Tevel Schlezinger (individual session) |
+  | Type | Architecture design |
+
+  #### Planned
+
+  - Review the P1 project brief, the ledger and human-review specs, the domain
+  model, the glossary, and ADR 12 in m1-decisions.md.
+  - Compare reversal plus replacement with the amendment alternative documented
+  in ADR 12.
+  - Define which human corrections affect a posting, what history remains
+  visible, and which changes must be saved in one transaction.
+  - Draft the standalone ADR, align related project documents, and identify
+  decisions the team still needs to make.
+
+  #### Achieved
+
+  #### Blockers / Decisions
+
+  #### Next
+
+  End, Achieved, Blockers / Decisions and Next are blank. This step changed only
+  docs/journal.md.
+
+  Two other uncommitted changes are already in the working tree, and I didn't
+  touch either:
+  - In the Shared Extractor entry, the "Commit and push" and "Export" items are
+    ticked.
+  - history/2026-12-05-tevel-issue2.md has changed.
+
+  I'm waiting for your instruction before drafting the ADR.
+
+❯ Proceed with the Event-Sourced Ledger ADR. Fill in the existing
+  docs/adr/event-sourced-ledger.md in English. Use Status, Context,
+  Decision, Alternatives, Consequences, Open Questions, and References.
+  Keep the ADR Proposed unless the team has explicitly accepted it.
+
+  Read the P1 ReceiptLens brief:
+  https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md
+
+  Then review the current branch's expense-ledger, human-review, and
+  posting-policy OpenSpec specs, the domain model, the glossary, the
+  accepted Async ADR, and ADR 12 in m1-decisions.md. Use the current
+  requirement and invariant IDs.
+
+  Document the proposed ledger design:
+  - The Ledger is append-only. Explain what a posting records, what a
+    reversal references, and how the system identifies the active posting.
+    Preserve the invariant of at most one active posting per Receipt.
+  - A human Correction records the field, old and new values, Reviewer,
+    and timestamp. Explain when a Correction changes information recorded
+    in the active posting and when recording the Correction alone is enough.
+  - If a Correction requires replacing an active posting, append a reversal
+    and a replacement posting together. Document which writes must commit
+    atomically, including the Correction and any affected receipt data,
+    so a failure cannot leave only part of the correction saved.
+  - Give an example: an original posting of 100 ILS is corrected to 110 ILS.
+    Show what remains in the audit history and what the expense report counts.
+  - Explain how a retry or concurrent request preserves the audit history
+    and the single-active-posting invariant.
+  - Compare reversal plus replacement with the amendment alternative in
+    ADR 12. Explain why this ADR proposes reversal plus replacement.
+
+  Check the repository for contradictions related to the ledger. For each
+  conflict, identify the file and requirement or section, and explain what
+  each passage says. Check in particular whether the domain model and
+  glossary imply that every Correction on a posted Receipt creates new
+  Ledger Entries, while OpenSpec does so only for changes that affect the
+  posting. Align requirements, scenarios, diagrams, glossary entries,
+  design notes, and verification references wherever the agreed behavior
+  determines the answer. Where a behavior depends on an open team decision,
+  label it as proposed and report the conflict.
+
+  Keep provisional posting and per-item category allocations open if the
+  team has not approved them. Distinguish replacing a posting after a
+  Correction from any standalone reversal allowed by the current policy.
+  Preserve the accepted Async ADR. Cross-reference the standalone ADR
+  from ADR 12 and preserve unrelated decisions in m1-decisions.md.
+
+  Keep the work limited to documentation and OpenSpec. Run
+  openspec validate receiptlens-core-flow --strict, check affected links,
+  and show me the diff by file. Report what you aligned and what remains
+  open. Leave the journal entry open and the changes uncommitted.
+
+● I'll fetch the P1 brief and read the ledger-related specs, docs and ADR 12 in
+  parallel.
+
+● web-fetch(Fetch P1 brief ledger parts)
+  ⎿  Received 3.9KB
+  Read 3 files, listed 1 directory (ctrl+o to expand)
+
+● Next, the domain model's invariants, classes, lifecycle and Correction text,
+  plus the glossary's ledger entries.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Next I'm checking the posting-policy spec, design.md, tasks.md, proposal.md
+  and the Async ADR for ledger, reversal and Correction references.
+
+  Searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+
+● I've finished reading the material, and I'm drafting the ADR now: reversal
+  plus replacement, a shared Ledger position order, one transaction per Reviewer
+  command, and idempotency and version checks. · summary
+
+● Write(docs/adr/event-sourced-ledger.md)
+  ⎿  Error: The user doesn't want to proceed with this tool use. The tool use
+     was rejected (eg. if it was a file edit, the new_string was NOT written to
+     the file). The user provided the following reason for the rejection:  Make
+     one final review pass on the Event-Sourced Ledger ADR.
+
+     1. In §1, clarify what enforces INV-7. A UNIQUE constraint on
+        receipts.active_posting_id prevents two receipts from referencing the
+        same posting. It does not by itself prevent two unreversed postings for
+        one receipt. Describe how automatic posting, human confirmation, and
+        correction coordinate writes for the same receipt and atomically
+        maintain its active posting. Align this with the accepted Async ADR.
+
+     2. In §2 and the related domain-model wording, describe a replacement
+     … +12 lines (ctrl+o to expand)
+
+● Your three corrections are applied: INV-7 now rests on a per-Receipt lock,
+  state-checked writes and a commit-time check, matching the Async ADR's final
+  write. A replacement posting counts as audit evidence of changed content
+  rather than a precision measure, and current monthly reports are kept separate
+  from saved exports reproduced at a Ledger position. · summary
+
+● Write(docs/adr/event-sourced-ledger.md)
+  ⎿  Wrote 293 lines to docs/adr/event-sourced-ledger.md
+       1 # ADR: Event-Sourced Ledger
+       2
+       3 | Field | Value |
+       4 | --- | --- |
+       5 | Status | Proposed |
+       6 | Date | 2026-12-05 |
+       7 | Author | Tevel Schlezinger ([#2](https://github.com/tevel-schl
+         ez/ReceiptLens/issues/2)) |
+       8 | Deciders | Whole team |
+       9 | Decides | [ADR 12](m1-decisions.md#adr-12-position) (changing
+     … +285 lines (~29 KB) (ctrl+o to expand)
+
+● ADR written. Next, the expense-ledger spec: LED-09's atomic set and scenarios,
+  a date-move scenario for LED-14, and a new LED-16 for retries and races.
+
+● Update(openspec/changes/receiptlens-core-flow/specs/expense-ledger/spec.md)
+  ⎿  Added 3 lines, removed 1 line
+      125  - **THEN** every posting, reversal, Correction, confirmation a
+           nd rejection is returned in order with its actor, interface, t
+           ime and source proposal, if any
+      126 
+      127  ### Requirement: LED-09 Changing a posted Receipt
+      128 -When a Correction changes the total, currency, receipt date, a
+          - category or a Category Allocation of a posted Receipt, the sy
+          -stem SHALL append a reversal of the active posting and a new p
+          -osting in one atomic write. A Correction that changes none of 
+          -these SHALL append no Ledger Entry. The Receipt Status SHALL N
+          -OT change.                                                    
+      128 +When a Correction changes the total, currency, receipt date, a
+          + category or a Category Allocation of a posted Receipt, the sy
+          +stem SHALL append a reversal of the active posting and a new p
+          +osting. The Correction, the corrected Receipt Fields and both 
+          +Ledger Entries SHALL be written in one atomic write: all or no
+          +ne. A Correction that changes none of these SHALL append no Le
+          +dger Entry. The Receipt Status SHALL NOT change.              
+      129 
+      130  **Type:** functional.
+      131 
+      132 +**Open decision:** ADR 12, mechanism (Event-Sourced Ledger ADR
+          +, Proposed).                                                  
+      133 +                                                              
+      134  #### Scenario: Corrected total
+      135  - **WHEN** a Reviewer corrects the total of a posted Receipt f
+           rom 54.500 to 45.500
+      136  - **THEN** a reversal of 54.500 and a posting of 45.500 are ap
+           pended, and only the new posting is active
+
+● Update(openspec/changes/receiptlens-core-flow/specs/expense-ledger/spec.md)
+  ⎿  Added 16 lines
+      143  - **WHEN** a Reviewer adds the date of an Undated Receipt
+      144  - **THEN** its new posting belongs to that month
+      145 
+      146 +#### Scenario: Corrected total in the history and the report  
+      147 +- **GIVEN** an Auto-posted Receipt dated in March whose active
+          + posting is 100.00 ILS                                        
+      148 +- **WHEN** a Reviewer corrects its total to 110.00 ILS        
+      149 +- **THEN** its history shows the posting of 100.00 ILS, the Co
+          +rrection, a reversal of 100.00 ILS and a posting of 110.00 ILS
+          +, in that order                                               
+      150 +- **AND** only the posting of 110.00 ILS is active, the Receip
+          +t stays `auto_posted`, and the current March report counts 110
+          +.00 ILS for it                                                
+      151 +                                                              
+      152 +#### Scenario: Correction write fails                         
+      153 +- **GIVEN** a posted Receipt whose active posting is 100.00 IL
+          +S                                                             
+      154 +- **WHEN** a Reviewer corrects its total to 110.00 ILS and the
+          + write fails                                                  
+      155 +- **THEN** the Reviewer gets a structured error, no Correction
+          + and no Ledger Entry are stored, the total is still 100.00 ILS
+          +, and the posting of 100.00 ILS is still active               
+      156 +                                                              
+      157 +#### Scenario: Line amount that leaves the posting unchanged  
+      158 +- **GIVEN** a posted Receipt whose Line Items all have the sam
+          +e category                                                    
+      159 +- **WHEN** a Reviewer corrects one line amount and not the tot
+          +al                                                            
+      160 +- **THEN** the Correction is stored and no Ledger Entry is app
+          +ended                                                         
+      161 +                                                              
+      162  ### Requirement: LED-10 Reversal
+      163  A reversal SHALL cancel exactly one posting, with the same tot
+           al and Category Allocations. A reversal SHALL be appended only
+            as part of a Correction or of a Reviewer's rejection. An Agen
+           t SHALL NOT reverse a posting.
+      164 
+
+● Update(openspec/changes/receiptlens-core-flow/specs/expense-ledger/spec.md)
+  ⎿  Added 6 lines
+      218  - **WHEN** a posting is corrected after an export and the expo
+           rt is requested again at its recorded position
+      219  - **THEN** the result equals the original export
+      220 
+      221 +#### Scenario: Corrected date moves the expense               
+      222 +- **GIVEN** a March export was saved at a Ledger position whil
+          +e a Receipt dated in March had an active posting of 110.00 ILS
+      223 +- **WHEN** a Reviewer later corrects that Receipt's date to a 
+          +day in April                                                  
+      224 +- **THEN** the current March report no longer counts the Recei
+          +pt, and the current April report counts 110.00 ILS for it     
+      225 +- **AND** the March export requested again at its recorded pos
+          +ition still counts 110.00 ILS for the Receipt in March        
+      226 +                                                              
+      227  ### Requirement: LED-15 Safe CSV export
+      228  CSV exports SHALL NOT contain receipt text that a spreadsheet
+           program would run as a formula.
+      229 
+
+● Update(openspec/changes/receiptlens-core-flow/specs/expense-ledger/spec.md)
+  ⎿  Added 21 lines
+      232  #### Scenario: Formula in a Merchant name
+      233  - **WHEN** a Merchant name is `=HYPERLINK("http://example.com"
+           )`
+      234  - **THEN** the exported cell is stored as text
+      235 +                                                              
+      236 +### Requirement: LED-16 Repeated and concurrent Reviewer actio
+          +ns                                                            
+      237 +A Reviewer's Correction, confirmation or rejection that is sen
+          +t again SHALL be applied at most once. An action made from an 
+          +outdated view of the Receipt SHALL be refused with a structure
+          +d error, and nothing from it SHALL be written. No combination 
+          +of automatic posting and Reviewer actions SHALL leave a Receip
+          +t with more than one active posting (INV-7).                  
+      238 +                                                              
+      239 +**Type:** quality attribute (data integrity).                 
+      240 +                                                              
+      241 +**Open decision:** Event-Sourced Ledger ADR (Proposed).       
+      242 +                                                              
+      243 +#### Scenario: Correction sent twice                          
+      244 +- **WHEN** the same Correction request of a Reviewer arrives t
+          +wice, because the first reply was lost                        
+      245 +- **THEN** one Correction is stored, at most one reversal and 
+          +one new posting are appended, and the second request returns t
+          +he first result                                               
+      246 +                                                              
+      247 +#### Scenario: Two Reviewers correct the same total           
+      248 +- **GIVEN** two Reviewers open a posted Receipt whose active p
+          +osting is 100.00 ILS                                          
+      249 +- **WHEN** the first corrects the total to 110.00 ILS, and the
+          +n the second, still seeing 100.00 ILS, corrects it to 120.00 I
+          +LS                                                            
+      250 +- **THEN** the first Correction is applied, the second is refu
+          +sed with a conflict error, and the posting of 110.00 ILS is th
+          +e only active posting                                         
+      251 +                                                              
+      252 +#### Scenario: Confirmation sent from two windows             
+      253 +- **GIVEN** a Receipt that Needs Review                       
+      254 +- **WHEN** a Reviewer confirms it from two windows at the same
+          + time                                                         
+      255 +- **THEN** it has exactly one active posting and one recorded 
+          +confirmation                                                  
+
+● Next: design.md, tasks.md, the domain model, the glossary and ADR 12.
+
+● Update(openspec/changes/receiptlens-core-flow/design.md)
+  ⎿  Added 1 line, removed 1 line
+      154 
+      155  ### Changing a posted Receipt (ADR 12)
+      156 
+      157 -Follows the team documents: a reversal and a new posting in on
+          -e atomic write. Only the Ledger module knows this. Other modul
+          -es ask it to apply a Correction, so switching to amendments ch
+          -anges one module and the two matching requirements in `expense
+          --ledger`.                                                     
+      157 +Follows the team documents: a reversal and a new posting, only
+          + when the Correction changes what the active posting records (
+          +LED-09). The Correction, the corrected Receipt Fields, the rev
+          +ersal and the new posting are written in one database transact
+          +ion. Every Ledger write for a Receipt (automatic posting, conf
+          +irmation, Correction, rejection) locks that Receipt's row and 
+          +checks its expected status, active posting and version, so a r
+          +epeated or concurrent action cannot create a second active pos
+          +ting (LED-16). Only the Ledger module knows this. Other module
+          +s ask it to apply a Correction, so switching to amendments cha
+          +nges one module and the two matching requirements in `expense-
+          +ledger`. Details, including the 100 ILS to 110 ILS example, ar
+          +e in the [Event-Sourced Ledger ADR](../../../docs/adr/event-so
+          +urced-ledger.md) (Proposed).                                  
+      158 
+      159  ### Who can decide (ADR 5)
+      160 
+
+● Update(openspec/changes/receiptlens-core-flow/tasks.md)
+  ⎿  Added 2 lines, removed 2 lines
+      30  - [ ] 4.1 Implement the append-only Ledger with postings and re
+          versals; verify tests show entries cannot be updated or deleted
+           and at most one posting is active
+      31  - [ ] 4.2 Write the Receipt Status and the posting in one atomi
+          c write; verify a forced write failure leaves the Receipt `rece
+          ived` with no Ledger Entry, that posting runs again without a s
+          econd active posting, and that failures on every Delivery Attem
+          pt end in `needs_review` with `processing_failed` and the error
+           recorded (LED-03, LED-04, ING-06)
+      32  - [ ] 4.3 Implement Category Allocations; verify tests with ran
+          dom line amounts always add up exactly to the total
+      33 -- [ ] 4.4 Apply Corrections to posted Receipts; verify changed 
+         -posted values append a reversal and posting, other changes appe
+         -nd none, and an Agent cannot reverse a posting                 
+      34 -- [ ] 4.5 Implement monthly queries, the Undated list and CSV e
+         -xport; verify Undated, provisional, per-currency, reproducible-
+         -export and formula scenarios                                   
+      33 +- [ ] 4.4 Apply Corrections to posted Receipts; verify changed 
+         +posted values append a reversal and posting, other changes appe
+         +nd none, a forced write failure stores neither the Correction n
+         +or any Ledger Entry, a repeated or outdated Reviewer action wri
+         +tes nothing new, concurrent writers never leave two active post
+         +ings, and an Agent cannot reverse a posting (LED-09, LED-10, LE
+         +D-16)                                                          
+      34 +- [ ] 4.5 Implement monthly queries, the Undated list and CSV e
+         +xport; verify Undated, provisional, per-currency, reproducible-
+         +export (including a receipt date corrected after the export) an
+         +d formula scenarios                                            
+      35 
+      36  ## 5. Ingestion
+      37 
+
+● Update(docs/domain-model.md)
+  ⎿  Added 1 line, removed 1 line
+      82      Ledger "1" o-- "0..*" LedgerEntry : appends
+      83      LedgerEntry "0..*" --> "1" Receipt : records
+      84      Correction "0..*" --> "1" Receipt : changes a Field of
+      85 -    Correction "0..1" --> "0..2" LedgerEntry : causes (reversal
+         - + new posting)                                                
+      85 +    Correction "0..*" --> "0..2" LedgerEntry : causes (reversal
+         + + new posting)                                                
+      86  ```
+      87 
+      88  **Reading the diagram:**
+
+● Update(docs/domain-model.md)
+  ⎿  Added 1 line, removed 1 line
+      89 
+      90  - `*--` (filled diamond) means composition. A **Line Item** has
+           no life outside its **Receipt**.
+      91  - `[0..1]` means the field can be missing. CORD v2 has no merch
+          ant or date labels, and real receipts are often unreadable, so
+          these fields are optional.
+      92 -- A **Correction** made on an already-posted receipt produces u
+         -p to two Ledger Entries: a `reversal` of the old entry and a ne
+         -w `posting`. A Correction made before posting produces none.   
+      92 +- A **Correction** made on an already-posted receipt produces t
+         +wo Ledger Entries, a `reversal` of the active posting and a new
+         + `posting`, only when it changes what the posting records: the 
+         +total, currency, receipt date or category. A Correction that ch
+         +anges only evidence, such as a quantity, produces none, and so 
+         +does a Correction made before posting. Several Corrections appl
+         +ied together produce at most one such pair (proposed, [Event-So
+         +urced Ledger ADR](adr/event-sourced-ledger.md)).               
+      93 
+      94  ## 3. Receipt lifecycle
+      95 
+
+● Update(docs/domain-model.md)
+  ⎿  Added 2 lines, removed 2 lines
+      102      received --> needs_review : Delivery Attempts used up (rea
+           son processing_failed)
+      103      needs_review --> posted : Reviewer confirms (with or witho
+           ut Corrections)
+      104      needs_review --> rejected : Reviewer rejects (not a receip
+           t, unreadable, Duplicate)
+      105 -    auto_posted --> auto_posted : Correction (reversal + new p
+          -osting)                                                       
+      106 -    posted --> posted : Correction (reversal + new posting)   
+      105 +    auto_posted --> auto_posted : Correction (reversal + new p
+          +osting if the posting changes)                                
+      106 +    posted --> posted : Correction (reversal + new posting if 
+          +the posting changes)                                          
+      107  ```
+      108 
+      109  `received` covers Extraction, Repair Attempts, Arithmetic Vali
+           dation and the Ledger write. A receipt becomes `auto_posted` o
+           nly when its posting Ledger Entry has been appended (INV-9). I
+           f the append fails, nothing is written: the receipt stays `rec
+           eived` and posting runs again. Running it again is safe becaus
+           e INV-7 allows only one active posting. The decision is made o
+           nce, after the last Repair Attempt, so a receipt never moves f
+           rom `auto_posted` back to `needs_review`. A posted receipt is
+           fixed with a Correction, not by reopening it.
+
+● Update(docs/domain-model.md)
+  ⎿  Added 1 line, removed 1 line
+      112 
+      113  If processing fails for a technical reason (a stopped worker,
+           a storage error, Ledger writes that keep failing) on every all
+           owed Delivery Attempt, the receipt moves to `needs_review` wit
+           h reason `processing_failed`, and the underlying error is kept
+            with it. This is distinct from `extraction_failed`, which mea
+           ns the model itself failed. Redelivery never breaks INV-7: the
+            final write only applies while the receipt is still `received
+           ` and the worker still owns the job. The mechanism is in the [
+           asynchronous receipt processing ADR](adr/asynchronous-receipt-
+           processing.md).
+      114 
+      115 -`auto_posted` and `posted` are kept as separate statuses on pu
+          -rpose. The project hook asks *what precision auto-posted recei
+          -pts actually reach*. That can only be measured if receipts pos
+          -ted by the system and receipts confirmed by a human stay disti
+          -nguishable. An `auto_posted` receipt keeps that status after a
+          - Correction. The Correction itself is the evidence that the au
+          -tomatic posting was wrong, which is how auto-post precision ca
+          -n be counted from the Ledger.                                 
+      115 +`auto_posted` and `posted` are kept as separate statuses on pu
+          +rpose. The project hook asks *what precision auto-posted recei
+          +pts actually reach*. That can only be measured if receipts pos
+          +ted by the system and receipts confirmed by a human stay disti
+          +nguishable. An `auto_posted` receipt keeps that status after a
+          + Correction. A reversal and new posting caused by a Correction
+          + are audit evidence that the posted content changed; a Correct
+          +ion to evidence only, such as a quantity, leaves the posting u
+          +nchanged. Auto-post Precision itself is measured against label
+          +led data, as its glossary entry defines, not from the Ledger a
+          +lone.                                                         
+      116 
+      117  ## 4. DDD building blocks
+      118 
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      262 
+      263  ### Correction
+      264 
+      265 -**Definition:** A recorded change by a Reviewer to one extract
+          -ed Field of a Receipt, storing the old value, the new value, w
+          -ho changed it and when. It is never edited or deleted. If the 
+          -Receipt is already posted, the Correction causes a reversal Le
+          -dger Entry and a new posting Ledger Entry.                    
+      265 +**Definition:** A recorded change by a Reviewer to one extract
+          +ed Field of a Receipt, storing the old value, the new value, w
+          +ho changed it and when. It is never edited or deleted. If the 
+          +Receipt is already posted and the Correction changes what its 
+          +active posting records (the total, currency, receipt date, a c
+          +ategory or a Category Allocation), it causes a reversal Ledger
+          + Entry and a new posting Ledger Entry, written together with t
+          +he Correction. A Correction that changes only evidence, such a
+          +s a quantity, causes no Ledger Entry.                         
+      266 
+      267  **Not to be confused with:** *Repair Attempt* — a Repair Attem
+           pt is the system asking the VLM again. A Correction is a human
+           's decision.
+      268 
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      274 
+      275  **Related:** [[Ledger Entry]], [[Reviewer]], [[Field]]
+      276 
+      277 -**Source / decision:** [P1 project brief](https://github.com/m
+          -elhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--
+          -receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("cor
+          -rections are events"), domain-model.md INV-6. Storage is decid
+          -ed in the ADR ([#2](https://github.com/tevel-schlez/ReceiptLen
+          -s/issues/2)).                                                 
+      277 +**Source / decision:** [P1 project brief](https://github.com/m
+          +elhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--
+          +receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("cor
+          +rections are events"), domain-model.md INV-6, OpenSpec LED-09.
+          + Storage is proposed in the [Event-Sourced Ledger ADR](adr/eve
+          +nt-sourced-ledger.md) (Proposed, [#2](https://github.com/tevel
+          +-schlez/ReceiptLens/issues/2)).                               
+      278 
+      279  ### Delivery Attempt
+      280 
+
+● Update(docs/glossary.md)
+  ⎿  Added 1 line, removed 1 line
+      390 
+      391  ### Ledger Entry
+      392 
+      393 -**Definition:** One immutable record in the Ledger. It is eith
+          -er a `posting` (records a Receipt's total as an expense) or a 
+          -`reversal` (cancels an earlier posting).                      
+      393 +**Definition:** One immutable record in the Ledger. It is eith
+          +er a `posting` (records a Receipt's total as an expense) or a 
+          +`reversal` (cancels an earlier posting, which it references). 
+          +A posting is active until a reversal cancels it; a Receipt has
+          + at most one active posting. *Proposed ([Event-Sourced Ledger 
+          +ADR](adr/event-sourced-ledger.md)): a posting appended with a 
+          +reversal after a Correction is a replacement posting and refer
+          +ences the posting it replaces.*                               
+      394 
+      395  **Not to be confused with:** *Line Item* — a Line Item is one
+           line printed on a receipt. A Ledger Entry is one record in our
+            books for a whole Receipt.
+      396 
+
+● Update(docs/glossary.md)  ⎿  Added 1 line, removed 1 line
+      556 
+      557  ### Posting
+      558 
+      559 -**Definition:** Appending a `posting` Ledger Entry for a Recei
+          -pt. The system does it for Auto-posted receipts (automatic pos
+          -ting). A Reviewer does it when confirming a receipt in Human R
+          -eview. The entry and the new Receipt status are written in one
+          - transaction (INV-9).                                         
+      559 +**Definition:** Appending a `posting` Ledger Entry for a Recei
+          +pt. The system does it for Auto-posted receipts (automatic pos
+          +ting). A Reviewer does it when confirming a receipt in Human R
+          +eview, and when a Correction changes what the active posting r
+          +ecords (together with a reversal). The entry and the new Recei
+          +pt status are written in one transaction (INV-9).             
+      560 
+      561  **Not to be confused with:** *Upload* — uploading creates a Re
+           ceipt. Posting records it in the Ledger.
+      562 
+
+● Update(docs/adr/m1-decisions.md)
+  ⎿  Added 3 lines, removed 1 line
+      599 
+      600  ADRs 1, 2 and 4 rely on changing a posting after review, so th
+           is should be decided early.
+      601 
+      602 -**Preliminary specs follow the team documents:** a Correction 
+          -that changes a posted value (total, allocation, category or da
+          -te) appends a `reversal` and a new `posting`. A Correction tha
+          -t changes only evidence, such as a quantity, appends no Ledger
+          - Entry. The glossary can be read as requiring a reversal and p
+          -osting for every Correction on a posted Receipt, so this needs
+          - confirming.                                                  
+      602 +**Preliminary specs follow the team documents:** a Correction 
+          +that changes a posted value (total, allocation, category or da
+          +te) appends a `reversal` and a new `posting`. A Correction tha
+          +t changes only evidence, such as a quantity, appends no Ledger
+          + Entry. The glossary and domain model now say the same (they c
+          +ould earlier be read as requiring a reversal and posting for e
+          +very Correction on a posted Receipt).                         
+      603 
+      604 +**Standalone ADR:** the [Event-Sourced Ledger ADR](event-sourc
+          +ed-ledger.md) (Proposed) works this position out: what posting
+          +s and reversals record, which writes commit together, how retr
+          +ies and concurrent Reviewer actions keep one active posting, a
+          +nd the comparison with amendment below. It proposes reversal p
+          +lus replacement. The choice between the two stays a team decis
+          +ion.                                                          
+      605 +                                                              
+      606  **Roni's leaning, kept as the alternative:**
+      607 
+      608  > Stored events are never changed or deleted. An entry's curre
+           nt values may change by adding an `EntryAmended` event with th
+           e old values, new values, actor and reason. Reversal is only f
+           or an entry that should not exist, such as a duplicate or reje
+           cted receipt.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Those matches are only quotes in the ADR's conflict table. LED-09 is now over
+  500 characters, so I'm tightening its wording and the Open decision line.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Validation passes. Here is the diff for the aligned files:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The Event-Sourced Ledger ADR is written at docs/adr/event-sourced-ledger.md
+  with status Proposed, and the related documents are aligned. openspec validate
+  receiptlens-core-flow --strict passes (83 requirements, 191 scenarios), and
+  all 93 relative links in the changed files resolve, anchors included. Nothing
+  is committed, and the journal entry is still open.
+
+  Your three review points in the ADR:
+  1. INV-7: you were right that the unique pointer alone doesn't enforce it.
+     Every Ledger write for a Receipt locks that Receipt's row and checks the
+     state it expects, and a check at commit rejects any write that slipped
+     past. §1 has a table of the expected state for each writer: automatic
+     posting, confirmation, Correction and rejection. For automatic posting this
+     is the accepted Async ADR's existing guard (status = 'received'), which
+     now also sets the active-posting pointer. The Async ADR file itself is
+     unchanged.
+  2. Precision: a replacement posting is described only as audit evidence that
+     the posted content changed. The claim about measuring Auto-post Precision
+     from the Ledger is removed from the ADR and from domain-model.md §3.
+     Precision is measured against labels, as its glossary entry defines;
+     docs/verifiability.md is still empty, so I couldn't point to a verification
+     definition there.
+  3. Current reports versus saved exports: §5 shows both. If the receipt date is
+     corrected from March to April, current reports move the expense to April.
+     A March export saved before the Correction still reproduces with it in
+     March.
+
+  Conflicts found and aligned: none of these depend on the choice between
+  reversal and amendment.
+  - Glossary, Correction: said every Correction on a posted Receipt creates a
+    reversal and a new posting. OpenSpec (LED-09) does so only when the
+    Correction changes posting content (total, currency, date or category).
+    Aligned to LED-09.
+  - domain-model.md §2 and §3: the lifecycle arrows and the note under the class
+    diagram had the same problem. The class-diagram multiplicity now allows
+    several Corrections to cause one reversal and posting.
+  - domain-model.md §3: the Auto-post Precision claim, as in point 2.
+  - ADR 12 in m1-decisions.md: its "needs confirming" sentence is updated and it
+    now links the new ADR. Nothing unrelated in that file changed.
+  - LED-09: now names everything that commits together: the Correction, the
+    corrected Fields, the reversal and the new posting.
+
+  Other changes:
+  - expense-ledger spec: LED-09 has three new scenarios (the 100 ILS to 110 ILS
+    example, a failed write, and a line amount Correction that leaves the
+    posting unchanged). LED-14 has a new scenario for the date moving to April.
+    New LED-16 covers a repeated or out-of-date Reviewer action and keeps one
+    active posting; it is labelled Proposed.
+  - design.md and tasks.md (tasks 4.4 and 4.5) are updated to match.
+  - Glossary: Correction, Ledger, Ledger Entry and Posting are updated.
+    "Replacement posting" is marked Proposed.
+
+  Conflicts reported but not changed:
+  - domain-model.md INV-9 and the glossary's Receipt Status don't include
+    provisionally_posted, while LED-03 and REV-06 do. This depends on ADR 2.
+  - The domain model gives a posting a single expense_category, while LED-07 and
+    LED-10 use Category Allocations. This depends on ADR 1; the ADR's rule for
+    which Corrections change the posting works either way.
+
+  Still open:
+  - ADR 12 itself: reversal plus replacement, as proposed, or amendment.
+  - Provisionally Posted (ADR 2) and per-item Category Allocations (ADR 1).
+  - Removing an auto_posted or posted Receipt that should not be in the Ledger.
+    The current policy allows a reversal without a replacement only when
+    rejecting a Provisionally Posted Receipt.
+  - Several Corrections sent together producing a single reversal and posting.
+  - Whether a Correction that makes a rule fail should return the Receipt to the
+    Review Queue.
+  - Merchant names in exports reproduced at a saved position.
+  - How a Reviewer is identified (ADR 5).
+  - Measuring Auto-post Precision (docs/verifiability.md is empty).
+  - The storage choice (ADR 11).
+
+  The working tree also has your earlier edits to docs/journal.md (the ticked
+  items) and to history/2026-12-05-tevel-issue2.md; I didn't touch them.
+  Separately, the glossary's Human Review example uses "flagged", which
+  AGENTS.md lists as a word to avoid. It's unrelated to the Ledger, so I left
+  it.
+
+❯ Keep the Event-Sourced Ledger ADR Proposed. Check that LED-09 clearly
+  marks reversal plus replacement as the proposed mechanism pending ADR 12.
+  Keep the atomicity guarantee explicit. Leave ADR 1 and ADR 2 open.
+
+  Complete my existing Event-Sourced Ledger entry in docs/journal.md.
+  Use 00:55 as the end time. Record the ADR draft, the consistency fixes,
+  the strict OpenSpec validation result, and the decisions that remain open.
+  Add a follow-up for Issue #4 to document Auto-post Precision verification.
+
+  Preserve my existing journal edits and session export. Mark the export
+  complete only if the existing file contains this Ledger session. Show
+  me the final diff and leave the changes uncommitted.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The session export only mentions the Ledger ADR as a future task. It doesn't
+  contain this session, so the export stays unchecked. Now completing the
+  journal entry:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Checking that your earlier journal edits are still there:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I've completed the Event-Sourced Ledger journal entry with 00:55 as the end
+  time. Nothing is committed.
+
+  LED-09 keeps its atomicity guarantee: the reversal and new posting are written
+  "in one atomic write with the Correction and the corrected Fields". Its
+  open-decision line now reads: "ADR 12. Reversal plus new posting is the
+  proposed mechanism; amendment is the alternative." The ADR stays Proposed, and
+  ADR 1 and ADR 2 stay open; nothing that depends on them was changed. Strict
+  validation still passes (83 requirements, 191 scenarios).
+
+  Session export: history/2026-12-05-tevel-issue2.md doesn't contain this Ledger
+  session. It only mentions "Draft the event-sourced ledger ADR" as a future
+  task from the Shared Extractor session. So the export item is left unchecked,
+  and the first follow-up includes exporting this session.
+
+  Journal entry (full text above):
+  - Achieved: the ADR draft, the fixes to the glossary, domain model, ADR 12,
+    OpenSpec, design.md and tasks.md, and the checks (strict validation and
+    links). Three items are left unchecked: docs/verifiability.md (empty),
+    commit and push, and the session export.
+  - Blockers / Decisions: your decision on LED-09 and on keeping the ADR
+    Proposed; the two conflicts left unchanged because they depend on ADR 1 and
+    ADR 2; and the open decisions.
+  - Next: includes Document Auto-post Precision verification in
+    docs/verifiability.md (#4), assigned to you for 2026-12-08. Change the owner
+    if someone else on #4 should take it.
+
+  Final diff (9 files):
+
+  File: docs/adr/event-sourced-ledger.md
+  Change: +293, the new ADR (Proposed)
+  ────────────────────────────────────────
+  File: docs/journal.md
+  Change: +64/−3: your earlier ticked items in the Shared Extractor entry,
+    plus the completed Ledger entry
+  ────────────────────────────────────────
+  File: history/2026-12-05-tevel-issue2.md
+  Change: −2: your edit, untouched
+  ────────────────────────────────────────
+  File: expense-ledger spec
+  Change: LED-09 wording, its open-decision line and three scenarios; a new
+    LED-14 scenario; new LED-16
+  ────────────────────────────────────────
+  File: docs/glossary.md, docs/domain-model.md, docs/adr/m1-decisions.md,
+    design.md, tasks.md
+  Change: As in the diff I showed in my previous message
+
+  Your edits are preserved: the two ticked items at docs/journal.md:425-426
+  (docs/journal.md#L425-L426) and the 2-line change to the export file.
+
+  To finish, export this session to history/. For example, run /export
+  history/2026-12-05-tevel-issue2-ledger.md to keep the existing file intact.
+  Then tick the export item, and tell me if you want me to commit.
+
+❯ <ide_opened_file>The user opened the file /home/tevel/projects/software-engin
+  eering-with-llms/llms-project/history/2026-12-05-tevel-issue2.md in the IDE.
+  This may or may not be related to the current task.</ide_opened_file>
+
+❯ ok so now @"history/2026-12-05-tevel-issue2-ledger (2).md"  holds some of the
+  same context as other exports, can you delete everything that is already
+  written?
+  ⎿  Referenced history/2026-12-05-tevel-issue2-ledger (2).md (not read: too
+     large, 102.9KB)
+
+● I'll compare the new export with the existing ones to find exactly where the
+  overlap ends.
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● Both exports begin the same way. Next I'll check where the shared part ends.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Lines 1–1069 of the new export duplicate the Shared Extractor session already
+  held in the tevel-issue2 file, while the Ledger session begins at line 1070.
+  I'll back up the untracked file to the scratchpad before trimming it.
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I trimmed history/2026-12-05-tevel-issue2-ledger (2).md down to the Ledger
+  session only. It now starts with your message "I am Tevel Schlezinger, working
+  on ReceiptLens M1, Issue #2 … Event-Sourced Ledger" and runs to the end of
+  the session (830 lines, was 1,899).
+
+  The deleted part was lines 1 to 1069. They repeated the Shared Extractor
+  session already in history/2026-12-05-tevel-issue2.md; the only differences
+  were your small edits to that file. None of the Ledger session was in an
+  earlier export.
+
+  The file wasn't tracked by git, so I saved a copy of the untrimmed version at
+  /tmp/claude-1000/s/307285633042/scratchpad/ledger-export-before-trim.md. The
+  scratchpad can be cleared, so keep that copy elsewhere if you might need it.
+
+  Two things I didn't change:
+  - The file name has " (2)" and a space in it. If you'd like, I can rename it
+    to history/2026-12-05-tevel-issue2-ledger.md, which matches the other names.
+  - The journal's export item is still unchecked. I can tick it and point it to
+    this file now that the export holds the Ledger session.
+
+  Nothing is committed.
+
+❯ <ide_opened_file>The user opened the file /home/tevel/projects/software-engin
+  eering-with-llms/llms-project/history/2026-12-05-tevel-issue2-ledger (2).md
+  in the IDE. This may or may not be related to the current
+  task.</ide_opened_file>
+
+❯ Rename history/2026-12-05-tevel-issue2-ledger (2).md to
+  history/2026-12-05-tevel-issue2-ledger.md if the destination is available.
+
+  In the existing Event-Sourced Ledger entry in docs/journal.md, mark the
+  export as done and link to the renamed file. Note that it contains the
+  Ledger portion of the conversation and that the earlier Shared Extractor
+  portion is preserved in history/2026-12-05-tevel-issue2.md.
+
+  Verify that the journal link resolves and that the renamed file starts
+  with my Event-Sourced Ledger opening prompt. Leave the other exports
+  unchanged. Show me git status and the journal diff before committing
+  or pushing.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(docs/journal.md)
+  ⎿  Added 1 line, removed 1 line
+      483  - [x] Checks: `openspec validate receiptlens-core-flow --stric
+           t` passes (83 requirements, 191 scenarios); all 93 relative li
+           nks in the changed files resolve, anchors included.
+      484  - [ ] Check against `docs/verifiability.md` — not done: the fi
+           le is empty.
+      485  - [ ] Commit and push — not done: waiting for review.
+      486 -- [ ] Export this session to `history/` — not done: `history/2
+          -026-12-05-tevel-issue2.md` does not contain this session yet. 
+      486 +- [x] Exported this session to [history/2026-12-05-tevel-issue
+          +2-ledger.md](../history/2026-12-05-tevel-issue2-ledger.md). It
+          + contains the Ledger portion of the conversation; the earlier 
+          +Shared Extractor portion is preserved in [history/2026-12-05-t
+          +evel-issue2.md](../history/2026-12-05-tevel-issue2.md).       
+      487 
+      488  #### Blockers / Decisions
+      489 
+
+● Update(docs/journal.md)
+  ⎿  Added 1 line, removed 1 line
+      498 
+      499  | Task | Owner | Target date |
+      500  | --- | --- | --- |
+      501 -| Review the Ledger changes, export this session, commit, push
+          - and open the PR for #2 | Tevel Schlezinger | 2026-12-05 |    
+      501 +| Review the Ledger changes, commit, push and open the PR for 
+          +#2 | Tevel Schlezinger | 2026-12-05 |                         
+      502  | Decide ADR 12 (reversal plus replacement or amendment) and t
+           he Event-Sourced Ledger ADR's open questions | Whole team | 20
+           26-12-08 |
+      503  | Review the expense-ledger spec changes (LED-09, LED-14, LED-
+           16) against PR #6 | Roni Ostrovsky | 2026-12-06 |
+      504  | Review the domain model and glossary changes on Corrections
+           and Ledger Entries | Shay Hahiashvili | 2026-12-06 |
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I renamed the export to history/2026-12-05-tevel-issue2-ledger.md; that name
+  was free. It starts with your Event-Sourced Ledger opening prompt: "I am Tevel
+  Schlezinger, working on ReceiptLens M1, Issue #2 … the third standalone ADR,
+  Event-Sourced Ledger".
+
+  In the Ledger entry of docs/journal.md:
+  - Export item: now ticked. It links the renamed file, notes that it holds the
+    Ledger part of the conversation, and links
+    history/2026-12-05-tevel-issue2.md as the place the Shared Extractor part is
+    kept. Both links resolve.
+  - Next table: I also removed "export this session" from the first follow-up,
+    since that's done. The row now reads "Review the Ledger changes, commit,
+    push and open the PR for #2".
+
+  The other exports are unchanged. The only diff in history/ besides the new
+  file is your own 2-line edit to 2026-12-05-tevel-issue2.md.
+
+  git status:
+   M docs/adr/event-sourced-ledger.md
+   M docs/adr/m1-decisions.md
+   M docs/domain-model.md
+   M docs/glossary.md
+   M docs/journal.md
+   M history/2026-12-05-tevel-issue2.md
+   M openspec/changes/receiptlens-core-flow/design.md
+   M openspec/changes/receiptlens-core-flow/specs/expense-ledger/spec.md
+   M openspec/changes/receiptlens-core-flow/tasks.md
+  ?? history/2026-12-05-tevel-issue2-ledger.md
+
+  The journal diff is shown above. Its first hunk is your earlier edit ticking
+  two items in the Shared Extractor entry; the rest is the completed Ledger
+  entry. The new export is untracked, so it needs a git add. Nothing is
+  committed or pushed. Tell me when to commit.
+
+❯ <ide_opened_file>The user opened the file /home/tevel/projects/software-engin
+  eering-with-llms/llms-project/history/2026-12-04-tevel-issue2.md in the IDE.
+  This may or may not be related to the current task.</ide_opened_file>
+
+❯ Finish my ReceiptLens M1 Issue #2 session by opening a pull request,
+  updating the existing Ledger journal entry, and preparing one complete
+  export of this Claude Code conversation.
+
+  1. Create the pull request
+
+  Check the current branch, working tree, and diff against origin/main.
+  Confirm this is my Issue #2 branch. Verify which changes from Roni's
+  PR #6 are already included and identify any changes from its latest
+  revision that are still missing. If the branch does not include the
+  current scope of PR #6, report the gap before calling it superseded.
+
+  Run openspec validate receiptlens-core-flow --strict, review the
+  changes to be committed, commit the intended files, push my branch,
+  and create a pull request targeting main.
+
+  Suggested title:
+  M1: Document ReceiptLens architecture decisions and align OpenSpec
+
+  In the PR description, summarize the work:
+  - Asynchronous Receipt Processing: the accepted queue and worker design,
+    upload hand-off, duplicate routing, retry behavior, and shared Repair
+  Limit.
+  - Shared Extractor Interface: the proposed VLM and Tesseract contract,
+    field states, typed results, and repair capability.
+  - Event-Sourced Ledger: the proposed posting, reversal, correction,
+    atomic-write, and audit-history design.
+  - Related changes to OpenSpec, the domain model, the glossary, and the
+    journal. State the actual validation result and list open decisions.
+
+  Link Issue #2 and PR #6. If you verified that this branch contains
+  PR #6's current changes with the relevant review fixes, state that this
+  PR supersedes PR #6 and that PR #6 does not need separate approval or
+  merging. Keep PR #6 open for the team's review. Do not merge either PR.
+
+  2. Update the existing Event-Sourced Ledger journal entry
+
+  Edit the existing entry in docs/journal.md. Set End to 01:09 local time
+  and keep its existing date and start time. Add the new PR link under
+  Achieved and summarize what it contains, including the verified overlap
+  with PR #6 and the review fixes. Record the checks that actually ran.
+  Update Next to show what is still pending, such as PR review and team
+  decisions. Remove PR creation from Next once it is done.
+
+  3. Consolidate the history
+
+  I want one complete export of this conversation covering both Shared
+  Extractor and Ledger. Give me the exact /export command to save it to
+  a temporary filename in history/ after the journal update. I will run
+  the slash command myself in this chat.
+
+  After I export, verify that the new file contains both portions through
+  the final PR and journal updates. Compare it with the existing Shared
+  Extractor and Ledger exports before removing either one. If any unique
+  content is missing, tell me and retain the existing files.
+
+  If the export is complete, keep it as
+  history/2026-12-05-tevel-issue2.md, update both journal entries to link
+  to it, and remove only the redundant Ledger export. Preserve the separate
+  Async export and the other team members' exports. Commit and push the
+  journal and history updates to the same branch so they appear in the
+  same PR. Report the PR URL, the final history file, and git status.
+
+● I'll start with the branch, the remote state and PR #6.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The working tree is clean, and you've already committed the Ledger work as
+  cc760e6. Next I'm checking what's pushed and comparing this branch with PR
+  #6's latest revision.
+  Ran 1 shell command (ctrl+o to expand)
+
+● PR #6's head is already in this branch, so nothing is missing. I'm now
+  checking for review comments posted after the fix commit, since its review
+  still says changes requested. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All seven inline review comments on PR #6 have replies from Roni, and the fix
+  commit 252fb11 is on this branch. I'm running validation and the diff against
+  origin/main next. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The branch is already committed, pushed and clean, and validation passes with
+  no secrets found. I'm opening the PR now. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I created PR #7. Next is the journal update; the file changed on disk, so I'm
+  re-reading the Ledger entry first.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● I created PR #7 (https://github.com/tevel-schlez/ReceiptLens/pull/7) and
+  updated the Event-Sourced Ledger journal entry.
+
+  Branch and PR #6:
+  - You're on your Issue #2 branch,
+    2-m1-document-architecture-decisions-and-the-repair-loop.
+  - The working tree was clean and everything was already pushed, including your
+    Ledger commit cc760e6. So there was nothing new to commit before opening
+    the PR.
+  - The branch is 14 commits ahead of origin/main.
+  - It contains PR #6's current head, 6d76b4f, including Roni's review fixes
+    07429e3 and 252fb11. Those fixes answer all seven of your inline comments.
+  - No PR #6 commit is missing, and PR #6 has had no activity since then. Your
+    "changes requested" review on #6 is still formally on record.
+
+  PR #7:
+  - It targets main, uses your title, and its description has the summary,
+    validation result and open decisions.
+  - It states that it supersedes #6, which is left open for the team's review. I
+    merged nothing.
+  - I wrote "Closes #2", so merging #7 will close Issue #2 automatically. Change
+    that line if you'd rather close it by hand.
+
+  Checks that ran:
+  - openspec validate receiptlens-core-flow --strict is valid (83 requirements,
+    191 scenarios).
+  - The branch was in sync with its upstream and the working tree was clean.
+  - There are no secrets or .env files in the diff against main.
+
+  Journal:
+  - End is now 01:09; the date and Start are unchanged.
+  - Under Achieved: the commit, PR #7 with what it contains, the verified
+    overlap with #6 and its review fixes, and the checks.
+  - In Next, opening the PR is replaced by "Review and approve PR #7; close PR
+    #6 as superseded once the team agrees". Team decisions and #4 stay listed.
+  - This journal change is not committed yet; it goes into the commit after the
+    history step.
+
+  Next step for you: export this conversation to a temporary file in history/ by
+  running:
+
+  /export history/2026-12-05-tevel-issue2-full.md
+
+  When it's saved, tell me. I'll check that it covers both the Shared Extractor
+  and Ledger sessions through this PR and journal update, and compare it with
+  the two existing exports before removing anything. Then I'll make it
+  history/2026-12-05-tevel-issue2.md, update both journal entries to link it,
+  remove only the redundant Ledger export, and commit and push to the same
+  branch.
