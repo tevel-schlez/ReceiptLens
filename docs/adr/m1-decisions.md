@@ -240,7 +240,7 @@ The brief's Repair Loop is the **Repair Attempt** (step 3). Blind Extractions (s
 
 1. If configured, run **Blind Extractions**: extract the image again **without** telling the model what failed.
 2. Deterministic code looks for exactly one single-Field change, using Candidate Values seen in enough Extractions, that makes all rules needed for posting pass.
-3. If none is found, make a **Repair Attempt**: re-prompt with the violated rule. The prompt does not state the number that would make the rule pass.
+3. If none is found, make a **Repair Attempt**: re-prompt with the violated rule, or the Unreadable Field. The prompt does not state the number that would make the rule pass. The request types, and which calls count against the Repair Limit, are in the [Shared Extractor Interface ADR](shared-extractor-interface.md) (Proposed).
 4. If it is still unresolved at the Repair Limit, ADR 2 outcomes apply.
 
 A repair is classified by the **evidence** for what it changed, whichever step produced the new value. The step is recorded as the **repair source** (`blind_extraction` or `repair_attempt`) and does not change the outcome. This keeps the hook measurable: a Repair Attempt can lead to an Auto-posted Receipt, and its precision is reported per source.
@@ -586,7 +586,7 @@ Changing the list affects the labelling rubric and evaluation only, as long as i
 
 | ADR | Question | Starting suggestion |
 | --- | --- | --- |
-| 9 | Provider, model and fallback | Choose on `dev` quality, cost and latency |
+| 9 | Provider, model and fallback | Choose on `dev` quality, cost and latency. The interface they implement is in the [Shared Extractor Interface ADR](shared-extractor-interface.md) (Proposed). |
 | 10 | Repair Limit value, and when to switch from Blind Extractions to Repair Attempts | Compare values on `dev`, with token cost. The limit is shared by both steps ([async ADR](asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts)). |
 | 11 | Event store, queue and object store | Postgres for events and queue, if load allows. The queue and upload hand-off are covered by the standalone [asynchronous receipt processing ADR](asynchronous-receipt-processing.md). |
 | 12 | Changing a posted Receipt (**likely to change**) | See below |

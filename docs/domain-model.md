@@ -159,7 +159,7 @@ An **anti-corruption layer** sits between them: schema validation (Pydantic) of 
 
 | Step | AI? | Reason |
 | --- | --- | --- |
-| Reading Fields from the image | Yes (VLM) | Layouts vary too much for rules. This is what the baseline (Tesseract + regex) is compared against. |
+| Reading Fields from the image | Yes (VLM) | Layouts vary too much for rules. This is what the baseline (Tesseract + regex) is compared against; both implement the same Extractor interface ([Shared Extractor Interface ADR](adr/shared-extractor-interface.md), Proposed). |
 | Assigning an Expense Category | Yes (LLM) | It needs world knowledge of what shops sell. |
 | Arithmetic Validation | **No** | LLMs are unreliable at arithmetic, and a check must not be produced by the system it checks. |
 | Currency normalisation (text → Amount) | **No** | Parsing `"45,500"` is a deterministic function and can be fully tested. |

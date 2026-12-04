@@ -380,3 +380,66 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 | Decide whether to adopt Blind Extraction and, if so, the switching rule | Whole team | 2026-12-08 |
 | Decide the Duplicate HTTP status code and the rejected-original case | Whole team | 2026-12-08 |
 | Draft the event-sourced ledger and shared extractor interface ADRs | Tevel Schlezinger | 2026-12-08 |
+
+### 2026-12-05 — Draft the Shared Extractor Interface ADR
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-05 |
+| Start | 00:08 |
+| End | 00:36 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Architecture design |
+
+#### Planned
+
+- Review the extraction and repair requirements, the domain model, the glossary, and the accepted Async ADR.
+- Define the shared input, output, and failure behavior for the VLM and Tesseract baseline.
+- Document how the result distinguishes Not Extracted, Not Printed, and Unreadable, and how validation handles each state.
+- Explain how the basic extraction interface relates to feedback-guided Repair Attempts and to Blind Extraction if the team adopts it. Preserve the approved shared per-receipt Repair Limit.
+- Draft the standalone ADR and align the affected OpenSpec requirements, domain model, glossary, and design documentation. Flag any behavior that still needs a team decision.
+
+#### Achieved
+
+- [x] Reviewed the extraction, validation, repair, ingestion and posting-policy specs, the domain model, the glossary, the accepted [Async ADR](adr/asynchronous-receipt-processing.md) and the relevant sections of [m1-decisions.md](adr/m1-decisions.md).
+- [x] Wrote the [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed):
+  - one `extract` operation whose request carries only the image;
+  - a raw output that must hold exactly the extractor's declared Fields, validated in the adapter, then deterministically completed with Not Extracted for every other Field and validated again;
+  - usable partial results kept apart from `schema_invalid`, `extraction_failed` and technical failures;
+  - Not Printed, Unreadable and Not Extracted, with a Baseline example (total and date read; Line Items Not Extracted, not an empty list) scoped to that one result;
+  - categorization placed outside the extractor as a separate LLM step;
+  - Repair Attempts as a separate, optional `repair` operation whose request names the violated rule or the Unreadable Field and holds no values; the Baseline does not support it;
+  - Blind Extraction, if adopted, reusing `extract`;
+  - call counting: tries of the first Extraction are outside the Repair Limit; every repair call counts, including a failed one or a repeat; counts survive redelivery.
+- [x] Aligned the OpenSpec change `receiptlens-core-flow`:
+  - receipt-extraction: Purpose, EXT-03 (with a new scenario for output that does not match the declaration) and EXT-04;
+  - extraction-repair: the REP-02 "First Extraction is not counted" scenario, two new REP-06 scenarios, and new requirement REP-12 "Every repair call counts", kept separate from REP-02;
+  - receipt-ingestion: ING-06 wording;
+  - `design.md` and `tasks.md`.
+- [x] Updated [glossary.md](glossary.md): Baseline (its source wrongly cited ADR 8), Blind Extraction, Extraction, Not Extracted, Not Printed, Repair Attempt (the example revealed the target value, against REP-06) and Repair Limit. Updated [domain-model.md](domain-model.md) §7, and ADR 3 step 3 and the ADR 9 row in [m1-decisions.md](adr/m1-decisions.md). No ADR status was changed, and the Async ADR was not edited.
+- [x] Checks:
+  - `openspec validate receiptlens-core-flow --strict` passes (82 requirements, 184 scenarios);
+  - all 92 relative links in the changed files resolve, anchors included;
+  - REP-02, REP-11 and REP-12 together state one shared Repair Limit per Receipt, persistence across redelivery, and that failed repair calls count.
+- [ ] Check against `docs/verifiability.md` — not done: the file is empty.
+- [ ] Commit and push — not done: waiting for review.
+- [ ] Export this session to `history/` — not done: export after closing the session.
+
+#### Blockers / Decisions
+
+- Decision (Tevel): REP-12 stays a separate requirement. Adding its rule to REP-02 would push REP-02 over the 500-character limit of `--strict`.
+- Decision (Tevel): every repair call consumes the shared Repair Limit, including one that times out, returns an error or fails schema validation, and a repeat of it. Tries of the first Extraction do not.
+- Open (Proposed in the ADR): the ADR itself, which is awaiting team review.
+- Open (Proposed in the ADR): what happens after a failed repair call. The proposal is that the Receipt keeps its last schema-valid result, gets no review reason of its own and does not fail the Delivery Attempt (open question 2).
+- Open (Proposed in the ADR): whether the Baseline reports a declared Field it does not find as Unreadable, which would need a change to the glossary's Unreadable definition (open question 1).
+- Open: which trigger a Repair Attempt names when several apply; whether a Repair Attempt may include earlier values; Blind Extraction with the Baseline; the Baseline as fallback, and fallback during repair.
+- Open (unchanged): adopting Blind Extraction and the switching rule (ADR 3), the Repair Limit value (ADR 10), and provider, model and fallback (ADR 9).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review the changes, commit, push and open the PR for #2 | Tevel Schlezinger | 2026-12-05 |
+| Review the Shared Extractor Interface ADR and decide its open questions 1 to 6 | Whole team | 2026-12-08 |
+| Review the extraction and repair spec changes (EXT-03, EXT-04, REP-02, REP-06, REP-12) against PR #6 | Roni Ostrovsky | 2026-12-06 |
+| Draft the event-sourced ledger ADR | Tevel Schlezinger | 2026-12-08 |

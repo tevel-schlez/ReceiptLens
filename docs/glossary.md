@@ -192,7 +192,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Proposed, pending team decision.
 
-**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface.
+**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts.
 
 **Not to be confused with:** *Regression gate* — the gate compares a new version with an earlier one. The Baseline is a different approach.
 
@@ -202,15 +202,15 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Example:** The Baseline finds the total on an image with one regular expression.
 
-**Related:** [[Extraction]]
+**Related:** [[Extraction]], [[Not Extracted]]
 
-**Source / decision:** [ADR 8](adr/m1-decisions.md)
+**Source / decision:** Course brief (P1: "Tesseract OCR + regex for total and date"), [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed)
 
 ### Blind Extraction
 
 **Status:** Proposed, pending team decision.
 
-**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit. Whether to adopt Blind Extraction at all is still open (ADR 3).
+**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. It uses the same extraction request as the first Extraction: the image only. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit, also when it times out or fails schema validation. Whether to adopt Blind Extraction at all is still open (ADR 3).
 
 **Not to be confused with:** *Repair Attempt* — a Repair Attempt tells the model which rule was violated. A Blind Extraction does not.
 
@@ -326,9 +326,9 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Extraction
 
-**Definition:** The AI step in which a VLM reads a Receipt image and returns its Fields as structured, typed output. The output is untrusted until it passes schema validation and Arithmetic Validation.
+**Definition:** The step in which an extractor reads a Receipt image and returns its Fields as structured, typed output. In production the extractor is a VLM; the Baseline is a second implementation of the same Extractor interface. The output is untrusted until it passes schema validation and Arithmetic Validation. Further tries of the first Extraction after an error, a timeout or a schema failure belong to it and do not count against the Repair Limit.
 
-**Not to be confused with:** *OCR* — OCR returns text only. Extraction returns typed Fields. The Tesseract + regex baseline is a second implementation of the same Extraction interface.
+**Not to be confused with:** *OCR* — OCR returns text only. Extraction returns typed Fields. *Expense Category assignment* — a separate LLM step outside the extractor.
 
 **Avoid:** parsing, reading, scanning, recognition
 
@@ -338,7 +338,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Field]], [[Repair Attempt]], [[Arithmetic Validation]]
 
-**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("field extraction"), domain-model.md §6
+**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("field extraction"), domain-model.md §6, [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed)
 
 ### Field
 
@@ -486,7 +486,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Proposed, pending team decision.
 
-**Definition:** The state of a Field that the extractor does not extract at all, so nothing is known about it. Each extractor declares the Fields it extracts, and deterministic code marks every other Field Not Extracted. The model never sets this state. In arithmetic rules a Not Extracted Field is treated like an Unreadable one, and field-level F1 counts it as a miss.
+**Definition:** The state of a Field that the extractor does not extract at all, so nothing is known about it. Each extractor declares the Fields it extracts, and deterministic code marks every other Field Not Extracted. The extractor never sets this state: output that sets it fails schema validation. Line Items that are Not Extracted are never an empty list. In arithmetic rules a Not Extracted Field is treated like an Unreadable one, and field-level F1 counts it as a miss.
 
 **Not to be confused with:** *Not Printed* — a Not Printed Field is known to be absent from the receipt. *Unreadable* — an Unreadable Field is on the receipt, and the extractor tried to read it.
 
@@ -498,13 +498,13 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Not Printed]], [[Unreadable]], [[Baseline]], [[Field]]
 
-**Source / decision:** PR [#6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review, [ADR 2](adr/m1-decisions.md)
+**Source / decision:** PR [#6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review, [ADR 2](adr/m1-decisions.md), [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed)
 
 ### Not Printed
 
 **Status:** Proposed, pending team decision.
 
-**Definition:** The state of a Field that does not appear on the receipt. A Not Printed Amount counts as 0 in arithmetic rules, except the total.
+**Definition:** The state of a Field that does not appear on the receipt. In arithmetic rules it counts as 0 only for a discount, tax, service charge, other charge, printed rounding or line amount (VAL-08). A Not Printed subtotal, date or total follows its own rule; the total never counts as 0.
 
 **Not to be confused with:** *Unreadable* — an Unreadable Field is on the receipt but cannot be read. *Not Extracted* — the extractor did not look for the Field.
 
@@ -704,15 +704,15 @@ These short terms are the Amounts printed on a Receipt.
 
 ### Repair Attempt
 
-**Definition:** One retry of Extraction after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, and runs Arithmetic Validation again on the new output. Each attempt is counted, and its tokens are recorded.
+**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, without the value that would make the rule pass, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded.
 
-**Not to be confused with:** *Correction* — see that entry. A retry after a network error is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
+**Not to be confused with:** *Correction* — see that entry. A further try of the first Extraction after an error is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
 **Avoid:** retry (alone), re-extraction, self-correction, fix
 
 **Code name:** `RepairAttempt` (proposed), `Receipt.repair_attempts`
 
-**Example:** Attempt 1: "Line amounts add up to Rp 54,500 but you gave subtotal Rp 45,500. Re-read the line items and the subtotal."
+**Example:** Attempt 1: "The line amounts do not add up to the subtotal. Re-read the line items and the subtotal." The prompt states no amount, because the sum of the line amounts would give away the value the rule needs (REP-06).
 
 **Related:** [[Repair Loop]], [[Repair Limit]], [[Arithmetic Validation]]
 
@@ -728,7 +728,7 @@ These short terms are the Amounts printed on a Receipt.
 
 **Code name:** `REPAIR_LIMIT` config value (proposed)
 
-**Example:** With a Repair Limit of 4, a failing receipt gets at most 5 Extraction calls: the first one and 4 repair calls, in any mix of Blind Extractions and Repair Attempts. If the worker stops after the third repair call, the next Delivery Attempt may make only 1 more.
+**Example:** With a Repair Limit of 4, a failing receipt gets at most 4 repair calls after its first Extraction, in any mix of Blind Extractions and Repair Attempts. A repair call that times out still counts; further tries of the first Extraction do not. If the worker stops after the third repair call, the next Delivery Attempt may make only 1 more.
 
 **Related:** [[Repair Attempt]], [[Blind Extraction]], [[Repair Loop]], [[Needs Review]], [[Delivery Attempt]]
 

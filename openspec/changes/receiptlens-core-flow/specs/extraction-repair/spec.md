@@ -36,9 +36,9 @@ Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, a
 - **THEN** no further model call is made for repair and the Posting Policy uses the current Rule Results
 
 #### Scenario: First Extraction is not counted
-- **GIVEN** a Repair Limit of 2
-- **WHEN** a Receipt fails every rule after every Extraction
-- **THEN** at most 3 Extraction calls are made for it: the first Extraction and 2 repair calls
+- **GIVEN** a Repair Limit of 2, and a first Extraction that times out once and succeeds on its second try
+- **WHEN** the Receipt fails every rule after every Extraction
+- **THEN** at most 2 repair calls are made after the first Extraction, and neither try of the first Extraction is counted
 
 #### Scenario: Shared limit
 - **GIVEN** a Repair Limit of 4, with both steps switched on
@@ -111,6 +111,15 @@ A Repair Attempt SHALL give the model the image and the violated rule, or the Un
 #### Scenario: Target is withheld
 - **WHEN** a Repair Attempt is made because the subtotal and the line amounts differ
 - **THEN** the request names the rule and the Fields involved, and contains neither the required value nor the difference
+
+#### Scenario: Unreadable Field is named
+- **WHEN** a Repair Attempt is made because the subtotal is Unreadable and the Subtotal Rule is `uncheckable`
+- **THEN** the request names the subtotal and contains no extracted value
+
+#### Scenario: Extractor without Repair Attempts
+- **GIVEN** the configured extractor is the Baseline, which does not support Repair Attempts
+- **WHEN** a Receipt fails a rule
+- **THEN** no Repair Attempt is made, and the Posting Policy uses the current Rule Results
 
 ### Requirement: REP-07 Changes are found deterministically
 The system SHALL determine what a repair changed by comparing it with the first Extraction, and SHALL NOT rely on the model's description of the change.
@@ -185,3 +194,15 @@ The count of Blind Extractions and Repair Attempts SHALL hold for the Receipt ac
 - **GIVEN** a Repair Limit of 4, and a Receipt whose processing stopped after 3 repair calls were started
 - **WHEN** the Receipt is processed again
 - **THEN** at most 1 more repair call is made for it, and the first Extraction is not counted
+
+### Requirement: REP-12 Every repair call counts
+Every Repair Attempt, and every Blind Extraction if adopted, SHALL consume one call from the Repair Limit even if it fails with an error, a timeout or a schema failure, and a repeat SHALL consume another. The tries of the first Extraction (EXT-04) SHALL NOT. No Field from a failed repair call SHALL be used.
+
+**Type:** constraint (course brief: bounded budget).
+
+**Open decision:** outcome of a failed repair call (Shared Extractor Interface ADR, question 2).
+
+#### Scenario: Failed repair calls still count
+- **GIVEN** a Repair Limit of 2, with Blind Extractions switched off
+- **WHEN** the first Repair Attempt times out and the second fails schema validation
+- **THEN** no further repair call is made, both calls are stored, and no Field from either is used

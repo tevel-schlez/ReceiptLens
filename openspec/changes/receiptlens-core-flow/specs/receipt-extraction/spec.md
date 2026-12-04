@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Reads the Fields of a Receipt from its image with a VLM and returns typed output that the rest of the system treats as untrusted.
+Reads the Fields of a Receipt from its image through the shared Extractor interface, implemented by the VLM extractor and by the Baseline, and returns typed output that the rest of the system treats as untrusted. The interface, its raw and completed schemas, and how repair calls are counted are in the [Shared Extractor Interface ADR](../../../../../docs/adr/shared-extractor-interface.md) (Proposed).
 
 ## ADDED Requirements
 
@@ -29,7 +29,7 @@ Extraction SHALL return dates and amounts as the text printed on the receipt, wi
 - **THEN** the unit price is Not Printed
 
 ### Requirement: EXT-03 Absent values have three states
-Every Field without a value SHALL be in exactly one of three states. The model SHALL mark a Field it was asked for as either Not Printed or Unreadable. Each extractor SHALL declare which Fields it extracts, and deterministic code SHALL mark every other Field as Not Extracted. Model output that marks a Field Not Extracted SHALL be treated as invalid.
+Every Field without a value SHALL be in exactly one of three states. Each extractor SHALL declare which Fields it extracts, and its output SHALL contain exactly those Fields, each read, Not Printed or Unreadable. Deterministic code SHALL then mark every other Field as Not Extracted. Extractor output that marks a Field Not Extracted, omits a declared Field or contains an undeclared one SHALL be treated as invalid.
 
 **Type:** functional.
 
@@ -49,8 +49,13 @@ Every Field without a value SHALL be in exactly one of three states. The model S
 - **WHEN** the VLM output marks a declared Field as Not Extracted
 - **THEN** the output does not pass schema validation
 
+#### Scenario: Output does not match the declaration
+- **GIVEN** an extractor that declares only the total and the receipt date
+- **WHEN** its output also contains a subtotal, or does not contain the receipt date
+- **THEN** the output does not pass schema validation and no Field from it is used
+
 ### Requirement: EXT-04 Output is validated at the model boundary
-The system SHALL validate model output against a typed schema before any other component uses it.
+The system SHALL validate extractor output against a typed schema before any other component uses it. The configured tries and fallback after an error, timeout or schema failure SHALL belong to the first Extraction and SHALL NOT consume the Repair Limit. Every repair call consumes it, whatever its outcome (REP-12).
 
 **Type:** constraint (course brief, AGENTS.md).
 

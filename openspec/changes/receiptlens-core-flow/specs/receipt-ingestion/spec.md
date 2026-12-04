@@ -139,7 +139,7 @@ Of several uploads with the same image bytes, exactly one SHALL become the origi
 - **AND** the other has status `needs_review` with reason `duplicate`, refers to the first, and has no ProcessingJob
 
 ### Requirement: ING-06 Terminal processing failure
-A technical failure (a stopped worker, a storage error, or used-up Ledger write runs, LED-04) SHALL fail the current Delivery Attempt and record its error. If Delivery Attempts remain, the Receipt SHALL stay `received` and be processed again. Only when they are exhausted SHALL it get status `needs_review`, reason `processing_failed` and the underlying error. `extraction_failed` is only for model failures (EXT-04).
+A technical failure (a stopped worker, a storage error, or used-up Ledger write runs, LED-04) SHALL fail the current Delivery Attempt and record its error. If Delivery Attempts remain, the Receipt SHALL stay `received` and be processed again. Only when they are exhausted SHALL it get status `needs_review`, reason `processing_failed` and the underlying error. `extraction_failed` is only for extractor failures (EXT-04).
 
 **Type:** quality attribute (reliability).
 

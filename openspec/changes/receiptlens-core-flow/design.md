@@ -79,7 +79,7 @@ Normalisation, Arithmetic Validation, choice of change, repair classification, t
 
 ### Model calls behind two interfaces
 
-An Extractor and a categorizer interface hide providers. The VLM extractor and the Baseline implement the same Extractor, and each declares the Fields it extracts. Blind Extraction reuses the normal extraction request, so it cannot leak a Rule Result. A Repair Attempt uses a separate request type that has no field for a target value.
+An Extractor and a categorizer interface hide providers. Categorization is a separate LLM call behind the categorizer interface, not part of the Extractor. The VLM extractor and the Baseline implement the same Extractor, and each declares the Fields it extracts. Its raw output holds exactly the declared Fields and is validated at the boundary; deterministic code then completes it with Not Extracted for every other Field. Blind Extraction reuses the normal extraction request, which carries only the image, so it cannot leak a Rule Result. A Repair Attempt uses a separate, optional operation whose request names the violated rule or the Unreadable Field and has no field for any value. The Baseline does not support Repair Attempts. Details are in the [Shared Extractor Interface ADR](../../../docs/adr/shared-extractor-interface.md) (Proposed).
 
 ### Fields carry a state
 
@@ -87,9 +87,9 @@ Each Field holds printed text, a state, a normalised value and its source Extrac
 
 | State | Set by | Meaning | In arithmetic rules |
 | --- | --- | --- | --- |
-| read | model | A value was extracted | Its Amount |
-| Not Printed | model | Not on the receipt | 0, except the total |
-| Unreadable | model | On the receipt, cannot be read | `uncheckable` |
+| read | extractor | A value was extracted | Its Amount |
+| Not Printed | extractor | Not on the receipt | 0 only for the Fields VAL-08 lists; the subtotal, date and total follow their own rules |
+| Unreadable | extractor | On the receipt, cannot be read | `uncheckable` |
 | Not Extracted | deterministic code | The extractor does not extract this Field | `uncheckable`, like Unreadable |
 
 **Alternative:** nullable values. Rejected because null merges the absent states, which lead to different outcomes. **Alternative for the Baseline:** mark Fields it does not extract as Unreadable. Rejected because it would describe the image wrongly and inflate `unreadable_line_amount`.
@@ -104,7 +104,7 @@ The brief's Repair Loop is the Repair Attempt. Blind Extractions are an optional
 
 1. Blind Extractions, if switched on. Each one counts against the Repair Limit; there is no separate limit for them.
 2. Search for one unique single-Field change among Candidate Values.
-3. Repair Attempts, if switched on, with what is left of the Repair Limit. The rule for switching from Blind Extractions to Repair Attempts is open (async ADR); job redelivery does not reset the count (REP-11).
+3. Repair Attempts, if switched on, with what is left of the Repair Limit. The rule for switching from Blind Extractions to Repair Attempts is open (async ADR); job redelivery does not reset the count (REP-11). Every repair call counts, also one that times out or fails schema validation; the tries of the first Extraction do not (REP-12, EXT-04).
 4. Classify by comparison with the first Extraction.
 
 A repair is classified by the evidence for what it changed (`two_rules`, `one_rule`, and so on), not by the step that produced the value. The step is stored separately as the repair source. A value from a Repair Attempt that two independent rules confirm can therefore be Auto-posted, and Auto-post Precision can be reported per source. That is what the hook asks for. **Alternative:** make every Repair Attempt value Provisionally Posted. Rejected because no repaired Receipt could then be Auto-posted in the "Repair Attempts only" arm, so the hook could not be measured.
