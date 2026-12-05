@@ -33,6 +33,16 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E4 — Requirement IDs and a group rationale written from memory
+
+- **Date**: 2026-12-05
+- **Author**: Shay Hahiashvili (Claude Code session, #3)
+- **What happened**: While adding glossary entries, the agent cited OpenSpec IDs it had not looked up. `Currency Marker` cited VAL-06 (date normalisation; the right one is VAL-03), `Fallback` cited CAT-05 (the categorizer's fallback to `uncategorized`, a different concept) and `First Extraction` cited REP-01 (the right one is REP-02). It also wrote a reason for the group's "exact comparison" decision that nobody had given.
+- **Class**: `context` — the IDs and the reasoning were in files the agent had not opened yet. It filled the gap with plausible text.
+- **Evidence**: [history/](../history/) session export of 2026-12-05; corrected before commit 8c5f686 (glossary) and in the domain-model commit
+- **What we did about it**: listed every `### Requirement:` heading of the cited specs and checked each citation; replaced the invented reason with the one ADR 2 states.
+- **Did it work?**: yes. No wrong ID was committed. Lesson: look up every requirement ID and every "the group decided because…" before writing it.
+
 ### E3 — Untracked file silently not moved
 
 - **Date**: 2026-12-02

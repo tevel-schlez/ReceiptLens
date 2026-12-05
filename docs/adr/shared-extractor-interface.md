@@ -346,7 +346,7 @@ A failed repair call is stored with its failure and provenance (REP-10), and no 
 5. **Blind Extraction with a deterministic extractor.** If Blind Extraction is adopted, should it run when the configured extractor is the Baseline? It would return the same output every time and still consume the Repair Limit.
 6. **The Baseline as fallback, and fallback during repair.** EXT-04 allows a configured fallback after errors and timeouts. Should the Baseline be allowed as the fallback of the first Extraction, and is any fallback used for repair calls? A Receipt would then mix extractors with different declared Fields (ADR 9).
 7. **Unchanged open decisions.** Whether to adopt Blind Extraction (ADR 3), the rule for switching from Blind Extractions to Repair Attempts, and the Repair Limit value (ADR 10). Provider, model and fallback choice (ADR 9).
-8. **A receipt that prints no Line Items** (ADR 1, ADR 2). This ADR represents it as `line_items` Not Printed with no items. How the rules and Category Allocations treat it is decided there.
+8. **A receipt that prints no Line Items** (ADR 2). This ADR represents it as `line_items` Not Printed with no items. How the rules treat it is decided there. (Category Allocations, ADR 1, were not adopted: group decision 2026-12-05.)
 
 ## References
 
