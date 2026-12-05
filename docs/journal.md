@@ -519,3 +519,43 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 | Review the expense-ledger spec changes (LED-09, LED-14, LED-16) against PR #6 | Roni Ostrovsky | 2026-12-06 |
 | Review the domain model and glossary changes on Corrections and Ledger Entries | Shay Hahiashvili | 2026-12-06 |
 | Document Auto-post Precision verification in `docs/verifiability.md` ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)) | Tevel Schlezinger | 2026-12-08 |
+
+### 2026-12-05 — Address the PR #7 review comments
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-05 |
+| Start | 16:04 |
+| End | 16:09 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | review follow-up with Claude Code |
+
+#### Planned
+
+- Read Shay's review of [PR #7](https://github.com/tevel-schlez/ReceiptLens/pull/7) and map each note to a change, or to the #3 follow-up.
+- Fix note 1: glossary wording that states undecided proposals as decided.
+- Reply on PR #7 with what changed and what is left to the #3 follow-up.
+
+#### Achieved
+
+- [x] Read Shay's review of PR #7 (Commented, 2026-12-05 13:36, no inline comments). Shay found the three ADRs consistent with the domain model (INV-4 to INV-7, INV-9, reversal plus replacement, Duplicates by image-bytes hash) and marked none of the notes as blocking.
+- [x] Note 1, fixed in [glossary.md](glossary.md):
+  - **Correction**: a Category Allocation is a posting change only if Category Allocations are adopted (ADR 1, still open).
+  - **Repair Attempt**: the rule that the prompt holds no target value is now conditional on the proposed REP-06 (ADR 3, still open), in both the definition and the example.
+- [x] Committed and pushed the note 1 fix and this entry to the #2 branch.
+- [ ] Reply on PR #7 — not done: left for after the push.
+
+#### Blockers / Decisions
+
+- Decision (Tevel): fix note 1 in PR #7 rather than leave it to Shay's #3 follow-up, because the wording came from this PR.
+- Decision (Tevel): notes 2 and 3 need no change in PR #7, as Shay stated. Note 2 (a Baseline miss reported as Unreadable) waits for a team decision on Shared Extractor ADR open question 1.
+- Open: ADR 1 (Category Allocations) and ADR 3 (repair, REP-06) are still undecided.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Reply on PR #7: note 1 fixed, notes 2 and 3 left to the #3 follow-up | Tevel Schlezinger | 2026-12-05 |
+| #3 follow-up: class diagram, voided Line Items and sub-items (§8 vs EXT-01, VAL-11), review reasons from POL-04, missing terms (Active Posting, Ledger Position, First Extraction, Review Reason) | Shay Hahiashvili | after PR #7 merges |
+| Decide Shared Extractor ADR open question 1 (Baseline miss as Unreadable) | Whole team | 2026-12-08 |
+| Decide ADR 1 and ADR 3 | Whole team | 2026-12-08 |

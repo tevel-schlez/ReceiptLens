@@ -262,7 +262,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Correction
 
-**Definition:** A recorded change by a Reviewer to one extracted Field of a Receipt, storing the old value, the new value, who changed it and when. It is never edited or deleted. If the Receipt is already posted and the Correction changes what its active posting records (the total, currency, receipt date, a category or a Category Allocation), it causes a reversal Ledger Entry and a new posting Ledger Entry, written together with the Correction. A Correction that changes only evidence, such as a quantity, causes no Ledger Entry.
+**Definition:** A recorded change by a Reviewer to one extracted Field of a Receipt, storing the old value, the new value, who changed it and when. It is never edited or deleted. If the Receipt is already posted and the Correction changes what its active posting records (the total, currency, receipt date, a category, or a Category Allocation if Category Allocations are adopted; still open, ADR 1), it causes a reversal Ledger Entry and a new posting Ledger Entry, written together with the Correction. A Correction that changes only evidence, such as a quantity, causes no Ledger Entry.
 
 **Not to be confused with:** *Repair Attempt* — a Repair Attempt is the system asking the VLM again. A Correction is a human's decision.
 
@@ -704,7 +704,7 @@ These short terms are the Amounts printed on a Receipt.
 
 ### Repair Attempt
 
-**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, without the value that would make the rule pass, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded.
+**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. If the proposed rule REP-06 is adopted (still open, ADR 3), the prompt does not state the value that would make the rule pass.
 
 **Not to be confused with:** *Correction* — see that entry. A further try of the first Extraction after an error is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
@@ -712,7 +712,7 @@ These short terms are the Amounts printed on a Receipt.
 
 **Code name:** `RepairAttempt` (proposed), `Receipt.repair_attempts`
 
-**Example:** Attempt 1: "The line amounts do not add up to the subtotal. Re-read the line items and the subtotal." The prompt states no amount, because the sum of the line amounts would give away the value the rule needs (REP-06).
+**Example:** Attempt 1: "The line amounts do not add up to the subtotal. Re-read the line items and the subtotal." Under the proposed REP-06, the prompt states no amount, because the sum of the line amounts would give away the value the rule needs (REP-06).
 
 **Related:** [[Repair Loop]], [[Repair Limit]], [[Arithmetic Validation]]
 
