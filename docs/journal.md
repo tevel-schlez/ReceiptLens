@@ -652,6 +652,8 @@ Session export: same file as the meeting above.
 - [x] Glossary: AP-1 to AP-8, full review-reason table, decided / not adopted statuses, 14 new terms (commit 8c5f686).
 - [x] Domain model: ADR 2 rules as INV-1/INV-2, class diagram fields, two outcomes, voided items and sub-items, Q1/Q2/Q6/Q7 decided (commit d4c6b5a).
 - [x] Improvement log E4: requirement IDs cited from memory, caught before commit.
+- [x] Roni answered the follow-up questions: `repaired_amount` accepted; line discounts after the line amount and repeated sub-item prices go to review; he updates the category list. Recorded in domain-model.md §10.
+- [x] [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) aligned with the decisions (no Category Allocations, no Provisionally Posted), because Tevel is unavailable (commit 8047d02).
 - [ ] Open the follow-up PR — not done: waiting for Shay's OK to push.
 
 #### Blockers / Decisions
@@ -660,8 +662,8 @@ Session export: same file as the meeting above.
 - Decision (group): one Expense Category per Receipt; Category Allocations and Uncategorized are not adopted.
 - Decision (group): exact comparison (Tolerance 0, VAL-09). The measurement shows a tolerance of 1 would add 2 of 100 receipts.
 - Decision (group): a Baseline miss on a declared Field is Unreadable.
-- Interpretation to confirm with the group: under two outcomes, a repair classified `one_rule` or `several_fields` (Provisionally Posted in POL-06) Needs Review with `repaired_amount`; `two_rules` and `non_posted_field` repairs can still be Auto-posted, so the hook stays measurable.
-- Blocker: the OpenSpec specs still describe Provisionally Posted and Category Allocations (POL-02, POL-06, POL-09, LED-03, LED-07, LED-13, CAT-05) and VAL-09 is still "Open decision". The [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) also mentions allocations.
+- Decision (Roni agreed): under two outcomes, a repair classified `one_rule` or `several_fields` (Provisionally Posted in POL-06) Needs Review with `repaired_amount`; `two_rules` and `non_posted_field` repairs can still be Auto-posted, so the hook stays measurable.
+- Blocker: the OpenSpec specs still describe Provisionally Posted and per-line categories (POL-02, POL-06, POL-09, LED-03, LED-07, LED-13, CAT-01, CAT-05, CAT-06) and VAL-09 is still "Open decision". Roni fixes them in a separate PR after ours.
 - Finding for #1: VAL-10/VAL-11 miss line discounts printed after the line amount (2 CORD receipts), and a sub-item that repeats its parent's price is counted twice (1 receipt).
 
 #### Next
@@ -669,8 +671,8 @@ Session export: same file as the meeting above.
 | Task | Owner | Target date |
 | --- | --- | --- |
 | Push the follow-up branch and open the PR | Shay Hahiashvili | 2026-12-06 |
-| Align the specs with the decisions; close task 1.1 with the §10 numbers; decide the line-discount and sub-item findings | Roni Ostrovsky | 2026-12-07 |
-| Remove Category Allocations from the Event-Sourced Ledger ADR | Tevel Schlezinger | 2026-12-07 |
+| Separate PR: align the specs with the decisions and the category list; close task 1.1 with the §10 numbers | Roni Ostrovsky | 2026-12-07 |
+| Check the specs against the glossary after Roni's PR | Shay Hahiashvili | 2026-12-07 |
 | Map AP-1 to AP-8 to verifiable claims in `docs/verifiability.md` | Tzohar | 2026-12-07 |
 
 Session export: `history/2026-12-05-shay-followup.md`
