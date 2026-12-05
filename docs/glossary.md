@@ -205,7 +205,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Code name:** `ReceiptStatus.AUTO_POSTED` (proposed)
 
-**Example:** The First Extraction misreads the subtotal. A Repair Attempt changes only the subtotal, and the Subtotal and Total Rules now both pass (repair classified `two_rules`). The receipt has a total in the Plausible Range, one currency, is new, and is categorised `food_and_drink`. It is Auto-posted.
+**Example:** The First Extraction misreads the subtotal. A Repair Attempt changes only the subtotal, and the Subtotal and Total Rules now both pass (repair classified `two_rules`). The receipt has a total in the Plausible Range, one currency, is new, and is categorised `meals`. It is Auto-posted.
 
 **Related:** [[Needs Review]], [[Posting]], [[Posting Policy]], [[Receipt Status]], [[Repair Classification]], [[Review Reason]]
 
@@ -397,7 +397,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Code name:** `ExpenseCategory` (enum, proposed), `Receipt.expense_category`
 
-**Example:** A café receipt gets `food_and_drink` (an example value; the list is not final).
+**Example:** A restaurant receipt with two dishes and two drinks gets `meals`: one category for the whole Receipt.
 
 **Related:** [[Receipt]], [[Auto-posted]], [[Category Allocation]]
 
@@ -435,7 +435,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[First Extraction]], [[Extraction]], [[Repair Limit]]
 
-**Source / decision:** OpenSpec EXT-04. Not the same as the categorizer's fallback to `uncategorized` in CAT-05, which is not adopted (one Expense Category per Receipt).
+**Source / decision:** OpenSpec EXT-04. Not the same as a categorizer falling back to `uncategorized`, which is not adopted (one Expense Category per Receipt).
 
 ### Field
 
@@ -638,7 +638,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Auto-posted]], [[Review Reason]], [[Review Queue]], [[Human Review]]
 
-**Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3). The reasons added for AP-3 and AP-6 to AP-8 come from OpenSpec POL-04, POL-05 and the change's design.md; the Provisionally Posted reasons (POL-06) became Needs Review reasons by the group decision of 2026-12-05. Storing the reasons makes the routing decision auditable and lets evaluation count failures by cause.
+**Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3). The reasons added for AP-3 and AP-6 to AP-8 come from OpenSpec POL-04, POL-05 and the change's design.md; the conditions that ADR 2 proposed for Provisionally Posted became Needs Review reasons by the group decision of 2026-12-05. Storing the reasons makes the routing decision auditable and lets evaluation count failures by cause.
 
 ### Not Extracted
 
