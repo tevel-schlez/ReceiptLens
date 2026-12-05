@@ -635,7 +635,7 @@ Session export: same file as the meeting above.
 | --- | --- |
 | Date | 2026-12-05 |
 | Start | 15:17 |
-| End | 17:30 |
+| End | 18:40 |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Tzohar — individual session; group decisions taken in the team chat) |
 | Type | review / individual work session with Claude Code |
 
@@ -654,6 +654,8 @@ Session export: same file as the meeting above.
 - [x] Improvement log E4: requirement IDs cited from memory, caught before commit.
 - [x] Roni answered the follow-up questions: `repaired_amount` accepted; line discounts after the line amount and repeated sub-item prices go to review; he updates the category list. Recorded in domain-model.md §10.
 - [x] [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) aligned with the decisions (no Category Allocations, no Provisionally Posted), because Tevel is unavailable (commit 8047d02).
+- [x] Shared Extractor Interface ADR: dropped its one Category Allocations reference (commit 6891d6e).
+- [x] Final consistency pass on glossary and domain model: links, term links, requirement IDs, INV/AP/Q references, alphabetical order, avoided words (commit 5001598). Glossary: 63 entries plus 5 Receipt Amounts.
 - [ ] Open the follow-up PR — not done: waiting for Shay's OK to push.
 
 #### Blockers / Decisions
