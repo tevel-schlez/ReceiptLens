@@ -187,8 +187,8 @@ Leaving these out is a scope decision. Adding any of them is a spec change.
 - **Users and accounts.** One ledger and one role (Reviewer). No multi-tenant model.
 - **Payment method** (cash, card, change given). CORD labels it, but the ledger records expenses, not payments.
 - **Taxes per line** and tax rates. Only the receipt-level tax Amount is kept.
-- **Splitting a Receipt across Expense Categories.** One category per Receipt (group decision 2026-12-05).
-- **A third posting outcome** (Provisionally Posted). A Receipt is either Auto-posted or Needs Review (group decision 2026-12-05).
+- **Splitting a Receipt across Expense Categories.** One category per Receipt (group decision 2026-12-05). Why: splitting a total means sharing out tax, service charge and discounts between categories, which is extra deterministic code and a source of rounding errors; and the team labels one category per receipt, so Auto-post Precision (total + category) can be measured against those labels. Cost: a mixed receipt gets one category for all of it.
+- **A third posting outcome** (Provisionally Posted). A Receipt is either Auto-posted or Needs Review (group decision 2026-12-05). Why: the P1 brief's architecture has two routes ("auto-post or human review queue"); Auto-post Precision stays a measure of receipts no human looked at; and the Ledger avoids extra cases (rejecting a posted receipt with a standalone reversal, and its races). Cost: a larger Review Queue, accepted because the dataset has enough receipts (ADR 2 lists this alternative).
 - **Multi-currency conversion.** Every Amount keeps its own currency. Nothing is converted between currencies.
 - **Budgets, approvals and reimbursement.**
 
