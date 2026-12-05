@@ -3143,3 +3143,405 @@
   Then tell me. I'll commit the export, push the branch and open the PR into
   main. In the PR description I'll mention that Tevel's ADRs were changed with
   the team's agreement.
+
+> <ide_opened_file>The user opened the file c:\Users\shayh\Documents\Visual
+  Studio Code\ReceiptLens\history\2026-12-05-shay-followup.md in the IDE. This
+  may or may not be related to the current task.</ide_opened_file>
+
+> done, created new history md for our PR, we can commit i think
+
+● I'll check the new export for personal details first, then commit it:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● I committed the export (ef6dca7). It contains no email address and no keys.
+  The working tree is clean, with 11 commits on
+  3-m1-glossary-domain-model-follow-up, ready to push.
+
+  You've said "commit", but not yet "push", so I'll wait. Once you say "push and
+  open the PR", I'll push the branch and open a PR into main titled "M1 #3
+  follow-up: glossary and domain model aligned with the 2026-12-05 decisions".
+  The description will cover:
+  - The decisions applied: two statuses with AP-1 to AP-8, one category per
+    Receipt, exact matching.
+  - The ADR 2 measurement: 90/100 pass exact, 92/100 with a tolerance of 1, with
+    the reason for each failure.
+  - The glossary changes: 14 new terms, plus the Decided and Not adopted
+    statuses.
+  - Tevel's two ADRs: changed with the team's agreement while she's unavailable.
+    Only the parts the decisions affect, and her proposed design is unchanged.
+  - Follow-up for Roni: his separate PR aligning the specs and the category
+    list. After it, the food_and_drink example still needs replacing.
+
+  This commit came after the journal entry was written, so the entry doesn't
+  mention it. The entry already links the file, so I didn't add anything.
+
+> yes open and push the PR I'll let the group review it and then they'll merge
+  it
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● I pushed the branch and opened the PR:
+  https://github.com/tevel-schlez/ReceiptLens/pull/8
+
+  The description covers:
+  - the decisions applied
+  - the measurement results
+  - the 14 new terms
+  - a note that Tevel's ADRs were changed with the team's agreement, touching
+    only what the decisions affect
+  - what's left for Roni's separate PR and for #4
+
+  I didn't request reviewers or merge anything; the group reviews and merges it.
+
+  What to tell the group:
+  1. Everyone: please review #8. The diagrams weren't rendered locally, so check
+     that both show correctly in the domain model on GitHub.
+  2. Roni: start his PR from main after #8 is merged, so his spec changes don't
+     conflict with the glossary.
+  3. Tevel, when she's back: her two ADRs were changed only where the decisions
+     required it.
+  4. Aviel/Tzohar: verifiability.md needs one claim per condition, AP-1 to AP-8,
+     by 12-08.
+
+  Still open: the journal calls the #4 owner "Tzohar", while Tevel's entry says
+  "Aviel". Tell me which name is right and I'll fix it in a small follow-up
+  commit.
+
+> Aviel is the correct one, also what we've sent Roni perviosuly when he
+  accepted our changes is the rthings he needs to change only right?
+
+● Fixing the name first. I'll replace "Tzohar" only in the entries I wrote;
+  Tevel's entries already say Aviel:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Lines 130 and 354 are in Roni's entries, so I'll leave those for him. I'm
+  fixing the five lines in our entries:
+
+● Bash(cd "c:/Users/shayh/Documents/Visual Studio Code/ReceiptLens"; sed -i
+      '187s/Tzohar/Aviel/;285s/Tzohar/Aviel/;322s/Tzohar/Aviel/;639s/Tzohar/Avie
+      l/;678s/| Tzohar…)
+  ⎿  Updated docs\journal.md +5 -5
+      184  | Date | 2026-12-02 |
+      185  | Start | 19:49 |
+      186  | End | 21:27 |
+      187 -| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky
+          -, Tevel Schlezinger, Tzohar — individual session) |           
+      187 +| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky
+          +, Tevel Schlezinger, Aviel — individual session) |            
+      188  | Type | individual work session with Claude Code |
+      189 
+      190  #### Planned
+     ...
+      282  | Date | 2026-12-03 |
+      283  | Start | 12:11 |
+      284  | End | 12:45 |
+      285 -| Members | Shay Hahiashvili (Shayhha), Roni Ostrovsky (absent
+          -: Tevel Schlezinger, Tzohar) |                                
+      285 +| Members | Shay Hahiashvili (Shayhha), Roni Ostrovsky (absent
+          +: Tevel Schlezinger, Aviel) |                                 
+      286  | Type | meeting |
+      287 
+      288  #### Planned
+     ...
+      319  | Date | 2026-12-03 |
+      320  | Start | 12:45 |
+      321  | End | 13:40 |
+      322 -| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky
+          -, Tevel Schlezinger, Tzohar — individual session) |           
+      322 +| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky
+          +, Tevel Schlezinger, Aviel — individual session) |            
+      323  | Type | review |
+      324 
+      325  #### Planned
+     ...
+      636  | Date | 2026-12-05 |
+      637  | Start | 15:17 |
+      638  | End | 18:40 |
+      639 -| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky
+          -, Tevel Schlezinger, Tzohar — individual session; group decisi
+          -ons taken in the team chat) |                                 
+      639 +| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky
+          +, Tevel Schlezinger, Aviel — individual session; group decisio
+          +ns taken in the team chat) |                                  
+      640  | Type | review / individual work session with Claude Code |
+      641 
+      642  #### Planned
+     ...
+      675  | Push the follow-up branch and open the PR | Shay Hahiashvili
+            | 2026-12-06 |
+      676  | Separate PR: align the specs with the decisions and the cate
+           gory list; close task 1.1 with the §10 numbers | Roni Ostrovsk
+           y | 2026-12-07 |
+      677  | Check the specs against the glossary after Roni's PR | Shay
+           Hahiashvili | 2026-12-07 |
+      678 -| Map AP-1 to AP-8 to verifiable claims in `docs/verifiability
+          -.md` | Tzohar | 2026-12-07 |                                  
+      678 +| Map AP-1 to AP-8 to verifiable claims in `docs/verifiability
+          +.md` | Aviel | 2026-12-07 |                                   
+      679 
+      680  Session export: `history/2026-12-05-shay-followup.md`
+
+  Ran 1 shell command (ctrl+o to expand)
+● The short message we sent Roni named only some of the requirements. To give
+  him a complete list, I'll find every requirement in his specs that still
+  mentions the dropped concepts:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Done: our journal entries now say Aviel, and the fix is pushed to PR #8
+  (8bed6c3). Two of Roni's own journal entries also say "Tzohar"; he can fix
+  those in his PR.
+
+  To your question: no, the message we sent Roni was a shortened version, and it
+  named only some of the places. His files have more. Here's the complete list
+  for his PR.
+
+  Specs: requirements that still describe Provisionally Posted (10)
+  LED-02, LED-03, LED-13, REV-01, REV-05, REV-06, POL-02, POL-03, POL-06,
+  POL-09.
+  The message named only 5 of them. The review ones (REV-01, REV-05, REV-06)
+  were missing.
+
+  Specs: requirements that still describe categories per line (12)
+  CAT-01, CAT-02, CAT-05, CAT-06, LED-05, LED-07, LED-09, LED-10, POL-02,
+  POL-06, POL-07, POL-09.
+  The message named 4 of them.
+
+  "Open decision" markers that are now decided (27 requirements)
+  Every requirement marked "Open decision" for ADR 1, 2 or 8 should be marked
+  decided, or have the marker removed:
+  - all of VAL-07 to VAL-13
+  - POL-02 to POL-06
+  - the CAT, LED and REV requirements listed above
+
+  Other files in his OpenSpec change
+  - proposal.md: it still says "three posting outcomes" and "categories per Line
+    Item".
+  - design.md: the Provisionally Posted lifecycle diagram, and the Category
+    Allocations section.
+  - tasks.md:
+    - task 1.3 asks for the glossary and domain-model follow-up, so PR #8
+      completes it
+    - task 1.1 can be closed with the domain-model §10 numbers
+    - task 4.3 (implement Category Allocations) should be removed
+    - task 9.2 (reject a Provisionally Posted Receipt) should be removed
+  - m1-decisions.md:
+    - ADR 2 changes from "Needs group decision" to decided (two outcomes, exact
+      matching)
+    - ADR 1 becomes not adopted
+    - ADR 8 needs rewriting for one category per Receipt, with the final list
+
+  His own items, already agreed: the category list (after which I'll replace the
+  food_and_drink example), and the optional extension of his rules for line
+  discounts.
+
+  I can turn this into a short message for Roni, in English or Hebrew, if you'd
+  like.
+
+> we can write a short list of things he should change in his PR, ill ask them
+  to review mine and then after ours is merged he will work on his changes
+
+● Written for: Roni, together with a review request to the group. It's in Hebrew
+  like the previous group messages; the requirement IDs and file names stay in
+  English.
+
+  ---
+
+   .ונלש תוטלחהה יפל domain model-לו glossary-ל םינוכדעה םע PR #8 תא יתחתפ ,ייה
+  .וגזמתו וילע ורבעתש חמשא
+
+  :הלאה םירבדה תא ןכדעתו main-מ ךלש branch-ה תא חתפת ,גזומי אוהש ירחא ,ינור
+
+  1. :)Provisionally Posted( "תינמז םשרנ" תא דירוהל
+     LED-02, LED-03, LED-13, REV-01, REV-05, REV-06, POL-02, POL-03, POL-06,
+     POL-09.
+      תאצמנ האלמה המישרה .Needs Review לש תוביסל םיכפוה POL-06 לש םיאנתה
+     .glossary-ב
+  2. :הלבקל תחא הירוגטק ריאשהלו ,הרוש לכל הירוגטק דירוהל
+     CAT-01, CAT-02, CAT-05, CAT-06, LED-05, LED-07, LED-09, LED-10, POL-07.
+  3. ןה יכ ,ADR 8-ו ADR 1, ADR 2 לש תושירדה לכמ "Open decision" ןומיסה תא דירוהל
+     .וטלחוה רבכ
+  4. proposal.md ו-design.md: ה תאו םיסוטטסה תשולש תא דירוהל-Category
+     Allocations.
+  5. tasks.md:
+     - .PR #8-ו domain-model §10-ב הדידמה :ומלשוה 1.3-ו 1.1
+     - .9.2 תאו 4.3 תא דירוהל
+  6. m1-decisions.md:
+     - ADR 2: )תקיודמ המאתה ,םיסוטטס 2( טלחומ.
+     - ADR 1: ץמוא אל.
+     - ADR 8: תיפוסה המישרה םע ,הלבקל תחא הירוגטקל ןכדעל.
+  7. journal: בותכ ךלש תומושרה יתשב "Tzohar", ךירצ "Aviel".
+
+  .glossary-ב המגודה תא ןכדעא ,תוירוגטקה תמישר תא רוגסתש ירחא
+
+  ---
+
+  POL-02, POL-06 and POL-09 appear in both the Provisionally Posted list and the
+  categories list. I left them only in the first point so the message doesn't
+  repeat itself; whatever he changes there should cover both topics. The
+  optional line-discount rule isn't in the message, since it's his call and
+  nothing depends on it.
+
+> we should make sure our brach wont need any changes after that, so if we have
+  a example in our glossary that needs updates we should do that now before
+  they close our PR
+
+● Agreed. Our branch depends on Roni's PR in two places.
+
+  1. The food_and_drink example appears twice (Auto-posted and Expense
+     Category). I'll switch to meals. It's in Roni's proposed list, and it's not
+     the disputed drinks, so it should survive his final list.
+  2. Citations of requirements he's about to delete or rewrite. Checking which
+     of ours point at them:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● His PR keeps the other cited IDs (POL-03 to POL-05, POL-07, LED-09) but
+  changes their content, and two of my citations, CAT-05 and POL-06, point at
+  text he's removing. I'm rewording those two and fixing the examples next.
+  · summary
+
+● Bash(cd "c:/Users/shayh/Documents/Visual Studio Code/ReceiptLens"; python -I -
+      docs/glossary.md <<'EOF'
+      import sys…)
+  ⎿  Updated docs\glossary.md +4 -4
+      205 
+      206  **Code name:** `ReceiptStatus.AUTO_POSTED` (proposed)
+      207 
+      208 -**Example:** The First Extraction misreads the subtotal. A Rep
+          -air Attempt changes only the subtotal, and the Subtotal and To
+          -tal Rules now both pass (repair classified `two_rules`). The r
+          -eceipt has a total in the Plausible Range, one currency, is ne
+          -w, and is categorised `food_and_drink`. It is Auto-posted.    
+      208 +**Example:** The First Extraction misreads the subtotal. A Rep
+          +air Attempt changes only the subtotal, and the Subtotal and To
+          +tal Rules now both pass (repair classified `two_rules`). The r
+          +eceipt has a total in the Plausible Range, one currency, is ne
+          +w, and is categorised `meals`. It is Auto-posted.             
+      209 
+      210  **Related:** [[Needs Review]], [[Posting]], [[Posting Policy]]
+           , [[Receipt Status]], [[Repair Classification]], [[Review Reas
+           on]]
+      211 
+     ...
+      397 
+      398  **Code name:** `ExpenseCategory` (enum, proposed), `Receipt.ex
+           pense_category`
+      399 
+      400 -**Example:** A café receipt gets `food_and_drink` (an example 
+          -value; the list is not final).                                
+      400 +**Example:** A restaurant receipt with two dishes and two drin
+          +ks gets `meals`: one category for the whole Receipt.          
+      401 
+      402  **Related:** [[Receipt]], [[Auto-posted]], [[Category Allocati
+           on]]
+      403 
+     ...
+      435 
+      436  **Related:** [[First Extraction]], [[Extraction]], [[Repair Li
+           mit]]
+      437 
+      438 -**Source / decision:** OpenSpec EXT-04. Not the same as the ca
+          -tegorizer's fallback to `uncategorized` in CAT-05, which is no
+          -t adopted (one Expense Category per Receipt).                 
+      438 +**Source / decision:** OpenSpec EXT-04. Not the same as a cate
+          +gorizer falling back to `uncategorized`, which is not adopted 
+          +(one Expense Category per Receipt).                           
+      439 
+      440  ### Field
+      441 
+     ...
+      638 
+      639  **Related:** [[Auto-posted]], [[Review Reason]], [[Review Queu
+           e]], [[Human Review]]
+      640 
+      641 -**Source / decision:** [#3](https://github.com/tevel-schlez/Re
+          -ceiptLens/issues/3). The reasons added for AP-3 and AP-6 to AP
+          --8 come from OpenSpec POL-04, POL-05 and the change's design.m
+          -d; the Provisionally Posted reasons (POL-06) became Needs Revi
+          -ew reasons by the group decision of 2026-12-05. Storing the re
+          -asons makes the routing decision auditable and lets evaluation
+          - count failures by cause.                                     
+      641 +**Source / decision:** [#3](https://github.com/tevel-schlez/Re
+          +ceiptLens/issues/3). The reasons added for AP-3 and AP-6 to AP
+          +-8 come from OpenSpec POL-04, POL-05 and the change's design.m
+          +d; the conditions that ADR 2 proposed for Provisionally Posted
+          + became Needs Review reasons by the group decision of 2026-12-
+          +05. Storing the reasons makes the routing decision auditable a
+          +nd lets evaluation count failures by cause.                   
+      642 
+      643  ### Not Extracted
+      644 
+
+● Done and pushed to PR #8 (ccba320). After Roni's PR, our branch shouldn't need
+  any more changes.
+
+  - Category example: both examples now use meals. The Expense Category one
+    reads "A restaurant receipt with two dishes and two drinks gets meals: one
+    category for the whole Receipt." That matches how ADR 8 defines meals
+    (dishes and the drinks bought with them), and it shows one category for a
+    mixed receipt. Nothing called food_and_drink is left.
+  - Citations: the glossary no longer points at CAT-05 or POL-06, which Roni
+    will remove. The other requirement IDs we cite stay in his specs; he only
+    changes their content.
+
+  The parts that stay open don't depend on Roni's PR. The category list is
+  described as "open (Q6)" without naming its values, so it stays correct
+  whatever list he picks.
+
+  Update the message to Roni: delete the last line ("תמישר תא רוגסתש ירחא
+   glossary"). It's no longer needed. The rest of-ב המגודה תא ןכדעא ,תוירוגטקה
+  the message is unchanged.
+
+  Tevel's ledger ADR still mentions REV-06 and LED-07 in two places. Both are in
+  its "What OpenSpec says" sections and record what the specs said when she
+  wrote it, so they're history and won't need editing after Roni's PR.
+
+> understood, for now we only need Roni to update his part right? tevel's
+  modifications are applies?
+
+● Yes to both.
+
+  Tevel's changes are applied. Both of her ADRs are in PR #8:
+  - event-sourced-ledger.md: no Category Allocations and no Provisionally
+    Posted. Her proposed design, reversal plus replacement, is unchanged.
+  - shared-extractor-interface.md: its one Category Allocations reference is
+    removed.
+
+  Once the group merges #8, her part matches the decisions and she has nothing
+  to do. She should still be told when she's back, because her files were
+  edited.
+
+  What's still open:
+
+  ┌─────────┬───────────────────────────────────────┬───────────────────────┐
+  │   Who   │                 What                  │    Blocks our PR?     │
+  ├─────────┼───────────────────────────────────────┼───────────────────────┤
+  │ The     │ Review and merge #8                   │ It is our PR          │
+  │ group   │                                       │                       │
+  ├─────────┼───────────────────────────────────────┼───────────────────────┤
+  │ Roni    │ His PR after #8: the list we wrote    │ No                    │
+  ├─────────┼───────────────────────────────────────┼───────────────────────┤
+  │ Aviel   │ verifiability.md: one claim per AP-1  │ No, but it's an M1    │
+  │         │ to AP-8, due 12-08                    │ deliverable           │
+  └─────────┴───────────────────────────────────────┴───────────────────────┘
+
+  Aviel's file is the one to watch: it's still empty, and M1 is due 12-08.
+
+> should we run export again>
+
+● Yes, if you want the record complete. The export you ran stops before the last
+  few steps: the Aviel name fix, the meals example, the citation fixes, and the
+  message to Roni. Those are on PR #8 but aren't in the chat log, and the
+  journal entry still ends at 18:40.
+
+  Do it once, as the last thing in this session:
+  1. Run the export again to the same file, so it overwrites the earlier one:
+  /export history/2026-12-05-shay-followup.md
+  2. Tell me. I'll update today's journal entry with the real end time and the
+     last two commits, then commit both files and push them to PR #8.
+
+  If you keep working with me after that, the export will be out of date again,
+  so leave it until you're done for today.

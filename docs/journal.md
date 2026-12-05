@@ -635,7 +635,7 @@ Session export: same file as the meeting above.
 | --- | --- |
 | Date | 2026-12-05 |
 | Start | 15:17 |
-| End | 18:40 |
+| End | 18:50 |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel — individual session; group decisions taken in the team chat) |
 | Type | review / individual work session with Claude Code |
 
@@ -656,6 +656,8 @@ Session export: same file as the meeting above.
 - [x] [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) aligned with the decisions (no Category Allocations, no Provisionally Posted), because Tevel is unavailable (commit 8047d02).
 - [x] Shared Extractor Interface ADR: dropped its one Category Allocations reference (commit 6891d6e).
 - [x] Final consistency pass on glossary and domain model: links, term links, requirement IDs, INV/AP/Q references, alphabetical order, avoided words (commit 5001598). Glossary: 63 entries plus 5 Receipt Amounts.
+- [x] Opened [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8) for group review. Then: the #4 owner's name corrected to Aviel (commit 8bed6c3); the category example changed to `meals` and citations of requirements that #1 will remove dropped, so #8 needs no change after Roni's PR (commit ccba320).
+- [x] Wrote Roni the full list of spec changes for his PR after #8 (Provisionally Posted in 10 requirements, per-line categories, "Open decision" markers, proposal/design/tasks, ADR statuses).
 - [ ] Open the follow-up PR — not done: waiting for Shay's OK to push.
 
 #### Blockers / Decisions
