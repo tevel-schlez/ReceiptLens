@@ -34,10 +34,10 @@ The brief does not say what a posting holds, which Corrections change the Ledger
 - **OpenSpec:**
   - LED-05 lists what a posting records.
   - LED-08 keeps the full history.
-  - LED-09 appends a reversal and a new posting only when a Correction changes the total, currency, receipt date, a category or a Category Allocation.
+  - LED-09 appends a reversal and a new posting only when a Correction changes the total, currency, receipt date or Expense Category (Category Allocations were dropped by the group decision 2026-12-05).
   - LED-10 allows a reversal only as part of a Correction or a Reviewer's rejection.
   - LED-11 builds monthly reports from active postings by receipt date; LED-14 reproduces an export from its recorded Ledger position.
-  - REV-03 records Corrections; REV-05 posts a confirmed Receipt; REV-06 rejects a Provisionally Posted Receipt with a reversal and no new posting.
+  - REV-03 records Corrections; REV-05 posts a confirmed Receipt. (REV-06, rejecting a Provisionally Posted Receipt, no longer applies: Provisionally Posted was not adopted, group decision 2026-12-05.)
 - **Async ADR (Accepted), §4:** the final write of automatic processing is one database transaction that updates the job with the claim guard, updates the Receipt Status with `WHERE status = 'received'`, and appends the posting.
 - **ADR 12 (Pending):** the preliminary specs follow the team documents (reversal and new posting). Roni's leaning, an `EntryAmended` event, is kept as the alternative.
 
@@ -45,14 +45,14 @@ The brief does not say what a posting holds, which Corrections change the Ledger
 
 | # | Where | What it says | What OpenSpec says | Resolution in this change |
 | --- | --- | --- | --- | --- |
-| 1 | glossary.md, **Correction** | "If the Receipt is already posted, the Correction causes a reversal Ledger Entry and a new posting Ledger Entry." Read literally: every Correction. | LED-09: only a Correction that changes the total, currency, receipt date, a category or a Category Allocation. A quantity Correction appends no Ledger Entry. | **Aligned** to LED-09. Under both ADR 12 options a Correction that changes nothing the posting records has nothing to reverse or amend, so the answer does not depend on ADR 12. |
+| 1 | glossary.md, **Correction** | "If the Receipt is already posted, the Correction causes a reversal Ledger Entry and a new posting Ledger Entry." Read literally: every Correction. | LED-09: only a Correction that changes the total, currency, receipt date or Expense Category. A quantity Correction appends no Ledger Entry. | **Aligned** to LED-09. Under both ADR 12 options a Correction that changes nothing the posting records has nothing to reverse or amend, so the answer does not depend on ADR 12. |
 | 2 | domain-model.md §3, lifecycle | `auto_posted --> auto_posted : Correction (reversal + new posting)`, and the same for `posted`. | LED-09, as above. | **Aligned:** the arrows say "Correction that changes the posting". |
 | 3 | domain-model.md §2, note under the class diagram | "A Correction made on an already-posted receipt produces up to two Ledger Entries." The diagram allows one Correction per Ledger Entry. | LED-09; and one Reviewer command may hold several Corrections (§4). | **Aligned:** the note states when it is two and when none; the multiplicity allows several Corrections to cause one pair. |
 | 4 | domain-model.md §3, last paragraph | "The Correction itself is the evidence that the automatic posting was wrong, which is how auto-post precision can be counted from the Ledger." | A quantity Correction does not change the posting. The glossary defines Auto-post Precision against labels, not against the Ledger. | **Aligned:** a replacement posting is audit evidence that posted content changed; Auto-post Precision follows its glossary definition. |
 | 5 | m1-decisions.md, ADR 12 | "The glossary can be read as requiring a reversal and posting for every Correction on a posted Receipt, so this needs confirming." | LED-09. | **Aligned:** ADR 12 links this ADR and records that the glossary now matches LED-09. The mechanism stays open. |
 | 6 | LED-09 and design.md | The reversal and new posting form "one atomic write", but the Correction itself and the Receipt's Fields are not named in it. | — | **Aligned:** LED-09 names every write that commits together (§4). |
-| 7 | domain-model.md INV-9 and glossary **Receipt Status** | Only `auto_posted` and `posted` have a posting. | LED-03, REV-06: `provisionally_posted` also has one. | **Not changed:** depends on ADR 2 (Provisionally Posted), a group decision. Already tracked as task 1.3. |
-| 8 | domain-model.md §2, `LedgerEntry.expense_category` and INV-5 ("same amount") | One category per posting. | LED-07, LED-10: Category Allocations, and a reversal copies them. | **Not changed:** depends on ADR 1 (Category Allocations). This ADR works with either. |
+| 7 | domain-model.md INV-9 and glossary **Receipt Status** | Only `auto_posted` and `posted` have a posting. | LED-03, REV-06: `provisionally_posted` also has one. | **Resolved:** Provisionally Posted was not adopted (group decision 2026-12-05). Only `auto_posted` and `posted` have a posting. |
+| 8 | domain-model.md §2, `LedgerEntry.expense_category` and INV-5 ("same amount") | One category per posting. | LED-07, LED-10: Category Allocations, and a reversal copies them. | **Resolved:** one Expense Category per Receipt (group decision 2026-12-05). A posting has one `expense_category`. |
 | 9 | glossary.md, **Correction** "Avoid" list | Lists "amendment". | — | **Not a conflict:** in ADR 12, "amendment" names a Ledger mechanism, not a synonym for Correction. Noted so the term does not leak into specs. |
 
 ## Decision
@@ -70,14 +70,14 @@ The Ledger holds two kinds of Ledger Entry. Neither is ever updated or deleted (
 | `receipt_id` | yes | yes, same as the posting it reverses |
 | `total`, `currency` | The Receipt's printed or corrected total (LED-05) | Same as the posting it reverses (INV-5) |
 | `receipt_date` | If any; otherwise Undated (ADR 4) | Same as the posting it reverses |
-| Category Allocations | One or more, adding up to the total (LED-07). With one category per Receipt, exactly one. | A copy of the reversed posting's allocations (LED-10) |
+| `expense_category` | The Receipt's one Expense Category | Same as the posting it reverses |
 | `posted_at`, actor, interface | `system` or the Reviewer (LED-05) | The Reviewer |
 | `cause` | `automatic_posting`, `confirmation` or `correction` | `correction` or `rejection` |
 | `reverses_entry_id` | — | **Required:** the posting it cancels |
 | `replaces_entry_id` | Only for a replacement posting: the posting it replaces | — |
 | `command_id` | The Reviewer command that caused it, if any (§4) | The Reviewer command that caused it |
 
-A reversal does not carry a negative amount. Its `kind` says that it cancels the posting named by `reverses_entry_id`, with the same total and allocations.
+A reversal does not carry a negative amount. Its `kind` says that it cancels the posting named by `reverses_entry_id`, with the same total and Expense Category.
 
 **Active posting.** A posting is active while no reversal references it. The Receipt row stores a derived pointer, `receipts.active_posting_id`, to its active posting, or `NULL`. The Ledger is the source of truth; the pointer can be rebuilt from it.
 
@@ -89,9 +89,7 @@ A reversal does not carry a negative amount. Its `kind` says that it cancels the
    | --- | --- | --- | --- |
    | Automatic posting (Async ADR §4, final write) | `status = 'received' AND active_posting_id IS NULL`, plus the claim guard on the job | Posting | `NULL` → new posting |
    | Confirmation of a Receipt that Needs Review (REV-05) | `status = 'needs_review' AND active_posting_id IS NULL AND version = :expected` | Posting | `NULL` → new posting |
-   | Confirmation of a Provisionally Posted Receipt (REV-05) | `status = 'provisionally_posted' AND version = :expected` | None | Unchanged |
    | Correction that changes the posting (LED-09) | `active_posting_id = :E AND version = :expected` | Reversal of E, replacement posting | E → replacement |
-   | Rejection of a Provisionally Posted Receipt (REV-06) | `status = 'provisionally_posted' AND active_posting_id = :E AND version = :expected` | Reversal of E | E → `NULL` |
 
    If the guard matches no row, the whole database transaction is rolled back and nothing is appended. For automatic posting this is the Async ADR's existing step 2 (`WHERE receipt_id = :id AND status = 'received'`), which also sets `active_posting_id`. The Accepted Async ADR is unchanged: its guard and its rollback rule already stop a second automatic posting.
 
@@ -107,7 +105,7 @@ A Correction (REV-03) records the Field, old value, new value, Reviewer, time, o
 
 1. Apply the Correction to the Receipt's current Fields.
 2. Run normalisation and Arithmetic Validation again (REV-04). No model is called.
-3. If the Receipt has an active posting, compute the posting content the corrected Receipt would have: total, currency, receipt date and Category Allocations (LED-05, LED-07).
+3. If the Receipt has an active posting, compute the posting content the corrected Receipt would have: total, currency, receipt date and Expense Category (LED-05).
 4. Compare it with the active posting:
    - **Same:** the Correction alone is enough. No Ledger Entry is appended.
    - **Different:** append a reversal of the active posting and a replacement posting with the new content (§4).
@@ -115,14 +113,13 @@ A Correction (REV-03) records the Field, old value, new value, Reviewer, time, o
 | Corrected Field | Ledger effect |
 | --- | --- |
 | Total, currency, receipt date | Replacement, whenever the value changes (LED-09) |
-| Expense Category | Replacement when it changes an allocation |
-| Line amount | Replacement only if it changes a Category Allocation. With one category for all Line Items, the allocation equals the total, so nothing is appended. |
-| Quantity, unit price, description, Merchant name, subtotal, tax, service charge | None: they are evidence, not posting content |
+| Expense Category | Replacement, whenever the value changes |
+| Line amount, quantity, unit price, description, Merchant name, subtotal, tax, service charge | None: they are evidence, not posting content |
 | Any Field of a Receipt with no active posting (`needs_review`) | None. A later confirmation posts the corrected values (REV-05). |
 
-Comparing the computed content, rather than listing Fields, gives the right answer whether the team keeps one category per Receipt or adopts Category Allocations (ADR 1).
+Comparing the computed content, rather than listing Fields, keeps the rule correct if the posting content changes later.
 
-The Receipt Status does not change because of a Correction (LED-09). An `auto_posted` Receipt stays `auto_posted`. **A replacement posting is audit evidence that the posted content changed:** it shows which posting was replaced, by whom, when and because of which Correction. It does not by itself measure quality. Auto-post Precision is defined in the glossary against labelled data (the total and the line amounts used in the Category Allocations), and its measurement belongs to the verification plan ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)); `docs/verifiability.md` does not define it yet.
+The Receipt Status does not change because of a Correction (LED-09). An `auto_posted` Receipt stays `auto_posted`. **A replacement posting is audit evidence that the posted content changed:** it shows which posting was replaced, by whom, when and because of which Correction. It does not by itself measure quality. Auto-post Precision is defined in the glossary against labelled data (the total and the Expense Category), and its measurement belongs to the verification plan ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)); `docs/verifiability.md` does not define it yet.
 
 ### 3. One order for the whole history
 
@@ -196,7 +193,6 @@ If the Reviewer later restores an earlier value, that is a new Correction with i
 | The Reviewer's client sends the same command again after a lost reply | Step 1 finds `command_id` and returns the stored outcome. Nothing is written. | One Correction and one pair of entries, however often it is sent. |
 | The database transaction failed, and the Reviewer sends the command again | Nothing from the first try was committed, so the command runs normally. | No half-written Correction exists to repeat. |
 | Two Reviewers correct the same Receipt from the same version | The second waits for the Receipt row lock. After the first commits, the second finds a different version, is rolled back and gets a conflict error. It reloads, sees the new value, and can make its Correction against it. | Each Correction's `old_value` is the value the Reviewer saw; the second reversal of the same posting never happens. |
-| A Correction and a rejection race on a Provisionally Posted Receipt | Same as above: whichever commits second fails its guard. | The Receipt never ends `rejected` with an active posting, or with a replacement posting after its rejection. |
 | A Reviewer confirms a Receipt that Needs Review twice, from two windows | The second finds `version` changed and `active_posting_id` set, and is rolled back. | One posting. |
 | Automatic posting runs again (LED-04) or a job is redelivered | The Async ADR's final write matches no row once the Receipt has left `received`, so the database transaction is rolled back. A Reviewer cannot act on a `received` Receipt (INV-6), so the two never race. | Unchanged from the Async ADR. |
 | A bug skips a guard | The unique `reverses_entry_id`, or the check at commit, rolls the database transaction back. | Second line of defence. |
@@ -205,7 +201,7 @@ If the Reviewer later restores an earlier value, that is a new Correction with i
 
 | | Reversal with replacement | Standalone reversal |
 | --- | --- | --- |
-| When | A Correction changes what the active posting records (LED-09) | A Reviewer rejects a Provisionally Posted Receipt (REV-06). *Depends on ADR 2.* |
+| When | A Correction changes what the active posting records (LED-09) | None in M1. It was for rejecting a Provisionally Posted Receipt (REV-06), which was not adopted (group decision 2026-12-05). Whether a Reviewer may reject a posted Receipt is Open Question 2. |
 | Entries | Reversal and replacement posting | Reversal only |
 | Status | Unchanged | `rejected` |
 | Active posting after | The replacement | None |
@@ -273,12 +269,10 @@ The stable entry ID that amendment offers is available here through `receipt_id`
 ## Open Questions
 
 1. **ADR 12 itself.** Reversal plus replacement (proposed here) or amendment. Needs a team decision; until then the specs keep reversal plus replacement, as before.
-2. **Category Allocations (ADR 1, conflict 3).** The posting's category content, and therefore which line amount or category Corrections cause a replacement, depends on it. The rule in §2 works either way.
-3. **Provisionally Posted (ADR 2, conflict 1).** Corrections to a Provisionally Posted Receipt, its rejection with a standalone reversal, and INV-9's list of posted statuses depend on it.
-4. **Removing a posted Receipt.** A Reviewer cannot reject an `auto_posted` or `posted` Receipt, so a posting that should not exist at all (not a receipt, a missed Duplicate) cannot be reversed without a replacement. Should a Reviewer be able to reject it (reversal, status `rejected`)?
-5. **Several Corrections in one command** give one reversal and one replacement (§4). Confirm, and confirm that the GUI and CLI send them as one command.
-6. **Rule Results after a Correction on a posted Receipt.** LED-09 keeps the status even if the new values fail a rule. Should such a Receipt return to the Review Queue?
-7. **Fields outside the posting in exports.** If an export shows the Merchant name, reproducing it at a position (LED-14) needs the Merchant name as of that position: either replay Corrections up to the position, or copy the Merchant name into the posting.
+2. **Removing a posted Receipt.** A Reviewer cannot reject an `auto_posted` or `posted` Receipt, so a posting that should not exist at all (not a receipt, a missed Duplicate) cannot be reversed without a replacement. Should a Reviewer be able to reject it (reversal, status `rejected`)?
+3. **Several Corrections in one command** give one reversal and one replacement (§4). Confirm, and confirm that the GUI and CLI send them as one command.
+4. **Rule Results after a Correction on a posted Receipt.** LED-09 keeps the status even if the new values fail a rule. Should such a Receipt return to the Review Queue?
+5. **Fields outside the posting in exports.** If an export shows the Merchant name, reproducing it at a position (LED-14) needs the Merchant name as of that position: either replay Corrections up to the position, or copy the Merchant name into the posting.
 8. **Reviewer identity.** The domain model has no user accounts (§8); ADR 5 proposes a typed human secret. What identifies the Reviewer on a Correction and a posting?
 9. **Measuring Auto-post Precision.** The glossary defines it against labels; `docs/verifiability.md` is still empty. Whether production replacements are also reported, and how, belongs to the verification plan (#4).
 10. **Event store (ADR 11).** This ADR assumes PostgreSQL tables, as the Async ADR does.

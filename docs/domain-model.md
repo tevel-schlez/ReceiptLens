@@ -226,8 +226,8 @@ The ADR 2 rows were measured on 2026-12-05 (OpenSpec task 1.1 input). The 8 rece
 | Receipts | Why they fail | What it means |
 | --- | --- | --- |
 | 2 | The shop split a tax-inclusive price and rounded: 18,181 + 1,818 = 19,999, total 20,000; or lines 41,363 vs subtotal 41,364. No rounding line is printed. | The only ones a Tolerance of 1 would pass (Q2). |
-| 2 | A line discount is printed *after* the line amount (`3 x 6,500 = 19,500`, then `-7,800`), so the subtotal is lower than the line sum. | The Line Rule and Subtotal Rule (VAL-10, VAL-11) assume the line amount is after its discount. Reported to the OpenSpec owner ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)). |
-| 1 | A Sub-item repeats its parent's price (`LEMONADE 26,000` with sub-item `26,000`), so the line sum counts it twice. | "Priced Sub-items count" (VAL-11) needs a rule for a repeated price. Reported to [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1). |
+| 2 | A line discount is printed *after* the line amount (`3 x 6,500 = 19,500`, then `-7,800`), so the subtotal is lower than the line sum. | The Line Rule and Subtotal Rule (VAL-10, VAL-11) assume the line amount is after its discount. Agreed with the OpenSpec owner ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)) on 2026-12-05: the rules may be extended to handle it; until then such a receipt Needs Review. |
+| 1 | A Sub-item repeats its parent's price (`LEMONADE 26,000` with sub-item `26,000`), so the line sum counts it twice. | An odd duplicate, not a real extra charge. Agreed with [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) on 2026-12-05: no special rule; such a receipt Needs Review. |
 | 1 | Tax and a rounding of +25 are labelled only as CORD `etc`, which the script does not read. | A CORD labelling gap, not a rule problem. |
 | 1 | The only line prints a unit price but no line amount. | Not Printed line amount counts as 0 (VAL-08), so the Subtotal Rule fails. A CORD labelling gap. |
 | 1 | Subtotal 27,272 + tax 2,700 = 29,972, total 30,000. | The receipt itself does not add up. Needs Review is correct. |
