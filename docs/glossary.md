@@ -180,7 +180,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Related:** [[Auto-posted]], [[Auto-post Coverage]]
 
-**Source / decision:** [ADR 1](adr/m1-decisions.md)
+**Source / decision:** proposed in [ADR 1](adr/m1-decisions.md) with Category Allocations; changed to total + Expense Category after the group decision of 2026-12-05 (one category per Receipt).
 
 ### Auto-posted
 
@@ -190,7 +190,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 | --- | --- | --- |
 | AP-1 | Extraction returned output, and that output passes schema validation. | `extraction_failed`, `schema_invalid` |
 | AP-2 | `total` is printed and read. | `missing_total` |
-| AP-3 | Within the Repair Limit: the Total Rule gives `pass`; the Subtotal Rule gives `pass` or `not_applicable`; the Line Rule does not give `fail`; no line amount is Unreadable or Not Extracted. | `arithmetic_failed` (a rule gives `fail`), `arithmetic_uncheckable` (the Total or Subtotal Rule gives `uncheckable`), `unreadable_line_amount`, `line_rule_failed` |
+| AP-3 | Within the Repair Limit: the Total Rule gives `pass`; the Subtotal Rule gives `pass` or `not_applicable`; the Line Rule does not give `fail`; no line amount is Unreadable or Not Extracted. | `arithmetic_failed` (the Subtotal or Total Rule gives `fail`), `arithmetic_uncheckable` (the Total or Subtotal Rule gives `uncheckable`), `unreadable_line_amount`, `line_rule_failed` |
 | AP-4 | The Receipt is not a Duplicate. | `duplicate` (set at upload) |
 | AP-5 | `expense_category` is one value from the closed Expense Category list. | `no_category` |
 | AP-6 | All Amounts have one currency, and the amount separators are used consistently. | `currency_conflict`, `inconsistent_separators` |
@@ -199,13 +199,13 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 Merchant and date are **not** conditions. CORD v2 does not label them, so a requirement on them could not be measured. A Receipt with no valid date can be Auto-posted and its posting is Undated; `missing_date` is added as a review reason only when the Receipt Needs Review for another reason (OpenSpec POL-07).
 
-**Not to be confused with:** *Posted* — a receipt that a Reviewer confirmed during Human Review. Both create a Ledger Entry. Only Auto-posted entries are counted when measuring auto-post precision.
+**Not to be confused with:** *Posted* — a receipt that a Reviewer confirmed during Human Review. Both create a Ledger Entry. Only Auto-posted Receipts are counted in Auto-post Precision.
 
 **Avoid:** auto-approved, accepted, validated, confirmed, verified
 
 **Code name:** `ReceiptStatus.AUTO_POSTED` (proposed)
 
-**Example:** The first Extraction misreads the subtotal. A Repair Attempt changes only the subtotal, and the Subtotal and Total Rules now both pass (repair classified `two_rules`). The receipt has a total in the Plausible Range, one currency, is new, and is categorised `food_and_drink`. It is Auto-posted.
+**Example:** The First Extraction misreads the subtotal. A Repair Attempt changes only the subtotal, and the Subtotal and Total Rules now both pass (repair classified `two_rules`). The receipt has a total in the Plausible Range, one currency, is new, and is categorised `food_and_drink`. It is Auto-posted.
 
 **Related:** [[Needs Review]], [[Posting]], [[Posting Policy]], [[Receipt Status]], [[Repair Classification]], [[Review Reason]]
 
@@ -233,7 +233,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Proposed, pending team decision.
 
-**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. It uses the same extraction request as the first Extraction: the image only. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit, also when it times out or fails schema validation. Whether to adopt Blind Extraction at all is still open (ADR 3).
+**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. It uses the same extraction request as the First Extraction: the image only. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit, also when it times out or fails schema validation. Whether to adopt Blind Extraction at all is still open (ADR 3).
 
 **Not to be confused with:** *Repair Attempt* — a Repair Attempt tells the model which rule was violated. A Blind Extraction does not.
 
@@ -251,7 +251,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Proposed, pending team decision.
 
-**Definition:** A value for one Field that appeared in the first Extraction or in a Blind Extraction and may replace the current value. It must have been read from the image.
+**Definition:** A value for one Field that appeared in the First Extraction or in a Blind Extraction and may replace the current value. It must have been read from the image.
 
 **Not to be confused with:** *Calculated value* — a number that was only computed to satisfy a rule is never a Candidate Value.
 
@@ -275,7 +275,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** split, share, category amount
 
-**Code name:** `CategoryAllocation` (proposed)
+**Code name:** none (not adopted; was `CategoryAllocation`)
 
 **Example:** A total of 110 with line amounts food 60 and office 40 becomes food 66 and office 44.
 
@@ -497,7 +497,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Code name:** `Ledger` (proposed), `ledger_entries` table
 
-**Example:** The March export lists all non-reversed posting entries whose receipt date is in March.
+**Example:** The March export lists all Active Postings whose receipt date is in March, and counts the Undated ones separately.
 
 **Related:** [[Ledger Entry]], [[Correction]], [[Posting]]
 
@@ -585,7 +585,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Line Item]], [[Arithmetic Contract]], [[Rule Result]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-10. On CORD dev labels, one correct receipt fails it because its line discount is printed after the line amount (domain-model.md §10).
+**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-10. On CORD dev labels, one correct receipt fails it because its line discount is printed after the line amount; it Needs Review unless the rules are extended (agreed with #1 on 2026-12-05, domain-model.md §10).
 
 ### Merchant
 
@@ -714,7 +714,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Posting
 
-**Definition:** Appending a `posting` Ledger Entry for a Receipt. The system does it for Auto-posted receipts (automatic posting). A Reviewer does it when confirming a receipt in Human Review, and when a Correction changes what the active posting records (together with a reversal). The entry and the new Receipt status are written in one transaction (INV-9).
+**Definition:** Appending a `posting` Ledger Entry for a Receipt. The system does it for Auto-posted receipts (automatic posting). A Reviewer does it when confirming a receipt in Human Review, and when a Correction changes what the Active Posting records (together with a reversal). The entry and the new Receipt status are written in one transaction (INV-9).
 
 **Not to be confused with:** *Upload* — uploading creates a Receipt. Posting records it in the Ledger.
 
@@ -808,7 +808,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** provisional (alone), soft-posted, pending
 
-**Code name:** `ReceiptStatus.PROVISIONALLY_POSTED` (proposed)
+**Code name:** none (not adopted; was `ReceiptStatus.PROVISIONALLY_POSTED`)
 
 **Example:** Subtotal and total rules pass, but one quantity does not match its line amount.
 
@@ -864,7 +864,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. If the proposed rule REP-06 is adopted (still open, ADR 3), the prompt does not state the value that would make the rule pass.
 
-**Not to be confused with:** *Correction* — see that entry. A further try of the first Extraction after an error is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
+**Not to be confused with:** *Correction* — see that entry. A further try of the First Extraction after an error is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
 **Avoid:** retry (alone), re-extraction, self-correction, fix
 
@@ -896,7 +896,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Limit
 
-**Definition:** The maximum number of Blind Extractions and Repair Attempts together for one Receipt: one shared limit. The first Extraction does not count. Every Repair Attempt counts against it, and so does every Blind Extraction if Blind Extraction is adopted (still open, ADR 3); there is no separate limit for Blind Extractions. The count holds for the Receipt as a whole: a repair call that was started counts even if the worker stopped before saving it, and a new Delivery Attempt does not reset it. When the limit is reached and a rule is still violated, the Receipt Needs Review with reason `arithmetic_failed`.
+**Definition:** The maximum number of Blind Extractions and Repair Attempts together for one Receipt: one shared limit. The First Extraction does not count. Every Repair Attempt counts against it, and so does every Blind Extraction if Blind Extraction is adopted (still open, ADR 3); there is no separate limit for Blind Extractions. The count holds for the Receipt as a whole: a repair call that was started counts even if the worker stopped before saving it, and a new Delivery Attempt does not reset it. When the limit is reached and a rule still fails, the Receipt Needs Review: `arithmetic_failed` for the Subtotal or Total Rule, `line_rule_failed` for the Line Rule.
 
 **Not to be confused with:** *Token budget* — the Repair Limit counts model calls. Token cost is measured separately for the hook evaluation. *Delivery Attempts* — those count how often the whole job ran, not repair calls.
 
@@ -904,7 +904,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Code name:** `REPAIR_LIMIT` config value (proposed)
 
-**Example:** With a Repair Limit of 4, a failing receipt gets at most 4 repair calls after its first Extraction, in any mix of Blind Extractions and Repair Attempts. A repair call that times out still counts; further tries of the first Extraction do not. If the worker stops after the third repair call, the next Delivery Attempt may make only 1 more.
+**Example:** With a Repair Limit of 4, a failing receipt gets at most 4 repair calls after its First Extraction, in any mix of Blind Extractions and Repair Attempts. A repair call that times out still counts; further tries of the First Extraction do not. If the worker stops after the third repair call, the next Delivery Attempt may make only 1 more.
 
 **Related:** [[Repair Attempt]], [[Blind Extraction]], [[Repair Loop]], [[Needs Review]], [[Delivery Attempt]]
 
@@ -988,7 +988,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** The result of one arithmetic rule: `pass`, `fail`, `not_applicable` (a value the rule needs is Not Printed, so the rule does not apply) or `uncheckable` (a value it needs is Unreadable or Not Extracted).
+**Definition:** The result of one arithmetic rule: `pass`, `fail`, `not_applicable` (the rule does not apply to this receipt, for example no subtotal or no unit price is printed; a Not Printed tax or discount counts as 0 instead) or `uncheckable` (a value it needs is Unreadable or Not Extracted).
 
 **Not to be confused with:** *Posting outcome* — a Rule Result concerns one rule. The Posting Policy combines them.
 
@@ -1016,7 +1016,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Line Item]], [[Subtotal Rule]]
 
-**Source / decision:** OpenSpec EXT-01, VAL-11. In CORD a sub-item sometimes repeats its parent's price, which then counts twice (domain-model.md §10).
+**Source / decision:** OpenSpec EXT-01, VAL-11. In CORD a sub-item sometimes repeats its parent's price, which then counts twice; such a receipt Needs Review, with no special rule (agreed with #1 on 2026-12-05, domain-model.md §10).
 
 ### Subtotal Rule
 
@@ -1100,7 +1100,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Avoid:** unknown, none
 
-**Code name:** `uncategorized` (proposed)
+**Code name:** none (not adopted; was `uncategorized`)
 
 **Example:** The categorizer skips one Line Item on every try, so it becomes Uncategorized.
 
