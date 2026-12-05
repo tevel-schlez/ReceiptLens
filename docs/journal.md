@@ -184,7 +184,7 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 | Date | 2026-12-02 |
 | Start | 19:49 |
 | End | 21:27 |
-| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Tzohar — individual session) |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel — individual session) |
 | Type | individual work session with Claude Code |
 
 #### Planned
@@ -282,7 +282,7 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 | Date | 2026-12-03 |
 | Start | 12:11 |
 | End | 12:45 |
-| Members | Shay Hahiashvili (Shayhha), Roni Ostrovsky (absent: Tevel Schlezinger, Tzohar) |
+| Members | Shay Hahiashvili (Shayhha), Roni Ostrovsky (absent: Tevel Schlezinger, Aviel) |
 | Type | meeting |
 
 #### Planned
@@ -319,7 +319,7 @@ Session export: [history/2026-12-03-shay-roni-conflicts.md](../history/2026-12-0
 | Date | 2026-12-03 |
 | Start | 12:45 |
 | End | 13:40 |
-| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Tzohar — individual session) |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel — individual session) |
 | Type | review |
 
 #### Planned
@@ -636,7 +636,7 @@ Session export: same file as the meeting above.
 | Date | 2026-12-05 |
 | Start | 15:17 |
 | End | 18:40 |
-| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Tzohar — individual session; group decisions taken in the team chat) |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel — individual session; group decisions taken in the team chat) |
 | Type | review / individual work session with Claude Code |
 
 #### Planned
@@ -675,6 +675,6 @@ Session export: same file as the meeting above.
 | Push the follow-up branch and open the PR | Shay Hahiashvili | 2026-12-06 |
 | Separate PR: align the specs with the decisions and the category list; close task 1.1 with the §10 numbers | Roni Ostrovsky | 2026-12-07 |
 | Check the specs against the glossary after Roni's PR | Shay Hahiashvili | 2026-12-07 |
-| Map AP-1 to AP-8 to verifiable claims in `docs/verifiability.md` | Tzohar | 2026-12-07 |
+| Map AP-1 to AP-8 to verifiable claims in `docs/verifiability.md` | Aviel | 2026-12-07 |
 
 Session export: `history/2026-12-05-shay-followup.md`
