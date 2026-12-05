@@ -1,0 +1,99 @@
+# Proposal
+
+## Why
+
+ReceiptLens must turn receipt photos into an auditable Ledger in which every posted number either satisfies the receipt's own arithmetic or was confirmed by a human. M1 needs this stated as testable requirements, including a measurable definition of Auto-posted, before implementation starts. The project brief is the [P1 ReceiptLens topic](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) in the course repository.
+
+**Status: preliminary.** The requirements follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). Its ADRs are `Proposed`, not accepted by the team. **ADR 2 (arithmetic rules and posting outcomes) needs a group decision** before the requirements that depend on it are final.
+
+## What Changes
+
+- Add the core flow from receipt upload to a posted, reviewable Ledger.
+- Define the arithmetic rules, their four Rule Results, and how Amounts are normalised (ADR 2, group decision).
+- Define three posting outcomes: Auto-posted, Provisionally Posted and Needs Review (ADR 2, group decision).
+- Define the brief's bounded Repair Loop, a Repair Attempt that names the violated rule, with Blind Extractions as an additional step that is measured separately.
+- Classify every repair by its evidence, not by the step that produced it, so repaired Receipts can be Auto-posted and the hook can be measured.
+- Define Expense Categories per Line Item and Category Allocations (conflict 3, group decision).
+- Define who can confirm a Receipt and how posted Receipts are changed.
+- Write every Receipt Status change and its Ledger Entry in one atomic write (INV-9).
+
+Numeric targets for quality, cost and latency are **not** included (ADR 7, pending).
+
+## Capabilities
+
+### New Capabilities
+
+- `receipt-ingestion` (ING): upload, image storage, receipt status and Duplicate detection
+- `receipt-extraction` (EXT): reading Fields from an image into typed, untrusted output
+- `receipt-validation` (VAL): amount, currency and date normalisation, and Arithmetic Validation
+- `extraction-repair` (REP): bounded repair of a Receipt that does not pass Arithmetic Validation
+- `expense-categorization` (CAT): one Expense Category per Line Item from a closed list
+- `posting-policy` (POL): deciding the posting outcome, its review reasons, and how it is measured
+- `human-review` (REV): the Review Queue, Corrections, confirmation and rejection
+- `expense-ledger` (LED): postings, Category Allocations, history, queries and exports
+
+### Modified Capabilities
+
+None. No specs exist yet.
+
+### Requirement IDs and types
+
+Every requirement has a stable ID in its header, such as `VAL-02`, made of the capability prefix above and a number. IDs are not reused. `docs/verifiability.md` (#4) maps claims to these IDs.
+
+Every requirement also has a type:
+
+| Type | Meaning | Example |
+| --- | --- | --- |
+| functional | What the system does | VAL-02 Amount normalisation |
+| quality attribute | How well it does it, with the attribute named | LED-15 Safe CSV export (security) |
+| constraint | A rule imposed from outside, by the course brief or AGENTS.md | VAL-01 Deterministic validation |
+
+### Decisions still open
+
+Requirements marked **Open decision** may change. ADR 2 needs a group decision. The others are `Proposed` and wait for the team to accept them.
+
+| Decision | Requirements |
+| --- | --- |
+| **ADR 2, group decision.** Conflict 1: the Provisionally Posted outcome | POL-02, POL-03, POL-05, POL-06, POL-09, REP-01, REP-08, REV-01, REV-05, REV-06, LED-02, LED-03, LED-13 |
+| **ADR 2, group decision.** Conflict 4: the three rules and four Rule Results | VAL-07, VAL-08, VAL-10, VAL-11, VAL-12, VAL-13, POL-04 |
+| **ADR 2, group decision.** Conflict 5: zero tolerance, decided after the CORD rerun (task 1.1) | VAL-09 |
+| Conflict 3: categories per Line Item (ADR 1), group decision | CAT-02, CAT-03, CAT-06, LED-07 |
+| Conflict 6: Blind Extractions and a Repair Attempt that withholds the target (ADR 3) | REP-02 (Blind Extractions only; the shared Repair Limit is decided), REP-03 to REP-06, REP-08, REP-09 |
+| Conflict 7: Undated postings instead of the posting time (ADR 4) | LED-11 |
+| Conflict 8: Reviewer authentication (ADR 5) | REV-07, REV-09, LED-10 |
+| Decimal places for IDR and rounding (ADR 6, with conflict 5) | VAL-02 |
+| Whether `drinks` stays (ADR 8) | CAT-01, CAT-06 |
+
+If ADR 2 adopts Provisionally Posted, the glossary entries Receipt Status, Needs Review and Review Queue, the lifecycle in `domain-model.md` §3 and INV-9 are aligned with it in the follow-up PR on the glossary and domain model (task 1.3). This PR does not change existing glossary entries.
+
+### AI boundary and scope
+
+| Capability | AI? | Out of scope |
+| --- | --- | --- |
+| `receipt-ingestion` | No | Email or bank import, PDF, several receipts in one photo, matching two photos of one receipt, upload idempotency keys |
+| `receipt-extraction` | **Yes** (VLM) | Inferring missing values, fine-tuning, handwriting |
+| `receipt-validation` | No | Currency conversion, tax-law checks, fraud detection, currencies with three decimal places |
+| `extraction-repair` | **Only** the model calls; triggers, limits, choice of change and outcome are deterministic | Applying a calculated value, unbounded attempts, sources outside the image |
+| `expense-categorization` | **Yes** (LLM); validation and fallback are deterministic | User-made categories, learning per user, any effect on Amounts |
+| `posting-policy` | No | LLM judge or model confidence in the decision |
+| `human-review` | No | Multi-step approval, assignment, AI-suggested Corrections, bulk confirm |
+| `expense-ledger` | No | Double-entry accounting, reimbursement, tax filing, accounting-tool sync, several ledgers |
+
+### Left for later changes
+
+`model-gateway`, `application-api`, `cli`, `web-gui`, `agent-tools` and `extraction-evaluation`.
+
+## Notes for verification (#4)
+
+- **Dates do not affect the outcome.** CORD v2 has no date labels, so the Extraction of dates cannot be scored on it. A missing date therefore does not change the posting decision (POL-03): the posting is Undated and is listed for a Reviewer (LED-11). Auto-post Coverage and Auto-post Precision do not depend on dates and are computed with the production configuration (POL-09). Date accuracy needs another dataset, such as SROIE, or stays unmeasured.
+- **Four evaluation arms for repair** (REP-02, REP-10): repair off, Repair Attempts only (the brief's Repair Loop), Blind Extractions only, and both. All four use one shared Repair Limit per Receipt, so their token cost is bounded the same way. Auto-post Precision is reported per repair source and per repair classification.
+- **The Baseline** marks every Field it does not extract as Not Extracted (EXT-03). Field-level F1 counts a Not Extracted Field as a miss.
+- **No pass rate is cited for the ADR 2 rules.** The CORD figures in `domain-model.md` §10 were measured with different rules. Task 1.1 measures the ADR 2 rules before the tolerance is decided.
+
+## Impact
+
+- **Team documents:** these requirements conflict with parts of `docs/glossary.md` and `docs/domain-model.md`. The conflicts and the position used here are listed in [m1-decisions.md](../../../docs/adr/m1-decisions.md#conflicts-with-the-team-documents). Conflicts 1 (outcomes), 3 (categories) and 4 (rules) change the core of the domain model.
+- **Glossary:** 23 proposed entries are added, including Not Extracted. Existing entries are unchanged.
+- **Code:** none exists yet. New backend domain core, extraction worker, object store, queue and Ledger persistence.
+- **External:** a VLM and an LLM provider, not chosen yet (ADR 9).
+- **M1 gap:** the dataset split and draft thresholds are M1 deliverables and are not covered here.

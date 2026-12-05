@@ -82,6 +82,101 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Jorunal 
 
+### 2026-12-02 - Create initial template for Milestone1, and create issues
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-02 |
+| Start | 13:26 |
+| End | 13:50 |
+| Members | Tevel Schlezinger (absent: Shay Hahiashvili, Roni Ostrovsky, Aviel - individual session) |
+| Type | Manage repo |
+
+#### Planned
+
+- Prepare the initial Milestone 1 setup in the ReceiptLens repository.
+- Break down the M1 deliverables into GitHub issues that the team can use to track its work.
+- Define the scope and expected deliverables for each issue.
+
+#### Achieved
+
+- [x] Prepared the initial Milestone 1 description and organized the work into four issues, one per area of responsibility.
+- [x] Created [Issue #1](https://github.com/tevel-schlez/ReceiptLens/issues/1) for scope decisions, AI boundaries, and OpenSpec requirements.
+- [x] Created [Issue #2](https://github.com/tevel-schlez/ReceiptLens/issues/2) for architecture decisions, ADRs, and submission branch preparation.
+- [x] Created [Issue #3](https://github.com/tevel-schlez/ReceiptLens/issues/3) for the domain model and glossary.
+- [x] Created [Issue #4](https://github.com/tevel-schlez/ReceiptLens/issues/4) for requirement verifiability and evaluation of the arithmetic repair loop.
+
+#### Blockers / Decisions
+
+- Decision: Use one issue per area of responsibility so each team member can organize their own work within a clear scope.
+- Decision: Each team member records their work sessions in `docs/journal.md` and saves relevant AI session exports in `history/`.
+- Dependency: The verifiability work needs an OpenSpec draft so the verification methods can be mapped to individual requirements.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Draft the scope and OpenSpec requirements | Roni Ostrovsky | 2026-12-08 |
+| Draft the architecture decisions and coordinate the submission branch | Tevel Schlezinger | 2026-12-08 |
+| Draft the domain model and glossary | Shay Hahiashvili | 2026-12-08 |
+| Draft `docs/verifiability.md` and define how to evaluate the project hook | Aviel | 2026-12-08 |
+
+### 2026-12-02 — Preliminary OpenSpec specs and proposed M1 ADRs (#1)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-02 |
+| Start | 15:30 |
+| End | 23:00 |
+| Members | Roni Ostrovsky (absent: Shay Hahiashvili, Tevel Schlezinger, Tzohar — individual session) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Split ReceiptLens into OpenSpec capabilities, with what is in and out of scope for each.
+- Mark which parts use AI and which must stay deterministic.
+- List the open questions and assumptions that need an ADR.
+- Write preliminary M1 specs that use the team glossary (issue [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)).
+
+#### Achieved
+
+- [x] Split the system into 14 capabilities: 8 for the core flow, 6 left for later changes. Scope and AI boundary are in the [proposal](../openspec/changes/receiptlens-core-flow/proposal.md).
+- [x] Wrote proposed ADRs 1–6 and 8 with alternatives, consequences and open points. ADR 7 and ADRs 9–16 are recorded as pending ([adr/m1-decisions.md](adr/m1-decisions.md)).
+- [x] Merged the domain model and glossary branch (#3) into `roni/specs` (commit 8c11f2c) and compared them with the ADRs. Listed 9 conflicts, with the position the preliminary specs use for each.
+- [x] Corrected the ADRs using the CORD evidence in [domain-model.md](domain-model.md) §10: the Subtotal Rule now accepts line prices that include tax, and currency normalisation covers spaces and repeated separators.
+- [x] Added 22 proposed glossary entries. Existing entries were not changed.
+- [x] Added the glossary to `openspec/config.yaml`.
+- [x] Created the OpenSpec change [receiptlens-core-flow](../openspec/changes/receiptlens-core-flow/): proposal, 8 specs (73 requirements, 144 scenarios), design and draft tasks. `openspec validate --strict` passes.
+- [ ] Measure the proposed arithmetic rules on CORD labels — not done: an attempt to read the CORD train labels did not succeed, and the measurements in domain-model.md §10 are for a different set of rules. Added as task 2.1.
+- [ ] Commit and open a PR — not done: the files still need review.
+- [ ] Export the session history to `history/` — not done: the session was still open when this entry was written.
+
+#### Blockers / Decisions
+
+All decisions below are Roni's proposals and need a team decision. Links to alternatives are in [adr/m1-decisions.md](adr/m1-decisions.md).
+
+- Decision (proposed, ADR 1): one Ledger and at most one active posting per Receipt, with Line Items as evidence. A posting can be divided between several Expense Categories through Category Allocations.
+- Decision (proposed, ADR 2; answers Q1, Q2, Q7): Line Rule, Subtotal Rule and Total Rule, four Rule Results, zero tolerance, and four Tax Treatments. When the subtotal is not printed, use the sum of line amounts.
+- Decision (proposed, ADR 2): add a third outcome, Provisionally Posted, for Receipts that are posted and still wait in the Review Queue.
+- Decision (proposed, ADR 3): Blind Extractions come before any Repair Attempt. The outcome of a repaired Receipt depends on what changed and how many rules support it.
+- Decision (proposed, ADR 4; differs from Q5): a Receipt with no valid date is Provisionally Posted and Undated.
+- Decision (proposed, ADR 5, likely to change): an Agent can only make Proposed Corrections. Confirming needs a human secret typed at that moment.
+- Decision (proposed, ADR 6): no currency conversion. Totals are shown per currency.
+- Decision (proposed, ADR 8; answers Q6): a closed category list per Line Item. Whether `drinks` stays is unsure.
+- Decision: ADR 7 (dataset split and thresholds) is pending and left out of the specs. The brief lists both as M1 deliverables, so they need an owner.
+- Decision: the preliminary specs follow the team documents for Corrections on posted Receipts (reversal and new posting). ADR 12 stays pending, with an alternative recorded.
+- Blocker: conflicts 1 (outcomes), 3 (categories) and 4 (rules) change the core of the domain model and need to be decided with Shay. The smallest unit for rupiah must be decided together with the tolerance.
+- Blocker: several ADRs overlap with the ADR issue ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)) and need to be aligned with Tevel.
+- Blocker: four questions for course staff are open (end of `adr/m1-decisions.md`).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Decide conflicts 1, 3 and 4, and the rupiah unit with the tolerance | Whole team | 2026-12-05 |
+| Assign an owner for the dataset split and draft thresholds (ADR 7) | Whole team | 2026-12-05 |
+| Ask course staff the four open questions | TBD | TBD |
+| Measure the proposed arithmetic rules on the CORD dev labels | TBD | TBD |
+
 ### 2026-12-02 — Domain model, glossary and AGENTS.md (#3)
 
 | Field | Value |
@@ -134,3 +229,333 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Decide the Arithmetic Contract refinements (Q1, Q2, Q7) | Roni Ostrovsky | 2026-12-05 |
 | Set the Repair Limit value and the duplicate-hash choice in the ADRs (Q3, Q4) | Tevel Schlezinger | 2026-12-05 |
 | Check terms in the OpenSpec specs and verifiability.md drafts against the glossary | Shay Hahiashvili | 2026-12-06 |
+
+### 2026-12-03 - Review PR, and merge when needed (organizing repo)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-03 |
+| Start | 11:27 |
+| End | 15:13 |
+| Members | Tevel Schlezinger (absent: Shay Hahiashvili, Roni Ostrovsky, Aviel - individual session) |
+| Type | review |
+
+#### Planned 
+- Read and understand the project's topic, it's requirements, and it's workflow.
+- Specify what is needed to be done in issue [M1: Define the domain model and glosssary](https://github.com/tevel-schlez/ReceiptLens/issues/3#issue-6743985500).
+- Specify what is needed to be done in issue [M1: Define scope and write OpenSpec requirements](https://github.com/tevel-schlez/ReceiptLens/issues/1).
+- Review the PR for [M1: Define the domain model and glosssary](https://github.com/tevel-schlez/ReceiptLens/pull/5)
+- Merge the PR M1: Define the domain model and glosssary
+- Review the PR [M1: Preliminary OpenSpec specs and proposed ADRs](https://github.com/tevel-schlez/ReceiptLens/pull/6)
+- Merge the PR M1: Preliminary OpenSpec specs and proposed ADRs
+
+#### Achieved
+
+- [x] Reviewed the ReceiptLens project brief, M1 deliverables, and recommended repository workflow.
+- [x] Clarified the expected deliverables for [Issue #3](https://github.com/tevel-schlez/ReceiptLens/issues/3) (domain model and glossary) and [Issue #1](https://github.com/tevel-schlez/ReceiptLens/issues/1) (scope, AI boundaries, and testable OpenSpec requirements).
+- [x] Reviewed the domain model and glossary in [PR #5](https://github.com/tevel-schlez/ReceiptLens/pull/5). Checked the receipt lifecycle, the conditions for automatic posting, and the distinction between automated repair attempts and human corrections.
+- [x] Merged [PR #5](https://github.com/tevel-schlez/ReceiptLens/pull/5).
+- [x] Reviewed the preliminary OpenSpec requirements and proposed ADRs in [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6). Identified differences between the specs, domain model, and glossary, including provisional posting and per-item categorization. Also identified overlap with the architecture decisions assigned to Issue #2.
+- [ ] Merge [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6) — not done. The PR remained open for follow-up on the proposed decisions and specification gaps identified during review.
+
+#### Blockers / Decisions
+
+- Decision: Merged [PR #5](https://github.com/tevel-schlez/ReceiptLens/pull/5) after reviewing the domain model and glossary.
+- Blocker: [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6) remained open. The team still needed to decide whether to allow provisional postings and whether to assign expense categories per receipt or per line item.
+- Open review items: Clarify the receipt status after a failed ledger write or a reversal, and specify how the shared extractor schema represents fields the baseline does not inspect.
+- Coordination: Some proposed decisions in PR #6 overlap with [Issue #2](https://github.com/tevel-schlez/ReceiptLens/issues/2). Review that overlap before drafting the standalone ADRs.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Decide whether to support provisional posting and whether categorization applies to receipts or individual line items | Whole team | 2026-12-05 |
+| Address the OpenSpec review findings and align the requirements with the agreed decisions | Roni Ostrovsky | 2026-12-06 |
+| Update the domain model and glossary to reflect the agreed terminology and lifecycle | Shay Hahiashvili | 2026-12-06 |
+| Draft the asynchronous processing ADR and review its overlap with the proposed ADRs in PR #6 | Tevel Schlezinger | 2026-12-06 |
+| Re-review PR #6 and merge once the outstanding comments are resolved | Tevel Schlezinger | 2026-12-07 |
+
+### 2026-12-04 — Addressing the PR #6 review of the preliminary specs (#1)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-04 |
+| Start | 14:18 |
+| End | 15:35 |
+| Members | Roni Ostrovsky (absent: Shay Hahiashvili, Tevel Schlezinger, Tzohar — individual session; ADR ownership agreed with Tevel separately) |
+| Type | review follow-up with Claude Code |
+
+#### Planned
+
+- Map every comment of the [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review (Shay's 8 points, Tevel's 7 inline comments) to a change, and leave none unaddressed.
+- Bring `roni/specs` up to date with `main` (INV-9 and the new INV-6 from #5).
+
+#### Achieved
+
+- [x] Merged `main` into `roni/specs` (commit 2c2182d).
+- [x] Upgraded the OpenSpec CLI from 1.16.0 to 2.3.0 and ran `openspec update`: the 1.x `.claude/commands/opsx/*` were removed and the skills refreshed (Shay 6b).
+- [x] Gave all 76 requirements a stable ID (ING, EXT, VAL, REP, CAT, POL, REV, LED) and a type: functional, quality attribute or constraint (Shay 8).
+- [x] Marked every requirement that depends on an undecided ADR with **Open decision**, and listed them in the [proposal](../openspec/changes/receiptlens-core-flow/proposal.md). ADR 2 is now `Needs group decision` (Shay 4, Tevel on categories and tolerance).
+- [x] Posting: the Posting Policy only decides; the Receipt Status and the posting Ledger Entry are written in one atomic write, and a failed write leaves the Receipt `received` (LED-03, LED-04; Shay 3, Tevel on the stored status).
+- [x] Repair: repairs are classified by evidence, not by the step that produced the value, and the repair source is stored. Repair Attempts are the brief's Repair Loop; Blind Extractions are an extra arm. Four evaluation arms (REP-08 to REP-10; Shay 1 and 2).
+- [x] Dates no longer change the outcome: an undated Receipt can be Auto-posted and is Undated (ADR 4; Shay 5).
+- [x] Agents can no longer reverse a posting (ADR 5, LED-10; Tevel on reversal without replacement).
+- [x] Amount scenarios state currency and integer, for IDR and ILS (VAL-02; Tevel).
+- [x] Added the Field state Not Extracted for the Baseline, with a proposed glossary entry (EXT-03; Tevel).
+- [x] Upload waits until the image is stored and the job queued, not for the model (ING-03).
+- [x] Removed `openspec/Project Topics.md`; the proposal links to the course file instead (Shay 6a).
+- [x] `openspec validate receiptlens-core-flow --strict` passes with CLI 2.3.0 (76 requirements, 164 scenarios).
+- [ ] Glossary entries Receipt Status, Needs Review, Review Queue, the lifecycle and the class diagram — not done: deferred to the follow-up PR after the ADR 2 and conflict 3 decisions, as Shay asked (task 1.3).
+- [x] Settled the ownership of the final ADR files with Tevel: they are Tevel's (#2). Recorded in [adr/m1-decisions.md](adr/m1-decisions.md) and task 1.7 (Shay 7).
+- [x] Committed and pushed to `roni/specs`: 07429e3 (OpenSpec tooling) and 252fb11 (review changes).
+- [x] Replied on [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6) with a [table mapping every review comment to its change](https://github.com/tevel-schlez/ReceiptLens/pull/6#issuecomment-7412941527), a reply in each of Tevel's 7 inline threads, and a [comment marking ADR 2 as a group decision](https://github.com/tevel-schlez/ReceiptLens/pull/6#issuecomment-7412794555).
+- [ ] Export the session history to `history/` — not done: the session was still open when this entry was written.
+
+#### Blockers / Decisions
+
+- Decision (Roni, proposed): a repair is judged by its evidence, whichever step produced it, so a Repair Attempt can lead to an Auto-posted Receipt ([ADR 3](adr/m1-decisions.md)).
+- Decision (Roni, proposed): a missing date never changes the outcome ([ADR 4](adr/m1-decisions.md)).
+- Decision (Roni, proposed): Agents cannot reverse postings ([ADR 5](adr/m1-decisions.md)).
+- Decision (Roni and Tevel): Tevel owns the final ADR files. Each ADR moves there from `m1-decisions.md` once the team decides it.
+- Blocker: ADR 2 (outcomes, rules, tolerance) needs a group decision. Measure the rules on CORD first (task 1.1).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Measure the ADR 2 rules on the CORD dev labels (task 1.1) | TBD | TBD |
+| Decide ADR 2 as a group | Whole team | TBD |
+| Move decided ADRs into Tevel's ADR files (task 1.7) | Tevel | TBD |
+| Export this session into `history/` | Roni | 2026-12-04 |
+
+### 2026-12-04 — Draft asynchronous receipt processing ADR
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-04 |
+| Start | 19:19 |
+| End | 23:14 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Architecture design |
+
+#### Planned
+
+- Review the ingestion requirements and existing architecture notes.
+- Define what must be saved before the API acknowledges a receipt upload.
+- Document how the API hands off work to the worker and how the system handles worker crashes and repeated job delivery.
+- Compare the queue alternatives and draft the standalone async ADR.
+
+#### Achieved
+
+- [x] Reviewed the P1 brief, the merged domain model and glossary, and the preliminary specs and ADRs in [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6). Listed where they disagreed on the upload hand-off, Duplicates, failed Ledger writes and repair limits.
+- [x] Merged PR #6's branch `roni/specs` into the #2 branch, so the specs and `m1-decisions.md` could be aligned with the ADR (commit 3e47612). The journal conflict was resolved by keeping every entry.
+- [x] Wrote the [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md): a PostgreSQL-backed ProcessingJob queue and a separate worker; the image is stored first, then the Receipt and its ProcessingJob commit in one database transaction before `202 Accepted`; exact-byte Duplicates go straight to `needs_review` with no ProcessingJob, enforced by a partial unique index; claim ownership; Delivery Attempts ending in `processing_failed`; and one shared Repair Limit that survives redelivery.
+- [x] Aligned the OpenSpec change `receiptlens-core-flow`: ING-01 to ING-05 revised and ING-06 to ING-09 added; REP-02 revised and REP-11 added; LED-04, POL-01, POL-02 and POL-05 revised; `design.md`, `tasks.md` and `proposal.md` updated. All changed behaviour has Given/When/Then scenarios. `openspec validate receiptlens-core-flow --strict` passes (81 requirements, 180 scenarios).
+- [x] Updated [domain-model.md](domain-model.md): the lifecycle shows Duplicates going directly to `needs_review` and the `processing_failed` end state; ProcessingJob is described as infrastructure; Q4 is decided, and Q3 is decided for the shared Repair Limit (its value and the Blind Extraction questions stay open).
+- [x] Updated [glossary.md](glossary.md): new technical terms ProcessingJob and Delivery Attempt; Duplicate, Needs Review (`processing_failed`), Repair Limit, Repair Attempt, Blind Extraction and Receipt Status aligned.
+- [x] Updated [m1-decisions.md](adr/m1-decisions.md): ADR 11 links to the async ADR; ADR 3 and ADR 10 describe the shared Repair Limit instead of separate limits. No ADR status was changed.
+- [ ] Commit and open the PR for #2 — not done: the changes are waiting for review.
+- [x] Exported this session to [history/2026-12-04-tevel-issue2.md](../history/2026-12-04-tevel-issue2.md).
+- [x] Consolidated history: [section 1 of history/2026-12-04-to-05-tevel-issue2.md](../history/2026-12-04-to-05-tevel-issue2.md#1-asynchronous-receipt-processing-adr). It adds the final check at 23:19, which the export does not contain, reconstructed from the raw transcript.
+- [ ] `docs/adr/event-sourced-ledger.md` and `docs/adr/shared-extractor-interface.md` — not done: both files are still empty.
+
+#### Blockers / Decisions
+
+- Decision (team approved, final): the [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) is Accepted.
+- Decision (team approved, final): each Receipt has exactly one shared Repair Limit. Every Repair Attempt, and every Blind Extraction if Blind Extraction is adopted, consumes one attempt from it, the first Extraction is outside it, and job redelivery does not reset it. There is no separate Blind Extraction limit.
+- Decision: `m1-decisions.md` stays. ADR 3 and the Blind Extraction glossary entry stay Proposed; the other ADRs keep their statuses.
+- Open: whether to adopt Blind Extraction at all (ADR 3).
+- Open: the rule for switching from Blind Extractions to Repair Attempts, and the Repair Limit value (proposed default 4; ADR 10).
+- Open: the HTTP status code for a Duplicate upload, and whether an upload that matches a rejected original is a Duplicate.
+- Open: every numeric setting in the ADR (lease, Delivery Attempts, backoff, posting runs) is a proposed default until measured on `dev`.
+- Open: ADR 11 still has to decide the event store and the object store; ADR 16 the rest of the stack (PostgreSQL is fixed).
+- Coordination: this branch now contains PR #6 and edits Roni's spec files. New commits on `roni/specs` may conflict with it.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review the changes, commit, push and open the PR for #2 | Tevel Schlezinger | 2026-12-05 |
+| Review the ingestion, repair, ledger and posting-policy spec changes against PR #6 | Roni Ostrovsky | 2026-12-06 |
+| Review the domain model and glossary changes (lifecycle, ProcessingJob, Delivery Attempt, review reasons) | Shay Hahiashvili | 2026-12-06 |
+| Decide whether to adopt Blind Extraction and, if so, the switching rule | Whole team | 2026-12-08 |
+| Decide the Duplicate HTTP status code and the rejected-original case | Whole team | 2026-12-08 |
+| Draft the event-sourced ledger and shared extractor interface ADRs | Tevel Schlezinger | 2026-12-08 |
+
+### 2026-12-05 — Draft the Shared Extractor Interface ADR
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-05 |
+| Start | 00:08 |
+| End | 00:36 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Architecture design |
+
+#### Planned
+
+- Review the extraction and repair requirements, the domain model, the glossary, and the accepted Async ADR.
+- Define the shared input, output, and failure behavior for the VLM and Tesseract baseline.
+- Document how the result distinguishes Not Extracted, Not Printed, and Unreadable, and how validation handles each state.
+- Explain how the basic extraction interface relates to feedback-guided Repair Attempts and to Blind Extraction if the team adopts it. Preserve the approved shared per-receipt Repair Limit.
+- Draft the standalone ADR and align the affected OpenSpec requirements, domain model, glossary, and design documentation. Flag any behavior that still needs a team decision.
+
+#### Achieved
+
+- [x] Reviewed the extraction, validation, repair, ingestion and posting-policy specs, the domain model, the glossary, the accepted [Async ADR](adr/asynchronous-receipt-processing.md) and the relevant sections of [m1-decisions.md](adr/m1-decisions.md).
+- [x] Wrote the [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed):
+  - one `extract` operation whose request carries only the image;
+  - a raw output that must hold exactly the extractor's declared Fields, validated in the adapter, then deterministically completed with Not Extracted for every other Field and validated again;
+  - usable partial results kept apart from `schema_invalid`, `extraction_failed` and technical failures;
+  - Not Printed, Unreadable and Not Extracted, with a Baseline example (total and date read; Line Items Not Extracted, not an empty list) scoped to that one result;
+  - categorization placed outside the extractor as a separate LLM step;
+  - Repair Attempts as a separate, optional `repair` operation whose request names the violated rule or the Unreadable Field and holds no values; the Baseline does not support it;
+  - Blind Extraction, if adopted, reusing `extract`;
+  - call counting: tries of the first Extraction are outside the Repair Limit; every repair call counts, including a failed one or a repeat; counts survive redelivery.
+- [x] Aligned the OpenSpec change `receiptlens-core-flow`:
+  - receipt-extraction: Purpose, EXT-03 (with a new scenario for output that does not match the declaration) and EXT-04;
+  - extraction-repair: the REP-02 "First Extraction is not counted" scenario, two new REP-06 scenarios, and new requirement REP-12 "Every repair call counts", kept separate from REP-02;
+  - receipt-ingestion: ING-06 wording;
+  - `design.md` and `tasks.md`.
+- [x] Updated [glossary.md](glossary.md): Baseline (its source wrongly cited ADR 8), Blind Extraction, Extraction, Not Extracted, Not Printed, Repair Attempt (the example revealed the target value, against REP-06) and Repair Limit. Updated [domain-model.md](domain-model.md) §7, and ADR 3 step 3 and the ADR 9 row in [m1-decisions.md](adr/m1-decisions.md). No ADR status was changed, and the Async ADR was not edited.
+- [x] Checks:
+  - `openspec validate receiptlens-core-flow --strict` passes (82 requirements, 184 scenarios);
+  - all 92 relative links in the changed files resolve, anchors included;
+  - REP-02, REP-11 and REP-12 together state one shared Repair Limit per Receipt, persistence across redelivery, and that failed repair calls count.
+- [ ] Check against `docs/verifiability.md` — not done: the file is empty.
+- [x] Commit and push 
+- [x] Export this session to `history/` 
+- [x] Consolidated history: [section 2 of history/2026-12-04-to-05-tevel-issue2.md](../history/2026-12-04-to-05-tevel-issue2.md#2-shared-extractor-interface-adr). Its opening, before the conversation was compacted, is reconstructed from the raw transcript.
+
+#### Blockers / Decisions
+
+- Decision (Tevel): REP-12 stays a separate requirement. Adding its rule to REP-02 would push REP-02 over the 500-character limit of `--strict`.
+- Decision (Tevel): every repair call consumes the shared Repair Limit, including one that times out, returns an error or fails schema validation, and a repeat of it. Tries of the first Extraction do not.
+- Open (Proposed in the ADR): the ADR itself, which is awaiting team review.
+- Open (Proposed in the ADR): what happens after a failed repair call. The proposal is that the Receipt keeps its last schema-valid result, gets no review reason of its own and does not fail the Delivery Attempt (open question 2).
+- Open (Proposed in the ADR): whether the Baseline reports a declared Field it does not find as Unreadable, which would need a change to the glossary's Unreadable definition (open question 1).
+- Open: which trigger a Repair Attempt names when several apply; whether a Repair Attempt may include earlier values; Blind Extraction with the Baseline; the Baseline as fallback, and fallback during repair.
+- Open (unchanged): adopting Blind Extraction and the switching rule (ADR 3), the Repair Limit value (ADR 10), and provider, model and fallback (ADR 9).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review the changes, commit, push and open the PR for #2 | Tevel Schlezinger | 2026-12-05 |
+| Review the Shared Extractor Interface ADR and decide its open questions 1 to 6 | Whole team | 2026-12-08 |
+| Review the extraction and repair spec changes (EXT-03, EXT-04, REP-02, REP-06, REP-12) against PR #6 | Roni Ostrovsky | 2026-12-06 |
+| Draft the event-sourced ledger ADR | Tevel Schlezinger | 2026-12-08 |
+
+### 2026-12-05 — Draft the Event-Sourced Ledger ADR
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-05 |
+| Start | 00:42 |
+| End | 01:17 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Architecture design |
+
+#### Planned
+
+- Review the P1 project brief, the ledger and human-review specs, the domain model, the glossary, and ADR 12 in m1-decisions.md.
+- Compare reversal plus replacement with the amendment alternative documented in ADR 12.
+- Define which human corrections affect a posting, what history remains visible, and which changes must be saved in one transaction.
+- Draft the standalone ADR, align related project documents, and identify decisions the team still needs to make.
+
+#### Achieved
+
+- [x] Reviewed the P1 brief, the expense-ledger, human-review and posting-policy specs, the domain model, the glossary, the accepted [Async ADR](adr/asynchronous-receipt-processing.md) and ADR 12 in [m1-decisions.md](adr/m1-decisions.md#adr-12-position).
+- [x] Wrote the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Proposed):
+  - what a posting and a reversal record, and how the active posting is identified;
+  - how INV-7 is enforced: every Ledger write for a Receipt locks its row and checks the expected status, active posting and version, backed by unique constraints and a check at commit. This matches the Async ADR's final-write guard;
+  - which Corrections change the Ledger: only those that change posting content;
+  - one database transaction per Reviewer command, covering the Correction, the corrected Fields, the reversal, the replacement posting and the active-posting pointer;
+  - one Ledger position order for the whole history;
+  - the 100 ILS to 110 ILS example, separating current monthly reports from exports reproduced at a saved position, including a date moved from March to April;
+  - retries and concurrent Reviewer actions;
+  - reversal with a replacement versus a standalone reversal on rejection;
+  - a comparison of reversal plus replacement with the ADR 12 amendment alternative.
+- [x] Fixed ledger inconsistencies:
+  - [glossary.md](glossary.md): Correction, Ledger, Ledger Entry and Posting. The glossary implied every Correction on a posted Receipt appends Ledger Entries; it now matches LED-09.
+  - [domain-model.md](domain-model.md): §2 note and multiplicity, §3 lifecycle arrows, and §3 no longer claims Auto-post Precision can be counted from the Ledger.
+  - ADR 12 in [m1-decisions.md](adr/m1-decisions.md#adr-12-position) links the standalone ADR.
+  - OpenSpec expense-ledger: LED-09 names the atomic write and marks reversal plus new posting as the proposed mechanism pending ADR 12, with three new scenarios; LED-14 has a new scenario for a corrected date; new LED-16 covers repeated and concurrent Reviewer actions (Proposed).
+  - `design.md` and `tasks.md` (4.4, 4.5) updated.
+- [x] Checks: `openspec validate receiptlens-core-flow --strict` passes (83 requirements, 191 scenarios); all 93 relative links in the changed files resolve, anchors included.
+- [ ] Check against `docs/verifiability.md` — not done: the file is empty.
+- [x] Committed and pushed the Ledger work to the #2 branch (commit cc760e6).
+- [x] Opened [PR #7](https://github.com/tevel-schlez/ReceiptLens/pull/7) to `main`: "M1: Document ReceiptLens architecture decisions and align OpenSpec". It contains:
+  - the Accepted Async ADR and the Proposed Shared Extractor and Event-Sourced Ledger ADRs;
+  - the OpenSpec, domain model, glossary, `m1-decisions.md` and journal alignment;
+  - the session exports.
+  The PR links #2 and supersedes [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6), which is left open for the team's review.
+- [x] Verified the overlap with PR #6:
+  - this branch merges `roni/specs` at its current head `6d76b4f`, including the review fixes `07429e3` (OpenSpec 2.3.0) and `252fb11`, which answer all seven inline review comments;
+  - `git log HEAD..origin/roni/specs` is empty;
+  - PR #6 has had no review activity since `6d76b4f`; Tevel's "changes requested" review is still formally on record.
+- [x] Checks run before opening the PR:
+  - `openspec validate receiptlens-core-flow --strict` is valid (83 requirements, 191 scenarios);
+  - the branch had no unpushed commits and a clean working tree;
+  - no secrets or `.env` files in the diff against `main`.
+- [x] Exported this session to [history/2026-12-05-tevel-issue2-ledger.md](../history/2026-12-05-tevel-issue2-ledger.md). It contains the Ledger portion of the conversation; the earlier Shared Extractor portion is preserved in [history/2026-12-05-tevel-issue2.md](../history/2026-12-05-tevel-issue2.md).
+- [x] Consolidated history: [section 3 of history/2026-12-04-to-05-tevel-issue2.md](../history/2026-12-04-to-05-tevel-issue2.md#3-event-sourced-ledger-adr), through the creation of PR #7 and the final journal update.
+
+#### Blockers / Decisions
+
+- Decision (Tevel): the Event-Sourced Ledger ADR stays Proposed. LED-09 keeps its atomicity guarantee and marks reversal plus new posting as the proposed mechanism pending ADR 12.
+- Not changed, waiting for team decisions: INV-9 and the Receipt Status entry omit `provisionally_posted` (ADR 2); the domain model's single `expense_category` versus Category Allocations (ADR 1).
+- Open: ADR 12 itself, reversal plus replacement or amendment.
+- Open: ADR 1 (Category Allocations) and ADR 2 (Provisionally Posted).
+- Open: how to remove an `auto_posted` or `posted` Receipt that should not be in the Ledger; several Corrections in one command giving one reversal and replacement; whether a Correction that makes a rule fail returns the Receipt to the Review Queue; Merchant names in reproduced exports; Reviewer identity (ADR 5); the event store (ADR 11).
+- Open: how Auto-post Precision is verified; `docs/verifiability.md` is empty.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review and approve [PR #7](https://github.com/tevel-schlez/ReceiptLens/pull/7); close PR #6 as superseded once the team agrees | Whole team | 2026-12-06 |
+| Decide ADR 12 (reversal plus replacement or amendment) and the Event-Sourced Ledger ADR's open questions | Whole team | 2026-12-08 |
+| Review the expense-ledger spec changes (LED-09, LED-14, LED-16) against PR #6 | Roni Ostrovsky | 2026-12-06 |
+| Review the domain model and glossary changes on Corrections and Ledger Entries | Shay Hahiashvili | 2026-12-06 |
+| Document Auto-post Precision verification in `docs/verifiability.md` ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)) | Tevel Schlezinger | 2026-12-08 |
+
+### 2026-12-05 — Address the PR #7 review comments
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-05 |
+| Start | 16:04 |
+| End | 16:09 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | review follow-up with Claude Code |
+
+#### Planned
+
+- Read Shay's review of [PR #7](https://github.com/tevel-schlez/ReceiptLens/pull/7) and map each note to a change, or to the #3 follow-up.
+- Fix note 1: glossary wording that states undecided proposals as decided.
+- Reply on PR #7 with what changed and what is left to the #3 follow-up.
+
+#### Achieved
+
+- [x] Read Shay's review of PR #7 (Commented, 2026-12-05 13:36, no inline comments). Shay found the three ADRs consistent with the domain model (INV-4 to INV-7, INV-9, reversal plus replacement, Duplicates by image-bytes hash) and marked none of the notes as blocking.
+- [x] Note 1, fixed in [glossary.md](glossary.md):
+  - **Correction**: a Category Allocation is a posting change only if Category Allocations are adopted (ADR 1, still open).
+  - **Repair Attempt**: the rule that the prompt holds no target value is now conditional on the proposed REP-06 (ADR 3, still open), in both the definition and the example.
+- [x] Committed and pushed the note 1 fix and this entry to the #2 branch.
+- [ ] Reply on PR #7 — not done: left for after the push.
+
+#### Blockers / Decisions
+
+- Decision (Tevel): fix note 1 in PR #7 rather than leave it to Shay's #3 follow-up, because the wording came from this PR.
+- Decision (Tevel): notes 2 and 3 need no change in PR #7, as Shay stated. Note 2 (a Baseline miss reported as Unreadable) waits for a team decision on Shared Extractor ADR open question 1.
+- Open: ADR 1 (Category Allocations) and ADR 3 (repair, REP-06) are still undecided.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Reply on PR #7: note 1 fixed, notes 2 and 3 left to the #3 follow-up | Tevel Schlezinger | 2026-12-05 |
+| #3 follow-up: class diagram, voided Line Items and sub-items (§8 vs EXT-01, VAL-11), review reasons from POL-04, missing terms (Active Posting, Ledger Position, First Extraction, Review Reason) | Shay Hahiashvili | after PR #7 merges |
+| Decide Shared Extractor ADR open question 1 (Baseline miss as Unreadable) | Whole team | 2026-12-08 |
+| Decide ADR 1 and ADR 3 | Whole team | 2026-12-08 |

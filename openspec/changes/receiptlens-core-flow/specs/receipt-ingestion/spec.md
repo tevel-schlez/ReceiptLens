@@ -1,0 +1,165 @@
+# Spec Delta
+
+## Purpose
+
+Accepts receipt images, stores them unchanged, detects Duplicates and starts processing, so that every Receipt can be traced to its source image and every accepted Receipt is either processed or already in the Review Queue.
+
+The database design (the PostgreSQL-backed ProcessingJob queue, claims and leases) is in the [asynchronous receipt processing ADR](../../../../../docs/adr/asynchronous-receipt-processing.md). These requirements state what can be observed. Upload idempotency keys and matching different photos of the same paper receipt are out of scope.
+
+## ADDED Requirements
+
+### Requirement: ING-01 Receipt upload
+The system SHALL accept one JPEG or PNG image per Receipt, store its bytes unchanged, and create a Receipt with a unique identifier. A Receipt that is not a Duplicate SHALL have status `received`.
+
+**Type:** functional.
+
+#### Scenario: Valid image
+- **GIVEN** no earlier Receipt has the same image bytes
+- **WHEN** a user uploads a JPEG or PNG image within the configured size limit
+- **THEN** the system stores the image and returns a new receipt identifier with status `received`
+
+#### Scenario: Original image is kept
+- **WHEN** the image of an existing Receipt is retrieved
+- **THEN** its bytes are identical to the uploaded bytes
+
+### Requirement: ING-02 Invalid uploads are rejected
+The system SHALL reject an upload that is not a decodable JPEG or PNG image, or that exceeds the configured size limit, with a structured error and without creating a Receipt.
+
+**Type:** functional.
+
+#### Scenario: Unsupported file
+- **WHEN** a user uploads a PDF
+- **THEN** the system returns an unsupported-format error and no Receipt exists for it
+
+#### Scenario: File too large
+- **WHEN** a user uploads an image larger than the configured limit
+- **THEN** the system returns a size-limit error and no Receipt exists for it
+
+### Requirement: ING-03 Upload hand-off
+Exact-byte Duplicates skip background processing (ING-05). For every other Receipt, the system SHALL return `202 Accepted` with the `receipt_id` and status `received` only after: (1) the image is stored in the object store; (2) the Receipt is saved with its `receipt_id`, image reference and status `received`; (3) a durable ProcessingJob for that `receipt_id` is saved in the same database transaction; (4) that transaction commits.
+
+**Type:** quality attribute (reliability, responsiveness).
+
+#### Scenario: Successful hand-off
+- **GIVEN** no earlier Receipt has the same image bytes, and no worker has claimed any ProcessingJob yet
+- **WHEN** a user uploads a valid image
+- **THEN** the system returns `202 Accepted` with a new `receipt_id` and status `received`
+- **AND** the Receipt is saved with status `received` and an image reference whose bytes equal the uploaded bytes
+- **AND** exactly one ProcessingJob refers to that `receipt_id`
+- **AND** no Extraction is stored for the Receipt yet
+
+#### Scenario: Exact Duplicate is not handed off
+- **GIVEN** a Receipt exists for the same image bytes
+- **WHEN** a user uploads those bytes again
+- **THEN** the response contains the new `receipt_id` and its actual status, `needs_review`, and the status is never `received`
+- **AND** no ProcessingJob refers to the new Receipt
+
+### Requirement: ING-07 Failed hand-off saves nothing
+If storing the image fails, the system SHALL return a structured error before any Receipt or ProcessingJob exists. If the database transaction does not commit, the system SHALL return a structured error, and no Receipt and no ProcessingJob from that upload SHALL be saved. The stored image MAY remain until it is cleaned up.
+
+**Type:** quality attribute (reliability).
+
+#### Scenario: Database transaction fails
+- **GIVEN** the image can be stored, but the database transaction that saves the Receipt and its ProcessingJob fails
+- **WHEN** a user uploads a valid image that is not a Duplicate
+- **THEN** the system returns a structured error and no `receipt_id`
+- **AND** no Receipt and no ProcessingJob exist for the upload
+- **AND** uploading the same file again, once the database is available, is acknowledged with `202 Accepted` and is not a Duplicate
+
+#### Scenario: Image storage fails
+- **GIVEN** the object store rejects the write
+- **WHEN** a user uploads a valid image
+- **THEN** the system returns a structured error, and no Receipt and no ProcessingJob exist for the upload
+
+### Requirement: ING-08 Accepted Receipts are processed
+For a Receipt that requires background processing and was acknowledged with `202 Accepted`, the upload SHALL NOT wait for a worker to claim its ProcessingJob or for Extraction, and a worker MAY claim it before the client gets the acknowledgement. Every such Receipt in `received` SHALL be processed without another upload. Exact-byte Duplicates are never processed (ING-05). The status SHALL be available at any time.
+
+**Type:** quality attribute (reliability, responsiveness).
+
+#### Scenario: Accepted while no worker runs
+- **GIVEN** no worker is running
+- **WHEN** an upload that is not a Duplicate is acknowledged with `202 Accepted`, and a worker is started later
+- **THEN** the Receipt leaves `received` without another upload
+
+#### Scenario: Duplicate is not processed
+- **GIVEN** a worker is running, and a Receipt exists for some image bytes
+- **WHEN** a user uploads those bytes again
+- **THEN** the new Receipt stays `needs_review` with reason `duplicate`
+- **AND** no ProcessingJob refers to it, and no Extraction is ever stored for it
+
+#### Scenario: Status query
+- **GIVEN** a Receipt that requires background processing is still being processed
+- **WHEN** a user requests it
+- **THEN** the system returns status `received`
+
+### Requirement: ING-04 Processing is safe to repeat
+The system SHALL give every processed Receipt exactly one decision and SHALL NOT create a second active posting when processing of the same Receipt starts more than once, or when a worker stops part-way. A result from a worker that no longer owns the current claim on the ProcessingJob SHALL NOT be saved, and SHALL NOT change the ProcessingJob.
+
+**Type:** quality attribute (reliability).
+
+#### Scenario: Worker stops during processing
+- **GIVEN** a worker stops while it is processing a Receipt
+- **WHEN** the configured claim time passes
+- **THEN** another worker processes the Receipt, and the Receipt ends with one decision and at most one active posting
+
+#### Scenario: Late result from a replaced worker
+- **GIVEN** a worker was too slow, and another worker claimed its ProcessingJob and decided the Receipt
+- **WHEN** the first worker finishes and tries to save its result
+- **THEN** its result is discarded, and the Receipt Status, review reasons, Ledger and ProcessingJob are unchanged
+
+#### Scenario: Repeated delivery
+- **WHEN** processing of the same Receipt is started twice
+- **THEN** the Receipt has at most one active posting
+
+### Requirement: ING-05 Duplicate detection
+The system SHALL compute a SHA-256 hash of the uploaded image bytes. When an earlier Receipt has the same hash, the system SHALL commit a new Receipt that refers to the original, with status `needs_review` and review reason `duplicate`, and SHALL then return that status in the upload response. It SHALL NOT create a ProcessingJob, run Extraction or any other model call, or run the Posting Policy for it. Detection SHALL NOT use AI.
+
+**Type:** functional.
+
+#### Scenario: Same file uploaded twice
+- **GIVEN** a Receipt exists for the image bytes of `IMG_0042.jpg`
+- **WHEN** a user uploads `IMG_0042.jpg` again
+- **THEN** the response contains a new `receipt_id` with status `needs_review`
+- **AND** the new Receipt refers to the first one and carries the review reason `duplicate`
+- **AND** no Extraction is ever stored for it
+
+#### Scenario: Two photos of one receipt
+- **WHEN** two different photos of the same paper receipt are uploaded
+- **THEN** neither is marked as a Duplicate
+
+### Requirement: ING-09 One original per image
+Of several uploads with the same image bytes, exactly one SHALL become the original and get a ProcessingJob, also when they arrive at the same time. Every other upload of those bytes SHALL be a Duplicate that refers to the original.
+
+**Type:** quality attribute (data integrity).
+
+#### Scenario: Identical uploads at the same time
+- **GIVEN** no Receipt exists for some image bytes
+- **WHEN** two uploads of those bytes arrive at the same time
+- **THEN** exactly one Receipt has status `received` and a ProcessingJob
+- **AND** the other has status `needs_review` with reason `duplicate`, refers to the first, and has no ProcessingJob
+
+### Requirement: ING-06 Terminal processing failure
+A technical failure (a stopped worker, a storage error, or used-up Ledger write runs, LED-04) SHALL fail the current Delivery Attempt and record its error. If Delivery Attempts remain, the Receipt SHALL stay `received` and be processed again. Only when they are exhausted SHALL it get status `needs_review`, reason `processing_failed` and the underlying error. `extraction_failed` is only for extractor failures (EXT-04).
+
+**Type:** quality attribute (reliability).
+
+#### Scenario: Failure with Delivery Attempts left
+- **GIVEN** 3 Delivery Attempts are configured, and processing of a Receipt fails with a storage error on Delivery Attempt 1 only
+- **WHEN** Delivery Attempt 1 fails
+- **THEN** the Receipt stays `received`, does not carry `processing_failed`, and the storage error is recorded
+- **AND** it is processed again and gets its decision as usual
+
+#### Scenario: Processing fails every time
+- **GIVEN** processing of a Receipt fails with a storage error on every Delivery Attempt
+- **WHEN** the last configured Delivery Attempt fails
+- **THEN** the Receipt has status `needs_review` with reason `processing_failed`, has no Ledger Entry, and the storage error can be read with the Receipt
+
+#### Scenario: Model failure is not a processing failure
+- **GIVEN** the model returns an error for every request
+- **WHEN** a Receipt is processed
+- **THEN** the Receipt Needs Review with reason `extraction_failed`, not `processing_failed`, after a single Delivery Attempt
+
+#### Scenario: Worker stops every time
+- **GIVEN** the worker stops each time it processes a particular Receipt
+- **WHEN** the last configured Delivery Attempt fails
+- **THEN** the Receipt has status `needs_review` with reason `processing_failed`, and the recorded error says that processing was interrupted
