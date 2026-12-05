@@ -275,6 +275,75 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 | Draft the asynchronous processing ADR and review its overlap with the proposed ADRs in PR #6 | Tevel Schlezinger | 2026-12-06 |
 | Re-review PR #6 and merge once the outstanding comments are resolved | Tevel Schlezinger | 2026-12-07 |
 
+### 2026-12-03 — Glossary and ADR conflicts with Roni (#3, #1)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-03 |
+| Start | 12:11 |
+| End | 12:45 |
+| Members | Shay Hahiashvili (Shayhha), Roni Ostrovsky (absent: Tevel Schlezinger, Tzohar) |
+| Type | meeting |
+
+#### Planned
+
+- Go through the 9 conflicts that Roni listed in [adr/m1-decisions.md](adr/m1-decisions.md) between his proposed ADRs and our [glossary](glossary.md) and [domain model](domain-model.md).
+- Agree on who changes which file, so the two PRs do not overwrite each other.
+
+#### Achieved
+
+- [x] Agreed to add the Line Rule and the four Rule Results (`pass`, `fail`, `not_applicable`, `uncheckable`) with the Not Printed / Unreadable distinction.
+- [x] Agreed that Roni's proposed glossary entries stay marked "Proposed", and that Shay updates the glossary and domain model in one follow-up PR after the merges.
+- [ ] Outcomes (Provisionally Posted) and Expense Category per Receipt vs per Line Item — not decided: they change the core of the model, so they go to the whole group.
+- [ ] Tolerance 0 vs 1 — not decided: first measure Roni's rules on CORD with `docs/analysis/cord_contract_check.py`.
+
+#### Blockers / Decisions
+
+- Decision: Line Rule and Rule Results adopted in principle (ADR 2).
+- Decision: one follow-up PR on #3 after PR #5 and Roni's PR merge, to avoid conflicts in `glossary.md`.
+- Blocker: conflicts 1 (outcomes) and 3 (categories) need the whole group.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Ask the group about outcomes, categories and tolerance | Shay Hahiashvili | 2026-12-05 |
+| Measure ADR 2 rules at tolerance 0 and 1 | Shay Hahiashvili | 2026-12-05 |
+
+Session export: [history/2026-12-03-shay-roni-conflicts.md](../history/2026-12-03-shay-roni-conflicts.md)
+
+### 2026-12-03 — PR #5 review fixes and review of PR #6 (#3)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-03 |
+| Start | 12:45 |
+| End | 13:40 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Tzohar — individual session) |
+| Type | review |
+
+#### Planned
+
+- Address Tevel's "changes requested" on [PR #5](https://github.com/tevel-schlez/ReceiptLens/pull/5).
+- Review Roni's [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6).
+
+#### Achieved
+
+- [x] INV-6 now separates Corrections (by a Reviewer) from Repair Attempts (while `received`). New INV-9: the status and the posting entry are written in one transaction (commit 46c144a). Replied to both comments and asked for a new review.
+- [x] Posted an 8-point review on PR #6: repaired receipts and Auto-posted, the missing "Repair Attempts only" evaluation arm, the transactional Ledger write, categories, undated receipts vs CORD, the Project Topics copy and `/opsx` version, ADR ownership vs #2, requirement IDs.
+
+#### Blockers / Decisions
+
+- Decision: the glossary conflicts with PR #6 are handled in the #3 follow-up PR, not inside PR #6.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Re-review PR #6 after Roni's fixes | Shay Hahiashvili | 2026-12-05 |
+
+Session export: same file as the meeting above.
+
 ### 2026-12-04 — Addressing the PR #6 review of the preliminary specs (#1)
 
 | Field | Value |
@@ -559,3 +628,49 @@ All decisions below are Roni's proposals and need a team decision. Links to alte
 | #3 follow-up: class diagram, voided Line Items and sub-items (§8 vs EXT-01, VAL-11), review reasons from POL-04, missing terms (Active Posting, Ledger Position, First Extraction, Review Reason) | Shay Hahiashvili | after PR #7 merges |
 | Decide Shared Extractor ADR open question 1 (Baseline miss as Unreadable) | Whole team | 2026-12-08 |
 | Decide ADR 1 and ADR 3 | Whole team | 2026-12-08 |
+
+### 2026-12-05 — Reviews of PR #6 and #7, group decisions, #3 follow-up
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-05 |
+| Start | 15:17 |
+| End | 17:30 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Tzohar — individual session; group decisions taken in the team chat) |
+| Type | review / individual work session with Claude Code |
+
+#### Planned
+
+- Re-review [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6) and review [PR #7](https://github.com/tevel-schlez/ReceiptLens/pull/7); check them against the glossary and domain model.
+- Bring the open questions to the group, then update the glossary and domain model on branch `3-m1-glossary-domain-model-follow-up`.
+- Measure the ADR 2 rules on CORD (input for OpenSpec task 1.1).
+
+#### Achieved
+
+- [x] PR #6: all 8 points addressed. PR #7: 3 ADRs reviewed, notes posted. Both posted as comment reviews; both merged into `main`.
+- [x] Measured ADR 2 (VAL-08 to VAL-13) on the 100 CORD dev labels: 90 pass exactly, 92 with a tolerance of 1. Each of the 8 failures explained in [domain-model.md](domain-model.md) §10 (commit 23f5e38).
+- [x] Glossary: AP-1 to AP-8, full review-reason table, decided / not adopted statuses, 14 new terms (commit 8c5f686).
+- [x] Domain model: ADR 2 rules as INV-1/INV-2, class diagram fields, two outcomes, voided items and sub-items, Q1/Q2/Q6/Q7 decided (commit d4c6b5a).
+- [x] Improvement log E4: requirement IDs cited from memory, caught before commit.
+- [ ] Open the follow-up PR — not done: waiting for Shay's OK to push.
+
+#### Blockers / Decisions
+
+- Decision (group, team chat): one list of Auto-posted conditions, AP-1 to AP-5 plus Roni's additions as AP-6 to AP-8; every one must hold. A Receipt is Auto-posted or Needs Review; Provisionally Posted is not adopted.
+- Decision (group): one Expense Category per Receipt; Category Allocations and Uncategorized are not adopted.
+- Decision (group): exact comparison (Tolerance 0, VAL-09). The measurement shows a tolerance of 1 would add 2 of 100 receipts.
+- Decision (group): a Baseline miss on a declared Field is Unreadable.
+- Interpretation to confirm with the group: under two outcomes, a repair classified `one_rule` or `several_fields` (Provisionally Posted in POL-06) Needs Review with `repaired_amount`; `two_rules` and `non_posted_field` repairs can still be Auto-posted, so the hook stays measurable.
+- Blocker: the OpenSpec specs still describe Provisionally Posted and Category Allocations (POL-02, POL-06, POL-09, LED-03, LED-07, LED-13, CAT-05) and VAL-09 is still "Open decision". The [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) also mentions allocations.
+- Finding for #1: VAL-10/VAL-11 miss line discounts printed after the line amount (2 CORD receipts), and a sub-item that repeats its parent's price is counted twice (1 receipt).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Push the follow-up branch and open the PR | Shay Hahiashvili | 2026-12-06 |
+| Align the specs with the decisions; close task 1.1 with the §10 numbers; decide the line-discount and sub-item findings | Roni Ostrovsky | 2026-12-07 |
+| Remove Category Allocations from the Event-Sourced Ledger ADR | Tevel Schlezinger | 2026-12-07 |
+| Map AP-1 to AP-8 to verifiable claims in `docs/verifiability.md` | Tzohar | 2026-12-07 |
+
+Session export: `history/2026-12-05-shay-followup.md`
