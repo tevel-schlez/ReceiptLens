@@ -786,3 +786,53 @@ Session export: `history/2026-12-06-roni-align-specs.md`
 | Update "dev" in the domain model and glossary once ADR 7 fixes the split | Shay Hahiashvili | after ADR 7 |
 
 Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-shay-pr9-check.md)
+
+### 2026-12-06 — Verifiability plan, 82-requirement mapping and hook evaluation (#4)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-06 |
+| Start | 19:24 |
+| End | 23:55 |
+| Members | Aviel (Tzohar) (absent: Shay Hahiashvili, Roni Ostrovsky, Tevel Schlezinger — individual session) |
+| Type | individual work session with Antigravity |
+
+#### Planned
+
+- Sync the Issue #4 branch with the latest team decisions (PR #9 / PR #10) so verification targets the final M1 specs, glossary and domain model.
+- Review all 8 OpenSpec specs, ADRs, domain model, glossary, and course evaluation guidelines (`Project Topics.md`, `01 Evaluation I.md`, `08 LLM Verification.md`).
+- Draft [docs/verifiability.md](verifiability.md) covering all four tasks of [Issue #4](https://github.com/tevel-schlez/ReceiptLens/issues/4): requirement-to-verification mapping, Arithmetic Contract and bounded Repair Loop verification, CORD v2 evaluation, and the Repair Loop architectural hook experiment.
+- Run automated completeness, link, and glossary Avoid-word checks before committing.
+
+#### Achieved
+
+- [x] Synced branch `4-m1-map-requirements-to-verification-methods-and-define-hook-evaluation` to PR #10 (`08ed599`), aligning with the 2026-12-05/06 group decisions (two outcomes, one Expense Category per Receipt, exact comparison, `AP-1`–`AP-8`, 16 Review Reasons, 82 OpenSpec requirements).
+- [x] Wrote [docs/verifiability.md](verifiability.md):
+  - Verification Ladder, layered CI policy (`L0`–`L5` + runtime contracts), and the 5-part validated claim framework (with Mermaid pipeline diagram).
+  - Full traceability matrix mapping all **82 OpenSpec requirements** across all 8 capabilities (`ING`, `EXT`, `VAL`, `REP`, `CAT`, `POL`, `REV`, `LED`) to testable claims, verification methods, execution layers, success criteria, and open ADR dependencies.
+  - Cross-walk tables mapping **`AP-1`–`AP-8`** (all 16 `Needs Review` reasons) and domain invariants **`INV-1`–`INV-9`**.
+  - Deterministic verification plan for the **Arithmetic Contract** (`VAL-07`–`VAL-13`, citing the verified 90/100 CORD `dev` label ceiling from [cord_contract_check.py](analysis/cord_contract_check.py)) and the **bounded Repair Loop** (`REP-01`–`REP-12`, including payload-inspection tests for `REP-06`, crash-safe shared `Repair Limit` tests for `REP-11`/`REP-12`, and `Needs Review` fallback when the limit is reached).
+  - **CORD v2 evaluation protocol**: dataset splits & contamination controls (SROIE / team photos reported separately), exact metrics & non-exclusion failure accounting (Field-level F1 with `Not Extracted` = miss, Total Exact Match, TED accuracy, `Auto-post Precision`, `Auto-post Coverage`), `Baseline` (Tesseract + regex) comparison behind `Extractor`, team-labelled dimensions with Cohen's κ on ≥ 100 receipts, and red-team prompt-injection suite.
+  - **Architectural hook 4-arm paired experiment** (Arm 0 Repair Off, Arm 1 Repair Attempts Only, Arm 2 Blind Extractions Only, Arm 3 Combined under one shared `Repair Limit`), paired bootstrap/McNemar CIs, precision breakdown by `Repair Source`, `Repair Classification`, and `Tax Treatment`, OpenTelemetry token/cost/latency accounting, `dev` `Repair Limit` sweep (`ADR 10`), and draft **Planguage threshold contracts** aligned with `ADR 7`.
+  - M2 verification code blueprint (`tests/unit/`, `tests/property/`, `tests/integration/`, `tests/replay/`, `eval/`, `.github/workflows/ci.yml`) and open verification gaps table.
+- [x] Ran automated verification checks on [docs/verifiability.md](verifiability.md): **82/82** OpenSpec requirement IDs mapped, **8/8** `AP` conditions, **9/9** `INV` invariants, **16/16** `Needs Review` reasons, **15/15** relative links resolved, and **0** glossary Avoid or rejected terms. Fixed one local link to the course repo (changed to GitHub URL) and reworded minor Avoid-word occurrences (`retry`/`retries`, `uncategorized`, `auto-post rate`) caught by the check.
+- [x] Exported session history to [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md).
+- [ ] Open PR and merge into `main` — waiting for PR #10 → PR #9 to merge into `main` first so the #4 PR diff stays clean against `main`.
+
+#### Blockers / Decisions
+
+- Decision (Aviel): structured [docs/verifiability.md](verifiability.md) around the course's layered CI (`L0`–`L5`) and 5-part claim framework, and kept all claims depending on open ADRs (`ADR 3`, `ADR 4`, `ADR 5`, `ADR 6`, `ADR 7`, `ADR 12`, Shared Extractor ADR Q2, Event-Sourced Ledger ADR) explicitly marked **Conditional**.
+- Decision (Aviel): included draft Planguage threshold contracts in [docs/verifiability.md](verifiability.md) aligned with `ADR 7` draft notes, while keeping the checksummed CORD v2 dataset fetch script & split manifest scoped to `ADR 7`.
+- Blocker: [PR #10](https://github.com/tevel-schlez/ReceiptLens/pull/10) and [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) are still open; once merged into `main`, merge `origin/main` into branch #4 and open the PR for peer review.
+- Blocker: `ADR 7` (dataset split manifest, checksummed fetch script with `test` sealed, and frozen thresholds) still needs an owner for M1.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Merge PR #10 → PR #9 into `main` (merge commit) | Roni Ostrovsky / Whole team | 2026-12-07 |
+| Push branch #4, open PR (`Closes #4`), and assign Shay, Roni and Tevel as reviewers | Aviel | 2026-12-07 |
+| Review and merge PR for #4 into `main` (merge commit) | Shay Hahiashvili / Roni Ostrovsky | 2026-12-07 |
+| Assign owner and complete `ADR 7` (dataset split manifest + checksummed fetch script) before M1 submission | Whole team | 2026-12-07 |
+
+Session export: [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md)
