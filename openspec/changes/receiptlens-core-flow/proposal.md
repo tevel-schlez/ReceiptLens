@@ -62,7 +62,7 @@ Requirements marked **Open decision** may change. The ADRs they cite are `Propos
 | Repeated and concurrent Reviewer actions ([Event-Sourced Ledger ADR](../../../docs/adr/event-sourced-ledger.md), Proposed) | LED-16 |
 | Outcome of a failed repair call ([Shared Extractor Interface ADR](../../../docs/adr/shared-extractor-interface.md), open question 2) | REP-12 |
 
-The glossary and domain model were aligned with the 2026-12-05 decisions in [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8) (task 1.3).
+The glossary and domain model were aligned with the 2026-12-05 decisions in [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) (task 1.3).
 
 ### AI boundary and scope
 

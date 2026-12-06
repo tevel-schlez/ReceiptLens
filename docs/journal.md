@@ -715,7 +715,7 @@ Session export: `history/2026-12-05-shay-followup.md`
   - the mixed-Receipt rule says "highest sum of line amounts" instead of "share", an Avoid word of the glossary.
 - [x] Every requirement has a Type, every cited requirement ID exists, and every relative link and anchor in `openspec/` and `m1-decisions.md` resolves.
 - [x] Found in teammates' files and left for their owners (listed under Next): see Blockers / Decisions.
-- [x] Opened a PR for #1 with today's changes. It includes the commits of PR #8, which it supersedes; PR #8 was closed.
+- [x] Opened [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) for #1 with today's changes. It includes the commits of [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), which it supersedes; PR #8 was closed.
 
 #### Blockers / Decisions
 

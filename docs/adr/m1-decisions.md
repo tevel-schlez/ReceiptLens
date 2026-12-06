@@ -51,7 +51,7 @@ These compare the ADRs with [glossary.md](../glossary.md), [domain-model.md](../
 | 8 | Reviewer | No user accounts; `posted_by` is system or reviewer | Human secret at confirmation, Agent recorded (ADR 5) | ADR |
 | 9 | Amounts | Integers in the smallest unit | Previously exact decimals | **Team documents** |
 
-Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../journal.md)). The glossary and domain model follow them ([PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8)).
+Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../journal.md)). The glossary and domain model follow them ([PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)).
 
 ### Evidence and its limits
 
