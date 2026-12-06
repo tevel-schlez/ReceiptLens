@@ -35,9 +35,9 @@ The brief does not say what a posting holds, which Corrections change the Ledger
   - LED-05 lists what a posting records.
   - LED-08 keeps the full history.
   - LED-09 appends a reversal and a new posting only when a Correction changes the total, currency, receipt date or Expense Category (Category Allocations were dropped by the group decision 2026-12-05).
-  - LED-10 allows a reversal only as part of a Correction or a Reviewer's rejection.
+  - LED-10 allows a reversal only as part of a Correction.
   - LED-11 builds monthly reports from active postings by receipt date; LED-14 reproduces an export from its recorded Ledger position.
-  - REV-03 records Corrections; REV-05 posts a confirmed Receipt. (REV-06, rejecting a Provisionally Posted Receipt, no longer applies: Provisionally Posted was not adopted, group decision 2026-12-05.)
+  - REV-03 records Corrections; REV-05 posts a confirmed Receipt; REV-06 rejects a Receipt that Needs Review and appends no Ledger Entry (Provisionally Posted was not adopted, group decision 2026-12-05).
 - **Async ADR (Accepted), §4:** the final write of automatic processing is one database transaction that updates the job with the claim guard, updates the Receipt Status with `WHERE status = 'received'`, and appends the posting.
 - **ADR 12 (Pending):** the preliminary specs follow the team documents (reversal and new posting). Roni's leaning, an `EntryAmended` event, is kept as the alternative.
 
@@ -72,7 +72,7 @@ The Ledger holds two kinds of Ledger Entry. Neither is ever updated or deleted (
 | `receipt_date` | If any; otherwise Undated (ADR 4) | Same as the posting it reverses |
 | `expense_category` | The Receipt's one Expense Category | Same as the posting it reverses |
 | `posted_at`, actor, interface | `system` or the Reviewer (LED-05) | The Reviewer |
-| `cause` | `automatic_posting`, `confirmation` or `correction` | `correction` or `rejection` |
+| `cause` | `automatic_posting`, `confirmation` or `correction` | `correction` (`rejection` only if Open Question 2 allows rejecting a posted Receipt) |
 | `reverses_entry_id` | — | **Required:** the posting it cancels |
 | `replaces_entry_id` | Only for a replacement posting: the posting it replaces | — |
 | `command_id` | The Reviewer command that caused it, if any (§4) | The Reviewer command that caused it |
@@ -153,7 +153,7 @@ Every Reviewer action (apply one or more Corrections, confirm, reject) is one **
 
 On failure the Reviewer gets a structured error, and the Receipt, its Corrections and the Ledger are exactly as before (LED-04, "Confirmation write fails").
 
-Several Corrections in one command (for example the total and the tax) give one reversal and one replacement posting, not one pair per Field. *Proposed; see Open Question 5.*
+Several Corrections in one command (for example the total and the tax) give one reversal and one replacement posting, not one pair per Field. *Proposed; see Open Question 3.*
 
 ### 5. Example: 100 ILS corrected to 110 ILS
 
@@ -207,7 +207,7 @@ If the Reviewer later restores an earlier value, that is a new Correction with i
 | Active posting after | The replacement | None |
 | Who | A Reviewer | A Reviewer |
 
-No other standalone reversal is allowed. An Agent can never reverse a posting (LED-10, ADR 5). The current policy has no way to remove an `auto_posted` or `posted` Receipt that should not be in the Ledger at all; see Open Question 4.
+No other standalone reversal is allowed. An Agent can never reverse a posting (LED-10, ADR 5). The current policy has no way to remove an `auto_posted` or `posted` Receipt that should not be in the Ledger at all; see Open Question 2.
 
 ## Alternatives
 
@@ -225,13 +225,13 @@ No other standalone reversal is allowed. An Agent can never reverse a posting (L
 | Saved export reproduced at position P | Active postings as of P | Postings and amendments up to P, folded |
 | A corrected receipt date (March → April) | Current reports: the expense moves to April. Saved March export: unchanged at its position. | Current reports: the expense moves to April. Saved March export: unchanged, if amendments after P are left out when folding. |
 | Matches INV-4, INV-5, AGENTS.md, glossary, LED-09, LED-10 | Already | Needs new wording in each |
-| Mechanisms for removing a posting | One (reversal), also used by rejection | Two (amendment and reversal) |
+| Mechanisms for removing a posting | One (reversal), also used by rejection if Open Question 2 allows it | Two (amendment and reversal) |
 | Active-posting invariant | Pointer moves to the replacement under the Receipt lock | Pointer never moves; amendments are serialised on the same lock |
 
 Both are append-only, both keep saved exports reproducible, and both move a re-dated expense in current reports. This ADR proposes reversal plus replacement because:
 
 - every reader (current report, saved export, Agent `query_ledger`) needs only the postings active at a position, with no folding logic to get wrong;
-- one mechanism covers Corrections and rejections;
+- one mechanism covers Corrections, and rejections too if Open Question 2 allows them;
 - it matches the invariants, glossary and specs that already exist, so accepting it changes no requirement's meaning;
 - it follows the usual accounting practice of reversing entries.
 
@@ -273,8 +273,8 @@ The stable entry ID that amendment offers is available here through `receipt_id`
 3. **Several Corrections in one command** give one reversal and one replacement (§4). Confirm, and confirm that the GUI and CLI send them as one command.
 4. **Rule Results after a Correction on a posted Receipt.** LED-09 keeps the status even if the new values fail a rule. Should such a Receipt return to the Review Queue?
 5. **Fields outside the posting in exports.** If an export shows the Merchant name, reproducing it at a position (LED-14) needs the Merchant name as of that position: either replay Corrections up to the position, or copy the Merchant name into the posting.
-8. **Reviewer identity.** The domain model has no user accounts (§8); ADR 5 proposes a typed human secret. What identifies the Reviewer on a Correction and a posting?
-9. **Measuring Auto-post Precision.** The glossary defines it against labels; `docs/verifiability.md` is still empty. Whether production replacements are also reported, and how, belongs to the verification plan (#4).
+6. **Reviewer identity.** The domain model has no user accounts (§8); ADR 5 proposes a typed human secret. What identifies the Reviewer on a Correction and a posting?
+7. **Measuring Auto-post Precision.** The glossary defines it against labels; `docs/verifiability.md` is still empty. Whether production replacements are also reported, and how, belongs to the verification plan (#4).
 10. **Event store (ADR 11).** This ADR assumes PostgreSQL tables, as the Async ADR does.
 
 ## References
