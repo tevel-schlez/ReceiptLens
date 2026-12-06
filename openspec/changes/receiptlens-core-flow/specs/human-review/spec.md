@@ -7,15 +7,13 @@ Lets a Reviewer check Receipts against their images, make Corrections, and confi
 ## ADDED Requirements
 
 ### Requirement: REV-01 Review Queue
-The Review Queue SHALL list every Receipt that Needs Review and every Provisionally Posted Receipt without a Reviewer's decision. Receipts that Need Review SHALL come first, and each group SHALL be ordered oldest first. A Receipt SHALL leave the queue when a Reviewer confirms or rejects it.
+The Review Queue SHALL list every Receipt that Needs Review, oldest first. A Receipt in the queue SHALL have no posting. A Receipt SHALL leave the queue when a Reviewer confirms or rejects it.
 
 **Type:** functional.
 
-**Open decision:** ADR 2 (conflict 1), group decision.
-
 #### Scenario: Queue order
-- **WHEN** the queue holds an older Provisionally Posted Receipt and a newer Receipt that Needs Review
-- **THEN** the Receipt that Needs Review is listed first
+- **WHEN** the queue holds an older and a newer Receipt that Needs Review
+- **THEN** the older Receipt is listed first
 
 #### Scenario: Reasons are shown
 - **WHEN** a Reviewer lists the queue
@@ -53,19 +51,13 @@ After a Correction, the system SHALL run normalisation and Arithmetic Validation
 - **THEN** the new result is shown and the Receipt still waits for the Reviewer's decision
 
 ### Requirement: REV-05 Confirmation
-A Receipt that Needs Review or is Provisionally Posted SHALL become `posted` only when a Reviewer confirms it. Confirming a Receipt that Needs Review SHALL post it, and the status and the posting SHALL be written in one atomic write (LED-03).
+A Receipt that Needs Review SHALL become `posted` only when a Reviewer confirms it. Confirming SHALL post it, and the status and the posting SHALL be written in one atomic write (LED-03).
 
 **Type:** functional.
-
-**Open decision:** ADR 2 (conflict 1), group decision.
 
 #### Scenario: Confirm a Receipt that Needs Review
 - **WHEN** a Reviewer confirms it
 - **THEN** it is posted to the Ledger with the Reviewer recorded, its status is `posted`, and it leaves the queue
-
-#### Scenario: Confirm a Provisionally Posted Receipt without Corrections
-- **WHEN** a Reviewer confirms it
-- **THEN** its status becomes `posted`, the confirmation is recorded, it leaves the queue, and no second active posting exists
 
 #### Scenario: Rules still fail
 - **WHEN** a Reviewer confirms a Receipt that has a total although a rule still fails
@@ -75,20 +67,18 @@ A Receipt that Needs Review or is Provisionally Posted SHALL become `posted` onl
 - **WHEN** a Reviewer confirms a Receipt without a total
 - **THEN** the system returns a structured error and posts nothing
 
+#### Scenario: No category
+- **WHEN** a Reviewer confirms a Receipt without an Expense Category
+- **THEN** the system returns a structured error and posts nothing (LED-07)
+
 ### Requirement: REV-06 Rejection
-A Reviewer SHALL be able to reject a Receipt that Needs Review or is Provisionally Posted. A rejected Receipt SHALL have status `rejected`, no active posting, and SHALL leave the Review Queue. Rejecting a Provisionally Posted Receipt SHALL append a reversal of its posting and no new posting, in the same atomic write as the status change, and SHALL keep its history.
+A Reviewer SHALL be able to reject a Receipt that Needs Review. A rejected Receipt SHALL have status `rejected` and no posting, and SHALL leave the Review Queue. Rejecting SHALL append no Ledger Entry.
 
 **Type:** functional.
-
-**Open decision:** ADR 2 (conflict 1), group decision.
 
 #### Scenario: Reject a Receipt that Needs Review
 - **WHEN** a Reviewer rejects it
 - **THEN** its status is `rejected`, no Ledger Entry is appended, and it leaves the queue
-
-#### Scenario: Reject a Provisionally Posted Receipt
-- **WHEN** a Reviewer rejects it
-- **THEN** a reversal of its posting is appended, its status is `rejected`, it has no active posting, it leaves the queue, and its history still shows the posting and the reversal
 
 ### Requirement: REV-07 Only a Reviewer can decide
 The system SHALL refuse to confirm, reject or apply a Correction when the request does not come from an authenticated Reviewer, regardless of the interface used.

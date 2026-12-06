@@ -6,13 +6,13 @@ See [proposal.md](proposal.md) for motivation. There is no application code yet:
 
 - The brief requires separate deployable units, an event-sourced Ledger, typed model boundaries, and no LLM SDK import in the domain core.
 - [domain-model.md](../../../docs/domain-model.md) defines two bounded contexts, Extraction (untrusted) and Ledger (deterministic), with an anti-corruption layer between them.
-- The decisions below rely on ADRs that are `Proposed`. See [m1-decisions.md](../../../docs/adr/m1-decisions.md). **ADR 2 needs a group decision**, and the Posting Policy and rules below follow it until then.
+- The decisions below follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). ADR 2 (two posting outcomes, exact comparison) and ADR 8 (one Expense Category per Receipt) were decided by the group on 2026-12-05, and ADR 1 was not adopted. The other ADRs are `Proposed`.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - Keep every posting decision reproducible from stored data.
-- Keep the decisions most likely to change (ADR 2, ADR 5 and ADR 12) each behind one boundary.
+- Keep the decisions most likely to change (ADR 5 and ADR 12) each behind one boundary.
 - Make repair measurable and possible to switch off.
 
 **Non-Goals:**
@@ -50,12 +50,11 @@ upload --> validate --> SHA-256 --> store image (fails: error, no Receipt)
               +-----------+-----------+
                           v
                    Posting Policy           decides only (pure function)
-                   /      |      \
-           eligible for   |    Needs Review
-           Auto-posted    |         |
-                |  Provisionally    |
-                |     Posted        |
-                v         v         v
+                   /                \
+           eligible for          Needs Review
+           Auto-posted                |
+                |                     |
+                v                     v
      +----- one atomic write -----+  status needs_review
      | posting Ledger Entry       |  Review Queue
      | + new Receipt Status       |
@@ -71,11 +70,11 @@ The PostgreSQL-backed queue, claim ownership, Delivery Attempts and how the Repa
 
 ### Decision and status are separate
 
-The Posting Policy returns a decision. Only the Ledger module changes a Receipt Status to `auto_posted`, `provisionally_posted` or `posted`, in the same atomic write as the posting Ledger Entry (INV-9, LED-03). A Receipt is therefore never `auto_posted` without its posting. A failed write leaves it `received`, and running posting again is safe because only one posting can be active (INV-7). **Alternative:** set the status first and post later. Rejected because a crash between the two writes breaks INV-9.
+The Posting Policy returns a decision. Only the Ledger module changes a Receipt Status to `auto_posted` or `posted`, in the same atomic write as the posting Ledger Entry (INV-9, LED-03). A Receipt is therefore never `auto_posted` without its posting. A failed write leaves it `received`, and running posting again is safe because only one posting can be active (INV-7). **Alternative:** set the status first and post later. Rejected because a crash between the two writes breaks INV-9.
 
 ### Pure functions for rules and policy
 
-Normalisation, Arithmetic Validation, choice of change, repair classification, the Posting Policy and Category Allocation take data in and return data, with no I/O. This makes each row of the ADR 2 and ADR 3 tables a test case. **Alternative:** rules inside worker steps. Rejected because they could not be tested without a model.
+Normalisation, Arithmetic Validation, choice of change, repair classification and the Posting Policy take data in and return data, with no I/O. This makes each row of the ADR 2 and ADR 3 tables a test case. **Alternative:** rules inside worker steps. Rejected because they could not be tested without a model.
 
 ### Model calls behind two interfaces
 
@@ -107,50 +106,33 @@ The brief's Repair Loop is the Repair Attempt. Blind Extractions are an optional
 3. Repair Attempts, if switched on, with what is left of the Repair Limit. The rule for switching from Blind Extractions to Repair Attempts is open (async ADR); job redelivery does not reset the count (REP-11). Every repair call counts, also one that times out or fails schema validation; the tries of the first Extraction do not (REP-12, EXT-04).
 4. Classify by comparison with the first Extraction.
 
-A repair is classified by the evidence for what it changed (`two_rules`, `one_rule`, and so on), not by the step that produced the value. The step is stored separately as the repair source. A value from a Repair Attempt that two independent rules confirm can therefore be Auto-posted, and Auto-post Precision can be reported per source. That is what the hook asks for. **Alternative:** make every Repair Attempt value Provisionally Posted. Rejected because no repaired Receipt could then be Auto-posted in the "Repair Attempts only" arm, so the hook could not be measured.
+A repair is classified by the evidence for what it changed (`two_rules`, `one_rule`, and so on), not by the step that produced the value. The step is stored separately as the repair source. A value from a Repair Attempt that two independent rules confirm can therefore be Auto-posted, and Auto-post Precision can be reported per source. That is what the hook asks for. **Alternative:** send every Receipt with a Repair Attempt value to Needs Review. Rejected because no repaired Receipt could then be Auto-posted in the "Repair Attempts only" arm, so the hook could not be measured.
 
 The arithmetic results, not only `fail`, trigger repair. A Receipt that would already be eligible for Auto-posted, such as one with only an Unreadable unit price, is not repaired, which saves model calls.
 
 ### Review reasons
 
-Existing glossary reasons are kept: `extraction_failed`, `schema_invalid`, `missing_total`, `arithmetic_failed`, `duplicate` and `no_category`. New proposed reasons: `arithmetic_uncheckable`, `unreadable_line_amount`, `line_rule_failed`, `missing_date`, `currency_conflict`, `total_out_of_range`, `inconsistent_separators`, `repaired_amount` and `risky_repair`. The glossary's list belongs to its Needs Review entry, so the team must approve the additions.
+The full list is in the glossary's Needs Review entry, one reason for each failed Auto-posted condition (AP-1 to AP-8), plus `duplicate`, `processing_failed` and `missing_date`. The group adopted it on 2026-12-05. The conditions that ADR 2 first proposed for a third outcome (`line_rule_failed`, `repaired_amount`, `inconsistent_separators` and `no_category`) are Needs Review reasons (POL-06).
 
 `missing_date` never changes the decision. It is stored in every decision record and shown as a review reason when the Receipt is in the Review Queue for another reason.
 
 ### Receipt Status
 
-Adds `provisionally_posted` to the domain model's lifecycle (ADR 2, group decision). Each arrow into a posted status is one atomic write with the posting Ledger Entry:
+The lifecycle of the domain model (§3), with two outcomes (ADR 2). Each arrow into a posted status is one atomic write with the posting Ledger Entry:
 
 ```
 received --(write fails: stays received)--+
    |                                      |
    +--> auto_posted                       |
-   +--> provisionally_posted --> posted   |  (Reviewer confirms)
-   |                         --> rejected |  (Reviewer rejects: reversal, no new posting)
-   +--> needs_review ----------> posted   |  (Reviewer confirms)
-                     ----------> rejected    (Reviewer rejects: no Ledger Entry)
+   +--> needs_review --> posted           |  (Reviewer confirms)
+                     --> rejected            (Reviewer rejects: no Ledger Entry)
 ```
 
-The decision is made once, after repair, as the domain model requires. A Receipt leaves the Review Queue when it is confirmed or rejected. Only a Reviewer reverses a posting without replacing it, by rejecting a Provisionally Posted Receipt. An Agent cannot reverse a posting (LED-10).
+The decision is made once, after repair, as the domain model requires. A Receipt leaves the Review Queue when it is confirmed or rejected. A Receipt in the Review Queue has no posting, so rejecting it appends nothing to the Ledger. A reversal is appended only as part of a Correction, and an Agent cannot reverse a posting (LED-10).
 
-### One posting with several Category Allocations (conflict 3)
+### One Expense Category per Receipt (ADR 8)
 
-If categories are per Line Item, a posting holds its Category Allocations as value objects. They replace the single `expense_category` of a Ledger Entry in the domain model:
-
-```
-+--------------------------+         +--------------------------+
-| LedgerEntry              | 1  1..* | CategoryAllocation       |
-|--------------------------|-------->|--------------------------|
-| entry_id                 |         | expense_category         |
-| kind: posting | reversal |         | amount : Amount          |
-| amount : Amount (total)  |         | category_list_version    |
-| receipt_date [0..1]      |         +--------------------------+
-| posted_at, posted_by     |
-| reverses_entry_id [0..1] |         sum(allocation amounts) = amount
-+--------------------------+
-```
-
-A reversal copies the allocations of the posting it cancels. With one category per Receipt, a posting has exactly one allocation, which is the current domain model. The class diagram in `domain-model.md` is changed only after the team decides (task 1.3).
+A posting holds the single `expense_category` of its Receipt and the category list version, as in the domain model's class diagram (LED-05, LED-07). A reversal copies the total, currency and category of the posting it cancels. A mixed Receipt gets the category whose items have the highest sum of line amounts (CAT-06), so the categorizer receives line amounts as data; its output is only the category (CAT-04). **Alternative:** a category per Line Item with the total split between categories (ADR 1). Not adopted by the group on 2026-12-05: sharing out tax, service charge and discounts needs extra code and rounding, and labelling every Line Item costs more.
 
 ### Changing a posted Receipt (ADR 12)
 
@@ -162,18 +144,18 @@ The application layer receives an authenticated actor with a role and checks it 
 
 ### Amounts
 
-Integers in the smallest unit, as in the glossary. Each currency has a configured number of decimal places: 2 for ILS, and 0 for IDR until the team decides (ADR 6). Multiplication for Category Allocations uses integers with largest-remainder rounding.
+Integers in the smallest unit, as in the glossary. Each currency has a configured number of decimal places: 2 for ILS, and 0 for IDR until the team decides (ADR 6).
 
 ## Risks / Trade-offs
 
-- **The team rejects ADR 2, or conflicts 1, 3 or 4** → Settle them in task 1.2 before any code. The affected requirements are listed in the proposal's "Decisions still open" table.
 - **The four Tax Treatments admit wrong Extractions** → Report precision per treatment and narrow the list if needed.
-- **The rules were not measured as written** → Task 1.1 measures them on CORD validation labels before the group decides ADR 2.
-- **Whole-rupiah rounding with exact comparison can fail a correct Receipt by 1** → Settle the smallest unit with the tolerance (conflict 5) in task 1.2.
+- **Exact comparison fails a correct Receipt that rounds without printing a rounding line** → Measured: 2 of 100 CORD dev receipts (`domain-model.md` §10). They Need Review, which the group accepted.
+- **Whole-rupiah rounding with exact comparison can fail a correct Receipt by 1** → Settle the smallest unit for IDR (ADR 6) in task 1.2.
 - **The model confuses Not Printed and Unreadable** → Test with smudged-subtotal images; ADR 3 treats a change to Not Printed as `risky`.
 - **Blind Extractions repeat the same mistake** → Agreement alone never applies a change.
 - **A Repair Attempt fits its answer to the named rule** → The target is withheld, two independent rules are required, and precision is reported per repair source.
-- **Provisionally Posted Receipts stay unreviewed** → Their total is shown in every report.
+- **Two outcomes make the Review Queue larger** → Accepted by the group: Auto-post Precision then counts only Receipts no human looked at. Auto-post Coverage measures the cost.
+- **A mixed Receipt is posted under one category** → Documented limit; the highest-sum rule makes it predictable and the same for labellers.
 - **Undated Auto-posted Receipts are never queued** → Reports state the Undated count and total, and Undated postings are listed for a Reviewer.
 - **A plausible but wrong date, default currency or category passes every rule** → Documented limits, each needing its own evaluation.
 

@@ -45,6 +45,10 @@ Every Field without a value SHALL be in exactly one of three states. Each extrac
 - **WHEN** an extractor that declares only the total and the receipt date processes a receipt with Line Items and a subtotal
 - **THEN** the Line Items and the subtotal are marked Not Extracted, not Not Printed, and the Line Items are not a list with no items
 
+#### Scenario: Baseline does not find a declared Field
+- **WHEN** the Baseline, which declares the total and the receipt date, finds no total on a receipt
+- **THEN** the total is marked Unreadable, never Not Printed (group decision 2026-12-05)
+
 #### Scenario: Model claims Not Extracted
 - **WHEN** the VLM output marks a declared Field as Not Extracted
 - **THEN** the output does not pass schema validation

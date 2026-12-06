@@ -4,9 +4,9 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 
 ## 1. Team decisions
 
-- [ ] 1.1 Extend `docs/analysis/cord_contract_check.py` with the Line Rule, Subtotal Rule, Total Rule and Tax Treatments of ADR 2; verify it reports pass, fail and uncheckable counts for the CORD validation labels with zero tolerance and with a tolerance of 1, and record them in `domain-model.md` §10 before task 1.2
-- [ ] 1.2 Decide ADR 2 as a group (conflicts 1, 4 and 5), then ADRs 1, 3-6, 8 and 12, conflicts 3 and 6-9, and the decimal places for IDR; verify each ADR in `docs/adr/m1-decisions.md` is `Accepted` or `Rejected` with a date
-- [ ] 1.3 In the follow-up PR on the glossary and domain model, align with the decisions: the Receipt Status, Needs Review and Review Queue entries, the lifecycle in §3, INV-9 (add `provisionally_posted` if adopted), the class diagram (Category Allocations if conflict 3 is adopted), and the proposed entries; verify no entry is still marked as conflicting
+- [x] 1.1 Extend `docs/analysis/cord_contract_check.py` with the Line Rule, Subtotal Rule, Total Rule and Tax Treatments of ADR 2; verify it reports pass, fail and uncheckable counts for the CORD validation labels with zero tolerance and with a tolerance of 1, and record them in `domain-model.md` §10 before task 1.2 (done: §10, 90 of 100 pass exactly and 92 with a tolerance of 1)
+- [ ] 1.2 Decide ADRs 3-6 and 12, conflicts 2 and 6-8, and the decimal places for IDR (ADR 2, ADR 1 and ADR 8, with conflicts 1, 3, 4 and 5, were decided on 2026-12-05); verify each ADR in `docs/adr/m1-decisions.md` is `Accepted` or `Rejected` with a date
+- [x] 1.3 In the follow-up PR on the glossary and domain model, align with the decisions: the Receipt Status, Needs Review and Review Queue entries, the lifecycle in §3, INV-9, the class diagram, and the proposed entries; verify no entry is still marked as conflicting (done: [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8))
 - [ ] 1.4 Update these specs to match the decisions and remove the resolved **Open decision** lines; verify `openspec validate receiptlens-core-flow --strict` passes
 - [ ] 1.5 Ask course staff the questions listed in `m1-decisions.md`; verify each answer is recorded there
 - [ ] 1.6 Decide the stack and storage (ADRs 11 and 16); verify both are recorded as `Accepted`
@@ -29,9 +29,8 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 
 - [ ] 4.1 Implement the append-only Ledger with postings and reversals; verify tests show entries cannot be updated or deleted and at most one posting is active
 - [ ] 4.2 Write the Receipt Status and the posting in one atomic write; verify a forced write failure leaves the Receipt `received` with no Ledger Entry, that posting runs again without a second active posting, and that failures on every Delivery Attempt end in `needs_review` with `processing_failed` and the error recorded (LED-03, LED-04, ING-06)
-- [ ] 4.3 Implement Category Allocations; verify tests with random line amounts always add up exactly to the total
 - [ ] 4.4 Apply Corrections to posted Receipts; verify changed posted values append a reversal and posting, other changes append none, a forced write failure stores neither the Correction nor any Ledger Entry, a repeated or outdated Reviewer action writes nothing new, concurrent writers never leave two active postings, and an Agent cannot reverse a posting (LED-09, LED-10, LED-16)
-- [ ] 4.5 Implement monthly queries, the Undated list and CSV export; verify Undated, provisional, per-currency, reproducible-export (including a receipt date corrected after the export) and formula scenarios
+- [ ] 4.5 Implement monthly queries, the Undated list and CSV export; verify Undated, per-currency, reproducible-export (including a receipt date corrected after the export) and formula scenarios
 
 ## 5. Ingestion
 
@@ -45,7 +44,7 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 - [ ] 6.1 Implement the Extractor interface and schema validation with a fake extractor; verify invalid-output and unavailable scenarios
 - [ ] 6.2 Implement the Baseline with its declared Fields; verify it runs on a CORD `dev` image through the same interface and every other Field is Not Extracted
 - [ ] 6.3 Implement the VLM extractor with stored provenance; verify switching extractors needs only configuration
-- [ ] 6.4 Implement the categorizer, its validation and fallback, and the drinks rule; verify every scenario in `expense-categorization`
+- [ ] 6.4 Implement the categorizer, its validation and fallback, and the mixed-Receipt rule; verify every scenario in `expense-categorization`
 - [ ] 6.5 Add images with printed instructions and smudged subtotals to the tests; verify printed instructions change no outcome and record how often a smudged subtotal is read as Not Printed
 
 ## 7. Repair
@@ -64,7 +63,6 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 ## 9. Integration
 
 - [ ] 9.1 Run one Receipt for each posting outcome from upload to Ledger; verify status, review reasons, Ledger Entries and history
-- [ ] 9.2 Reject a Provisionally Posted Receipt end to end; verify it has no active posting, is not in the queue, and its full history remains
 
 ## Workflow follow-up
 

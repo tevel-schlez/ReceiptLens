@@ -127,7 +127,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Date | 2026-12-02 |
 | Start | 15:30 |
 | End | 23:00 |
-| Members | Roni Ostrovsky (absent: Shay Hahiashvili, Tevel Schlezinger, Tzohar — individual session) |
+| Members | Roni Ostrovsky (absent: Shay Hahiashvili, Tevel Schlezinger, Aviel — individual session) |
 | Type | individual work session with Claude Code |
 
 #### Planned
@@ -351,7 +351,7 @@ Session export: same file as the meeting above.
 | Date | 2026-12-04 |
 | Start | 14:18 |
 | End | 15:35 |
-| Members | Roni Ostrovsky (absent: Shay Hahiashvili, Tevel Schlezinger, Tzohar — individual session; ADR ownership agreed with Tevel separately) |
+| Members | Roni Ostrovsky (absent: Shay Hahiashvili, Tevel Schlezinger, Aviel — individual session; ADR ownership agreed with Tevel separately) |
 | Type | review follow-up with Claude Code |
 
 #### Planned
@@ -680,3 +680,66 @@ Session export: same file as the meeting above.
 | Map AP-1 to AP-8 to verifiable claims in `docs/verifiability.md` | Aviel | 2026-12-07 |
 
 Session export: `history/2026-12-05-shay-followup.md`
+
+### 2026-12-06 — Align the OpenSpec change and ADRs with the 2026-12-05 group decisions (#1)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-06 |
+| Start | 10:56 |
+| End | 11:20 |
+| Members | Roni Ostrovsky (absent: Shay Hahiashvili, Tevel Schlezinger, Aviel — individual session) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Check the whole repository for contradictions with the decisions and with the review comments on PRs #5 to #8.
+- Merge Shay's [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8) branch into `roni/specs`.
+- Apply Shay's list of spec changes after the 2026-12-05 group decisions: two outcomes, one Expense Category per Receipt, no "Open decision" markers for ADRs 1, 2 and 8.
+
+#### Achieved
+
+- [x] Merged `3-m1-glossary-domain-model-follow-up` (PR #8) into `roni/specs` (fast-forward to 85d9e89).
+- [x] Removed Provisionally Posted from LED-02, LED-03, LED-13 (requirement removed), REV-01, REV-05, REV-06, POL-02, POL-03, POL-06 and POL-09. POL-06 now lists its conditions as Needs Review reasons (`line_rule_failed`, `repaired_amount`, `inconsistent_separators`, `no_category`), as in the glossary.
+- [x] One Expense Category per Receipt in CAT-01, CAT-02, CAT-05, CAT-06, LED-05, LED-07, LED-09, LED-10 and POL-07. `uncategorized` is gone: a Receipt without a valid category Needs Review with `no_category`. CAT-06 is now the mixed-Receipt rule; REV-05 refuses to confirm a Receipt without a category (LED-07).
+- [x] Removed every "Open decision" marker for ADRs 1, 2 and 8 (VAL-07 to VAL-13, POL-02 to POL-06, POL-09, REP-01, REP-08, CAT, LED and REV).
+- [x] proposal.md and design.md: two outcomes, no Category Allocations; the "Decisions still open" table keeps only the open ADRs; the ADR 2 pass rate from `domain-model.md` §10 is cited.
+- [x] tasks.md: 1.1 and 1.3 marked done (§10 measurement, PR #8); 4.3 and 9.2 removed; 1.2 lists only the decisions still open.
+- [x] [m1-decisions.md](adr/m1-decisions.md): ADR 2 Decided (two outcomes, exact comparison) with its measurement; ADR 1 Not adopted; ADR 8 rewritten for one category per Receipt with the final list. ADRs 3, 5, 6, 7 and 12 no longer route anything to Provisionally Posted or allocations. The per-item category question for course staff was dropped.
+- [x] `openspec validate receiptlens-core-flow --strict` passes.
+- [x] Journal: "Tzohar" changed to "Aviel" in two of Roni's entries (Shay's request).
+- [x] Repository check against the decisions and the review comments of PRs #5 to #8. Fixed in Roni's files:
+  - m1-decisions: ADR 3 and ADR 6 statuses say which parts are decided (AP-8; AP-6 and AP-7); the zero or negative total follows VAL-05; the rupiah open point no longer waits for conflict 5;
+  - EXT-03 has a scenario for the group decision that a Baseline miss is Unreadable;
+  - proposal.md: the "Decisions still open" table now lists LED-09, LED-16 and REP-12; the glossary note describes PR #8; VAL-02's marker no longer cites conflict 5; task 1.2 no longer lists the resolved conflict 9;
+  - the mixed-Receipt rule says "highest sum of line amounts" instead of "share", an Avoid word of the glossary.
+- [x] Every requirement has a Type, every cited requirement ID exists, and every relative link and anchor in `openspec/` and `m1-decisions.md` resolves.
+- [x] Found in teammates' files and left for their owners (listed under Next): see Blockers / Decisions.
+- [x] Opened a PR for #1 with today's changes. It includes the commits of PR #8, which it supersedes; PR #8 was closed.
+
+#### Blockers / Decisions
+
+- Decision (Roni, ADR 8): the final list has 9 categories: `meals`, `groceries`, `household`, `health_personal`, `office`, `electronics`, `clothing`, `transport`, `other`. `drinks` is dropped; a café Receipt is `meals`.
+- Decision (Roni, ADR 8, CAT-06): a mixed Receipt gets the category whose items have the highest sum of line amounts; a tie goes to the category first in the list. Human labellers use the same rule. The categorizer therefore receives line amounts as data (CAT-04); its only output is the category.
+- Found for **Shay** (#3, `glossary.md`, `domain-model.md`):
+  - the Expense Category entry and domain-model Q6 still say the list is open; it is now decided (ADR 8, CAT-01) together with the mixed-Receipt rule (CAT-06).
+- Found for **Tevel** (#2, standalone ADRs, README, own journal entries):
+  - `event-sourced-ledger.md`: "LED-10 allows a reversal only as part of a Correction or a Reviewer's rejection" and the REV-06 note no longer match LED-10 and REV-06, where a rejection appends no Ledger Entry; the reversal `cause` `rejection` and the alternatives rows "also used by rejection" depend on its Open Question 2; §7 says "see Open Question 4" but means Open Question 2;
+  - `shared-extractor-interface.md`: §5 and open question 1 still call "a Baseline miss is Unreadable" a proposal; the group decided it on 2026-12-05 and the glossary's Unreadable entry already says so;
+  - `README.md`: "flags discrepancies" uses "flagged", an Avoid word of the Needs Review entry;
+  - `journal.md` (entries of 2026-12-04 and 2026-12-05): links to `history/2026-12-04-tevel-issue2.md`, `history/2026-12-05-tevel-issue2-ledger.md` and `history/2026-12-05-tevel-issue2.md`, which were merged into `history/2026-12-04-to-05-tevel-issue2.md` in 1f5af24, and to section anchors that file does not have.
+- Found for **Aviel** (#4): `docs/verifiability.md` is still empty.
+- Found for **the whole team**: AGENTS.md and the journal's guidelines say "newest on top", but the journal has always been kept oldest first. The team should pick one.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review the PR for #1 | Whole team | 2026-12-07 |
+| Mark the category list and mixed-Receipt rule decided in the glossary and domain-model Q6 | Shay Hahiashvili | 2026-12-07 |
+| Check the specs against the glossary after the PR for #1 | Shay Hahiashvili | 2026-12-07 |
+| Align the Event-Sourced Ledger and Shared Extractor ADRs, the README and the history links in the journal (see Blockers / Decisions) | Tevel Schlezinger | 2026-12-07 |
+| Map AP-1 to AP-8 to verifiable claims in `docs/verifiability.md` | Aviel | 2026-12-07 |
+| Decide the order of journal entries | Whole team | 2026-12-07 |
+
+Session export: `history/2026-12-06-roni-align-specs.md`

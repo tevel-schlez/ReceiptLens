@@ -4,7 +4,7 @@
 
 Tries to repair a Receipt that does not pass Arithmetic Validation, within fixed limits, and records how strong the evidence for each repair is.
 
-The Repair Loop of the brief is the Repair Attempt: a re-prompt that names the violated rule. Blind Extractions are an additional step, measured as a separate experiment. Repair follows ADR 3 (conflict 6) and depends on the outcomes of ADR 2, which needs a group decision.
+The Repair Loop of the brief is the Repair Attempt: a re-prompt that names the violated rule. Blind Extractions are an additional step, measured as a separate experiment. Repair follows ADR 3 (conflict 6) and leads to one of the two outcomes of ADR 2 (group decision 2026-12-05).
 
 ## ADDED Requirements
 
@@ -12,8 +12,6 @@ The Repair Loop of the brief is the Repair Attempt: a re-prompt that names the v
 The system SHALL start repair only when the arithmetic results of a schema-valid Receipt do not make it eligible for Auto-posted. A `not_applicable` result SHALL NOT start repair.
 
 **Type:** functional.
-
-**Open decision:** ADR 2 (conflict 1), group decision.
 
 #### Scenario: Failing rule
 - **WHEN** the Subtotal Rule gives `fail`
@@ -135,7 +133,7 @@ The system SHALL classify every repair that makes the needed rules pass by the e
 
 **Type:** functional.
 
-**Open decision:** ADR 3 (conflict 6); ADR 2 (conflict 1), group decision.
+**Open decision:** ADR 3 (conflict 6).
 
 #### Scenario: Quantity only
 - **WHEN** a repair changes only a quantity or unit price and the Subtotal Rule and Total Rule results are unchanged
