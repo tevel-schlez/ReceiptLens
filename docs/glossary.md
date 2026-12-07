@@ -387,13 +387,13 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Expense Category
 
-**Status:** One per Receipt: group decision 2026-12-05. The list itself is still open (Q6).
+**Status:** Decided. One per Receipt: group decision 2026-12-05. The list and the mixed-Receipt rule: [ADR 8](adr/m1-decisions.md), OpenSpec CAT-01, CAT-06.
 
-**Definition:** The kind of spending a Receipt represents, chosen by an LLM from a closed list. A Receipt has exactly one, also when it mixes kinds of spending; a posting is never split by category. It is one of the dimensions the team labels itself, because CORD v2 does not label it.
+**Definition:** The kind of spending a Receipt represents, chosen by an LLM from a closed list: `meals`, `groceries`, `household`, `health_personal`, `office`, `electronics`, `clothing`, `transport` and `other`. A Receipt has exactly one, also when it mixes kinds of spending; a posting is never split by category. On a mixed Receipt it is the category whose items have the highest sum of line amounts; on a tie, the one that comes first in the list. Team labellers use the same rule. It is one of the dimensions the team labels itself, because CORD v2 does not label it.
 
 **Not to be confused with:** *Merchant* — the Merchant is who was paid. The Expense Category is what the money was spent on.
 
-**Avoid:** type, tag, label, class
+**Avoid:** type, tag, label, class, `drinks` and `food_and_drink` (not on the list)
 
 **Code name:** `ExpenseCategory` (enum, proposed), `Receipt.expense_category`
 
@@ -401,7 +401,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Receipt]], [[Auto-posted]], [[Category Allocation]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm). One per Receipt: group decision 2026-12-05 ([journal.md](journal.md)). The list itself is open (Q6, [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm). One per Receipt: group decision 2026-12-05 ([journal.md](journal.md)). List and mixed-Receipt rule: [ADR 8](adr/m1-decisions.md), OpenSpec CAT-01, CAT-06 ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)).
 
 ### Extraction
 

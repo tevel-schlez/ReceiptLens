@@ -635,7 +635,7 @@ Session export: same file as the meeting above.
 | --- | --- |
 | Date | 2026-12-05 |
 | Start | 15:17 |
-| End | 18:50 |
+| End | 19:05 |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel — individual session; group decisions taken in the team chat) |
 | Type | review / individual work session with Claude Code |
 
@@ -658,6 +658,7 @@ Session export: same file as the meeting above.
 - [x] Final consistency pass on glossary and domain model: links, term links, requirement IDs, INV/AP/Q references, alphabetical order, avoided words (commit 5001598). Glossary: 63 entries plus 5 Receipt Amounts.
 - [x] Opened [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8) for group review. Then: the #4 owner's name corrected to Aviel (commit 8bed6c3); the category example changed to `meals` and citations of requirements that #1 will remove dropped, so #8 needs no change after Roni's PR (commit ccba320).
 - [x] Wrote Roni the full list of spec changes for his PR after #8 (Provisionally Posted in 10 requirements, per-line categories, "Open decision" markers, proposal/design/tasks, ADR statuses).
+- [x] At Roni's question, wrote down why the group chose two outcomes and one category per Receipt, with the cost of each, in domain-model.md §8 (commit 85d9e89).
 - [ ] Open the follow-up PR — not done: waiting for Shay's OK to push.
 
 #### Blockers / Decisions
@@ -743,3 +744,45 @@ Session export: `history/2026-12-05-shay-followup.md`
 | Decide the order of journal entries | Whole team | 2026-12-07 |
 
 Session export: `history/2026-12-06-roni-align-specs.md`
+
+### 2026-12-06 — Check of PR #9, fixes for #3 and the ledger ADR, M1 gap list (#3)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-06 |
+| Start | 11:54 |
+| End | 12:20 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel — individual session) |
+| Type | review / individual work session with Claude Code |
+
+#### Planned
+
+- Check Roni's [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9), which closed and supersedes our PR #8, and fix what it asks of #3.
+- List what M1 still needs before the 12-08 submission.
+
+#### Achieved
+
+- [x] Verified that #9 contains every commit of #8 unchanged (up to 85d9e89) and changes none of our files. Cross-checked its specs against the glossary: every cited requirement exists, all 16 review reasons are used, and no Provisionally Posted, Category Allocations or `uncategorized` remain.
+- [x] Glossary Expense Category, domain-model Q6 and §8: the category list (ADR 8, CAT-01) and the mixed-Receipt rule (CAT-06) are decided (commit c564db1).
+- [x] Event-Sourced Ledger ADR: fixed two Open Question references and the 1–5, 8, 9 numbering left by our earlier alignment (8047d02); LED-10 and REV-06 notes match #9 (a rejection appends no Ledger Entry); rejection of a posted Receipt stays conditional on its Open Question 2 (commit 3a4a693).
+- [x] Opened [PR #10](https://github.com/tevel-schlez/ReceiptLens/pull/10) into `roni/specs`, so both fixes merge with #9.
+- [x] Compared the lecturer's M1 list (Project Topics §1.3) with the repo and sent the group what is left.
+
+#### Blockers / Decisions
+
+- Decision: fixes for #9 go as a PR into `roni/specs`, not as a new PR into `main`.
+- Decision: #9 should be merged with a merge commit, not squashed, so each member's commits stay attributed.
+- Blocker: M1 gaps without an owner: ADR 7 (dataset split manifest, checksummed fetch script with `test` sealed, draft thresholds), the submission branch and `.txt` link (Tevel unavailable), and Tevel's three small notes from #9. `docs/verifiability.md` (Aviel) is still empty.
+- Note: baseline results are an M2 deliverable; M1 only needs the baseline defined, which it is.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Merge #10 into `roni/specs` | Roni Ostrovsky | 2026-12-06 |
+| Review #9 and merge it into `main` with a merge commit | Whole team | 2026-12-07 |
+| Agree owners for ADR 7, the submission branch and Tevel's notes | Whole team | 2026-12-06 |
+| `docs/verifiability.md` | Aviel | 2026-12-07 |
+| Update "dev" in the domain model and glossary once ADR 7 fixes the split | Shay Hahiashvili | after ADR 7 |
+
+Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-shay-pr9-check.md)
