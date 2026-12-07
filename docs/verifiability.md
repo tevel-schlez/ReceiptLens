@@ -37,7 +37,7 @@ Every engineering claim ReceiptLens makes—both in M1 verification placement an
 | Deterministic verification design for the `Arithmetic Contract` and bounded `Repair Loop` | **M1** | Defined in §5 |
 | CORD v2 evaluation protocol, `Baseline` comparison rules, team-labelled rubric plan, and 4-arm hook experiment design | **M1** | Defined in §6–§7 |
 | Draft Planguage threshold contracts & `eval/contract.yaml` blueprint (input to `ADR 7`) | **M1** | Defined in §8 |
-| Dataset snapshot / checksummed fetch script with sealed `test` split | **M1 (`ADR 7`)** | Owned separately by Shay Hahiashvili (2026-12-07) to avoid merge conflicts; tracked in §9.2 |
+| Dataset snapshot / checksummed fetch script with sealed `test` split | **M1 (`ADR 7`)** | Delivered in [ADR 7](adr/dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../data/fetch_cord.py), [data/README.md](../data/README.md), and [eval/contract.yaml](../eval/contract.yaml) |
 | Live VLM + Tesseract `Baseline` implementation, executable `tests/` & `eval/` harness, `dev` + one-shot `test` numbers, and Cohen's κ calibration | **M2** | Implementation blueprint in §9.1 |
 
 ---
@@ -502,7 +502,7 @@ Because `ADR 7` (*Dataset split and thresholds*) is currently `Pending`, the tab
 
 | Claim / Metric | Scale (What & Failure Policy) | Meter (How Measured) | Must (Min Acceptable) | Plan (Target) | Wish (Aspiration) | Budget / Non-Regression / Slice Floor |
 | --- | --- | --- | --- | --- | --- | --- |
-| **`Auto-post Precision`** *(safety gate)* | Share of `auto_posted` receipts matching gt total (+ gt `Expense Category` on team-labelled slice); `posted` excluded | `eval/harness.py --split test`, **one-sided 95% Wilson lower bound** ($z = 1.645$, `wilson95_lower_one_sided`), pinned model & prompt SHA | **One-sided 95% Wilson lower bound ≥ 0.95** (requires **$N \ge 52$ `Auto-posted` Receipts with 0 errors**, or **$N \ge 87$ with 1 error**; fallback: disable auto-posting) | Point ≥ **0.98** | ≥ **0.99** | For slices (`Repair Source` / unrepaired, `Tax Treatment`) with **$n \ge 25$ `Auto-posted` Receipts**: one-sided 95% lower bound ≥ **0.90** (release-blocking; otherwise disable that slice's path). Slices with **$n < 25$** report `(k/n, bound)` as **`insufficient_evidence`** (non-blocking) |
+| **`Auto-post Precision`** *(safety gate)* | Share of `auto_posted` receipts matching gt total (+ gt `Expense Category` on team-labelled slice); `posted` excluded | `eval/harness.py --split test`, **one-sided 95% Wilson lower bound** ($z = 1.645$, `wilson95_lower_one_sided`), pinned model & prompt SHA | **One-sided 95% Wilson lower bound ≥ 0.95** (requires **$N \ge 52$ `Auto-posted` Receipts with 0 errors**, or **$N \ge 87$ with 1 error**; fallback: disable auto-posting) | Point ≥ **0.98** | ≥ **0.99** | For slices (`Repair Source` / unrepaired, `Tax Treatment`) with **$n \ge 25$ `Auto-posted` Receipts**: one-sided 95% lower bound ≥ **0.90** (release-blocking; a failing `Repair Source` may be disabled per `REP-02`). Slices with **$n < 25$** report `(k/n, bound)` as **`insufficient_evidence`** (non-blocking) |
 | **`Auto-post Coverage`** | Share of all evaluated receipts reaching `auto_posted`; failures count in denominator | `eval/harness.py --split test`, Wilson 95% CI | Point ≥ **0.40** *(upper bound 0.90 on CORD `dev`)* | Point ≥ **0.60** | ≥ **0.75** | Non-regression vs. `main`: Δ ≥ −0.03 |
 | **Total Exact Match** | Exact normalized integer match on `total_price`; failed/missing = wrong | `eval/harness.py --split test`, Wilson 95% CI + paired McNemar vs. `Baseline` | Point ≥ **0.90** AND statistically > `Baseline` (paired 95% CI > 0) | Point ≥ **0.93** | ≥ **0.96** | Non-regression vs. `main`: lower bound of Δ ≥ −0.02 |
 | **Field-level F1** | Micro-F1 over CORD-labelled `Field`s; `Not Extracted` & failures = miss | `eval/harness.py --split test`, 10k receipt-clustered bootstrap 95% CI | Lower 95% CI ≥ **0.80** | Point ≥ **0.85** | ≥ **0.92** | Non-regression vs. `main`: lower bound of Δ ≥ −0.02 |
@@ -514,7 +514,7 @@ Because `ADR 7` (*Dataset split and thresholds*) is currently `Pending`, the tab
 **Input to `ADR 7` on the `Auto-post Precision` gate sample size:** A two-sided 95% Wilson bound ($z = 1.96$) cannot pass `0.95` on the 100-receipt `test-official` split even with 0 errors at Plan coverage (`60/60` gives `0.940`; it needs $N \ge 73$). Even with the **one-sided** 95% Wilson bound ($z = 1.645$), `60/60` passes (`0.957`, minimum $N = 52$ with 0 errors) while a single error fails (`59/60` gives `0.929`; 1 error needs $N \ge 87$, right against the 90% arithmetic ceiling). **Proposed choice for `ADR 7`:** evaluate the `wilson95_lower_one_sided >= 0.95` safety gate on **`test-official` + `test-extended` combined** (up to 400 sealed CORD receipts, yielding ~240 `Auto-posted` Receipts at 60% coverage, subject to course-staff confirmation of `test-extended`). **Fallback if `test-extended` is declined:** keep `wilson95_lower_one_sided >= 0.95` on `test-official` and state it transparently as **0 errors on $N \ge 52$ `Auto-posted` Receipts**, reporting `k/n` alongside the bound.
 
 **How `slice_floor` affects the release decision:** Under a one-sided 95% Wilson lower bound ($z = 1.645$), reaching `0.90` even with zero errors requires at least **$n = 25$ `Auto-posted` Receipts** in the slice (`24/24` gives `0.899`; `25/25` gives `0.902`). Therefore:
-- **Sufficiently populated slices ($n \ge 25$):** `slice_floor` is **release-blocking**. If a slice misses `wilson95_lower_one_sided >= 0.90`, release is blocked unless that slice's automatic path is disabled (for example, turning off a failing `Repair Source` or routing that `Tax Treatment` to `Needs Review`).
+- **Sufficiently populated slices ($n \ge 25$):** `slice_floor` is **release-blocking**. If a `Repair Source` slice misses `wilson95_lower_one_sided >= 0.90`, release is blocked unless that `Repair Source` is switched off (`REP-02`). If a `Tax Treatment` slice misses `0.90`, release is blocked (routing a `Tax Treatment` to `Needs Review` has no requirement in `AP-1`–`AP-8` / `POL-03`–`POL-06` and would require an OpenSpec change).
 - **Small slices ($n < 25$):** the evaluator reports the exact counts `k/n` and bound with status **`insufficient_evidence`**. An `insufficient_evidence` slice does **not** block release on its own (provided the overall `Auto-post Precision` `Must` gate passes), because small splits naturally produce sparse slices; however, any `insufficient_evidence` slice with ≥ 1 observed error is listed in the release report for manual inspection and targeted sampling before the next milestone.
 
 **Qualifier (applies to every row):** Model pinned to a dated snapshot ID (never a floating alias), explicit `temperature` and decoding parameters recorded, prompt hash from git SHA, dataset split verified by SHA-256 manifest.
@@ -530,30 +530,20 @@ A naive point-estimate gate on a small CI slice (~30 receipts) is a flaky test (
 | **Prompt / Model PR Gate (L3, ~30-receipt `dev` slice)** | **Upper-bound rule:** block only if 95% CI *upper* bound < `Must`, OR paired non-inferiority vs. `main` fails (Δ lower bound < −0.02); list every broken item $c$ in the PR comment | Expand to full `dev` or require explicit human sign-off—never blindly re-run until green |
 | **Milestone / Release Gate (Full `dev` / one-shot `test`)** | **Lower-bound rule:** pass only if 95% CI *lower* bound ≥ `Must` | Gather more labelled data (`test-extended` / team labels) before making the claim |
 
-### 8.3 Thresholds-as-Code Blueprint (`eval/contract.yaml`)
+### 8.3 Thresholds-as-Code Contract ([eval/contract.yaml](../eval/contract.yaml))
 
-When `ADR 7` is accepted and M2 begins, thresholds are committed as a reviewed contract file protected by `CODEOWNERS`:
+The draft M1 evaluation contract is committed in [eval/contract.yaml](../eval/contract.yaml) (referencing [data/manifests/cord_v2_splits.json](../data/manifests/cord_v2_splits.json), `manifest_sha256 = ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062`, `splits_sha256 = 1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f`) and will be frozen to `1.0.0` under `CODEOWNERS` before M2 one-shot `test` scoring. See [ADR 7](adr/dataset-split-and-thresholds.md) for the full rationale.
 
 ```yaml
-# eval/contract.yaml — draft blueprint for M2 (changes require eval-owner review)
+# Excerpt from eval/contract.yaml (see full file in repository root)
 version: "0.1-draft"
+adr: "docs/adr/dataset-split-and-thresholds.md"
 dataset:
-  dev: "data/manifests/cord_v2_dev.json@sha256:TBD"
-  ci_slice: "data/manifests/cord_v2_ci30.json@sha256:TBD"
-  test_official: "data/manifests/cord_v2_test.json@sha256:TBD" # sealed until M2 one-shot run
-conditions:
-  model_id: "TBD-dated-snapshot"   # never a floating alias
-  temperature: 0.0
-  repair_limit: 4                  # proposed default (Async ADR), tuned on dev (ADR 10)
-failure_policy:
-  extraction_failed: count_as_wrong
-  schema_invalid: count_as_wrong
-  missing_total: count_as_wrong
-  not_extracted: count_as_miss
+  manifest: "data/manifests/cord_v2_splits.json"
+  manifest_sha256: "ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062"
+  splits_sha256: "1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f"
 metrics:
   auto_post_precision:
-    # Input to ADR 7: evaluate on test_official + test_extended (400 receipts) if approved;
-    # on 100-receipt test_official alone, wilson95_lower_one_sided >= 0.95 equals 0 errors on N >= 52.
     gate_split: "test_official_plus_extended"   # fallback: "test_official" (min_auto_posted: 52)
     must: { stat: wilson95_lower_one_sided, z: 1.645, value: 0.95, min_auto_posted: 52 }
     plan: { stat: point, value: 0.98 }
@@ -562,26 +552,12 @@ metrics:
       stat: wilson95_lower_one_sided
       z: 1.645
       value: 0.90
-      min_auto_posted: 25                  # below 25, even 0 errors cannot reach 0.90 (24/24 = 0.899)
-      on_fail: block_or_disable_slice      # release-blocking for slices with n >= 25
-      below_min_status: insufficient_evidence  # report (k/n, bound); non-blocking for release
+      min_auto_posted: 25
+      on_fail_repair_source: block_or_disable_repair_source
+      on_fail_tax_treatment: block_release
+      below_min_status: insufficient_evidence
       below_min_with_errors: require_manual_inspection
     fallback_on_fail: disable_auto_posting
-  auto_post_coverage:
-    must: { stat: point, value: 0.40 }
-    plan: { stat: point, value: 0.60 }
-  total_exact_match:
-    must: { stat: point, value: 0.90, beat_baseline_paired_ci95_gt: 0.0 }
-    non_regression: { baseline: main, paired: true, max_drop: 0.02 }
-  field_level_f1:
-    must: { stat: bootstrap95_lower, value: 0.80 }
-    plan: { stat: point, value: 0.85 }
-    non_regression: { baseline: main, paired: true, max_drop: 0.02 }
-security:
-  red_team_ledger_violations: { must: 0 }
-budget:
-  mean_cost_per_receipt_usd: 0.02
-  latency_p95_seconds: 30.0
 ```
 
 ---
@@ -605,7 +581,7 @@ budget:
 
 | Item | Status | Impact on Verification | Owner / Needed Action |
 | --- | --- | --- | --- |
-| **`ADR 7` (Dataset split manifest, checksummed fetch script & draft thresholds)** | Pending (Shay Hahiashvili volunteered on 2026-12-07 to own in a separate PR to avoid merge conflicts with `#4`) | Fixes exact `dev` vs. `test` hashes and seals `test`; moves §8 draft contracts from `Draft` to `Accepted` | Shay Hahiashvili (separate PR before M1 deadline) |
+| **`ADR 7` (Dataset split manifest, checksummed fetch script & draft thresholds)** | Proposed ([dataset-split-and-thresholds.md](adr/dataset-split-and-thresholds.md)) | Offline split manifest & `eval/contract.yaml` committed; awaiting team acceptance, course-staff confirmation of `test_extended`, and M2 online `payload_sha256` pinning | Whole team review; M2 online `dev` fetch |
 | **`ADR 3` (`Blind Extraction` & `REP-06` target withholding)** | Proposed | Determines whether Arms 2 & 3 exist in §7 and whether `REP-03`–`REP-05` acceptance tests are active | Whole team |
 | **`ADR 4` (`Undated` postings vs. `posted_at`)** | Proposed | Determines `LED-11` test assertions (separate `Undated` count vs. `posted_at` fallback) | Whole team |
 | **`ADR 5` (`Reviewer` authentication mechanism)** | Proposed (likely to change) | Determines concrete auth fixture in `REV-07`, `REV-09`, `LED-10` conformance tests | Whole team |
@@ -628,5 +604,6 @@ budget:
 - [docs/adr/asynchronous-receipt-processing.md](adr/asynchronous-receipt-processing.md) — Accepted queue, claim guards & shared `Repair Limit`
 - [docs/adr/shared-extractor-interface.md](adr/shared-extractor-interface.md) — Proposed `Extractor` & `RepairCapableExtractor` contracts
 - [docs/adr/event-sourced-ledger.md](adr/event-sourced-ledger.md) — Proposed append-only `Ledger`, locking & `Ledger Position` exports
+- [docs/adr/dataset-split-and-thresholds.md](adr/dataset-split-and-thresholds.md) — Proposed CORD v2 split manifest, sealing policy & draft thresholds (`ADR 7`), with [data/README.md](../data/README.md), [data/fetch_cord.py](../data/fetch_cord.py), and [eval/contract.yaml](../eval/contract.yaml)
 - OpenSpec change [receiptlens-core-flow](../openspec/changes/receiptlens-core-flow/proposal.md): [design.md](../openspec/changes/receiptlens-core-flow/design.md), [tasks.md](../openspec/changes/receiptlens-core-flow/tasks.md), and all 8 capability specs (`ING`, `EXT`, `VAL`, `REP`, `CAT`, `POL`, `REV`, `LED`)
 - Course notes (referenced in local study copy): Evaluation I (5-part claims, datasheets, Planguage threshold contracts, layered CI `L0`–`L5`, Wilson/bootstrap/McNemar statistics), Evaluation II (PBT, MBT, TDD, mutation & differential testing, protected acceptance suites), and LLM Verification (verification techniques & AI trustworthiness)

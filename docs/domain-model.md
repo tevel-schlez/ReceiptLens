@@ -153,7 +153,7 @@ If processing fails for a technical reason (a stopped worker, a storage error, L
 | INV-8 | All Amounts in one arithmetic rule have the same currency | Arithmetic Validation (deterministic) |
 | INV-9 | A Receipt has status `auto_posted` or `posted` if and only if it has exactly one active `posting` entry. The status change and the entry are written in one transaction: both or neither. | Ledger persistence (transaction) |
 
-INV-1 and INV-2, together with the **Line Rule** (quantity × unit price − line discount = line amount, where all three are printed), are the **Arithmetic Contract**. All comparisons are exact (Tolerance 0). These are the rules of ADR 2 (OpenSpec VAL-08 to VAL-13), adopted by the group on 2026-12-05. The P1 brief's original rules (Σ lines = subtotal; subtotal + tax + service = total) pass only 53 of 100 correctly labelled CORD dev receipts; the adopted rules pass 90 (§10).
+INV-1 and INV-2, together with the **Line Rule** (quantity × unit price − line discount = line amount, where all three are printed), are the **Arithmetic Contract**. All comparisons are exact (Tolerance 0). These are the rules of ADR 2 (OpenSpec VAL-08 to VAL-13), adopted by the group on 2026-12-05. The P1 brief's original rules (Σ lines = subtotal; subtotal + tax + service = total) pass only 53 of 100 correctly labelled CORD validation receipts; the adopted rules pass 90 (§10).
 
 ## 6. Bounded contexts
 
@@ -204,11 +204,11 @@ Voided Line Items and Sub-items are **in** the model: they are extracted as Line
 | Q4 | Should duplicates be detected by a hash of the image bytes or a hash of the extracted Fields? | **Decided:** image bytes (SHA-256), as in the project brief. It only catches re-uploads of the same file. A Duplicate goes straight to `needs_review` and is not processed. Matching different photos of one receipt is deferred. | [Async ADR](adr/asynchronous-receipt-processing.md) §2 |
 | Q5 | Which date does the monthly export use when a receipt has no date? | Proposed in ADR 4: none. The posting is **Undated**; monthly exports leave it out and report the number and total of Undated postings, so a Reviewer can add the date. `posted_at` is not used, because it would put an expense in the wrong month. | [ADR 4](adr/m1-decisions.md), OpenSpec LED-11 |
 | Q6 | What is the closed list of Expense Categories? | **Decided:** one Expense Category per Receipt, never split. The list is `meals`, `groceries`, `household`, `health_personal`, `office`, `electronics`, `clothing`, `transport` and `other`. A mixed Receipt gets the category whose items have the highest sum of line amounts; a tie goes to the one first in the list. Team labellers use the same rule. | Group decision 2026-12-05 (one per Receipt); [ADR 8](adr/m1-decisions.md), OpenSpec CAT-01, CAT-06 |
-| Q7 | What if the receipt prints no subtotal? | **Decided:** the Subtotal Rule gives `not_applicable` and the Total Rule uses Σ line amounts, adding only what the line prices do not include. 33 of 100 dev receipts have no subtotal. Under the brief's rules all 33 would always Need Review. | Group decision 2026-12-05; OpenSpec VAL-11, VAL-12 |
+| Q7 | What if the receipt prints no subtotal? | **Decided:** the Subtotal Rule gives `not_applicable` and the Total Rule uses Σ line amounts, adding only what the line prices do not include. 33 of 100 CORD validation receipts have no subtotal. Under the brief's rules all 33 would always Need Review. | Group decision 2026-12-05; OpenSpec VAL-11, VAL-12 |
 
 ## 10. Evidence from CORD v2 dev labels
 
-Measured on 2026-12-02 with [analysis/cord_contract_check.py](analysis/cord_contract_check.py), over the ground-truth labels of the 100 receipts in the CORD v2 dev ("validation") split. Labels only: no model was run. A receipt that fails here would fail **even with perfect Extraction**, so the pass rate is the **upper bound on how many receipts can be Auto-posted**.
+Measured on 2026-12-02 with [analysis/cord_contract_check.py](analysis/cord_contract_check.py), over the ground-truth labels of the 100 receipts in the CORD v2 official `validation` split (`dev_validation` inside the 600-receipt `dev` pool defined in [ADR 7](adr/dataset-split-and-thresholds.md)). Labels only: no model was run. A receipt that fails here would fail **even with perfect Extraction**, so the pass rate is the **upper bound on how many receipts can be Auto-posted**.
 
 | Contract version | Pass | Fail | Not checkable |
 | --- | --- | --- | --- |

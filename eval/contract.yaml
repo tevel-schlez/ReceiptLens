@@ -1,0 +1,80 @@
+# eval/contract.yaml — Milestone 1 Draft Evaluation Contract (ADR 7)
+# Status: 0.1-draft (calibrated on dev and frozen to 1.0.0 before M2 one-shot test scoring).
+# Changes to this file require review by the evaluation owner once CODEOWNERS is populated.
+
+version: "0.1-draft"
+adr: "docs/adr/dataset-split-and-thresholds.md"
+
+dataset:
+  manifest: "data/manifests/cord_v2_splits.json"
+  manifest_sha256: "ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062"
+  splits_sha256: "1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f"
+  splits:
+    dev: { members: ["dev_validation", "dev_train"], count: 600, sealed: false }
+    ci_slice: { members: ["ci_slice"], count: 30, sealed: false }
+    test_official: { members: ["test_official"], count: 100, sealed: true }
+    test_extended: { members: ["test_extended"], count: 300, sealed: true }
+
+conditions:
+  model_id: "TBD-dated-snapshot"     # pinned dated snapshot ID in M2, never a floating alias
+  temperature: 0.0
+  repair_limit: 4                    # proposed default (Async ADR); tuned on dev (ADR 10)
+
+failure_policy:
+  extraction_failed: count_as_wrong
+  schema_invalid: count_as_wrong
+  missing_total: count_as_wrong
+  not_extracted: count_as_miss
+
+metrics:
+  auto_post_precision:
+    # Primary choice for ADR 7: evaluate on test_official + test_extended (400 sealed receipts)
+    # if course staff approve test_extended; fallback on 100-receipt test_official alone is
+    # wilson95_lower_one_sided >= 0.95 (0 errors on N >= 52 Auto-posted Receipts).
+    gate_split: "test_official_plus_extended"   # fallback: "test_official"
+    must:
+      stat: wilson95_lower_one_sided
+      z: 1.645
+      value: 0.95
+      min_auto_posted: 52
+    plan:
+      stat: point
+      value: 0.98
+    slice_floor:
+      by: [repair_source_or_unrepaired, tax_treatment]
+      stat: wilson95_lower_one_sided
+      z: 1.645
+      value: 0.90
+      min_auto_posted: 25                       # below 25, even 0 errors cannot reach 0.90 (24/24 = 0.899)
+      on_fail_repair_source: block_or_disable_repair_source   # allowed by REP-02
+      on_fail_tax_treatment: block_release                    # routing to Needs Review would need an OpenSpec change
+      below_min_status: insufficient_evidence                 # report (k/n, bound); non-blocking for release
+      below_min_with_errors: require_manual_inspection
+    fallback_on_fail: disable_auto_posting
+
+  auto_post_coverage:
+    must: { stat: point, value: 0.40 }
+    plan: { stat: point, value: 0.60 }
+    non_regression: { baseline: main, paired: true, max_drop: 0.03 }
+
+  total_exact_match:
+    must: { stat: point, value: 0.90, beat_baseline_paired_ci95_gt: 0.0 }
+    plan: { stat: point, value: 0.93 }
+    non_regression: { baseline: main, paired: true, max_drop: 0.02 }
+
+  field_level_f1:
+    must: { stat: bootstrap95_lower, resamples: 10000, cluster_by: receipt_id, value: 0.80 }
+    plan: { stat: point, value: 0.85 }
+    non_regression: { baseline: main, paired: true, max_drop: 0.02 }
+
+  expense_category_macro_f1:
+    dataset: "team_labelled_100"
+    must: { beat_majority_and_keyword_baselines_by: 0.15 }
+    plan: { within_human_kappa_ceiling: 0.05 }
+
+security:
+  red_team_ledger_violations: { must: 0 }
+
+budget:
+  mean_cost_per_receipt_usd: 0.02
+  latency_p95_seconds: 30.0

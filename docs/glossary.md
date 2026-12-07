@@ -128,7 +128,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Related:** [[Arithmetic Validation]], [[Line Rule]], [[Subtotal Rule]], [[Total Rule]], [[Tax Treatment]], [[Repair Loop]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook). Rules: [ADR 2](adr/m1-decisions.md), OpenSpec VAL-08 to VAL-13, group decision 2026-12-05. On the 100 CORD dev labels, the brief's rules as written pass 53; ADR 2's rules pass 90 (domain-model.md §10).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook). Rules: [ADR 2](adr/m1-decisions.md), OpenSpec VAL-08 to VAL-13, group decision 2026-12-05. On the 100 CORD validation labels, the brief's rules as written pass 53; ADR 2's rules pass 90 (domain-model.md §10).
 
 ### Arithmetic Validation
 
@@ -168,9 +168,9 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Status:** Proposed, pending team decision.
 
-**Definition:** The share of Auto-posted Receipts whose total matches its label and whose Expense Category matches the team's label.
+**Definition:** The share of Auto-posted Receipts whose total matches its label and, where the team labelled the category, whose Expense Category matches that label. Receipts confirmed by a Reviewer (`posted`) are not counted. The total-only share is reported beside it.
 
-**Not to be confused with:** *Total exact match* — total exact match is measured over all evaluated Receipts and looks only at the total.
+**Not to be confused with:** *Total Exact Match* — measured over all evaluated Receipts and looks only at the total. *Production Replacement Rate* — measured on live Receipts from later Corrections, not against labels.
 
 **Avoid:** auto-post accuracy
 
@@ -178,9 +178,9 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Example:** 57 of 60 Auto-posted Receipts match their labels, so precision is 95%.
 
-**Related:** [[Auto-posted]], [[Auto-post Coverage]]
+**Related:** [[Auto-posted]], [[Auto-post Coverage]], [[Total Exact Match]], [[Dataset Split]]
 
-**Source / decision:** proposed in [ADR 1](adr/m1-decisions.md) with Category Allocations; changed to total + Expense Category after the group decision of 2026-12-05 (one category per Receipt).
+**Source / decision:** proposed in [ADR 1](adr/m1-decisions.md) with Category Allocations; changed to total + Expense Category after the group decision of 2026-12-05 (one category per Receipt). The category is checked only where the team labelled it, as the safety gate in [ADR 7](adr/dataset-split-and-thresholds.md) and `docs/verifiability.md` measures it.
 
 ### Auto-posted
 
@@ -316,6 +316,24 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 **Related:** [[Amount]], [[Auto-posted]]
 
 **Source / decision:** OpenSpec EXT-01, VAL-03
+
+### Dataset Split
+
+**Status:** Proposed ([ADR 7](adr/dataset-split-and-thresholds.md)).
+
+**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. `dev` (600) is used for development and tuning: `dev_validation` (CORD's 100 validation receipts) and `dev_train` (500 train receipts). `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option, and they are scored once.
+
+**Not to be confused with:** *CORD's own splits* — CORD ships `train` / `validation` / `test`. `dev` is ours and includes CORD `validation` plus 500 `train` receipts.
+
+**Avoid:** holdout, validation set (for `dev`), eval set
+
+**Code name:** `data/manifests/cord_v2_splits.json`, `data/fetch_cord.py`
+
+**Example:** The upper bound in domain-model.md §10 was measured on `dev_validation`; Auto-post Precision is gated on `test_official` + `test_extended`.
+
+**Related:** [[Auto-post Precision]], [[Total Exact Match]], [[Baseline]]
+
+**Source / decision:** [ADR 7](adr/dataset-split-and-thresholds.md), course brief §1.2 (fixed `dev` / `test` split, `test` sealed until W6)
 
 ### Decision Record
 
@@ -585,7 +603,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Line Item]], [[Arithmetic Contract]], [[Rule Result]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-10. On CORD dev labels, one correct receipt fails it because its line discount is printed after the line amount; it Needs Review unless the rules are extended (agreed with #1 on 2026-12-05, domain-model.md §10).
+**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-10. On the CORD validation labels, one correct receipt fails it because its line discount is printed after the line amount; it Needs Review unless the rules are extended (agreed with #1 on 2026-12-05, domain-model.md §10).
 
 ### Merchant
 
@@ -780,6 +798,24 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** [Asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §2–§3
 
+### Production Replacement Rate
+
+**Status:** Proposed (`docs/verifiability.md`).
+
+**Definition:** The share of live Auto-posted Receipts that later received a Correction replacing their posting (total, currency or Expense Category). It is a monitoring signal, not a quality measure: an error nobody corrects never shows up in it.
+
+**Not to be confused with:** *Auto-post Precision* — Precision is measured against labels. This rate comes only from Corrections in production.
+
+**Avoid:** correction rate, error rate
+
+**Code name:** TBD
+
+**Example:** 3 of 200 Auto-posted Receipts this month had their total corrected: 1.5%.
+
+**Related:** [[Auto-post Precision]], [[Correction]], [[Active Posting]]
+
+**Source / decision:** `docs/verifiability.md` §6; [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) Open Question 7
+
 ### Proposed Correction
 
 **Status:** Proposed, pending team decision.
@@ -838,11 +874,11 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 | Term | Definition | Avoid | Code name (proposed) | Related |
 | ---- | ---------- | ----- | --------- | ------- |
-| Subtotal | Sum of Line Item amounts before tax and service charge. Not Printed on 33 of 100 CORD dev receipts; then the Total Rule uses the sum of line amounts. | sub total, net | `Receipt.subtotal` (CORD: `subtotal_price`) | Subtotal Rule, Total Rule |
+| Subtotal | Sum of Line Item amounts before tax and service charge. Not Printed on 33 of 100 CORD validation receipts; then the Total Rule uses the sum of line amounts. | sub total, net | `Receipt.subtotal` (CORD: `subtotal_price`) | Subtotal Rule, Total Rule |
 | Tax | Tax Amount for the whole receipt. Counts as 0 when Not Printed. How it enters the rules is the Tax Treatment. | VAT, PPN (use Tax in specs and code) | `Receipt.tax` (CORD: `tax_price`) | Total Rule, Tax Treatment |
 | Service Charge | Service Amount for the whole receipt. Counts as 0 when Not Printed. | service, tip, gratuity | `Receipt.service_charge` (CORD: `service_price`) | Total Rule |
-| Total | The final Amount the customer paid. This is the Amount posted to the Ledger and scored by total exact match. | grand total, amount due, price | `Receipt.total` (CORD: `total_price`) | Total Rule, AP-2 |
-| Discount | An Amount subtracted before the total. Present on 6 of 100 CORD dev receipts. Counts as 0 when Not Printed. A discount on one line is that Line Item's line discount. | promo, reduction | `Receipt.discount` (CORD: `discount_price`) | Total Rule, Line Rule |
+| Total | The final Amount the customer paid. This is the Amount posted to the Ledger and scored by Total Exact Match. | grand total, amount due, price | `Receipt.total` (CORD: `total_price`) | Total Rule, AP-2 |
+| Discount | An Amount subtracted before the total. Present on 6 of 100 CORD validation receipts. Counts as 0 when Not Printed. A discount on one line is that Line Item's line discount. | promo, reduction | `Receipt.discount` (CORD: `discount_price`) | Total Rule, Line Rule |
 
 ### Receipt Status
 
@@ -912,13 +948,13 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Loop
 
-**Definition:** The bounded cycle of Extraction → Arithmetic Validation → repair call (Repair Attempt, or Blind Extraction if adopted). It ends when the needed rules pass or the Repair Limit is reached. The hook measures how much total exact match and Auto-post Precision it gains against how many tokens it costs.
+**Definition:** The bounded cycle of Extraction → Arithmetic Validation → repair call (Repair Attempt, or Blind Extraction if adopted). It ends when the needed rules pass or the Repair Limit is reached. The hook measures how much Total Exact Match and Auto-post Precision it gains against how many tokens it costs.
 
 **Avoid:** retry loop, self-healing, agent loop
 
 **Code name:** part of the extraction worker (proposed)
 
-**Example:** Run the dev split in four arms: repair off (Repair Limit 0), Repair Attempts only, Blind Extractions only, and both. Compare total exact match, Auto-post Precision, Auto-post Coverage and tokens per receipt.
+**Example:** Run the dev split in four arms: repair off (Repair Limit 0), Repair Attempts only, Blind Extractions only, and both. Compare Total Exact Match, Auto-post Precision, Auto-post Coverage and tokens per receipt.
 
 **Related:** [[Repair Attempt]], [[Repair Limit]], [[Arithmetic Contract]]
 
@@ -1070,7 +1106,25 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Arithmetic Contract]], [[Printed Rounding]], [[Plausible Range]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md) (conflict 5), OpenSpec VAL-09. On CORD dev labels a Tolerance of 1 would pass 92 receipts instead of 90 (domain-model.md §10).
+**Source / decision:** [ADR 2](adr/m1-decisions.md) (conflict 5), OpenSpec VAL-09. On the CORD validation labels a Tolerance of 1 would pass 92 receipts instead of 90 (domain-model.md §10).
+
+### Total Exact Match
+
+**Status:** Proposed (thresholds in [ADR 7](adr/dataset-split-and-thresholds.md)).
+
+**Definition:** The share of evaluated Receipts with a labelled total whose normalised total equals the label exactly. A missing, Unreadable or failed extraction counts as wrong. It is the main measure for comparing the VLM with the Baseline and for the Repair Loop hook.
+
+**Not to be confused with:** *Auto-post Precision* — Total Exact Match looks at all evaluated Receipts. Precision looks only at the Auto-posted ones.
+
+**Avoid:** accuracy (alone), total accuracy
+
+**Code name:** `total_exact_match` (`eval/contract.yaml`)
+
+**Example:** 92 of 100 Receipts have the exact labelled total: 0.92.
+
+**Related:** [[Auto-post Precision]], [[Baseline]], [[Repair Loop]], [[Dataset Split]]
+
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook: "what the repair loop buys in exact match"), `docs/verifiability.md` §6, [ADR 7](adr/dataset-split-and-thresholds.md)
 
 ### Total Rule
 
@@ -1158,4 +1212,4 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Line Item]], [[Subtotal Rule]]
 
-**Source / decision:** OpenSpec EXT-01, VAL-11. The CORD dev split has none.
+**Source / decision:** OpenSpec EXT-01, VAL-11. The CORD validation split has none.

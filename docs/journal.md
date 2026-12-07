@@ -975,3 +975,89 @@ Session export: [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel
 | Point Event-Sourced Ledger ADR Open Question 7 to `verifiability.md` §6.2 after PR #11 merges | Tevel Schlezinger | 2026-12-08 |
 
 Session export: [history/2026-12-07-tevel-pr11-review-pr9-fixes.md](../history/2026-12-07-tevel-pr11-review-pr9-fixes.md)
+
+
+### 2026-12-07 — ADR 7: CORD v2 split manifest, checksummed fetch script & draft thresholds
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-07 |
+| Start | 14:07 |
+| End | 14:35 |
+| Members | Aviel Pertsovsky (coordination with Shay Hahiashvili and Tevel Schlezinger via team chat; absent: Roni Ostrovsky) |
+| Type | individual work session with Antigravity |
+
+#### Planned
+
+- Take over the remaining Milestone 1 `ADR 7` deliverable (approved by Shay Hahiashvili) on a dedicated branch off updated `main` (`9922557`, after PR #11 and PR #12 merged).
+- Create the deterministic offline CORD v2 split manifest (`data/manifests/cord_v2_splits.json`), stdlib-only checksummed fetch script with mechanical sealing guards (`data/fetch_cord.py`), and dataset datasheet (`data/README.md`).
+- Write standalone [docs/adr/dataset-split-and-thresholds.md](adr/dataset-split-and-thresholds.md) and commit the draft thresholds-as-code contract in [eval/contract.yaml](../eval/contract.yaml).
+- Align [docs/adr/m1-decisions.md](adr/m1-decisions.md), [docs/verifiability.md](verifiability.md) (including Tevel's optional PR #11 note on `Tax Treatment` slices), [docs/domain-model.md](domain-model.md) §10, and `.gitignore`.
+- Run offline verification checks (manifest integrity, sealing guard, SHA-256 parity, 148 relative links/anchors, and glossary Avoid-word scan).
+
+#### Achieved
+
+- [x] Created deterministic CORD v2 split manifest [data/manifests/cord_v2_splits.json](../data/manifests/cord_v2_splits.json) (`seed = 202701`, `splits_sha256 = 1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f`, `manifest_sha256 = ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062`): `dev_validation` (100) + `dev_train` (500) = 600 `dev`, `ci_slice` (30 ⊂ `dev_validation`), sealed `test_official` (100), and sealed `test_extended` (300 disjoint from `dev_train`).
+- [x] Wrote stdlib-only [data/fetch_cord.py](../data/fetch_cord.py) with offline `--verify-manifest`, SHA-256 verification/pinning (`--record-checksums`), and a mechanical sealing guard that refuses `test_official` / `test_extended` (exit code 2) without `--i-confirm-unseal-test-for-m2`.
+- [x] Wrote dataset datasheet [data/README.md](../data/README.md) (source, CC BY 4.0 licence, sampling, known limitations, label provenance, usage, and errata policy) and added `data/raw/` to `.gitignore`.
+- [x] Authored standalone [docs/adr/dataset-split-and-thresholds.md](adr/dataset-split-and-thresholds.md) (`Proposed`) and committed draft [eval/contract.yaml](../eval/contract.yaml) (`0.1-draft`) with one-sided 95% Wilson lower bound (`wilson95_lower_one_sided`, $z = 1.645$, `min_auto_posted: 52`), `slice_floor` (`min_auto_posted: 25`, `below_min_status: insufficient_evidence`), and `on_fail_tax_treatment: block_release` (incorporating Tevel's PR #11 approval note).
+- [x] Aligned [docs/adr/m1-decisions.md](adr/m1-decisions.md) (ADR 7 summary & links), [docs/verifiability.md](verifiability.md) (§1.2, §8.1, §8.3, §9.2, References), and [docs/domain-model.md](domain-model.md) (§10 clarifying `dev_validation` inside the 600-receipt `dev` pool).
+- [x] Verified offline: `--verify-manifest` passes, sealing guards exit `2` on both `test_official` and `test_extended`, SHA-256 parity passes across `eval/contract.yaml`, `data/README.md`, and `docs/verifiability.md`, 148/148 relative links and anchors resolve across all 5 Markdown files (0 broken), and 0 glossary Avoid-word hits in the new files.
+- [x] Exported this session to [history/2026-12-07-aviel-adr7.md](../history/2026-12-07-aviel-adr7.md).
+
+#### Blockers / Decisions
+
+- Decision (Aviel Pertsovsky, proposed in ADR 7): keep Milestone 1 manifest and verification offline (`payload_sha256: null`, `pending_online_fetch`); pin upstream payload checksums on the first trusted online `dev` fetch in Milestone 2 while keeping `test_official` and `test_extended` strictly sealed.
+- Decision (Aviel Pertsovsky, aligned with Tevel's PR #11 note): for `slice_floor` (`n >= 25`), a failing `Repair Source` may be disabled (`REP-02`), whereas a failing `Tax Treatment` blocks release (`block_release`) until an OpenSpec change is proposed.
+- Open (carried to Milestone 2 / course staff): confirm with course staff whether `test_extended` (300 held-out `train` receipts) may be sealed alongside `test_official` for the `Auto-post Precision` gate.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Commit on `m1-adr7-dataset-split-and-thresholds`, push, and open ADR 7 PR to `main` with Tevel, Shay, and Roni as reviewers | Aviel Pertsovsky | 2026-12-07 |
+| Review and merge ADR 7 PR into `main` (merge commit) | Tevel Schlezinger / Whole team | 2026-12-07 |
+| Polish `README.md` and cut the `milestone-1` submission branch from `main` | Tevel Schlezinger / Whole team | 2026-12-08 |
+
+Session export: [history/2026-12-07-aviel-adr7.md](../history/2026-12-07-aviel-adr7.md)
+
+### 2026-12-07 — Review of Aviel's ADR 7 PR #13 and glossary alignment (#3)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-07 |
+| Start | 17:09 |
+| End | 17:30 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel — individual session) |
+| Type | review / individual work session with Claude Code |
+
+#### Planned
+
+- Review Aviel's [PR #13](https://github.com/tevel-schlez/ReceiptLens/pull/13) (ADR 7) against the glossary and the domain model.
+- Fix our part where ADR 7 needs it, then check the whole repository again before submission.
+
+#### Achieved
+
+- [x] Reviewed PR #13: no contradiction with the glossary or the domain model. Two points for our part: its precision gate counts only Auto-posted Receipts and checks the category, and it uses terms the glossary did not define.
+- [x] Glossary: Auto-post Precision now counts only Auto-posted Receipts, checks the Expense Category where the team labelled it, and reports the total-only share beside it ([ec4767e](https://github.com/tevel-schlez/ReceiptLens/commit/ec4767e)).
+- [x] Glossary: new entries Dataset Split, Total Exact Match and Production Replacement Rate (66 entries).
+- [x] Glossary and domain model: "CORD dev" changed to "CORD validation" where it meant the 100 validation receipts; "dev" now means the ADR 7 development pool. The domain-model §10 heading was kept so the links from ADR 7, `verifiability.md` and `data/README.md` still work.
+- [x] Checked all 25 docs (except `history/`): no broken link or anchor; every remaining mention of Provisionally Posted, Category Allocations or a tolerance of 1 explains that it was not adopted. Aviel's files were not changed.
+- [x] Posted a comment review on [PR #13](https://github.com/tevel-schlez/ReceiptLens/pull/13) (no approval): no contradictions; both points handled on our side.
+- [x] Opened [PR #14](https://github.com/tevel-schlez/ReceiptLens/pull/14) into `m1-adr7-dataset-split-and-thresholds`, reviewer Aviel. Fixed his two review points: a literal `{ADR7}` placeholder in Total Exact Match, and the Avoid word "flag" in Dataset Split ([2060708](https://github.com/tevel-schlez/ReceiptLens/commit/2060708)).
+- [ ] Check that the Mermaid diagrams render on GitHub — not done: needs the merged branch.
+
+#### Blockers / Decisions
+
+- Decision (Shay): align the glossary to ADR 7 instead of asking Aviel to change his files.
+- Decision (Shay): our PR targets Aviel's branch `m1-adr7-dataset-split-and-thresholds` (as #10 did for Roni), so #13 reaches `main` with both; merge with a merge commit, not squash.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review our PR and merge it into `m1-adr7-dataset-split-and-thresholds` | Aviel Pertsovsky | 2026-12-07 |
+| Merge PR #13 into `main` (merge commit) | Whole team | 2026-12-08 |
+| Cut the `milestone-1` submission branch and the `.txt` link | Whole team | 2026-12-08 |
+
+Session export: [history/2026-12-07-shay-adr7-alignment.md](../history/2026-12-07-shay-adr7-alignment.md)
