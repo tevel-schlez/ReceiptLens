@@ -786,3 +786,139 @@ Session export: `history/2026-12-06-roni-align-specs.md`
 | Update "dev" in the domain model and glossary once ADR 7 fixes the split | Shay Hahiashvili | after ADR 7 |
 
 Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-shay-pr9-check.md)
+
+
+### 2026-12-06 — Verification & evaluation plan in `docs/verifiability.md` (#4)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-06 |
+| Start | 19:24 |
+| End | 23:59 |
+| Members | Aviel Pertsovsky (absent: Shay Hahiashvili, Roni Ostrovsky, Tevel Schlezinger — individual session) |
+| Type | individual work session with Antigravity |
+
+#### Planned
+
+- Sync branch `4-m1-map-requirements-to-verification-methods-and-define-hook-evaluation` with the latest aligned specs, glossary, domain model, and ADRs ([PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) and [PR #10](https://github.com/tevel-schlez/ReceiptLens/pull/10), commit `08ed599`).
+- Review all 8 OpenSpec capability specs (82 requirements), [domain-model.md](domain-model.md), [glossary.md](glossary.md), all four ADR files in `docs/adr/`, [cord_contract_check.py](analysis/cord_contract_check.py), and the course evaluation and verification notes.
+- Author [docs/verifiability.md](verifiability.md) for [Issue #4](https://github.com/tevel-schlez/ReceiptLens/issues/4): verification ladder and layered CI policy, full requirement-to-verification mapping, `AP-1`–`AP-8` and `INV-1`–`INV-9` cross-walks, `Arithmetic Contract` and bounded `Repair Loop` verification, CORD v2 evaluation and `Baseline` comparison, 4-arm architectural hook experiment, and draft Planguage threshold contracts.
+- Run automated checks for requirement coverage, glossary Avoid terms, and relative link/anchor integrity.
+
+#### Achieved
+
+- [x] Synced branch `4-m1-map-requirements-to-verification-methods-and-define-hook-evaluation` to commit `08ed599` (all 2026-12-05/06 group decisions: two posting outcomes only, one `Expense Category` per `Receipt`, exact comparison in the `Arithmetic Contract`, `AP-1`–`AP-8`, 16 `Review Reason`s, 82 OpenSpec requirements).
+- [x] Authored [docs/verifiability.md](verifiability.md) (§1–§9):
+  - §1–§2: five-part validated claim framework, verification ladder (`L0`–`L5`, PBT, MBT, runtime contracts, replay cassettes, live statistical evaluation, targeted/red-team suites, human-in-the-loop), layered CI diagram, and non-determinism rules (dated snapshots, no retry-until-green, `CODEOWNERS` protection on `tests/acceptance/`).
+  - §3: complete requirement-to-verification traceability matrix covering all **82** OpenSpec requirements (`ING-01`–`ING-09`, `EXT-01`–`EXT-07`, `VAL-01`–`VAL-13`, `REP-01`–`REP-12`, `CAT-01`–`CAT-07`, `POL-01`–`POL-09`, `REV-01`–`REV-10`, `LED-01`–`LED-12`, `LED-14`–`LED-16`), marking every open ADR dependency.
+  - §4: cross-walk tables for `AP-1`–`AP-8` (and all 16 `Review Reason`s), `INV-1`–`INV-9`, and generative PBT/MBT properties.
+  - §5: deterministic verification design for the `Arithmetic Contract` (`VAL-07`–`VAL-13`, citing the 90/100 CORD `dev` upper bound) and bounded `Repair Loop` (`REP-01`–`REP-12`, `REP-06` no-target-leakage payload inspection, three separate limits across `Delivery Attempt` crashes).
+  - §6: CORD v2 evaluation protocol (Field-level F1 with `Not Extracted` as miss, Total Exact Match, TED accuracy, labelled `Auto-post Precision` separated from production replacement rate to answer Event-Sourced Ledger ADR Q7, `Auto-post Coverage`, `Baseline` comparison, dual-human Cohen's κ on ≥ 100 receipts, SROIE/team OOD slice, and L4 red-team prompt-injection & smudged-subtotal suites).
+  - §7: 4-arm paired architectural hook experiment (Repair Off, Repair Attempts Only, Blind Extractions Only, Combined under one shared `Repair Limit`), McNemar's test and paired bootstrap CIs, broken-item ($c$) inspection, stratified precision by `Repair Source` / `Repair Classification` / `Tax Treatment`, OpenTelemetry token/cost/latency accounting (timed-out unknown usage recorded as `unknown`, not `0`), and `dev` `Repair Limit` sweep for `ADR 10`.
+  - §8–§9: draft Planguage threshold contracts, three-state CI gating policy, `eval/contract.yaml` blueprint (input to `ADR 7`), M2 test directory blueprint, and open verification dependencies register.
+- [x] Automated verification pass on `docs/verifiability.md`: 82/82 OpenSpec requirements present, 8/8 `AP-1`–`AP-8`, 9/9 `INV-1`–`INV-9`, 16/16 `Review Reason`s, 49/49 relative links and anchors resolved (0 broken), and 0 unintended glossary Avoid terms (caught and replaced 2 hits: `reference model` and `benchmark`).
+- [ ] Open PR to `main` — held until [PR #10](https://github.com/tevel-schlez/ReceiptLens/pull/10) → [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) merge into `main` so the PR diff isolates Issue #4 cleanly.
+
+#### Blockers / Decisions
+
+- Decision (Aviel Pertsovsky, proposed for #4): distinguish labelled `Auto-post Precision` (ground truth total + `Expense Category`, per glossary) from production replacement rate (share of `auto_posted` receipts later replaced by a `Correction`), reporting the latter separately as a live drift indicator (addresses Event-Sourced Ledger ADR Open Question 7).
+- Decision (Aviel Pertsovsky, proposed for #4): adopt layered CI (`L0`–`L5`) with replay cassettes on every PR, three-state statistical gates (upper-bound for PRs, lower-bound for releases), and zero retry-until-green for stochastic checks.
+- Coordination: open PR for #4 once PR #10 and PR #9 merge into `main` (with a merge commit).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review and merge PR #10 into `roni/specs` and PR #9 into `main` (merge commit) | Aviel Pertsovsky | 2026-12-07 |
+| Export full session transcript to `history/2026-12-06-aviel-issue4.md`, merge `main`, and open PR (`Closes #4`) | Aviel Pertsovsky | 2026-12-07 |
+
+Session export: [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md)
+
+### 2026-12-07 — PR #10 / PR #9 merge coordination, ADR 7 scope split & full Issue #4 session export (#4)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-07 |
+| Start | 10:07 |
+| End | 12:15 |
+| Members | Aviel Pertsovsky (coordination with Shay Hahiashvili via team chat; absent: Roni Ostrovsky, Tevel Schlezinger) |
+| Type | review / individual work session with Antigravity |
+
+#### Planned
+
+- Coordinate remaining M1 deliverables before the 2026-12-08 deadline with Shay Hahiashvili (`ADR 7`, Tevel's PR #9 follow-up notes, and Issue #4).
+- Review and merge [PR #10](https://github.com/tevel-schlez/ReceiptLens/pull/10) into `roni/specs` and [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) into `main` (merge commits, not squash) so Shay does not self-approve PR #10 and Issue #4 can target an up-to-date `main`.
+- Update [docs/verifiability.md](verifiability.md) and [docs/journal.md](journal.md) for author-name consistency (`Aviel Pertsovsky`) and `ADR 7` ownership, and export the complete multi-day session transcript into [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md).
+- Commit only Issue #4 files (leaving `ADR 7` files untouched to avoid merge conflicts with Shay) and open the Pull Request for [Issue #4](https://github.com/tevel-schlez/ReceiptLens/issues/4).
+
+#### Achieved
+
+- [x] Agreed with Shay Hahiashvili on M1 split of remaining work: Shay owns closing `ADR 7` (dataset split manifest, checksummed CORD fetch script with `test` sealed, and finalized initial thresholds) in a separate PR; Aviel Pertsovsky commits only Issue #4 deliverables (`docs/verifiability.md`, `docs/journal.md`, `history/2026-12-06-aviel-issue4.md`) to prevent merge conflicts.
+- [x] Agreed to review and merge [PR #10](https://github.com/tevel-schlez/ReceiptLens/pull/10) (`3-m1-category-list-followup` → `roni/specs`) and [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) (`roni/specs` → `main`) using merge commits so PR #10 is peer-approved rather than self-approved by Shay.
+- [x] Updated [docs/verifiability.md](verifiability.md) and [docs/journal.md](journal.md) to use `Aviel Pertsovsky` consistently and reflect Shay's ownership of `ADR 7` (§1.2, §9.2).
+- [x] Generated the complete exported session transcript in [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md) from the Antigravity conversation log (matching the format and thoroughness of teammates' `history/` exports, with personal phone numbers redacted).
+- [x] Re-ran automated checks on `docs/verifiability.md` and `docs/journal.md`: 82/82 OpenSpec requirements, 8/8 `AP-1`–`AP-8`, 9/9 `INV-1`–`INV-9`, 16/16 `Review Reason`s, 0 unintended glossary Avoid terms, and 100% valid relative links and anchors.
+- [ ] Merge PR #10 and PR #9 on GitHub, sync `main` into branch `#4`, and open PR (`Closes #4`) — ready to execute immediately after this commit.
+
+#### Blockers / Decisions
+
+- Decision (team chat, 2026-12-07): Shay Hahiashvili takes ownership of `ADR 7` (split manifest, checksummed CORD download script, initial thresholds). Aviel Pertsovsky keeps §8 of `docs/verifiability.md` as draft Planguage input to `ADR 7` and does not commit `ADR 7` files in PR `#4`, avoiding merge conflicts.
+- Decision (team chat, 2026-12-07): Aviel Pertsovsky reviews and merges PR #10 → `roni/specs` and PR #9 → `main` via **Create a merge commit** (not squash) so every teammate's commits stay attributed and no author self-approves a PR.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Approve & merge PR #10 into `roni/specs`, then approve & merge PR #9 into `main` (merge commit) | Aviel Pertsovsky | 2026-12-07 |
+| Merge updated `origin/main` into `#4` branch, push, and open PR (`Closes #4`) with Shay, Roni, and Tevel as reviewers | Aviel Pertsovsky | 2026-12-07 |
+| Review and merge Issue #4 PR into `main` | Shay Hahiashvili, Roni Ostrovsky, Tevel Schlezinger | 2026-12-07 |
+| Deliver `ADR 7` (dataset split manifest, checksummed CORD script, initial thresholds) | Shay Hahiashvili | 2026-12-07 |
+| Address Roni's PR #9 notes on Tevel's ADRs, README, and journal links; prepare M1 submission branch | Whole team | 2026-12-07 |
+
+Session export: [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md)
+
+
+### 2026-12-07 — Address PR review comments on `docs/verifiability.md` (#4)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-07 |
+| Start | 13:06 |
+| End | 13:55 |
+| Members | Aviel Pertsovsky (absent: Shay Hahiashvili, Roni Ostrovsky, Tevel Schlezinger — review follow-up session with Antigravity) |
+| Type | review follow-up with Antigravity |
+
+#### Planned
+
+- Finish merging `origin/main` (after approving and merging [PR #10](https://github.com/tevel-schlez/ReceiptLens/pull/10) and [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)), push branch `#4`, and open [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11) for [Issue #4](https://github.com/tevel-schlez/ReceiptLens/issues/4).
+- Verify M1 submission branch details and confirm CORD v2 Field-level F1 and Total Exact Match coverage for Issue #4.
+- Address every review comment from Tevel Schlezinger on [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11) (initial 6 notes plus follow-up comment on `slice_floor` release behavior) in [docs/verifiability.md](verifiability.md), re-run automated verification checks, and update [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md).
+
+#### Achieved
+
+- [x] Approved and merged [PR #10](https://github.com/tevel-schlez/ReceiptLens/pull/10) into `roni/specs` and [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) into `main`, synced `origin/main` cleanly into branch `4-m1-map-requirements-to-verification-methods-and-define-hook-evaluation`, pushed, and opened [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11).
+- [x] Addressed all 6 review notes from Tevel Schlezinger in [docs/verifiability.md](verifiability.md):
+  - **Note 1 (`Auto-post Precision` `Must` gate, §6.2, §8.1, §8.3):** specified the **one-sided 95% Wilson lower bound** ($z = 1.645$, `wilson95_lower_one_sided`), documented the exact minimum sample size ($N \ge 52$ `Auto-posted` Receipts with 0 errors; $N \ge 87$ with 1 error), and recorded an explicit proposal as input to `ADR 7`: run the gate on `test-official` + `test-extended` combined (up to 400 sealed receipts) if course staff approve `test-extended`, with an explicit fallback on 100-receipt `test-official` stated as 0 errors on $N \ge 52$ `Auto-posted` Receipts.
+  - **Note 2 (`missing_date`, §4.1):** aligned wording with `POL-07` and `POL-08` ("date validity is stored in every `Decision Record` (`POL-08`); the `missing_date` reason is added only when the `Receipt` is in the `Review Queue` for another reason (`POL-07`)").
+  - **Note 3 (Slice labels vs. defined enum values, §6.2, §7.2):** renamed the unrepaired slice to **First Extraction only (no repair)** / **no repair** instead of listing `first_extraction` or `none` as `Repair Source` / `Repair Classification` enum values (keeping `attempt_type = first_extraction` as an OpenTelemetry span attribute in §7.3).
+  - **Note 4 (Spec type wording, §3 intro):** clarified that requirement IDs match the spec files verbatim and requirement types match with constraint explanations shortened in the tables.
+  - **Note 5 (Glossary Avoid words):** replaced `flag` with `indicator` (`VAL-13`, `POL-08`), and replaced `retry` alone with spec terms (`second try` in `REP-02`, `requested again` / `another try` in `CAT-02`, `runs again` / `repeated posting runs` in `LED-04` and §5.2, `repeated command` in `LED-16`).
+  - **Note 6 (`tsc --strict`, §2.1):** qualified as `(if a TypeScript UI is added, ADR 16)`.
+- [x] Addressed Tevel's follow-up comment on [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11#issuecomment-7481066749) (`slice_floor` in §8.1 & §8.3): specified `min_auto_posted: 25` (below 25, even 0 errors cannot reach 0.90 under `wilson95_lower_one_sided`), made slices with $n \ge 25$ release-blocking (`block_or_disable_slice`), and defined slices with $n < 25$ as **`insufficient_evidence`** (reporting `k/n` and bound, non-blocking for release, with manual inspection required if ≥ 1 error occurs).
+- [x] Re-ran automated verification checks on `docs/verifiability.md` (82/82 requirements, 8/8 `AP-1`–`AP-8`, 9/9 `INV-1`–`INV-9`, 16/16 `Review Reason`s, 49/49 relative links/anchors, 0 unintended Avoid terms) and appended this follow-up session to [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md).
+
+#### Blockers / Decisions
+
+- Decision (Aviel Pertsovsky, proposed input to `ADR 7`): use the one-sided 95% Wilson lower bound (`wilson95_lower_one_sided >= 0.95`, $z = 1.645$) evaluated on `test-official` + `test-extended` combined if approved by course staff, falling back to `0 errors on N >= 52 Auto-posted Receipts` on `test-official` alone.
+- Decision (Aviel Pertsovsky, proposed input to `ADR 7`): `slice_floor` (`wilson95_lower_one_sided >= 0.90`) is release-blocking (`block_or_disable_slice`) for slices with $n \ge 25$ `Auto-posted` Receipts; slices with $n < 25$ are reported as `insufficient_evidence` (non-blocking for release, with manual inspection if ≥ 1 error is observed).
+- Coordination (merge note): Tevel's branch for the PR #9 follow-up notes also appends to `docs/journal.md` and fixes older history links; whichever PR merges second will resolve the journal conflict by keeping both sides.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Commit and push review fixes, reply to Tevel's 6 review notes on the PR | Aviel Pertsovsky | 2026-12-07 |
+| Approve and merge Issue #4 PR into `main` (merge commit) | Tevel Schlezinger / Whole team | 2026-12-07 |
+| Freeze `ADR 7` thresholds (incorporating Note 1 input), finish PR #9 follow-up notes, and cut the M1 submission branch from `main` | Whole team | 2026-12-07 |
+
+Session export: [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md)
