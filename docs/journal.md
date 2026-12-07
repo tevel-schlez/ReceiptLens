@@ -1020,3 +1020,43 @@ Session export: [history/2026-12-07-tevel-pr11-review-pr9-fixes.md](../history/2
 | Polish `README.md` and cut the `milestone-1` submission branch from `main` | Tevel Schlezinger / Whole team | 2026-12-08 |
 
 Session export: [history/2026-12-07-aviel-adr7.md](../history/2026-12-07-aviel-adr7.md)
+
+### 2026-12-07 — Review of Aviel's ADR 7 PR #13 and glossary alignment (#3)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-07 |
+| Start | 17:09 |
+| End | 17:30 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel — individual session) |
+| Type | review / individual work session with Claude Code |
+
+#### Planned
+
+- Review Aviel's [PR #13](https://github.com/tevel-schlez/ReceiptLens/pull/13) (ADR 7) against the glossary and the domain model.
+- Fix our part where ADR 7 needs it, then check the whole repository again before submission.
+
+#### Achieved
+
+- [x] Reviewed PR #13: no contradiction with the glossary or the domain model. Two points for our part: its precision gate counts only Auto-posted Receipts and checks the category, and it uses terms the glossary did not define.
+- [x] Glossary: Auto-post Precision now counts only Auto-posted Receipts, checks the Expense Category where the team labelled it, and reports the total-only share beside it ([ec4767e](https://github.com/tevel-schlez/ReceiptLens/commit/ec4767e)).
+- [x] Glossary: new entries Dataset Split, Total Exact Match and Production Replacement Rate (66 entries).
+- [x] Glossary and domain model: "CORD dev" changed to "CORD validation" where it meant the 100 validation receipts; "dev" now means the ADR 7 development pool. The domain-model §10 heading was kept so the links from ADR 7, `verifiability.md` and `data/README.md` still work.
+- [x] Checked all 25 docs (except `history/`): no broken link or anchor; every remaining mention of Provisionally Posted, Category Allocations or a tolerance of 1 explains that it was not adopted. Aviel's files were not changed.
+- [x] Posted a comment review on [PR #13](https://github.com/tevel-schlez/ReceiptLens/pull/13) (no approval): no contradictions; both points handled on our side.
+- [ ] Check that the Mermaid diagrams render on GitHub — not done: needs the merged branch.
+
+#### Blockers / Decisions
+
+- Decision (Shay): align the glossary to ADR 7 instead of asking Aviel to change his files.
+- Decision (Shay): our PR targets Aviel's branch `m1-adr7-dataset-split-and-thresholds` (as #10 did for Roni), so #13 reaches `main` with both; merge with a merge commit, not squash.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review our PR and merge it into `m1-adr7-dataset-split-and-thresholds` | Aviel Pertsovsky | 2026-12-07 |
+| Merge PR #13 into `main` (merge commit) | Whole team | 2026-12-08 |
+| Cut the `milestone-1` submission branch and the `.txt` link | Whole team | 2026-12-08 |
+
+Session export: [history/2026-12-07-shay-adr7-alignment.md](../history/2026-12-07-shay-adr7-alignment.md)
