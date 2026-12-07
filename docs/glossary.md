@@ -16,7 +16,10 @@ Add a glossary entry for each domain concept introduced or used in your part of 
 
 Make sure `AGENTS.md` or `CLAUDE.md` references this file so coding agents can use the same terminology.
 
-## Glossary entries structure
+<details>
+<summary>Glossary entry template &amp; example (click to expand)</summary>
+
+### Glossary entries structure
 
 <!-- Copy the template below for each new term. Replace all placeholders in the copied entry. -->
 
@@ -34,8 +37,7 @@ Make sure `AGENTS.md` or `CLAUDE.md` references this file so coding agents can u
 
 **Source / decision:** <Link to the relevant requirement, OpenSpec section, ADR, or GitHub issue.>
 
-
-## Example Entry — Line Item
+### Example Entry — Line Item
 
 **Definition:** A product or service listed on a receipt. A line item can include a description, quantity, unit price, and line amount.
 
@@ -50,6 +52,8 @@ Make sure `AGENTS.md` or `CLAUDE.md` references this file so coding agents can u
 **Related:** [[Receipt]], [[Ledger Entry]]
 
 **Source / decision:** [ReceiptLens project description](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm)
+
+</details>
 
 
 ## Official Glossary
@@ -1015,6 +1019,8 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 **Avoid:** admin, operator, user (alone), auditor
 
 **Code name:** `Correction.reviewer`, `LedgerEntry.posted_by = reviewer` (proposed)
+
+**Example:** A Reviewer opens receipt R-0042 from the Review Queue, corrects the total from Rp 54,500 to Rp 45,500, and confirms it as `posted`.
 
 **Related:** [[Human Review]], [[Correction]]
 

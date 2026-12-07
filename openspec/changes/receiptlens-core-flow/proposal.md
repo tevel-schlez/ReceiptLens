@@ -17,7 +17,7 @@ ReceiptLens must turn receipt photos into an auditable Ledger in which every pos
 - Define who can confirm a Receipt and how posted Receipts are changed.
 - Write every Receipt Status change and its Ledger Entry in one atomic write (INV-9).
 
-Numeric targets for quality, cost and latency are **not** included (ADR 7, pending).
+Numeric targets for quality, cost and latency are kept out of the behavioral specs and defined as draft contracts in [ADR 7](../../../docs/adr/dataset-split-and-thresholds.md) and [eval/contract.yaml](../../../eval/contract.yaml).
 
 ## Capabilities
 
@@ -94,4 +94,4 @@ The glossary and domain model were aligned with the 2026-12-05 decisions in [PR 
 - **Glossary:** this change first proposed 23 entries, including Not Extracted. [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8) merged them into the glossary with a status each (Decided, Proposed or Not adopted).
 - **Code:** none exists yet. New backend domain core, extraction worker, object store, queue and Ledger persistence.
 - **External:** a VLM and an LLM provider, not chosen yet (ADR 9).
-- **M1 gap:** the dataset split and draft thresholds are M1 deliverables and are not covered here.
+- **Dataset split & draft thresholds (ADR 7):** delivered in [docs/adr/dataset-split-and-thresholds.md](../../../docs/adr/dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../../data/fetch_cord.py), and [eval/contract.yaml](../../../eval/contract.yaml).
