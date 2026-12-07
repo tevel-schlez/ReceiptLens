@@ -1044,6 +1044,7 @@ Session export: [history/2026-12-07-aviel-adr7.md](../history/2026-12-07-aviel-a
 - [x] Glossary and domain model: "CORD dev" changed to "CORD validation" where it meant the 100 validation receipts; "dev" now means the ADR 7 development pool. The domain-model §10 heading was kept so the links from ADR 7, `verifiability.md` and `data/README.md` still work.
 - [x] Checked all 25 docs (except `history/`): no broken link or anchor; every remaining mention of Provisionally Posted, Category Allocations or a tolerance of 1 explains that it was not adopted. Aviel's files were not changed.
 - [x] Posted a comment review on [PR #13](https://github.com/tevel-schlez/ReceiptLens/pull/13) (no approval): no contradictions; both points handled on our side.
+- [x] Opened [PR #14](https://github.com/tevel-schlez/ReceiptLens/pull/14) into `m1-adr7-dataset-split-and-thresholds`, reviewer Aviel. Fixed his two review points: a literal `{ADR7}` placeholder in Total Exact Match, and the Avoid word "flag" in Dataset Split ([2060708](https://github.com/tevel-schlez/ReceiptLens/commit/2060708)).
 - [ ] Check that the Mermaid diagrams render on GitHub — not done: needs the merged branch.
 
 #### Blockers / Decisions

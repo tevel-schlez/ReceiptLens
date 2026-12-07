@@ -56,6 +56,9 @@
             with perfect Extraction**, so the pass rate is the **upper bo
            und on how many receipts can be Auto-posted**.
       212 
+  ⎿  (files that changed while this command ran, by the command or by
+     another process; a convenience view, not a review or audit of the
+     command)
 
 ● Running the link scan again, and checking that any glossary term the specs
   link to still exists:
@@ -393,3 +396,60 @@
 
   I haven't checked whether this repo turns on GitHub's automatic retargeting.
   Merging ours first avoids that question.
+
+> <ide_opened_file>The user opened the file c:\Users\shayh\Documents\Visual
+  Studio Code\ReceiptLens\history\2026-12-07-shay-adr7-alignment.md in the IDE.
+  This may or may not be related to the current task.</ide_opened_file>
+
+> updated history, commit it and ill notify them
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● I committed and pushed the updated export as df23287. PR #14 now has 3
+  commits, and your branch matches GitHub. I checked the export again for
+  secrets and your email before committing, and found neither.
+
+  The message for the group: Aviel merges #14 into his branch, then the team
+  merges #13 into main with a merge commit, not squash.
+
+  Anything else we discuss in this session won't be in the export unless you
+  export again.
+
+> <ide_opened_file>The user opened the file c:\Users\shayh\Documents\Visual
+  Studio Code\ReceiptLens\history\2026-12-07-shay-adr7-alignment.md in the IDE.
+  This may or may not be related to the current task.</ide_opened_file>
+
+> from Aviel's review we have a minor spelling issue, lets fix that and commit
+  the change
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Aviel's two points are both being fixed, and since my link check missed the
+  {ADR7} placeholder, I'm now searching for other {...} placeholders and uses of
+  "flag". · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Two glossary and domain-model lines use "flags" to mean Line Item yes/no
+  fields, not Needs Review, so I'm leaving them alone and fixing the two lines
+  Aviel flagged. · summary
+
+● Bash(cd "c:/Users/shayh/Documents/Visual Studio Code/ReceiptLens"; python -I -
+      <<'EOF'
+      p='docs/glossary.md'; t=open(p,encoding='utf-8').read()…)
+  ⎿  1 file changed (binary, mode only, too large, or hidden by a Read
+     rule)
+     docs\glossary.md
+
+● I fixed both points from Aviel's review in commit 2060708 and pushed it to
+  #14:
+  - In Total Exact Match, the leftover {ADR7} placeholder is now a real link to
+    ADR 7.
+  - In Dataset Split, "explicit flag" now reads "explicit CLI option", so it no
+    longer uses an Avoid word.
+
+  Aviel said he would approve and merge #14 into his branch once {ADR7} was
+  fixed, so he can go ahead now.
+
+  I didn't reply to Aviel on the PR, and today's journal entry doesn't mention
+  this fix yet. If you want either, say so and I'll add it.
