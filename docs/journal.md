@@ -424,7 +424,7 @@ Session export: same file as the meeting above.
 - [x] Updated [glossary.md](glossary.md): new technical terms ProcessingJob and Delivery Attempt; Duplicate, Needs Review (`processing_failed`), Repair Limit, Repair Attempt, Blind Extraction and Receipt Status aligned.
 - [x] Updated [m1-decisions.md](adr/m1-decisions.md): ADR 11 links to the async ADR; ADR 3 and ADR 10 describe the shared Repair Limit instead of separate limits. No ADR status was changed.
 - [ ] Commit and open the PR for #2 — not done: the changes are waiting for review.
-- [x] Exported this session to [history/2026-12-04-tevel-issue2.md](../history/2026-12-04-tevel-issue2.md).
+- [x] Exported this session to `history/2026-12-04-tevel-issue2.md`. That file was later merged into the consolidated history below (commit 1f5af24).
 - [x] Consolidated history: [section 1 of history/2026-12-04-to-05-tevel-issue2.md](../history/2026-12-04-to-05-tevel-issue2.md#1-asynchronous-receipt-processing-adr). It adds the final check at 23:19, which the export does not contain, reconstructed from the raw transcript.
 - [ ] `docs/adr/event-sourced-ledger.md` and `docs/adr/shared-extractor-interface.md` — not done: both files are still empty.
 
@@ -567,7 +567,7 @@ Session export: same file as the meeting above.
   - `openspec validate receiptlens-core-flow --strict` is valid (83 requirements, 191 scenarios);
   - the branch had no unpushed commits and a clean working tree;
   - no secrets or `.env` files in the diff against `main`.
-- [x] Exported this session to [history/2026-12-05-tevel-issue2-ledger.md](../history/2026-12-05-tevel-issue2-ledger.md). It contains the Ledger portion of the conversation; the earlier Shared Extractor portion is preserved in [history/2026-12-05-tevel-issue2.md](../history/2026-12-05-tevel-issue2.md).
+- [x] Exported this session to `history/2026-12-05-tevel-issue2-ledger.md` (the Ledger portion) and `history/2026-12-05-tevel-issue2.md` (the earlier Shared Extractor portion). Both files were later merged into the consolidated history below (commit 1f5af24).
 - [x] Consolidated history: [section 3 of history/2026-12-04-to-05-tevel-issue2.md](../history/2026-12-04-to-05-tevel-issue2.md#3-event-sourced-ledger-adr), through the creation of PR #7 and the final journal update.
 
 #### Blockers / Decisions
@@ -922,3 +922,56 @@ Session export: [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel
 | Freeze `ADR 7` thresholds (incorporating Note 1 input), finish PR #9 follow-up notes, and cut the M1 submission branch from `main` | Whole team | 2026-12-07 |
 
 Session export: [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md)
+
+### 2026-12-07 — Review PR #11 and fix the notes for #2 from PR #9
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-07 |
+| Start | 13:03 |
+| End | 13:56 |
+| Members | Tevel Schlezinger (absent: Shay Hahiashvili, Roni Ostrovsky, Aviel — individual session) |
+| Type | review / individual work session with Claude Code |
+
+#### Planned
+
+- Review Aviel's [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11) (`docs/verifiability.md`, #4) against the OpenSpec change, the glossary, the domain model and the ADRs.
+- Fix the notes for #2 that Roni listed in [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) (journal entry of 2026-12-06): the Shared Extractor and Event-Sourced Ledger ADRs, `README.md`, and the history links in Tevel's journal entries.
+
+#### Achieved
+
+- [x] Reviewed [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11) and posted the review as a comment review (13:22):
+  - checked mechanically against `main` after PRs #9 and #10: all 82 requirement IDs mapped; AP-1 to AP-8 and the 16 Review Reasons match the glossary; all relative links and anchors in `verifiability.md` resolve; the POL-09 fixture and the CORD numbers (53/100, 90/100) match; no secrets in the history export;
+  - one note that affects a decision: with a 100-receipt `test`, the Must gate "95% lower bound of Auto-post Precision ≥ 0.95" needs 0 errors and at least 52 Auto-posted Receipts (one-sided Wilson), or 73 (two-sided), and the document does not say which bound;
+  - wording notes: `missing_date` described as present in every Decision Record (POL-07 says otherwise); `first_extraction` and `none` used as Repair Source and Repair Classification values; six requirement types shortened although §3 says "verbatim"; "flag" and "retry" (Avoid words); `tsc --strict` with no TypeScript part decided.
+- [x] Re-reviewed PR #11 after Aviel's fixes:
+  - 6fe3d76 fixes all six notes. The gate now uses the one-sided Wilson bound, states the minimums (52 Auto-posted with 0 errors, 87 with 1), and proposes `test-official` + `test-extended` as input to ADR 7;
+  - asked on the PR (13:48) how `slice_floor` affects release, since a slice needs at least 25 Auto-posted Receipts to reach 0.90;
+  - e54998b answers it: slices with n ≥ 25 block release unless their path is disabled; smaller slices are reported as `insufficient_evidence` and do not block. The 25-Receipt minimum was checked (24/24 gives 0.8987, 25/25 gives 0.9023).
+- [x] Approved [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11) (13:55), with an optional note: turning off a failing Repair Source is allowed by REP-02, but routing a Tax Treatment to Needs Review has no requirement (AP-1 to AP-8 and POL-03 to POL-06 have no Tax Treatment condition), so it needs an OpenSpec change or should be dropped.
+- [x] [shared-extractor-interface.md](adr/shared-extractor-interface.md): §5 and Open Question 1 now record "a Baseline miss is Unreadable" as the group decision of 2026-12-05 (EXT-03); the Context notes that AP-8 decided part of ADR 3. Open Question 1 stays in the list, so items 2 to 8 keep their numbers. "illegible", an Avoid word of the Unreadable entry, was replaced in §5 and in the Alternatives table.
+- [x] [event-sourced-ledger.md](adr/event-sourced-ledger.md): the LED-10 and REV-06 notes were already fixed by Shay in 3a4a693. The last Open Question, left numbered 10 by that fix, is now 8. Nothing refers to it.
+- [x] `README.md`: "flags discrepancies for human review" is now "sends every Receipt it cannot post automatically to human review".
+- [x] History: commit ab5ed4f had overwritten `history/2026-12-04-to-05-tevel-issue2.md` (6,289 lines, sections 1–3) with the export of the 2026-12-05 16:04 session. That export is now [history/2026-12-05-tevel-pr7-review.md](../history/2026-12-05-tevel-pr7-review.md), and the consolidated file is restored from 1f5af24, so the section anchors in the journal resolve again.
+- [x] Journal: Tevel's 2026-12-04 and 2026-12-05 entries no longer link to the three history files merged in 1f5af24; they name the files as plain text and point to the consolidated history. No other entry was changed.
+- [x] Committed and pushed these fixes to `2-m1-align-adrs-after-pr9`.
+- [x] Opened [PR #12](https://github.com/tevel-schlez/ReceiptLens/pull/12) for these fixes (part of #2).
+
+#### Blockers / Decisions
+
+- Decision (Tevel): the PR #9 notes for #2 are fixed on a new branch, `2-m1-align-adrs-after-pr9`, because the #2 branch was already merged in PR #7.
+- Decision (Tevel): the review of PR #11 does not block M1. The Auto-post Precision gate should be settled before ADR 7 freezes the thresholds.
+- Decision (Tevel): no existing journal entry is edited or moved; new entries are appended at the end, as the journal has been kept so far.
+- Open: Event-Sourced Ledger ADR Open Question 7 still says `docs/verifiability.md` is empty. Update it to point to `verifiability.md` §6.2 once PR #11 merges.
+- Coordination: this branch and PR #11 both append to `docs/journal.md`. Whichever merges second must keep both entries.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Get [PR #12](https://github.com/tevel-schlez/ReceiptLens/pull/12) reviewed and merged | Whole team | 2026-12-08 |
+| Merge [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11), keeping both sides of the journal conflict with PR #12 | Aviel | 2026-12-08 |
+| Decide whether a failing Tax Treatment slice may be routed to Needs Review (needs an OpenSpec change), together with ADR 7 | Whole team | 2026-12-08 |
+| Point Event-Sourced Ledger ADR Open Question 7 to `verifiability.md` §6.2 after PR #11 merges | Tevel Schlezinger | 2026-12-08 |
+
+Session export: [history/2026-12-07-tevel-pr11-review-pr9-fixes.md](../history/2026-12-07-tevel-pr11-review-pr9-fixes.md)

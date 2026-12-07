@@ -275,7 +275,7 @@ The stable entry ID that amendment offers is available here through `receipt_id`
 5. **Fields outside the posting in exports.** If an export shows the Merchant name, reproducing it at a position (LED-14) needs the Merchant name as of that position: either replay Corrections up to the position, or copy the Merchant name into the posting.
 6. **Reviewer identity.** The domain model has no user accounts (§8); ADR 5 proposes a typed human secret. What identifies the Reviewer on a Correction and a posting?
 7. **Measuring Auto-post Precision.** The glossary defines it against labels; `docs/verifiability.md` is still empty. Whether production replacements are also reported, and how, belongs to the verification plan (#4).
-10. **Event store (ADR 11).** This ADR assumes PostgreSQL tables, as the Async ADR does.
+8. **Event store (ADR 11).** This ADR assumes PostgreSQL tables, as the Async ADR does.
 
 ## References
 
