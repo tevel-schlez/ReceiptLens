@@ -321,7 +321,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Proposed ([ADR 7](adr/dataset-split-and-thresholds.md)).
 
-**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. `dev` (600) is used for development and tuning: `dev_validation` (CORD's 100 validation receipts) and `dev_train` (500 train receipts). `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit flag, and they are scored once.
+**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. `dev` (600) is used for development and tuning: `dev_validation` (CORD's 100 validation receipts) and `dev_train` (500 train receipts). `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option, and they are scored once.
 
 **Not to be confused with:** *CORD's own splits* — CORD ships `train` / `validation` / `test`. `dev` is ours and includes CORD `validation` plus 500 `train` receipts.
 
@@ -1124,7 +1124,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Auto-post Precision]], [[Baseline]], [[Repair Loop]], [[Dataset Split]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook: "what the repair loop buys in exact match"), `docs/verifiability.md` §6, {ADR7}
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook: "what the repair loop buys in exact match"), `docs/verifiability.md` §6, [ADR 7](adr/dataset-split-and-thresholds.md)
 
 ### Total Rule
 
