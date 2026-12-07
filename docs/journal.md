@@ -52,6 +52,42 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-07 — README overview, decision summary and instructions (B3)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-07 |
+| Start | 22:42 |
+| End | 22:55 |
+| Members | Tevel Schlezinger (absent: Roni Ostrovsky, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Rewrite `README.md` (audit finding `B3` from the 2026-12-07 polish session): explain the project, summarise the team's decisions, and give instructions for the repository.
+
+#### Achieved
+
+- [x] Rewrote [README.md](../README.md) on branch `docs/readme-overview`: what ReceiptLens does, the pipeline and Receipt lifecycle, where AI is and is not used, decided / proposed / pending ADRs with links, the draft evaluation targets from [eval/contract.yaml](../eval/contract.yaml), the repository layout, instructions (dataset verification and fetch, sealed splits, the Arithmetic Contract evidence script, OpenSpec validation, contributing) and the team table.
+- [x] Ran every documented command: `fetch_cord.py --verify-manifest` passes, a sealed split is refused with exit code 2, `openspec validate receiptlens-core-flow --strict` passes, and `cord_contract_check.py` reproduces 90 pass / 8 fail / 2 not checkable for the ADR 2 rules.
+- [x] Checked the README wording against the glossary's Avoid lists.
+- [ ] Cut the `milestone-1` submission branch and prepare the Moodle `.txt` link (`B1`) — not done: waits for this PR to merge.
+
+#### Blockers / Decisions
+
+- Decision (Tevel): the README states plainly that no application code exists yet and points to [tasks.md](../openspec/changes/receiptlens-core-flow/tasks.md) for the implementation plan.
+- Blocker (found, not fixed): on a Linux checkout `data/manifests/cord_v2_splits.json` hashes to `11fb8a…`, but [eval/contract.yaml](../eval/contract.yaml) and [data/README.md](../data/README.md) pin `ec7805…`, the hash of the same file with CRLF line endings. Left for Aviel (data owner): add a `.gitattributes` rule or normalise line endings before hashing.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review and merge the README PR into `main` | Whole team | 2026-12-08 |
+| Fix the manifest SHA-256 line-ending mismatch | Aviel Pertsovsky | 2026-12-08 |
+| Cut the `milestone-1` submission branch from `main` and prepare the Moodle `.txt` link (`B1`) | Tevel Schlezinger | 2026-12-08 |
+
+Session export: [history/2026-12-07-tevel-readme.md](../history/2026-12-07-tevel-readme.md)
+
 ### 2026-12-07 — PR #14 review, M1 compliance audit & pre-submission polish
 
 | Field | Value |
