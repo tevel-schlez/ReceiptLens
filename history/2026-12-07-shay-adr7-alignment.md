@@ -56,9 +56,6 @@
             with perfect Extraction**, so the pass rate is the **upper bo
            und on how many receipts can be Auto-posted**.
       212 
-  ⎿  (files that changed while this command ran, by the command or by
-     another process; a convenience view, not a review or audit of the
-     command)
 
 ● Running the link scan again, and checking that any glossary term the specs
   link to still exists:
@@ -265,3 +262,134 @@
 
   The journal entry doesn't mention this review yet. I'll add it with that
   commit.
+
+> <ide_opened_file>The user opened the file c:\Users\shayh\Documents\Visual
+  Studio Code\ReceiptLens\history\2026-12-07-shay-adr7-alignment.md in the IDE.
+  This may or may not be related to the current task.</ide_opened_file>
+
+> created the new history file
+
+● Before committing the export, I'm checking it for secrets and adding the #13
+  review to the journal:
+
+● Bash(cd "c:/Users/shayh/Documents/Visual Studio Code/ReceiptLens"; wc -l
+      history/2026-12-07-shay-adr7-alignment.md; grep -n -i -E
+      "sk-[a-z0-9]{10}|api[_-]?key *[:=]|…)  ⎿  Updated docs\journal.md +40 -39
+      1020  | Polish `README.md` and cut the `milestone-1` submission bra
+            nch from `main` | Tevel Schlezinger / Whole team | 2026-12-08
+             |
+      1021 
+      1022  Session export: [history/2026-12-07-aviel-adr7.md](../history
+            /2026-12-07-aviel-adr7.md)
+      1023 -                                                             
+      1024 -### 2026-12-07 — Review of Aviel's ADR 7 PR #13 and glossary 
+           -alignment (#3)                                               
+      1025 -                                                             
+      1026 -| Field | Value |                                            
+      1027 -| --- | --- |                                                
+      1028 -| Date | 2026-12-07 |                                        
+      1029 -| Start | 17:09 |                                            
+      1030 -| End | 17:30 |                                              
+      1031 -| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsk
+           -y, Tevel Schlezinger, Aviel — individual session) |          
+      1032 -| Type | review / individual work session with Claude Code | 
+      1033 -                                                             
+      1034 -#### Planned                                                 
+      1035 -                                                             
+      1036 -- Review Aviel's [PR #13](https://github.com/tevel-schlez/Rec
+           -eiptLens/pull/13) (ADR 7) against the glossary and the domain
+           - model.                                                      
+      1037 -- Fix our part where ADR 7 needs it, then check the whole rep
+           -ository again before submission.                             
+      1038 -                                                             
+      1039 -#### Achieved                                                
+      1040 -                                                             
+      1041 -- [x] Reviewed PR #13: no contradiction with the glossary or 
+           -the domain model. Two points for our part: its precision gate
+           - counts only Auto-posted Receipts and checks the category, an
+           -d it uses terms the glossary did not define.                 
+      1042 -- [x] Glossary: Auto-post Precision now counts only Auto-post
+           -ed Receipts, checks the Expense Category where the team label
+           -led it, and reports the total-only share beside it ([ec4767e]
+           -(https://github.com/tevel-schlez/ReceiptLens/commit/ec4767e))
+           -.                                                            
+      1043 -- [x] Glossary: new entries Dataset Split, Total Exact Match 
+           -and Production Replacement Rate (66 entries).                
+      1044 -- [x] Glossary and domain model: "CORD dev" changed to "CORD 
+           -validation" where it meant the 100 validation receipts; "dev"
+           - now means the ADR 7 development pool. The domain-model §10 h
+           -eading was kept so the links from ADR 7, `verifiability.md` a
+           -nd `data/README.md` still work.                              
+      1045 -- [x] Checked all 25 docs (except `history/`): no broken link
+           - or anchor; every remaining mention of Provisionally Posted, 
+           -Category Allocations or a tolerance of 1 explains that it was
+           - not adopted. Aviel's files were not changed.                
+      1046 -- [ ] Check that the Mermaid diagrams render on GitHub — not 
+           -done: needs the merged branch.                               
+      1047 -                                                             
+      1048 -#### Blockers / Decisions                                    
+      1049 -                                                             
+      1050 -- Decision (Shay): align the glossary to ADR 7 instead of ask
+           -ing Aviel to change his files.                               
+      1051 -- Decision (Shay): our PR targets Aviel's branch `m1-adr7-dat
+           -aset-split-and-thresholds` (as #10 did for Roni), so #13 reac
+           -hes `main` with both; merge with a merge commit, not squash. 
+      1052 -                                                             
+      1053 -#### Next                                                    
+      1054 -                                                             
+      1055 -| Task | Owner | Target date |                               
+      1056 -| --- | --- | --- |                                          
+      1057 -| Review our PR and merge it into `m1-adr7-dataset-split-and-
+           -thresholds` | Aviel Pertsovsky | 2026-12-07 |                
+      1058 -| Merge PR #13 into `main` (merge commit) | Whole team | 2026
+           --12-08 |                                                     
+      1059 -| Cut the `milestone-1` submission branch and the `.txt` link
+           - | Whole team | 2026-12-08 |                                 
+     … +42 lines (ctrl+o to expand)
+
+● The export has no secrets and no email address. Committing, pushing and
+  opening the PR:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Updating my notes for the next session:
+
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+
+● PR #14 is open: https://github.com/tevel-schlez/ReceiptLens/pull/14
+
+  - It targets Aviel's branch m1-adr7-dataset-split-and-thresholds, and Aviel
+    (Tzohar) is the only reviewer.
+  - It has 2 commits: the glossary and domain-model changes, and the journal
+    with today's export.
+  - The journal entry now mentions our review on #13.
+
+  What to tell the group: Aviel merges #14 into his branch first. Then #13 goes
+  into main with a merge commit, not squash. After that, #3 is finished for M1.
+
+  Your export was made before I pushed and opened the PR, so those steps aren't
+  in it. If you want them recorded, run /export again to the same file, and I'll
+  commit the update to the PR. Please also check the 17:09 start time in the
+  journal entry.
+
+> Ill run it in a sec, just to clarify we tell them to merge his PR first or
+  ours? because ours is based on his PR no?
+
+● Ours first. Being based on his work is exactly why ours has to merge first:
+
+  - #14 doesn't go into main. It goes into Aviel's branch, so merging it only
+    adds our 2 commits on top of his work.
+  - His branch then holds his work plus ours, and #13 carries both into main in
+    one merge.
+
+  If #13 merges first, #14 still points at his branch, which no longer leads
+  anywhere. GitHub can move #14 to target main if his branch gets deleted, but
+  that needs a second review and merge. So the message to the group is: Aviel
+  merges #14 into his branch, then the team merges #13 into main with a merge
+  commit.
+
+  After you re-export, tell me and I'll commit the update to #14. It's on his
+  branch, so it reaches main the same way.
+
+  I haven't checked whether this repo turns on GitHub's automatic retargeting.
+  Merging ours first avoids that question.
