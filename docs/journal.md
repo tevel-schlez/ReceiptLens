@@ -793,7 +793,7 @@ Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-sha
 | --- | --- |
 | Date | 2026-12-07 |
 | Start | 13:03 |
-| End | 13:50 |
+| End | 13:56 |
 | Members | Tevel Schlezinger (absent: Shay Hahiashvili, Roni Ostrovsky, Aviel — individual session) |
 | Type | review / individual work session with Claude Code |
 
@@ -808,6 +808,11 @@ Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-sha
   - checked mechanically against `main` after PRs #9 and #10: all 82 requirement IDs mapped; AP-1 to AP-8 and the 16 Review Reasons match the glossary; all relative links and anchors in `verifiability.md` resolve; the POL-09 fixture and the CORD numbers (53/100, 90/100) match; no secrets in the history export;
   - one note that affects a decision: with a 100-receipt `test`, the Must gate "95% lower bound of Auto-post Precision ≥ 0.95" needs 0 errors and at least 52 Auto-posted Receipts (one-sided Wilson), or 73 (two-sided), and the document does not say which bound;
   - wording notes: `missing_date` described as present in every Decision Record (POL-07 says otherwise); `first_extraction` and `none` used as Repair Source and Repair Classification values; six requirement types shortened although §3 says "verbatim"; "flag" and "retry" (Avoid words); `tsc --strict` with no TypeScript part decided.
+- [x] Re-reviewed PR #11 after Aviel's fixes:
+  - 6fe3d76 fixes all six notes. The gate now uses the one-sided Wilson bound, states the minimums (52 Auto-posted with 0 errors, 87 with 1), and proposes `test-official` + `test-extended` as input to ADR 7;
+  - asked on the PR (13:48) how `slice_floor` affects release, since a slice needs at least 25 Auto-posted Receipts to reach 0.90;
+  - e54998b answers it: slices with n ≥ 25 block release unless their path is disabled; smaller slices are reported as `insufficient_evidence` and do not block. The 25-Receipt minimum was checked (24/24 gives 0.8987, 25/25 gives 0.9023).
+- [x] Approved [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11) (13:55), with an optional note: turning off a failing Repair Source is allowed by REP-02, but routing a Tax Treatment to Needs Review has no requirement (AP-1 to AP-8 and POL-03 to POL-06 have no Tax Treatment condition), so it needs an OpenSpec change or should be dropped.
 - [x] [shared-extractor-interface.md](adr/shared-extractor-interface.md): §5 and Open Question 1 now record "a Baseline miss is Unreadable" as the group decision of 2026-12-05 (EXT-03); the Context notes that AP-8 decided part of ADR 3. Open Question 1 stays in the list, so items 2 to 8 keep their numbers. "illegible", an Avoid word of the Unreadable entry, was replaced in §5 and in the Alternatives table.
 - [x] [event-sourced-ledger.md](adr/event-sourced-ledger.md): the LED-10 and REV-06 notes were already fixed by Shay in 3a4a693. The last Open Question, left numbered 10 by that fix, is now 8. Nothing refers to it.
 - [x] `README.md`: "flags discrepancies for human review" is now "sends every Receipt it cannot post automatically to human review".
@@ -829,5 +834,6 @@ Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-sha
 | Task | Owner | Target date |
 | --- | --- | --- |
 | Get [PR #12](https://github.com/tevel-schlez/ReceiptLens/pull/12) reviewed and merged | Whole team | 2026-12-08 |
-| Address the PR #11 review, especially the Auto-post Precision gate | Aviel | 2026-12-07 |
+| Merge [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11), keeping both sides of the journal conflict with PR #12 | Aviel | 2026-12-08 |
+| Decide whether a failing Tax Treatment slice may be routed to Needs Review (needs an OpenSpec change), together with ADR 7 | Whole team | 2026-12-08 |
 | Point Event-Sourced Ledger ADR Open Question 7 to `verifiability.md` §6.2 after PR #11 merges | Tevel Schlezinger | 2026-12-08 |
