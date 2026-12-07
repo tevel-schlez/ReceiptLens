@@ -837,3 +837,5 @@ Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-sha
 | Merge [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11), keeping both sides of the journal conflict with PR #12 | Aviel | 2026-12-08 |
 | Decide whether a failing Tax Treatment slice may be routed to Needs Review (needs an OpenSpec change), together with ADR 7 | Whole team | 2026-12-08 |
 | Point Event-Sourced Ledger ADR Open Question 7 to `verifiability.md` §6.2 after PR #11 merges | Tevel Schlezinger | 2026-12-08 |
+
+Session export: [history/2026-12-07-tevel-pr11-review-pr9-fixes.md](../history/2026-12-07-tevel-pr11-review-pr9-fixes.md)
