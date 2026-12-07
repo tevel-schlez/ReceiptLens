@@ -6,7 +6,7 @@
 | Proposed by | Roni |
 | Deciders | Whole team |
 
-No decision here is final. `Proposed` means Roni's preferred option, waiting for a team decision. `Needs group decision` means the option is disputed and the whole team decides it together. `Pending` means not decided.
+`Decided` and `Not adopted` are group decisions of 2026-12-05 ([journal.md](../journal.md)). `Proposed` means Roni's preferred option, waiting for a team decision. `Pending` means not decided.
 
 **Ownership:** Tevel owns the final ADR files ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)), agreed between Roni and Tevel on 2026-12-04. This file is input to them: once the team decides an ADR, it moves into Tevel's ADR files and is removed from here (task 1.7).
 
@@ -16,14 +16,14 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 
 | ADR | Topic | Status | Likely to change? |
 | --- | --- | --- | --- |
-| [1](#adr-1-ledger-entries-and-category-allocations) | Ledger Entries and Category Allocations | Proposed | |
-| [2](#adr-2-arithmetic-rules-and-posting-outcomes) | Arithmetic rules and posting outcomes | **Needs group decision** | **Yes** |
+| [1](#adr-1-ledger-entries-and-category-allocations) | Ledger Entries and Category Allocations | **Not adopted** (2026-12-05) | |
+| [2](#adr-2-arithmetic-rules-and-posting-outcomes) | Arithmetic rules and posting outcomes | **Decided** (2026-12-05) | |
 | [3](#adr-3-repairing-a-failed-receipt) | Repairing a failed receipt | Proposed | |
 | [4](#adr-4-missing-or-invalid-dates) | Missing or invalid dates | Proposed | |
 | [5](#adr-5-who-can-confirm-a-receipt) | Who can confirm a receipt | Proposed | **Yes** |
 | [6](#adr-6-currency-and-amount-normalisation) | Currency and amount normalisation | Proposed | |
 | [7](#adr-7-dataset-split-and-thresholds) | Dataset split and thresholds | Pending | **Yes** |
-| [8](#adr-8-expense-categories) | Expense Categories | Proposed (`drinks` unsure) | `drinks` |
+| [8](#adr-8-expense-categories) | Expense Categories | **Decided** (2026-12-05; list fixed 2026-12-06) | |
 | [9-16](#adrs-9-16-pending) | Design-stage topics | Pending | **12: yes** |
 
 ### Posting outcomes
@@ -31,10 +31,9 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 | Outcome | Ledger | Review Queue |
 | --- | --- | --- |
 | **Auto-posted** | Posted | No |
-| **Provisionally Posted** (new) | Posted | Yes, non-blocking |
-| **Needs Review** | Not posted until a Reviewer confirms | Yes, blocking |
+| **Needs Review** | Not posted until a Reviewer confirms | Yes |
 
-When several rules apply to one Receipt, the strictest outcome wins: Needs Review, then Provisionally Posted, then Auto-posted.
+A Receipt is Auto-posted only if every Auto-posted condition holds (AP-1 to AP-8 in the glossary's [Auto-posted](../glossary.md#auto-posted) entry). Otherwise it Needs Review and carries every reason that applies. There is no third outcome (group decision 2026-12-05).
 
 ### Conflicts with the team documents
 
@@ -42,17 +41,17 @@ These compare the ADRs with [glossary.md](../glossary.md), [domain-model.md](../
 
 | # | Topic | Team documents | These ADRs | Preliminary specs use |
 | --- | --- | --- | --- | --- |
-| 1 | Outcomes | Auto-posted or Needs Review; the Review Queue holds only unposted receipts | Adds Provisionally Posted (ADR 2) | ADR |
+| 1 | Outcomes | Auto-posted or Needs Review; the Review Queue holds only unposted receipts | Adds Provisionally Posted (ADR 2) | **Decided:** team documents |
 | 2 | Changing a posted receipt | Correction: reversal and new posting; updating an entry is banned | Amendment (leaning for ADR 12) | **Team documents** |
-| 3 | Category | One per Receipt | Per Line Item, as Category Allocations (ADR 1) | ADR |
-| 4 | Rules | INV-1 and INV-2; a rule that cannot be evaluated counts as violated | Adds the Line Rule and four Rule Results (ADR 2) | ADR |
-| 5 | Tolerance | 1 rupiah (Q2) | Zero (ADR 2) | ADR |
+| 3 | Category | One per Receipt | Per Line Item, as Category Allocations (ADR 1) | **Decided:** team documents |
+| 4 | Rules | INV-1 and INV-2; a rule that cannot be evaluated counts as violated | Adds the Line Rule and four Rule Results (ADR 2) | **Decided:** ADR |
+| 5 | Tolerance | 1 rupiah (Q2) | Zero (ADR 2) | **Decided:** ADR |
 | 6 | Repair | Re-prompt names the rule and shows the numbers | Re-prompt withholds the target; Blind Extractions as an extra, separately measured step; repairs classified by evidence (ADR 3) | ADR |
 | 7 | Missing date | Not an Auto-posted condition; export falls back to `posted_at` (Q5) | Not a condition either; the posting is Undated instead of using `posted_at` (ADR 4) | ADR |
 | 8 | Reviewer | No user accounts; `posted_by` is system or reviewer | Human secret at confirmation, Agent recorded (ADR 5) | ADR |
 | 9 | Amounts | Integers in the smallest unit | Previously exact decimals | **Team documents** |
 
-Rows 1, 3 and 4 should be decided together, because they change the core of the domain model. Rows 1, 4 and 5 are ADR 2, which needs a group decision.
+Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../journal.md)). The glossary and domain model follow them ([PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)).
 
 ### Evidence and its limits
 
@@ -63,13 +62,15 @@ Rows 1, 3 and 4 should be decided together, because they change the core of the 
   - 33 of 100 have no subtotal.
   - 8 of 66 receipts with a subtotal fail line amounts = subtotal only because line prices already include tax.
   - 6 have a discount.
-- **The rules in ADR 2 differ from the ones measured, so they still need their own measurement.** Other numeric values in this file are starting points.
+- **The ADR 2 rules were measured on 2026-12-05** (task 1.1, [domain-model.md §10](../domain-model.md)): 90 of 100 pass exactly, 8 fail and 2 have no total. A tolerance of 1 would pass 92. Other numeric values in this file are starting points.
 
 ---
 
 ## ADR 1: Ledger Entries and Category Allocations
 
-**Status:** Proposed (conflict 3)
+**Status:** **Not adopted** (group decision 2026-12-05, conflict 3)
+
+> The group chose one Expense Category per Receipt (ADR 8), so a posting is never split and Category Allocations do not exist. The parts that do not depend on the split stay in force through the domain model: one Ledger, at most one active posting per Receipt (INV-7), and Line Items kept as evidence. The proposal is kept below as the record of what was considered.
 
 ### Context
 
@@ -111,17 +112,17 @@ Example: line items are food 60 and office 40, and 10 tax is added. The total of
 - A Receipt that prints no Line Items: suggestion is one category for the whole Receipt.
 - The brief says "an expense category". Confirm with course staff that per-item categories are acceptable.
 
-### If the team decides differently
+### Outcome
 
-One category per Receipt removes Category Allocations and simplifies ADRs 2 and 8. One entry per Line Item changes the domain model, reversal and the precision metric.
+The group chose the alternative "one category per Receipt". This removes Category Allocations and simplifies ADRs 2 and 8. Auto-post Precision compares the total and the Expense Category with their labels. The reasons are in [domain-model.md §8](../domain-model.md): splitting a total means sharing out tax, service charge and discounts, which is extra deterministic code and a source of rounding errors, and the team labels one category per Receipt.
 
 ---
 
 ## ADR 2: Arithmetic rules and posting outcomes
 
-**Status:** **Needs group decision** (conflicts 1, 4, 5)
+**Status:** **Decided** (group decision 2026-12-05; conflicts 1, 4, 5)
 
-> This ADR is disputed and must be decided by the whole team together, not approved in review. It changes the core of the domain model: the posting outcomes, the arithmetic rules and the tolerance. The specs mark every requirement that depends on it with **Open decision: ADR 2**. The list is in the "Decisions still open" table of the [proposal](../../openspec/changes/receiptlens-core-flow/proposal.md). Measure the rules first (Open points).
+> Decided by the whole team on 2026-12-05 ([journal.md](../journal.md)): the rules and Rule Results below, exact comparison (Tolerance 0), and **two outcomes**, Auto-posted and Needs Review. The third outcome this ADR first proposed, Provisionally Posted, was not adopted. The conditions that led to it are Needs Review reasons (`line_rule_failed`, `repaired_amount`, `inconsistent_separators`, `no_category`). The rules were measured before the decision (Measurement, below).
 
 ### Context
 
@@ -172,7 +173,7 @@ The brief promises that every posted number satisfies the receipt's arithmetic o
 C does not pass                          -> Needs Review
 B fails or is uncheckable                -> Needs Review
 A line amount is Unreadable              -> Needs Review
-A fails, but B and C pass                -> Provisionally Posted
+A fails                                  -> Needs Review
 Otherwise                                -> Auto-posted
 ```
 
@@ -182,16 +183,13 @@ Otherwise                                -> Auto-posted
 | Pass or not applicable | Not applicable | Pass | Auto-posted |
 | Not applicable | Pass | Pass | Auto-posted |
 | Only quantity or unit price Unreadable; line amount clearly read | Pass or not applicable | Pass | Auto-posted |
-| Fail | Pass | Pass | Provisionally Posted |
-| Fail | Not applicable | Uncheckable | Needs Review |
+| Fail | Any | Any | Needs Review |
 | Any | Fail | Any | Needs Review |
 | Line amount Unreadable | Uncheckable or not applicable | Any | Needs Review |
 | Any | Subtotal Unreadable | Any | Needs Review |
 | Any | Any | Fail or uncheckable | Needs Review |
 
-A mixed-category Receipt needs B to pass, or C to pass on the line sum when no subtotal is printed.
-
-Arithmetic is one part of the Posting Policy. A Receipt with an invalid schema or a Duplicate Needs Review. A missing date does not change the outcome (ADR 4), currency follows ADR 6 and categories follow ADR 8. The Posting Policy only decides; the Receipt Status changes in the same atomic write as the posting Ledger Entry (INV-9). Every Receipt that is not Auto-posted carries at least one review reason.
+Arithmetic is one part of the Posting Policy, whose full list of conditions is AP-1 to AP-8 in the glossary. A Receipt with an invalid schema or a Duplicate Needs Review. A missing date does not change the outcome (ADR 4), currency follows ADR 6 and categories follow ADR 8. The Posting Policy only decides; the Receipt Status changes in the same atomic write as the posting Ledger Entry (INV-9). Every Receipt that is not Auto-posted carries at least one review reason.
 
 ### Alternatives
 
@@ -202,33 +200,35 @@ Arithmetic is one part of the Posting Policy. A Receipt with an invalid schema o
 | Require printed evidence of Tax Treatment | More review; depends on reading the indicator |
 | Tolerance of 1 (team documents, Q2) | Adds 2 of 100 receipts on the measured rules; every relaxation also admits more wrong Extractions |
 | Treat a rule that cannot be evaluated as violated (team documents) | Rejects normal receipts that print no unit price or subtotal |
-| Only Auto-posted or Needs Review (team documents) | Larger blocking queue |
-| Post the total as unallocated when B fails | Rejected: a Receipt whose B fails is not posted |
+| A third outcome, Provisionally Posted: posted and also in the Review Queue (earlier version of this ADR) | Not adopted 2026-12-05: the brief has two routes; Auto-post Precision should count only receipts no human looked at; and rejecting a posted Receipt would need a standalone reversal ([domain-model.md §8](../domain-model.md)) |
 
 ### Consequences
 
-- Provisionally Posted reduces the blocking queue, not the number of receipts to review.
-- Precision and coverage must be reported separately for Auto-posted and Provisionally Posted.
+- The Review Queue is larger than with a third outcome. In exchange, Auto-post Precision counts only receipts no human looked at.
 - C can be weak evidence. With no tax or charges, it only compares subtotal with total.
 - Each accepted Tax Treatment gives a wrong Extraction another way to pass. Report precision per treatment.
 - The model chooses between Not Printed and Unreadable. Calling a smudged subtotal "not printed" can turn Needs Review into Auto-posted, so smudged-subtotal images belong in the evaluation.
 - One Unreadable line amount blocks posting even if subtotal and total agree.
 
+### Measurement
+
+Measured on 2026-12-05 by extending [cord_contract_check.py](../analysis/cord_contract_check.py) over the labels of the 100 CORD v2 dev receipts (task 1.1, [domain-model.md §10](../domain-model.md)): 90 pass exactly, 8 fail and 2 have no total. A tolerance of 1 would pass 92; the 2 extra receipts split a tax-inclusive price and round without printing a rounding line. The group chose exact comparison.
+
 ### Open points
 
-- Measure these rules on `dev` by extending [cord_contract_check.py](../analysis/cord_contract_check.py), with zero tolerance and with a tolerance of 1, **before** the group decides (task 1.1). No pass rate is cited for these rules until then.
+- A line discount printed *after* the line amount (2 of 100 receipts) and a Sub-item that repeats its parent's price (1 of 100) fail B. Agreed 2026-12-05: such receipts Need Review; the Line Rule and Subtotal Rule may later be extended for line discounts.
 - Zero tolerance interacts with conflict 9: if rupiah Amounts are rounded to whole rupiah, a value such as `Rp 5272.73` can cause a difference of 1. See ADR 6.
-- Outcome for a zero or negative printed total. Suggestion: Needs Review.
+- A zero or negative printed total Needs Review with `total_out_of_range` (VAL-05, AP-7).
 
-### If the team decides differently
+### Effect on other ADRs
 
-Dropping Provisionally Posted also affects ADRs 3 and 8, which use it.
+Without Provisionally Posted, an ADR 3 repair classified `one_rule` or `several_fields` Needs Review with `repaired_amount`, inconsistent separators (ADR 6) Need Review with `inconsistent_separators`, and a Receipt with no valid category (ADR 8) Needs Review with `no_category`.
 
 ---
 
 ## ADR 3: Repairing a failed receipt
 
-**Status:** Proposed (conflict 6)
+**Status:** Proposed (conflict 6). How a Repair Classification affects posting is decided (group decision 2026-12-05): only `non_posted_field` and `two_rules` can be Auto-posted (AP-8).
 
 ### Context
 
@@ -249,8 +249,8 @@ A repair is classified by the **evidence** for what it changed, whichever step p
 | --- | --- | --- |
 | `non_posted_field` | Only quantity or unit price; B and C unchanged | Auto-posted |
 | `two_rules` | One Amount, satisfying two independent rules | Auto-posted |
-| `one_rule` | One Amount, satisfying one rule | Provisionally Posted |
-| `several_fields` | More than one Amount | Provisionally Posted |
+| `one_rule` | One Amount, satisfying one rule | Needs Review (`repaired_amount`) |
+| `several_fields` | More than one Amount | Needs Review (`repaired_amount`) |
 | `risky` | Total changed, line removed, or Field became Not Printed | Needs Review |
 
 Several possible single-Field changes from Blind Extractions are never applied; repair continues with a Repair Attempt.
@@ -288,7 +288,7 @@ Starting value to tune on `dev`: a Candidate Value must appear in at least 2 Ext
 - Blind Extractions can share the same mistake, so agreement alone never approves a fix.
 - Compare four arms: no repair, Repair Attempts only (the brief's Repair Loop), Blind Extractions only, and both steps.
 - A Repair Attempt may fit its answer to the named rule. The withheld target and the two-rule requirement limit this, and precision per repair source measures it.
-- Report precision per row. A row may move between Auto-posted and Provisionally Posted only against a threshold written before seeing the results.
+- Report precision per row. A row may move between Auto-posted and Needs Review only against a threshold written before seeing the results.
 
 ### Open points
 
@@ -375,7 +375,7 @@ Human and Agent credentials are separate. Confirming needs a human secret, such 
 | `post_to_ledger` | Runs the Posting Policy only; a Receipt that Needs Review returns a structured error | Yes, through confirmation |
 | Confirm or reject | **No** | **Yes** |
 | Make a Correction | Propose only | Yes |
-| Reverse a posting | **No** | Only through a Correction or by rejecting a Provisionally Posted Receipt |
+| Reverse a posting | **No** | Only through a Correction |
 
 - An Agent's Proposed Correction never leads to automatic posting, even if it passes every rule.
 - An Agent cannot reverse a posting. A reversal without a new posting would leave the Receipt with no active posting and no valid status under INV-9 (PR #6 review). An Agent that finds a wrong posting makes a Proposed Correction instead.
@@ -412,7 +412,7 @@ The specs should not change if they use the wording above. The login, CLI and ag
 
 ## ADR 6: Currency and amount normalisation
 
-**Status:** Proposed (conflict 9 resolved in favour of the team documents)
+**Status:** Proposed (conflict 9 resolved in favour of the team documents). Its posting conditions are decided (group decision 2026-12-05): one currency and consistent separators (AP-6), and a total inside the Plausible Range (AP-7).
 
 ### Context
 
@@ -442,7 +442,7 @@ Currency markers and symbols such as `Rp` and `@` are removed first.
 
 **Scale guards.** The arithmetic rules cannot see a scale error: if every amount is read 1,000 times too small, A, B and C still pass.
 
-1. Separators must be consistent across a Receipt, otherwise Provisionally Posted. An amount with no separator is consistent with any.
+1. Separators must be consistent across a Receipt, otherwise it Needs Review (`inconsistent_separators`). An amount with no separator is consistent with any.
 2. A total outside the configured Plausible Range for its currency Needs Review.
 
 ### Alternatives
@@ -462,7 +462,7 @@ Currency markers and symbols such as `Rp` and `@` are removed first.
 
 ### Open points
 
-- **What is the smallest unit for rupiah?** The glossary stores whole rupiah (`45,500` becomes 45500), which forces rounding of values such as `Rp 5272.73`. Storing two decimal places would be exact and avoid the need for a tolerance, but it changes the glossary's examples. Decide together with conflict 5.
+- **What is the smallest unit for rupiah?** The glossary stores whole rupiah (`45,500` becomes 45500), which forces rounding of values such as `Rp 5272.73`. Storing two decimal places would be exact, which matters now that comparison is exact (conflict 5, decided 2026-12-05), but it changes the glossary's examples.
 - Confirm the meaning of "currency normalisation" with course staff.
 - Default currency, symbol meanings and Plausible Ranges. Ranges come from `dev`, never `test`.
 
@@ -499,7 +499,6 @@ The 100 test receipts alone cannot support a strong precision claim. With 60 Aut
 | --- | --- |
 | Auto-post Precision | 95% lower bound is at least 95% |
 | Auto-post Coverage | At least 40% |
-| Provisionally Posted precision | Report only |
 | Total exact match | At least 90% as measured, with interval reported; above the Baseline |
 | Field F1 | At least 0.80, CORD-labelled Fields only |
 | Repair | More exact matches, no precision drop beyond a set margin |
@@ -519,45 +518,42 @@ The 100 test receipts alone cannot support a strong precision claim. With 60 Aut
 
 ## ADR 8: Expense Categories
 
-**Status:** Proposed (conflict 3), except `drinks`, which is **unsure**
+**Status:** **Decided**: one Expense Category per Receipt (group decision 2026-12-05, conflict 3); the list and the rule for mixed Receipts were fixed by Roni on 2026-12-06.
 
 ### Context
 
-Categories apply to Line Items (ADR 1), so the list describes products. CORD covers shops and restaurants, so food may dominate, which can make kappa unstable and flatter a baseline that always guesses the top category. The assumed user is a household or small team. This answers Q6 in the domain model.
+A Receipt gets exactly one Expense Category and a posting is never split (ADR 1 not adopted). The list therefore describes what a whole Receipt was spent on, and a mixed Receipt needs a fixed rule so that the categorizer and two human labellers agree. CORD covers shops and restaurants, so food may dominate, which can make kappa unstable and flatter a baseline that always guesses the top category. The assumed user is a household or small team. This answers Q6 in the domain model.
 
 ### Decision
 
 | Category | Examples |
 | --- | --- |
-| `meals` | Restaurant and takeaway dishes, and drinks bought with them |
-| `drinks` (**unsure**) | Coffee, juice or bottled drinks not bought with a meal |
-| `groceries` | Packaged food, produce |
+| `meals` | Restaurant, café and takeaway: dishes and drinks |
+| `groceries` | Packaged food and drinks, produce |
 | `household` | Cleaning and kitchen supplies |
 | `health_personal` | Medicine, toiletries |
 | `office` | Stationery, printing |
 | `electronics` | Cables, devices |
 | `clothing` | Clothes, shoes |
 | `transport` | Fuel, parking, tickets |
-| `other` | Clear item that fits none of the above |
-| `uncategorized` | System value only; AI cannot choose it |
+| `other` | A clear purchase that fits none of the above |
 
-The glossary's example value `food_and_drink` is not on this list.
+There is no system category: a Receipt without a valid category Needs Review (AP-5).
 
-- **Input:** item descriptions, plus Merchant if known, as untrusted data. No Amounts.
-- **Output:** one category per Line Item. Code checks that every item appears exactly once and every category is on the list.
-- **Failure:** after retries, missing or invalid items become `uncategorized` and the Receipt is Provisionally Posted.
+- **Mixed Receipt:** the category whose items have the highest sum of line amounts. On a tie, the category that comes first in the list. Human labellers use the same rule. A Receipt with no Line Items is categorised from its Merchant (CAT-03).
+- **Input:** item descriptions with their line amounts, plus Merchant if known, as untrusted data. The categorizer's only output is the category, so it cannot change any Amount.
+- **Output:** exactly one category from the list. Code checks it.
+- **Failure:** after the configured tries, the Receipt has no category and Needs Review with `no_category`.
 - The model's stated confidence does not affect posting.
-- The list is versioned. Old postings keep their categories unless corrected.
-
-**Draft `drinks` rule:** if any item on the Receipt is `meals`, code changes its `drinks` items to `meals`. Both values are stored. Human labellers use the same rule.
+- The list is versioned. Old postings keep their category unless corrected.
 
 ### Evaluation
 
 - **Baselines:** always guess the top category, and a keyword lookup.
-- **Metrics:** item accuracy, macro-F1 and share of money in the right category.
-- **Category labels:** two members, at least 100 items from many Receipts, with kappa and per-category counts.
+- **Metrics:** Receipt accuracy and macro-F1.
+- **Category labels:** two members, at least 100 Receipts from many Merchants, with kappa and per-category counts.
 - **Review-decision labels:** two members, at least 100 Receipts, without seeing the Posting Policy's decision. The rubric asks whether a careful person would need to check the Receipt.
-- **Before fixing the list:** pilot on about 50 items and merge categories that are rare or cause disagreement.
+- **Before labelling:** pilot on about 50 Receipts. A category that is rare or causes disagreement may still be merged, as a new list version.
 
 ### Alternatives
 
@@ -566,15 +562,16 @@ The glossary's example value `food_and_drink` is not on this list.
 | Company categories, such as travel or client meals | A product list cannot show the purpose of a purchase |
 | One food category | Most labels may be the same |
 | User-made categories | Cannot be labelled and evaluated consistently |
+| A category per Line Item with Category Allocations (ADR 1) | Not adopted 2026-12-05: see ADR 1 |
+| Keep `drinks` for coffee, juice and bottled drinks (earlier draft) | Overlaps with `meals` and `groceries`; with one category per Receipt a café Receipt is `meals` |
+| For a mixed Receipt, the main purpose or the Merchant's type | A judgement two labellers may answer differently; the highest sum of line amounts is a rule on printed amounts |
 
 ### Consequences
 
 - A wrong category passes every arithmetic rule.
+- A mixed Receipt is posted entirely under one category.
+- The categorizer sees line amounts. A misread line amount can change the category, but never a posted number.
 - If the data is mostly food, SROIE or our own photos are needed, reported separately.
-
-### Open points
-
-- **Should `drinks` exist?** It overlaps with both `meals` and `groceries` and may be unnecessary. The sandwich plus six-pack of cola case becomes all `meals` under the draft rule. Use the pilot's disagreement to decide. Removing it means splitting its items between `meals` and `groceries`.
 
 ### If the team decides differently
 
@@ -597,9 +594,9 @@ Changing the list affects the labelling rubric and evaluation only, as long as i
 
 ### ADR 12 position
 
-ADRs 1, 2 and 4 rely on changing a posting after review, so this should be decided early.
+ADRs 2 and 4 rely on changing a posting after review, so this should be decided early.
 
-**Preliminary specs follow the team documents:** a Correction that changes a posted value (total, allocation, category or date) appends a `reversal` and a new `posting`. A Correction that changes only evidence, such as a quantity, appends no Ledger Entry. The glossary and domain model now say the same (they could earlier be read as requiring a reversal and posting for every Correction on a posted Receipt).
+**Preliminary specs follow the team documents:** a Correction that changes a posted value (total, category or date) appends a `reversal` and a new `posting`. A Correction that changes only evidence, such as a quantity, appends no Ledger Entry. The glossary and domain model now say the same (they could earlier be read as requiring a reversal and posting for every Correction on a posted Receipt).
 
 **Standalone ADR:** the [Event-Sourced Ledger ADR](event-sourced-ledger.md) (Proposed) works this position out: what postings and reversals record, which writes commit together, how retries and concurrent Reviewer actions keep one active posting, and the comparison with amendment below. It proposes reversal plus replacement. The choice between the two stays a team decision.
 
@@ -611,7 +608,7 @@ Both options keep history and can be undone. Amending keeps one entry ID for the
 
 **Under either option:**
 
-- A change after posting needs a Reviewer. Allocations must still add up exactly to the total.
+- A change after posting needs a Reviewer.
 - Each export records the Ledger position it was made from, so it can be reproduced later.
 - **Wording for specs:** say "every change keeps its history and can be undone". Name reversal and posting only in the `expense-ledger` spec, so the mechanism can change in one place.
 
@@ -621,7 +618,6 @@ Both options keep history and can be undone. Amending keeps one entry ID for the
 
 | ADR | Question |
 | --- | --- |
-| 1, 8 | Are per-item categories acceptable, given "an expense category"? |
 | 5 | Can an Agent "resolve" a Receipt by submitting a Proposed Correction for a human to confirm? |
 | 6 | What does "currency normalisation" mean? |
 | 7 | May we seal extra CORD train receipts as a second test set? |

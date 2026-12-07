@@ -4,7 +4,7 @@
 
 Deterministically normalises extracted amounts, currencies and dates, and checks every Receipt against the Arithmetic Contract. It never uses AI.
 
-The arithmetic rules in this spec (VAL-07 to VAL-13) come from ADR 2, which needs a group decision.
+The arithmetic rules in this spec (VAL-07 to VAL-13) come from ADR 2, decided by the group on 2026-12-05 with exact comparison. On the CORD v2 dev labels they pass 90 of 100 receipts (domain-model.md §10).
 
 ## ADDED Requirements
 
@@ -22,7 +22,7 @@ The system SHALL convert printed amount text to an Amount, an integer in the sma
 
 **Type:** functional.
 
-**Open decision:** IDR decimal places and rounding, with conflict 5 (ADR 6).
+**Open decision:** IDR decimal places and rounding (ADR 6).
 
 #### Scenario: No separator
 - **WHEN** the printed amount is `100` on an IDR receipt
@@ -121,8 +121,6 @@ Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can b
 
 **Type:** functional.
 
-**Open decision:** ADR 2 (conflict 4), group decision.
-
 #### Scenario: Contradiction
 - **WHEN** a line prints quantity 3, unit price 12.000 and line amount 24.000
 - **THEN** the Line Rule gives `fail` for that line
@@ -139,8 +137,6 @@ Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can b
 In arithmetic rules, a Not Printed discount, tax, service charge, other charge, printed rounding or line amount SHALL count as 0. A Not Extracted Field SHALL be treated like an Unreadable one. The total SHALL never count as 0 and SHALL never be replaced by a calculated value.
 
 **Type:** functional.
-
-**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: No tax printed
 - **WHEN** tax is Not Printed, the subtotal is 24.000 and the total is 24.000
@@ -163,8 +159,6 @@ Arithmetic rules SHALL compare Amounts exactly, with no tolerance.
 
 **Type:** functional.
 
-**Open decision:** ADR 2 (conflict 5), group decision, made after the CORD rerun (task 1.1).
-
 #### Scenario: Difference of one
 - **WHEN** the two sides of a rule differ by one smallest unit
 - **THEN** the rule gives `fail`
@@ -173,8 +167,6 @@ Arithmetic rules SHALL compare Amounts exactly, with no tolerance.
 For each Line Item with a printed quantity, unit price and line amount, the system SHALL check that quantity x unit price - line discount equals the line amount. The receipt-level result SHALL be `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable, otherwise `pass` if any line passes, otherwise `not_applicable`.
 
 **Type:** functional.
-
-**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: One failing line
 - **WHEN** one line fails and all other lines pass
@@ -188,8 +180,6 @@ For each Line Item with a printed quantity, unit price and line amount, the syst
 The system SHALL check that line amounts, including priced sub-items and excluding voided items, equal the printed subtotal, the subtotal plus tax, or the subtotal plus tax and service charge.
 
 **Type:** functional.
-
-**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: Lines equal subtotal
 - **WHEN** line amounts are 10.000 and 14.000 and the subtotal is 24.000
@@ -211,8 +201,6 @@ The system SHALL check that line amounts, including priced sub-items and excludi
 The system SHALL check that subtotal - discount + service charge + other charge + printed rounding, plus tax when tax is not already included, equals the printed total. When no subtotal is printed, it SHALL use the sum of line amounts and add only what the line prices do not already include.
 
 **Type:** functional.
-
-**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: Tax added
 - **WHEN** the subtotal is 24.000, tax is 2.400 and the total is 26.400
@@ -242,8 +230,6 @@ The system SHALL check that subtotal - discount + service charge + other charge 
 The same Tax Treatment SHALL satisfy both the Subtotal Rule and the Total Rule when both can be computed, and SHALL be recorded. If several treatments satisfy them, the system SHALL record the first in the order `added`, `included`, `lines_include_tax`, `lines_include_tax_and_service`.
 
 **Type:** functional.
-
-**Open decision:** ADR 2 (conflict 4), group decision.
 
 #### Scenario: Rules need different treatments
 - **WHEN** line amounts are 26.400, the subtotal is 24.000, tax is 2.400 and the total is 24.000
