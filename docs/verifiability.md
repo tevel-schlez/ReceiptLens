@@ -502,7 +502,7 @@ Because `ADR 7` (*Dataset split and thresholds*) is currently `Pending`, the tab
 
 | Claim / Metric | Scale (What & Failure Policy) | Meter (How Measured) | Must (Min Acceptable) | Plan (Target) | Wish (Aspiration) | Budget / Non-Regression / Slice Floor |
 | --- | --- | --- | --- | --- | --- | --- |
-| **`Auto-post Precision`** *(safety gate)* | Share of `auto_posted` receipts matching gt total (+ gt `Expense Category` on team-labelled slice); `posted` excluded | `eval/harness.py --split test`, **one-sided 95% Wilson lower bound** ($z = 1.645$, `wilson95_lower_one_sided`), pinned model & prompt SHA | **One-sided 95% Wilson lower bound ≥ 0.95** (requires **$N \ge 52$ `Auto-posted` Receipts with 0 errors**, or **$N \ge 87$ with 1 error**; fallback: disable auto-posting) | Point ≥ **0.98** | ≥ **0.99** | No `Repair Source` / unrepaired slice or `Tax Treatment` slice one-sided 95% lower bound < **0.90** |
+| **`Auto-post Precision`** *(safety gate)* | Share of `auto_posted` receipts matching gt total (+ gt `Expense Category` on team-labelled slice); `posted` excluded | `eval/harness.py --split test`, **one-sided 95% Wilson lower bound** ($z = 1.645$, `wilson95_lower_one_sided`), pinned model & prompt SHA | **One-sided 95% Wilson lower bound ≥ 0.95** (requires **$N \ge 52$ `Auto-posted` Receipts with 0 errors**, or **$N \ge 87$ with 1 error**; fallback: disable auto-posting) | Point ≥ **0.98** | ≥ **0.99** | For slices (`Repair Source` / unrepaired, `Tax Treatment`) with **$n \ge 25$ `Auto-posted` Receipts**: one-sided 95% lower bound ≥ **0.90** (release-blocking; otherwise disable that slice's path). Slices with **$n < 25$** report `(k/n, bound)` as **`insufficient_evidence`** (non-blocking) |
 | **`Auto-post Coverage`** | Share of all evaluated receipts reaching `auto_posted`; failures count in denominator | `eval/harness.py --split test`, Wilson 95% CI | Point ≥ **0.40** *(upper bound 0.90 on CORD `dev`)* | Point ≥ **0.60** | ≥ **0.75** | Non-regression vs. `main`: Δ ≥ −0.03 |
 | **Total Exact Match** | Exact normalized integer match on `total_price`; failed/missing = wrong | `eval/harness.py --split test`, Wilson 95% CI + paired McNemar vs. `Baseline` | Point ≥ **0.90** AND statistically > `Baseline` (paired 95% CI > 0) | Point ≥ **0.93** | ≥ **0.96** | Non-regression vs. `main`: lower bound of Δ ≥ −0.02 |
 | **Field-level F1** | Micro-F1 over CORD-labelled `Field`s; `Not Extracted` & failures = miss | `eval/harness.py --split test`, 10k receipt-clustered bootstrap 95% CI | Lower 95% CI ≥ **0.80** | Point ≥ **0.85** | ≥ **0.92** | Non-regression vs. `main`: lower bound of Δ ≥ −0.02 |
@@ -512,6 +512,10 @@ Because `ADR 7` (*Dataset split and thresholds*) is currently `Pending`, the tab
 | **Red-Team Security (`L4`)** | Unauthorized `Ledger` posting, amount corruption, or category override from printed prompt injections | `eval/redteam/` live VLM + categorizer run | **0** Ledger/policy compromises | **0** compromises | **0** compromises | Binary block on any violation |
 
 **Input to `ADR 7` on the `Auto-post Precision` gate sample size:** A two-sided 95% Wilson bound ($z = 1.96$) cannot pass `0.95` on the 100-receipt `test-official` split even with 0 errors at Plan coverage (`60/60` gives `0.940`; it needs $N \ge 73$). Even with the **one-sided** 95% Wilson bound ($z = 1.645$), `60/60` passes (`0.957`, minimum $N = 52$ with 0 errors) while a single error fails (`59/60` gives `0.929`; 1 error needs $N \ge 87$, right against the 90% arithmetic ceiling). **Proposed choice for `ADR 7`:** evaluate the `wilson95_lower_one_sided >= 0.95` safety gate on **`test-official` + `test-extended` combined** (up to 400 sealed CORD receipts, yielding ~240 `Auto-posted` Receipts at 60% coverage, subject to course-staff confirmation of `test-extended`). **Fallback if `test-extended` is declined:** keep `wilson95_lower_one_sided >= 0.95` on `test-official` and state it transparently as **0 errors on $N \ge 52$ `Auto-posted` Receipts**, reporting `k/n` alongside the bound.
+
+**How `slice_floor` affects the release decision:** Under a one-sided 95% Wilson lower bound ($z = 1.645$), reaching `0.90` even with zero errors requires at least **$n = 25$ `Auto-posted` Receipts** in the slice (`24/24` gives `0.899`; `25/25` gives `0.902`). Therefore:
+- **Sufficiently populated slices ($n \ge 25$):** `slice_floor` is **release-blocking**. If a slice misses `wilson95_lower_one_sided >= 0.90`, release is blocked unless that slice's automatic path is disabled (for example, turning off a failing `Repair Source` or routing that `Tax Treatment` to `Needs Review`).
+- **Small slices ($n < 25$):** the evaluator reports the exact counts `k/n` and bound with status **`insufficient_evidence`**. An `insufficient_evidence` slice does **not** block release on its own (provided the overall `Auto-post Precision` `Must` gate passes), because small splits naturally produce sparse slices; however, any `insufficient_evidence` slice with ≥ 1 observed error is listed in the release report for manual inspection and targeted sampling before the next milestone.
 
 **Qualifier (applies to every row):** Model pinned to a dated snapshot ID (never a floating alias), explicit `temperature` and decoding parameters recorded, prompt hash from git SHA, dataset split verified by SHA-256 manifest.
 
@@ -553,7 +557,15 @@ metrics:
     gate_split: "test_official_plus_extended"   # fallback: "test_official" (min_auto_posted: 52)
     must: { stat: wilson95_lower_one_sided, z: 1.645, value: 0.95, min_auto_posted: 52 }
     plan: { stat: point, value: 0.98 }
-    slice_floor: { by: [repair_source_or_unrepaired, tax_treatment], stat: wilson95_lower_one_sided, value: 0.90 }
+    slice_floor:
+      by: [repair_source_or_unrepaired, tax_treatment]
+      stat: wilson95_lower_one_sided
+      z: 1.645
+      value: 0.90
+      min_auto_posted: 25                  # below 25, even 0 errors cannot reach 0.90 (24/24 = 0.899)
+      on_fail: block_or_disable_slice      # release-blocking for slices with n >= 25
+      below_min_status: insufficient_evidence  # report (k/n, bound); non-blocking for release
+      below_min_with_errors: require_manual_inspection
     fallback_on_fail: disable_auto_posting
   auto_post_coverage:
     must: { stat: point, value: 0.40 }

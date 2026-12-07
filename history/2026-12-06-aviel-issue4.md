@@ -4003,3 +4003,22 @@ verif flag hits: [] | wilson95_lower_one_sided count: 8
 New journal links: 6 | Broken: []
 ```
 
+
+
+## ❯ User (2026-12-07 13:49:39)
+
+> Tevel Schlezinger left a follow-up comment on PR #11 (`#issuecomment-7481066749`) asking to clarify in §8.1 and the §8.3 YAML blueprint whether `slice_floor` affects the release decision: with fewer than 25 `Auto-posted` Receipts, a slice cannot reach the `0.90` one-sided 95% Wilson lower bound even with zero errors, so small slices should be reported as `insufficient_evidence` with their counts and bound, and we should state explicitly how that status affects the release decision. Please apply this fix to `docs/verifiability.md`, update `docs/journal.md` and `history/2026-12-06-aviel-issue4.md`, and provide the git commands and PR reply.
+
+### ● Assistant (2026-12-07 13:50:15)
+
+Updated `docs/verifiability.md` (§8.1 table, dedicated release-decision paragraph, and §8.3 `eval/contract.yaml` `slice_floor` block), `docs/journal.md` (2026-12-07 PR #11 follow-up entry), and `history/2026-12-06-aviel-issue4.md`:
+
+- **`min_auto_posted: 25`:** Below 25 `Auto-posted` Receipts, even 0 errors cannot reach `0.90` under `wilson95_lower_one_sided` ($z = 1.645$; `24/24 = 0.899`, `25/25 = 0.902`).
+- **Sufficiently populated slices ($n \ge 25$):** `slice_floor` is **release-blocking** (`on_fail: block_or_disable_slice` — blocks release unless that slice's automatic path is disabled or routed to `Needs Review`).
+- **Small slices ($n < 25$):** Reported as **`insufficient_evidence`** with exact `(k/n, bound)` counts (`below_min_status: insufficient_evidence`), **non-blocking** for release (provided the overall `Auto-post Precision` `Must` gate passes), with `below_min_with_errors: require_manual_inspection` if ≥ 1 error is observed.
+
+● Tool calls (2026-12-07 13:50:15):
+  ⎿ Update(docs/verifiability.md) [3 edit(s)]
+  ⎿ Update(docs/journal.md) [1 edit(s)]
+  ⎿ Append(history/2026-12-06-aviel-issue4.md)
+  ⎿ Bash("Re-run automated verification checks after PR #11 follow-up")
