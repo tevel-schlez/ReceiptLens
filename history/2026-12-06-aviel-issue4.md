@@ -3710,3 +3710,296 @@ Good catch — `history/2026-12-06-aviel-issue4.md` was indeed `0` bytes on disk
    - Check off all 4 checkboxes in **[Issue #4](https://github.com/tevel-schlez/ReceiptLens/issues/4)** (or leave them to auto-close with `Closes #4`), and move Issue #4's status to **`In Review`**.
    - Nothing else needs updating in `docs/journal.md` until your PR is reviewed/merged!
 
+---
+
+## ❯ User (2026-12-07 11:06:34)
+
+> While committing my three Issue #4 files and running `git fetch origin` followed by `git merge origin/main`, my terminal opened the `.git/MERGE_MSG` screen shown in the attached screenshot. How should I proceed to complete the merge and push?
+
+### ● Assistant (2026-12-07 11:06:34)
+
+That's **good news** — the merge succeeded with **zero conflicts**! Git just opened **Vim** so you can accept the default merge commit message.
+
+Do this in that terminal:
+1. Press **`Esc`**
+2. Type **`:wq`** and press **`Enter`** (this saves and completes the merge commit)
+3. Then push your branch:
+   ```powershell
+   git push -u origin 4-m1-map-requirements-to-verification-methods-and-define-hook-evaluation
+   ```
+
+After that, you're ready to open your Pull Request (`4-m1-...` → `main`) on GitHub with `Closes #4`!
+
+## ❯ User (2026-12-07 11:08:52)
+
+> Could you confirm whether `docs/verifiability.md` explicitly covers the Issue #4 task: "Define the evaluation on CORD v2 using field-level F1 and total exact match"?
+
+● Tool calls (2026-12-07 11:08:52):
+  ⎿ Bash("Locate CORD v2 Field-level F1 and Total Exact Match sections in verifiability.md"): `"Select-String -Path docs/verifiability.md -Pattern \"^## 6\\.|^### 6\\.|\\*\\*Field-level F1\\*\\*|\\*\\*Total Exact Match\\*\\*\" | ForEach-Object { \"L$($_.L...`
+
+```text
+Created At: 2026-12-07T13:09:04+02:00
+Completed At: 2026-12-07T13:09:07+02:00
+Command exited with code 0.
+
+Command output:
+L366: ## 6. CORD v2 Evaluation Protocol, Baseline & Secondary Datasets
+L368: ### 6.1 Dataset Distribution, Splits & Contamination Controls
+L384: ### 6.2 Exact Metric Definitions, Failure Accounting & Error Bars
+L390: | **Field-level F1** | All CORD-labelled `Field`s (`menu.nm`, `menu.cnt`, `menu.unitprice`, `menu.price`, `menu.discountprice`, `sub_total.*`, `total.total_price`) after deterministic normalisation (`VAL-02`) | Micro-F1 and per-field F1 computed from exact normalized `(field_path, value)` matches. `Not Extracted` (`EXT-03`), `Unreadable`, `extraction_failed`, and `schema_invalid` count as **false negatives (misses)** on every ground-truth `Field`. | 95% **non-parametric bootstrap CI** (10,000 resamples over receipts, clustering fields within each receipt so correlated errors on one receipt do not shrink the interval artificially) |
+L391: | **Total Exact Match** | All evaluated receipts with a ground-truth `total_price` | $\frac{\#\{\text{normalised } \texttt{Receipt.total} = \texttt{gt.total\_price}\}}{N_{\text{with\_gt\_total}}}$. Missing total, `Unreadable`, `extraction_failed`, and `schema_invalid` count as **0 (wrong)**. | 95% **Wilson score interval** (accurate near 0/1 and for $N = 100$) |
+L406: ### 6.3 `Baseline` Comparison Protocol (`EXT-06`)
+L413:   - Under `POL-04`, **0%** of `Baseline` receipts can be `Auto-posted` (because `Subtotal Rule` and `Total Rule` are `uncheckable` when `line_items` is `Not Extracted`). Therefore, the VLM and `Baseline` are compared directly on **Total Exact Match** (primary paired comparison, McNemar's test), **Field-level F1** (`Not Extracted` counts as miss for `Baseline`, quantifying the value of structured line-item extraction), and **date exact match** on SROIE.
+L416: ### 6.4 Team-Labelled Dimensions, Rubrics & Inter-Annotator Agreement (`ADR 8`)
+L427: ### 6.5 Targeted & Red-Team Suites (`L4`)
+L507: | **Total Exact Match** | Exact normalized integer match on `total_price`; failed/missing = wrong | `eval/harness.py --split test`, Wilson 95% CI + paired McNemar vs. `Baseline` | Point ≥ **0.90** AND statistically > `Baseline` (paired 95% CI > 0) | Point ≥ **0.93** | ≥ **0.96** | Non-regression vs. `main`: lower bound of Δ ≥ −0.02 |
+L508: | **Field-level F1** | Micro-F1 over CORD-labelled `Field`s; `Not Extracted` & failures = miss | `eval/harness.py --split test`, 10k receipt-clustered bootstrap 95% CI | Lower 95% CI ≥ **0.80** | Point ≥ **0.85** | ≥ **0.92** | Non-regression vs. `main`: lower bound of Δ ≥ −0.02 |
+```
+
+### ● Assistant (2026-12-07 11:09:07)
+
+Yes — it is covered in full in **[docs/verifiability.md §6](file:///c:/Users/xlord/Desktop/ReceiptLens/docs/verifiability.md#L366-L435)** and **[§8.1](file:///c:/Users/xlord/Desktop/ReceiptLens/docs/verifiability.md#L503-L512)**:
+
+- **CORD v2 dataset splits & contamination controls:** [§6.1](file:///c:/Users/xlord/Desktop/ReceiptLens/docs/verifiability.md#L368-L382) (`dev`, ~30-receipt CI slice, sealed `test-official`, optional `test-extended`, SROIE/team OOD slice, and handling CORD's missing Merchant/date labels).
+- **Field-level F1:** [§6.2, line 390](file:///c:/Users/xlord/Desktop/ReceiptLens/docs/verifiability.md#L390) — exact normalized `(field_path, value)` micro-F1 & per-field F1 over CORD-labelled `Field`s, counting `Not Extracted`, `Unreadable`, `extraction_failed`, and `schema_invalid` as false negatives (misses), with receipt-clustered 95% bootstrap CI.
+- **Total Exact Match:** [§6.2, line 391](file:///c:/Users/xlord/Desktop/ReceiptLens/docs/verifiability.md#L391) — exact normalized integer match on `total_price` (never excluding missing/failed receipts), with 95% Wilson score interval.
+- **Plus:** TED accuracy, labelled `Auto-post Precision` vs. production replacement rate, `Auto-post Coverage`, Tesseract `Baseline` comparison on both metrics ([§6.3](file:///c:/Users/xlord/Desktop/ReceiptLens/docs/verifiability.md#L406-L414)), and draft Planguage thresholds for both ([§8.1, lines 507–508](file:///c:/Users/xlord/Desktop/ReceiptLens/docs/verifiability.md#L507-L508)).
+
+All **4** checkboxes of Issue #4 are fully covered and ready to check off!
+
+## ❯ User (2026-12-07 11:18:54)
+
+> Briefly, how should the team submit Milestone 1? Which link should be submitted, where should it be uploaded, and should Milestone 1 be submitted as a branch, tag, or release?
+
+● Tool calls (2026-12-07 11:18:54):
+  ⎿ Bash("Check exact M1 Moodle submission instructions in journal and history"): `"Select-String -Path docs/journal.md, history/2026-12-06-shay-pr9-check.md -Pattern \"submission|\\.txt|Moodle|milestone1|m1\" -CaseSensitive:$false | Select-Ob...`
+
+```text
+Created At: 2026-12-07T13:19:04+02:00
+Completed At: 2026-12-07T13:19:08+02:00
+Command exited with code 0.
+
+Command output:
+journal.md:85: ### 2026-12-02 - Create initial template for Milestone1, and create issues
+journal.md:97: - Break down the M1 deliverables into GitHub issues that the team can use to track its work.
+journal.md:104: - [x] Created [Issue #2](https://github.com/tevel-schlez/ReceiptLens/issues/2) for architecture decisions, ADRs, and submission branch prepa
+journal.md:119: | Draft the architecture decisions and coordinate the submission branch | Tevel Schlezinger | 2026-12-08 |
+journal.md:123: ### 2026-12-02 — Preliminary OpenSpec specs and proposed M1 ADRs (#1)
+journal.md:138: - Write preliminary M1 specs that use the team glossary (issue [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)).
+journal.md:143: - [x] Wrote proposed ADRs 1–6 and 8 with alternatives, consequences and open points. ADR 7 and ADRs 9–16 are recorded as pending ([adr/m1-de
+journal.md:155: All decisions below are Roni's proposals and need a team decision. Links to alternatives are in [adr/m1-decisions.md](adr/m1-decisions.md).
+journal.md:165: - Decision: ADR 7 (dataset split and thresholds) is pending and left out of the specs. The brief lists both as M1 deliverables, so they need
+journal.md:169: - Blocker: four questions for course staff are open (end of `adr/m1-decisions.md`).
+journal.md:192: - Read the lecturer's M1 requirements (`project/` in melhadad/llm-se-2027) and the course material on requirements, DDD and verification (W2
+journal.md:193: - Review the repo and teammates' branches (`roni/specs`, `2-m1-document-architecture-decisions-and-the-repair-loop`) to avoid duplicated wor
+journal.md:203: - [x] Wrote a list of M1 gaps not covered by any issue, to share in the team chat.
+journal.md:220: - Decision: the baseline (Tesseract + regex) is not part of #3. Raised with the team as unowned work, because the lecturer lists it under M2
+journal.md:227: | Share the M1 gaps list, the CORD contract finding and open questions Q1–Q7 in the team chat | Shay Hahiashvili | 2026-12-03 |
+journal.md:245: - Specify what is needed to be done in issue [M1: Define the domain model and glosssary](https://github.com/tevel-schlez/ReceiptLens/issues/
+journal.md:246: - Specify what is needed to be done in issue [M1: Define scope and write OpenSpec requirements](https://github.com/tevel-schlez/ReceiptLens/
+journal.md:247: - Review the PR for [M1: Define the domain model and glosssary](https://github.com/tevel-schlez/ReceiptLens/pull/5)
+journal.md:248: - Merge the PR M1: Define the domain model and glosssary
+journal.md:249: - Review the PR [M1: Preliminary OpenSpec specs and proposed ADRs](https://github.com/tevel-schlez/ReceiptLens/pull/6)
+```
+
+● Tool calls (2026-12-07 11:19:08):
+  ⎿ Bash("Verify exact M1 submission instructions from Shay's PR #9 check log"): `"Select-String -Path history/2026-12-06-shay-pr9-check.md -Pattern \"\\.txt|submission|Moodle\" -CaseSensitive:$false | Select-Object -First 10 | ForEach-Object...`
+
+```text
+Created At: 2026-12-07T13:19:22+02:00
+Completed At: 2026-12-07T13:19:25+02:00
+Command exited with code 0.
+
+Command output:
+L2064: 3. Submission branch: include our follow-up PR in M1.
+L2204: be fixed before the 12-08 submission, or the lecturer will see M1 contradict
+L2651: m-a-previous-c.txt in the IDE. This may or may not be related to the current
+L4210: │     │ The M1 submission branch    │ Was Tevel     │ Required for        │
+L4211: │ 3   │ and the .txt link           │ (#2), who is  │ submission; someone │
+L4252: The team is not fully done yet: the M1 submission branch and the .txt link,
+L4328: Add the submission branch and the .txt link (Tevel's task, and she's
+```
+
+### ● Assistant (2026-12-07 11:19:25)
+
+בקצרה:
+
+1. **branch (לא tag / release):** לפי הדרישות במודל והתיעוד שלכם (Shay / Tevel), צריך **branch ייעודי להגשה** (למשל `milestone-1` או `M1`) שנפתח מתוך `main` **אחרי** שכל ה-PRs של M1 ממוזגים ל-`main` (PR #4 שלך + PR של ADR 7 של שי + תיקונים אחרונים). *לא נוגעים בו אחרי ההגשה כדי שישמר "קפוא" בזמן שהצוות ממשיך ל-M2 על `main`.*
+   ```powershell
+   git checkout main
+   git pull origin main
+   git checkout -b milestone-1
+   git push -u origin milestone-1
+   ```
+2. **איזה קישור לשים:** הקישור הישיר לבראנץ' הזה בגיטהאב:
+   `https://github.com/tevel-schlez/ReceiptLens/tree/milestone-1`
+3. **איפה מגישים:** במודל (Moodle) תחת מטלת **Milestone 1**, כקובץ `.txt` שמכיל את הקישור לבראנץ' (או שדה טקסט אם אין העלאת קובץ — בדוק במטלה במודל ושים `.txt` עם ה-URL). *(בונוס אופציונלי: אפשר גם להוסיף tag `m1` על אותו commit, אבל הקישור שמגישים הוא ל-**branch**).*
+
+## ❯ User (2026-12-07 11:20:12)
+
+> Please reformat the previous Hebrew explanation so every line starts cleanly right-to-left for readability.
+
+### ● Assistant (2026-12-07 11:20:12)
+
+בקצרה:
+
+1. **ענף ייעודי להגשה (ולא תג או שחרור):** לפי הדרישות במודל והתיעוד של הצוות, יוצרים ענף ייעודי בשם `milestone-1` מתוך `main` רק **אחרי** שכל משימות השלב הראשון ממוזגות אל `main` (משימה 4 שלך, מסמך החלטות 7 של שי, והתיקונים האחרונים). לא משנים את הענף הזה לאחר ההגשה כדי שיישמר קפוא בזמן שהצוות ממשיך לעבוד לשלב השני על `main`.
+
+```powershell
+git checkout main
+git pull origin main
+git checkout -b milestone-1
+git push -u origin milestone-1
+```
+
+2. **איזה קישור לשים:** הקישור הישיר לענף ההגשה בגיטהאב:
+
+https://github.com/tevel-schlez/ReceiptLens/tree/milestone-1
+
+3. **איפה מגישים:** במודל תחת מטלת השלב הראשון, מעלים קובץ טקסט (`.txt`) שמכיל רק את הקישור לענף שלמעלה (ואם יש שדה טקסט במקום העלאת קובץ — מדביקים שם את הקישור). אפשר להוסיף גם תג אופציונלי `m1`, אבל הקישור שמגישים הוא לענף.
+
+## ❯ User (2026-12-07 11:21:13)
+
+> Could you quote the exact documents showing where the Milestone 1 submission branch requirement is specified?
+
+● Tool calls (2026-12-07 11:21:13):
+  ⎿ Bash("Find exact citations for M1 submission branch requirement"): `"Select-String -Path docs/journal.md, history/2026-12-02-shay-issue3.md, history/2026-12-06-shay-pr9-check.md -Pattern \"submission branch|specific branch|\\.tx...`
+
+```text
+Created At: 2026-12-07T13:21:22+02:00
+Completed At: 2026-12-07T13:21:26+02:00
+Command exited with code 0.
+
+Command output:
+C:\Users\xlord\Desktop\ReceiptLens\docs\journal.md:104: - [x] Created [Issue #2](https://github.com/tevel-schlez/ReceiptLens/issues/2) for architecture decisions, ADRs, and submission branch preparation.
+C:\Users\xlord\Desktop\ReceiptLens\docs\journal.md:119: | Draft the architecture decisions and coordinate the submission branch | Tevel Schlezinger | 2026-12-08 |
+C:\Users\xlord\Desktop\ReceiptLens\docs\journal.md:775: - Blocker: M1 gaps without an owner: ADR 7 (dataset split manifest, checksummed fetch script with `test` sealed, draft thresholds), the submission branch and `.txt` link (Tevel unavailable), and Tevel's three small notes from #9. `docs/verifiability.md` (Aviel) is still empty.
+C:\Users\xlord\Desktop\ReceiptLens\docs\journal.md:784: | Agree owners for ADR 7, the submission branch and Tevel's notes | Whole team | 2026-12-06 |
+C:\Users\xlord\Desktop\ReceiptLens\docs\journal.md:876: | Address Roni's PR #9 notes on Tevel's ADRs, README, and journal links; prepare M1 submission branch | Whole team | 2026-12-07 |
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-02-shay-issue3.md:26: specific branch.
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-02-shay-issue3.md:335: 5. Submission branch: the team needs an M1 branch and a .txt file linking to
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-02-shay-issue3.md:534: 73c-9de1977c9ef4\scratchpad\m1-gaps-for-group-chat.txt
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-02-shay-issue3.md:538: history/, the CORD merchant/date issue, and the submission branch.
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-02-shay-issue3.md:1498: 73c-9de1977c9ef4\scratchpad\m1-gaps-for-group-chat.txt
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-02-shay-issue3.md:2037: 73c-9de1977c9ef4\scratchpad\m1-gaps-for-group-chat.txt
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-02-shay-issue3.md:2326: ● Write(~\Desktop\ReceiptLens
+<truncated 133 bytes>
+op\ReceiptLens-M1-checkpoint-notes.txt
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-02-shay-issue3.md:2355: C:\Users\shayh\Desktop\ReceiptLens-M1-checkpoint-notes.txt. It covers:
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-06-shay-pr9-check.md:2064: 3. Submission branch: include our follow-up PR in M1.
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-06-shay-pr9-check.md:2651: m-a-previous-c.txt in the IDE. This may or may not be related to the current
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-06-shay-pr9-check.md:4210: │     │ The M1 submission branch    │ Was Tevel     │ Required for        │
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-06-shay-pr9-check.md:4211: │ 3   │ and the .txt link           │ (#2), who is  │ submission; someone │
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-06-shay-pr9-check.md:4252: The team is not fully done yet: the M1 submission branch and the .txt link,
+C:\Users\xlord\Desktop\ReceiptLens\history\2026-12-06-shay-pr9-check.md:4328: Add the submission branch and the .txt link (Tevel's task, and she's
+=== SEARCH IN llm-se-2027 ===
+C:\Users\xlord\Desktop\ReceiptLens\llm-se-2027\evaluation\01 Evaluation I.md:662: ## 7. Project Milestone 1 Preparation
+C:\Users\xlord\Desktop\ReceiptLens\llm-se-2027\LLMs\07 LLM for Coding Evaluation Metrics.md:68: | **CodeNet**                  | [https://github.com/IBM/Project_CodeNet](https://github.com/IBM/Project_CodeNet)                                         | 14M code submissions in 50+ languages; includes parallel solutions. |
+C:\Users\xlord\Desktop\ReceiptLens\llm-se-2027\syllabus-software-engineering-with-ai.md:113: | Project Milestone 1 — Requirements, domain model, specification | 15% |
+C:\Users\xlord\Desktop\ReceiptLens\llm-se-2027\syllabus-software-engineering-with-ai.md:391: **Milestone 1 due.**
+C:\Users\xlord\Desktop\ReceiptLens\llm-se-2027\syllabus-software-engineering-with-ai.md:603: A discussion forum will be open on Moodle on corresponding topics over the semester.
+```
+
+### ● Assistant (2026-12-07 11:21:26)
+
+הדרישה הזו לא מופיעה בתיקיית `llm-se-2027`, אלא **בהנחיות המטלה במודל**, והצוות תיעד אותה במסמכים הבאים:
+
+1. **יומן הצוות — [docs/journal.md (שורה 775)](file:///c:/Users/xlord/Desktop/ReceiptLens/docs/journal.md#L775):**
+   > "Blocker: M1 gaps without an owner: ADR 7 (dataset split manifest, checksummed fetch script with `test` sealed, draft thresholds), **the submission branch and `.txt` link** (Tevel unavailable)..."
+
+2. **יומן הצוות — [docs/journal.md (שורות 104 ו-119)](file:///c:/Users/xlord/Desktop/ReceiptLens/docs/journal.md#L104-L119):**
+   > "Created Issue #2 for architecture decisions, ADRs, and **submission branch preparation**."
+   > "Draft the architecture decisions and **coordinate the submission branch** | Tevel Schlezinger | 2026-12-08"
+
+3. **היסטוריית הסשן של שי (העתק מהנחיות המודל) — [history/2026-12-02-shay-issue3.md (שורות 19–26)](file:///c:/Users/xlord/Desktop/ReceiptLens/history/2026-12-02-shay-issue3.md#L19-L26):**
+   > "M1 deliverables (Moodle): OpenSpec requirements ... ADRs ... glossary ... domain model, verifiability.md ... team journal ... and session history (/export into history/). **Submission = a link to a specific branch.**"
+
+4. **הודעת תבל בווטצאפ (03.12.2026, שעה 20:16):**
+   > "שתדעו שמרגיש לי שהייתי אמורה לפתוח ענף נוסף מה-main עבור השלב הראשון ורק בסוף כשמסיימים למזג — **כי הם ביקשו בהגשה להגיש קישור לבראנץ ספציפי**."
+
+כדי להיות בטוח במאה אחוז על הניסוח המדויק של שם הענף או הקובץ, שווה להציץ רגע בעמוד המטלה עצמו במודל לפני ההגשה.
+
+## ❯ User (2026-12-07 11:28:47)
+
+> I received a pull request review from Tevel Schlezinger with six notes (summarized below). Please address all six notes in `docs/verifiability.md`, add a review follow-up entry in `docs/journal.md`, and append the conversation from the `git merge origin/main` step through this review follow-up to `history/2026-12-06-aviel-issue4.md`.
+>
+> *[Attached PR review from Tevel Schlezinger: confirmed all 82 requirement IDs, AP-1..AP-8, 16 Review Reasons, all relative links/anchors, POL-09 fixture, CORD numbers, and clean history export; raised 6 notes: (1) clarify one-sided vs. two-sided 95% Wilson lower bound for `Auto-post Precision` `Must`, state minimum N, and choose an ADR 7 input option; (2) refine `missing_date` wording in §4.1 to match `POL-07`/`POL-08`; (3) avoid listing `first_extraction`/`none` as `Repair Source`/`Repair Classification` enum values in slices; (4) soften "verbatim" for shortened constraint type explanations in §3 intro; (5) replace glossary Avoid words `flag` -> `indicator` and `retry` alone -> spec terms (`try`/`tries`/`posting run`); (6) drop or qualify `tsc --strict` in L0 pending `ADR 16`. Merge note: keep both sides on `docs/journal.md` conflict.]*
+
+● Tool calls (2026-12-07 11:28:47):
+  ⎿ Steps updated
+  ⎿ Focus: "Locating all lines in docs/verifiability.md affected by the 6 PR review notes"
+  ⎿ Bash("Find all lines in docs/verifiability.md referenced by review notes"): `"Select-String -Path docs/verifiability.md -Pattern \"\\bflag\\b|\\bflags\\b|\\bretry\\b|\\bretries\\b|\\bretried\\b|tsc --strict|wilson|missing_date|first_extr...`
+
+```text
+Created At: 2026-12-07T13:29:11+02:00
+Completed At: 2026-12-07T13:29:15+02:00
+The tool's output was truncated due to being too long. You can find the full output in a file at file:///C:/Users/xlord/.gemini/antigravity/brain/90820f5e-fa7d-4502-a117-2421ffd9c6b5/.system_generated/steps/218/output.txt.
+
+Here is a preview with the middle of the output truncated:
+Command exited with code 0.
+
+Command output:
+L29: 4. **Sample & Aggregation:** Which inputs are observed and how observations combine (100% of spec scenarios, Hypothesis-generated inputs, or a versioned dataset split with Wilson/bootstrap intervals).
+L53: | **L0 — Static & Architecture** | Static type checking, strict schemas, import-boundary lint | `pyright --strict`, `tsc --strict`, Pydantic v2 (`extra="forbid"`), import linter | Deterministic | Typed model boundaries (`EXT-04`), closed `Expense Category` enum (`CAT-01`), zero LLM SDK imports in domain core (`VAL-01`, `POL-01`, `LED-01`), `ExtractionRequest` / `RepairRequest` structural impossibility of target leakage (`REP-03`, `REP-06`) |
+L95: 3. **Never retry-until-green in CI:** If a stochastic test passes with probability $p$ and CI retries up to $r$ times, the gate passes with probability $1 - (1 - p)^r$ (a case failing 30% of the time passes a 3-retry gate 97.3% of the time). Quality failures are **never** retried to green.
+L96: 4. **Separate infrastructure failures from quality failures:** Transient HTTP 429 rate limits or provider outages during CI eval runs are logged separately from model quality failures and retried as infrastructure events without counting as quality passes or misses.
+L104: Every one of the **82 requirements** in [receiptlens-core-flow](../openspec/changes/receiptlens-core-flow/proposal.md) is mapped below. Requirement IDs and types match the spec files verbatim.
+L129: | `EXT-02` | constraint (AGENTS.md) | `Extraction` returns amounts and dates as printed text without normalising, calculating, or inferring missing unit prices (`2 Coffee 24.000` → unit price `Not Printe
+<truncated 6220 bytes>
+raction` / `repair_attempt`), `attempt_index`, `extractor_id`, `model_id`, `prompt_version`, `input_tokens`, `output_tokens`, `cost_usd`, `latency_ms`, and `outcome` (`ok` / `schema_invalid` / `timeout` / `error`).
+L505: | **`Auto-post Precision`** *(safety gate)* | Share of `auto_posted` receipts matching gt total (+ gt `Expense Category` on team-labelled slice); `posted` excluded | `eval/harness.py --split test`, Wilson 95% CI, pinned model & prompt SHA | 95% lower bound ≥ **0.95** *(fallback: disable auto-posting)* | Point ≥ **0.98** | ≥ **0.99** | No `Repair Source` or `Tax Treatment` slice lower bound < **0.90** |
+L506: | **`Auto-post Coverage`** | Share of all evaluated receipts reaching `auto_posted`; failures count in denominator | `eval/harness.py --split test`, Wilson 95% CI | Point ≥ **0.40** *(upper bound 0.90 on CORD `dev`)* | Point ≥ **0.60** | ≥ **0.75** | Non-regression vs. `main`: Δ ≥ −0.03 |
+L507: | **Total Exact Match** | Exact normalized integer match on `total_price`; failed/missing = wrong | `eval/harness.py --split test`, Wilson 95% CI + paired McNemar vs. `Baseline` | Point ≥ **0.90** AND statistically > `Baseline` (paired 95% CI > 0) | Point ≥ **0.93** | ≥ **0.96** | Non-regression vs. `main`: lower bound of Δ ≥ −0.02 |
+L549:     must: { stat: wilson95_lower, value: 0.95 }
+L551:     slice_floor: { by: [repair_source, tax_treatment], stat: wilson95_lower, value: 0.90 }
+L583: | `eval/harness.py` & `eval/contract.yaml` | L3 | CORD v2 F1/Exact Match/TED/Precision/Coverage runner, Tesseract `Baseline` runner, 4-arm `Repair Loop` paired runner, McNemar/Wilson/bootstrap stats, OpenTelemetry cost/latency aggregator |
+L615: - Course notes (referenced in local study copy): Evaluation I (5-part claims, datasheets, Planguage threshold contracts, layered CI `L0`–`L5`, Wilson/bootstrap/McNemar statistics), Evaluation II (PBT, MBT, TDD, mutation & differential testing, protected acceptance suites), and LLM Verification (verification techniques & AI trustworthiness)
+```
+
+● Tool calls (2026-12-07 11:29:15):
+  ⎿ Bash("Check every flag, retry, and missing_date occurrence in verifiability.md"): `"Select-String -Path docs/verifiability.md -Pattern \"\\bflag\\b|\\bflags\\b|\\bretry\\b|\\bretries\\b|\\bretried\\b|missing_date\" | ForEach-Object { \"L$($_.L...`
+
+```text
+Created At: 2026-12-07T13:29:25+02:00
+Completed At: 2026-12-07T13:29:28+02:00
+Command exited with code 0.
+
+Command output:
+L95: 3. **Never retry-until-green in CI:** If a stochastic test passes with probability $p$ and CI retries up to $r$ times, the gate passes with probability $1 - (1 - p)^r$ (a case failing 30% of the time passes a 3-retry gate 97.3% of the time). Quality failures are **never** retried to green.
+L96: 4. **Separate infrastructure failures from quality failures:** Transient HTTP 429 rate limits or provider outages during CI eval runs are logged separately from model quality failures and retried as infrastructure events without counting as quality passes or misses.
+L147: | `VAL-06` | functional | Printed dates normalise using configured DMY/MDY order; absent, invalid, future, or over-age dates leave `receipt_date = None` and record `missing_date`. | L1 acceptance tests (ambiguous `03/04/2027`, leap years, future date, expired date, `Not Printed`/`Unreadable`/`Not Extracted`) + L1b PBT | PR CI | 100% pass on valid/ambiguous/invalid date classes; `missing_date` recorded whenever no valid date exists | Default DMY/MDY order & max age (`ADR 4`) |
+L154: | `VAL-13` | functional | One single `Tax Treatment` must satisfy both `Subtotal Rule` and `Total Rule` when both apply; ties pick the first in order `added`, `included`, `lines_include_tax`, `lines_include_tax_and_service`; if tax drops out of the equation, tax is marked unverified. | L1 acceptance tests (conflicting treatments → `fail`; tie precedence; tax-unverified flag) + L1b PBT verifying no split-treatment false pass | PR CI | Split-treatment case always gives `fail`; recorded treatment follows exact priority order; unverified flag set accurately | — |
+L163: | `REP-02` | constraint (course brief) | Each `Receipt` has one shared `Repair Limit` across `Blind Extraction`s and `Repair Attempt`s; `First Extraction` (and its tries) never counts; `Repair Limit = 0` disables repair; each step can be toggled independently for the 4 arms. | L1 acc
+<truncated 1826 bytes>
+status unchanged and append nothing; automatic posting retries up to configured posting runs within a `Delivery Attempt`, fails the `Delivery Attempt` when exhausted, recovers cleanly on the next `Delivery Attempt` or ends in `processing_failed` after the last one; lost-reply retries never double-post; failed `Reviewer` confirmation keeps `needs_review`. | L2 fault-injection tests covering all 6 spec scenarios (single write fail, posting runs exhausted on attempt 1, recovery on attempt 2, exhausted on final attempt, lost reply after commit, confirmation write fail) | PR CI | All 6 scenarios pass; `Active Posting` count ≤ 1 in every case; `processing_failed` only after final `Delivery Attempt` | Numeric posting-run default (Async ADR) |
+L242: | `LED-16` | quality attribute (data integrity) | Repeated `Reviewer` commands (`command_id` idempotency) apply at most once; stale-version actions (`expected_version` mismatch) fail cleanly with a conflict error; concurrent confirmations/corrections never create a second `Active Posting`. | L2 PostgreSQL concurrency tests covering all 3 spec scenarios (duplicate `command_id`, two `Reviewer`s editing 100 ILS concurrently, simultaneous confirm from two windows) | PR CI | Idempotent retry returns first result with 0 new rows; stale version returns conflict error & rolls back; `Active Posting` count == 1 | Event-Sourced Ledger ADR (Proposed) |
+L263: | *(Informational)* | Valid receipt date found *(never blocks `Auto-posted`)* | `missing_date` *(recorded in every `Decision Record`; shown in `Review Queue` only when queued for another reason)* | `VAL-06`, `POL-03`, `POL-07`, `LED-11` | L1 unit tests: undated otherwise-valid `Receipt` is `Auto-posted` (`Undated`); undated + `no_category` carries both `no_category` and `missing_date` |
+L355:    | **Posting runs (`LED-04`)** | Per `Delivery Attempt` | Failed Ledger writes retry up to `posting_runs`, then fail only the current `Delivery Attempt` (not `Repair Limit`); the next `Delivery Attempt` gets a fresh posting-run count. |
+```
+
+● Tool calls (2026-12-07 11:29:28):
+  ⎿ Steps updated
+  ⎿ Focus: "Applying all 6 PR review fixes to docs/verifiability.md"
+  ⎿ Update("c:\\Users\\xlord\\Desktop\\ReceiptLens\\docs\\verifiability.md") [1 edit(s)]
+
+● Tool calls (2026-12-07 11:30:13):
+  ⎿ Steps updated
+  ⎿ Focus: "Updating docs/journal.md with PR review follow-up session entry"
+  ⎿ Read "c:\\Users\\xlord\\Desktop\\ReceiptLens\\docs\\journal.md" (L835-L900)
+
+● Tool calls (2026-12-07 11:30:23):
+  ⎿ Append("c:\\Users\\xlord\\Desktop\\ReceiptLens\\docs\\journal.md") [2 lines]
+
+● Tool calls (2026-12-07 11:31:15):
+  ⎿ Bash("Append post-merge and PR review turns to session export")
+  ⎿ Bash("Run full post-review verification suite and git status")
+
+```text
+verifiability.md: 620 lines, 106143 bytes
+OpenSpec requirements found: 82 | Missing in verifiability.md: []
+Missing AP: [] | Missing INV: [] | Missing Review Reasons: []
+Relative links checked: 49 | Broken: 0
+verif flag hits: [] | wilson95_lower_one_sided count: 8
+New journal links: 6 | Broken: []
+```
+

@@ -876,3 +876,47 @@ Session export: [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel
 | Address Roni's PR #9 notes on Tevel's ADRs, README, and journal links; prepare M1 submission branch | Whole team | 2026-12-07 |
 
 Session export: [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md)
+
+
+### 2026-12-07 — Address PR review comments on `docs/verifiability.md` (#4)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-07 |
+| Start | 13:06 |
+| End | 13:40 |
+| Members | Aviel Pertsovsky (absent: Shay Hahiashvili, Roni Ostrovsky, Tevel Schlezinger — review follow-up session with Antigravity) |
+| Type | review follow-up with Antigravity |
+
+#### Planned
+
+- Finish merging `origin/main` (after approving and merging [PR #10](https://github.com/tevel-schlez/ReceiptLens/pull/10) and [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)), push branch `#4`, and open the Pull Request for [Issue #4](https://github.com/tevel-schlez/ReceiptLens/issues/4).
+- Verify M1 submission branch details and confirm CORD v2 Field-level F1 and Total Exact Match coverage for Issue #4.
+- Address every review comment from Tevel Schlezinger on the Issue #4 PR (6 notes) in [docs/verifiability.md](verifiability.md), re-run automated verification checks, and update [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md).
+
+#### Achieved
+
+- [x] Approved and merged [PR #10](https://github.com/tevel-schlez/ReceiptLens/pull/10) into `roni/specs` and [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) into `main`, synced `origin/main` cleanly into branch `4-m1-map-requirements-to-verification-methods-and-define-hook-evaluation`, pushed, and opened the Issue #4 PR.
+- [x] Addressed all 6 review notes from Tevel Schlezinger in [docs/verifiability.md](verifiability.md):
+  - **Note 1 (`Auto-post Precision` `Must` gate, §6.2, §8.1, §8.3):** specified the **one-sided 95% Wilson lower bound** ($z = 1.645$, `wilson95_lower_one_sided`), documented the exact minimum sample size ($N \ge 52$ `Auto-posted` Receipts with 0 errors; $N \ge 87$ with 1 error), and recorded an explicit proposal as input to `ADR 7`: run the gate on `test-official` + `test-extended` combined (up to 400 sealed receipts) if course staff approve `test-extended`, with an explicit fallback on 100-receipt `test-official` stated as 0 errors on $N \ge 52$ `Auto-posted` Receipts.
+  - **Note 2 (`missing_date`, §4.1):** aligned wording with `POL-07` and `POL-08` ("date validity is stored in every `Decision Record` (`POL-08`); the `missing_date` reason is added only when the `Receipt` is in the `Review Queue` for another reason (`POL-07`)").
+  - **Note 3 (Slice labels vs. defined enum values, §6.2, §7.2):** renamed the unrepaired slice to **First Extraction only (no repair)** / **no repair** instead of listing `first_extraction` or `none` as `Repair Source` / `Repair Classification` enum values (keeping `attempt_type = first_extraction` as an OpenTelemetry span attribute in §7.3).
+  - **Note 4 (Spec type wording, §3 intro):** clarified that requirement IDs match the spec files verbatim and requirement types match with constraint explanations shortened in the tables.
+  - **Note 5 (Glossary Avoid words):** replaced `flag` with `indicator` (`VAL-13`, `POL-08`), and replaced `retry` alone with spec terms (`second try` in `REP-02`, `requested again` / `another try` in `CAT-02`, `runs again` / `repeated posting runs` in `LED-04` and §5.2, `repeated command` in `LED-16`).
+  - **Note 6 (`tsc --strict`, §2.1):** qualified as `(if a TypeScript UI is added, ADR 16)`.
+- [x] Re-ran automated verification checks on `docs/verifiability.md` (82/82 requirements, 8/8 `AP-1`–`AP-8`, 9/9 `INV-1`–`INV-9`, 16/16 `Review Reason`s, 49/49 relative links/anchors, 0 unintended Avoid terms) and appended this follow-up session to [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md).
+
+#### Blockers / Decisions
+
+- Decision (Aviel Pertsovsky, proposed input to `ADR 7`): use the one-sided 95% Wilson lower bound (`wilson95_lower_one_sided >= 0.95`, $z = 1.645$) evaluated on `test-official` + `test-extended` combined if approved by course staff, falling back to `0 errors on N >= 52 Auto-posted Receipts` on `test-official` alone.
+- Coordination (merge note): Tevel's branch for the PR #9 follow-up notes also appends to `docs/journal.md` and fixes older history links; whichever PR merges second will resolve the journal conflict by keeping both sides.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Commit and push review fixes, reply to Tevel's 6 review notes on the PR | Aviel Pertsovsky | 2026-12-07 |
+| Approve and merge Issue #4 PR into `main` (merge commit) | Tevel Schlezinger / Whole team | 2026-12-07 |
+| Freeze `ADR 7` thresholds (incorporating Note 1 input), finish PR #9 follow-up notes, and cut the M1 submission branch from `main` | Whole team | 2026-12-07 |
+
+Session export: [history/2026-12-06-aviel-issue4.md](../history/2026-12-06-aviel-issue4.md)
