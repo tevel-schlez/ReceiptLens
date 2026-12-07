@@ -793,7 +793,7 @@ Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-sha
 | --- | --- |
 | Date | 2026-12-07 |
 | Start | 13:03 |
-| End | HH:MM |
+| End | 13:50 |
 | Members | Tevel Schlezinger (absent: Shay Hahiashvili, Roni Ostrovsky, Aviel — individual session) |
 | Type | review / individual work session with Claude Code |
 
@@ -813,7 +813,8 @@ Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-sha
 - [x] `README.md`: "flags discrepancies for human review" is now "sends every Receipt it cannot post automatically to human review".
 - [x] History: commit ab5ed4f had overwritten `history/2026-12-04-to-05-tevel-issue2.md` (6,289 lines, sections 1–3) with the export of the 2026-12-05 16:04 session. That export is now [history/2026-12-05-tevel-pr7-review.md](../history/2026-12-05-tevel-pr7-review.md), and the consolidated file is restored from 1f5af24, so the section anchors in the journal resolve again.
 - [x] Journal: Tevel's 2026-12-04 and 2026-12-05 entries no longer link to the three history files merged in 1f5af24; they name the files as plain text and point to the consolidated history. No other entry was changed.
-- [ ] Commit, push and open the PR for these fixes — not done: waiting for Tevel's approval.
+- [x] Committed and pushed these fixes to `2-m1-align-adrs-after-pr9`.
+- [ ] Open the PR for these fixes — not done: left for after the push.
 
 #### Blockers / Decisions
 
@@ -827,6 +828,6 @@ Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-sha
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Commit, push and open the PR for the PR #9 notes | Tevel Schlezinger | 2026-12-07 |
+| Open the PR for the PR #9 notes | Tevel Schlezinger | 2026-12-07 |
 | Address the PR #11 review, especially the Auto-post Precision gate | Aviel | 2026-12-07 |
 | Point Event-Sourced Ledger ADR Open Question 7 to `verifiability.md` §6.2 after PR #11 merges | Tevel Schlezinger | 2026-12-08 |
