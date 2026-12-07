@@ -35,7 +35,7 @@ The brief does not say what the shared interface contains, how a partial result 
 - **Async ADR (Accepted):**
   - The worker runs Extraction, schema validation, normalisation, Arithmetic Validation, the Repair Loop and categorization in its own process. The application layer runs the Posting Policy and persists the decision.
   - Each Receipt has one shared Repair Limit. The first Extraction is outside it. Every Repair Attempt consumes one call, and so does every Blind Extraction if Blind Extraction is adopted. Each repair call is reserved as a row before it is made, so job redelivery does not reset the count.
-- **ADR 3 (Proposed):** whether to adopt Blind Extraction is still open.
+- **ADR 3 (Proposed):** whether to adopt Blind Extraction is still open. How a Repair Classification affects posting is decided (AP-8, group decision 2026-12-05).
 
 ### Forces
 
@@ -188,7 +188,7 @@ The extractor returns what it reads, as printed. It never sees the Ledger, a Rec
 | --- | --- | --- | --- |
 | Read | A value was read; `text` holds it as printed | Extractor | Normalised (VAL-02). An Amount that cannot be normalised becomes Unreadable. |
 | Not Printed | The Field is not on the receipt | Extractor | Counts as 0 **only** for the Fields VAL-08 lists: discount, tax, service charge, other charge, printed rounding and line amount. Every other Field follows its own rule: a Not Printed subtotal makes the Total Rule use the sum of line amounts (VAL-12); a Not Printed date makes the posting Undated (ADR 4); a Not Printed total is never 0 and gives `missing_total` (VAL-08). |
-| Unreadable | The Field is on the receipt, the extractor tried, and could not read it | Extractor | A rule that needs it is `uncheckable` |
+| Unreadable | The Field is on the receipt, the extractor tried, and could not read it. Also a declared Field the Baseline does not find (below). | Extractor | A rule that needs it is `uncheckable` |
 | Not Extracted | The extractor does not declare this Field, so it never tries to read it | **Deterministic code** (§2, step 2) | Like Unreadable: a rule that needs it is `uncheckable`. Never 0. Field-level F1 counts it as a miss. |
 
 | Extractor | `declared_fields` |
@@ -196,7 +196,7 @@ The extractor returns what it reads, as printed. It never sees the Ledger, a Rec
 | VLM extractor | Every Field in EXT-01 |
 | Baseline (Tesseract + regex) | `total`, `receipt_date` (the brief: "regex for total and date") |
 
-**A declared Field the Baseline does not find.** A regular expression cannot tell "not printed" from "printed but illegible". The proposed rule: the Baseline reports a declared Field it does not find as **Unreadable**, never Not Printed. This stretches the glossary definition of Unreadable ("printed on the receipt"), so it needs a team decision ([Open Questions](#open-questions), item 1).
+**A declared Field the Baseline does not find.** A regular expression cannot tell "not printed" from "printed but could not be read". The Baseline reports a declared Field it does not find as **Unreadable**, never Not Printed (group decision 2026-12-05; EXT-03 "Baseline does not find a declared Field"). The glossary entry for Unreadable states this case.
 
 #### Example: one Baseline result
 
@@ -310,7 +310,7 @@ A failed repair call is stored with its failure and provenance (REP-10), and no 
 | **Raw output may include undeclared Fields, which completion overwrites** | A model could return values we silently discard. Rejecting them makes the declaration a checked contract. |
 | **Nullable values instead of Field states** | `null` merges Not Printed, Unreadable and Not Extracted, which lead to different Rule Results. |
 | **Baseline returns an empty Line Item list** | An empty list reads as "no Line Items printed", so the line sum would be 0 and a rule could pass on Fields that were never read. |
-| **Baseline marks undeclared Fields Unreadable** | Describes the image wrongly ("printed but illegible") and inflates `unreadable_line_amount`. |
+| **Baseline marks undeclared Fields Unreadable** | Describes the image wrongly ("printed but could not be read") and inflates `unreadable_line_amount`. |
 | **The extractor sets Not Extracted itself** | A model could hide Fields it should have read. |
 | **Baseline reports a missed match as Not Printed** | A missed tax or discount would count as 0. |
 | **One operation with optional feedback fields** | A Blind Extraction could carry Rule Results by mistake, and the Baseline would have to accept feedback it cannot use. |
@@ -339,7 +339,7 @@ A failed repair call is stored with its failure and provenance (REP-10), and no 
 
 ## Open Questions
 
-1. **Baseline misses and the Unreadable definition.** Should the Baseline report a declared Field it does not find as Unreadable (proposed here), although it cannot know that the Field is printed? If yes, the glossary entry for Unreadable needs a sentence for extractors that cannot tell.
+1. **Baseline misses and the Unreadable definition. Decided** (group decision 2026-12-05): the Baseline reports a declared Field it does not find as Unreadable (§5, EXT-03), and the glossary entry for Unreadable states this case. The item stays in the list so that items 2 to 8 keep their numbers.
 2. **Outcome of a failed repair call.** This ADR proposes (§7) that the Receipt keeps its last schema-valid result, that a failed repair call gives no review reason of its own, and that it does not fail the Delivery Attempt. EXT-04 states `schema_invalid` and `extraction_failed` without saying which calls they cover. The team should confirm that they apply to the first Extraction only. That the failed call counts against the Repair Limit is not open.
 3. **Which trigger when several apply.** A Receipt can fail several rules, or have several Unreadable Fields. Which one does a Repair Attempt name, and in what order? A deterministic order is needed (ADR 3).
 4. **Earlier values in a Repair Attempt.** May a `RepairRequest` include the model's own earlier values for the Fields involved? This ADR says no, because they can reveal the target. The glossary example of a Repair Attempt has been changed to match REP-06.
