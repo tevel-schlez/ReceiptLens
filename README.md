@@ -1,3 +1,206 @@
 # ReceiptLens
 
 ReceiptLens turns receipt photos into an auditable expense ledger. It uses AI to extract receipt details, checks the totals, and sends every Receipt it cannot post automatically to human review.
+
+> **Project status: Milestone 1 (requirements and design).** The requirements, domain model, ADRs, dataset split and draft evaluation contract are written. There is no application code yet: `build/compose.yaml` has no services and the stack is not chosen (ADR 16). The instructions below cover what you can run today and how the team works.
+
+Terms in **bold** or in `Code` style follow the team glossary, [docs/glossary.md](docs/glossary.md).
+
+---
+
+## Contents
+
+1. [What ReceiptLens does](#1-what-receiptlens-does)
+2. [How a Receipt moves through the system](#2-how-a-receipt-moves-through-the-system)
+3. [Where AI is and is not used](#3-where-ai-is-and-is-not-used)
+4. [Summary of our decisions](#4-summary-of-our-decisions)
+5. [Repository layout](#5-repository-layout)
+6. [Instructions](#6-instructions)
+7. [Team](#7-team)
+
+---
+
+## 1. What ReceiptLens does
+
+A user uploads a photo of a **Receipt**. A vision-language model (VLM) performs the **Extraction**: it reads the receipt's **Fields** (**Line Items**, subtotal, discount, tax, service charge, total, and the date and **Merchant** when printed). An LLM assigns one **Expense Category** to the whole Receipt.
+
+Model output is never trusted. Deterministic code validates it against a schema, normalises every **Amount** to an integer in the smallest currency unit, and runs **Arithmetic Validation** against the receipt's own **Arithmetic Contract**:
+
+| Rule | What must hold |
+| --- | --- |
+| **Line Rule** | quantity × unit price − line discount = line amount (when all three are printed) |
+| **Subtotal Rule** | Σ line amounts = subtotal (or subtotal + tax, or subtotal + tax + service charge) |
+| **Total Rule** | subtotal − discount + service charge + other charge + printed rounding + tax (unless already included) = total |
+
+If a rule fails, a bounded **Repair Loop** asks the VLM again, up to the **Repair Limit**. The **Posting Policy** then decides one of two outcomes:
+
+- **Auto-posted**: every Auto-posted condition (AP-1 to AP-8 in the glossary) holds, so a **Ledger Entry** is appended to the **Ledger** with no human involved.
+- **Needs Review**: at least one condition fails. The Receipt waits in the **Review Queue** with every **Review Reason** that applies, until a **Reviewer** confirms it (with or without **Corrections**) or rejects it.
+
+The Ledger is append-only. A change to a posted Receipt is a Correction that appends a reversal and a new posting. The Ledger is never edited in place.
+
+**The question the project answers** (the brief's hook): what **Auto-post Precision** do automatically posted Receipts reach, and how much does the Repair Loop add? We measure it on the CORD v2 dataset against a Tesseract + regex **Baseline** that implements the same Extractor interface as the VLM.
+
+The project brief is the [P1 ReceiptLens topic](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) in the course repository.
+
+## 2. How a Receipt moves through the system
+
+```
+API          upload → validate → SHA-256 → store image
+             one database transaction: Duplicate? ── yes → needs_review (duplicate), never processed
+                                                  └─ no  → Receipt received + ProcessingJob → 202 Accepted
+Worker       claims the ProcessingJob:
+             Extraction [AI] → schema validation → normalisation → Arithmetic Validation
+                 ↺ Repair Loop [AI calls, bounded by the Repair Limit]
+             → categorization [AI]
+Application  Posting Policy (pure function) decides:
+             Auto-posted  → one atomic write: posting Ledger Entry + status auto_posted
+             Needs Review → status needs_review, Review Queue
+Reviewer     confirms (→ posted) or rejects (→ rejected); later changes are Corrections
+```
+
+Receipt Status lifecycle: `received` → `auto_posted` | `needs_review` → `posted` | `rejected`. A Receipt is `auto_posted` or `posted` if and only if it has exactly one active posting, and both are written in one database transaction (INV-9). The full pipeline and its alternatives are in [design.md](openspec/changes/receiptlens-core-flow/design.md). The entities and invariants are in [docs/domain-model.md](docs/domain-model.md).
+
+## 3. Where AI is and is not used
+
+| Step | AI? | Why |
+| --- | --- | --- |
+| Extraction (Fields from the image) | **Yes** (VLM) | Receipt layouts vary too much for fixed rules |
+| Expense Category | **Yes** (LLM), with deterministic validation and fallback | Needs world knowledge of what a Merchant sells |
+| Repair Loop | **Only the model calls.** Triggers, limits and outcome are deterministic | |
+| Arithmetic Validation | **No** | LLMs are unreliable at arithmetic, and the model must not validate its own output |
+| Currency normalisation (`"45,500"` → `45500`) | **No** | A deterministic function that can be fully tested |
+| Duplicate detection | **No** | SHA-256 of the image bytes is exact and free |
+| Posting Policy | **No** | A rule over measurable conditions, so it can be audited |
+| Ledger postings and Corrections | **No** | The Ledger must be reproducible |
+
+There are two bounded contexts. **Extraction** produces untrusted proposals. **Ledger** is deterministic. Between them sits an anti-corruption layer: schema validation, then Arithmetic Validation. The domain core imports no LLM SDK. Instructions printed on a receipt are treated as data, never as commands.
+
+## 4. Summary of our decisions
+
+The full records are in [docs/adr/](docs/adr/README.md). Preliminary decisions are tracked together in [m1-decisions.md](docs/adr/m1-decisions.md) and move into standalone files once they are worked out.
+
+### Decided
+
+| ADR | Decision | Why |
+| --- | --- | --- |
+| **ADR 2**: Arithmetic rules and posting outcomes (2026-12-05) | Three rules (Line, Subtotal, Total), four **Tax Treatments**, four **Rule Results**, exact comparison (**Tolerance** = 0). Only two outcomes, Auto-posted and Needs Review, with no "provisionally posted" third outcome. | The brief's original rules pass only 53 of 100 correctly labelled CORD receipts, and the adopted rules pass 90. A tolerance of 1 would pass only 2 more but would also let more wrong Extractions through. Two outcomes keep Auto-post Precision a measure of Receipts no human looked at. |
+| **ADR 8**: Expense Categories (2026-12-05 / 06) | One Expense Category per Receipt from a closed list of 9: `meals`, `groceries`, `household`, `health_personal`, `office`, `electronics`, `clothing`, `transport`, `other`. A mixed Receipt gets the category with the highest sum of line amounts. | Splitting a total between categories means sharing out tax, service charge and discounts, which adds code and rounding errors. The team labels one category per Receipt. |
+| **ADR 1**: Category Allocations per Line Item | **Not adopted** (2026-12-05) | Replaced by ADR 8. |
+| **ADR 11**: Asynchronous receipt processing ([file](docs/adr/asynchronous-receipt-processing.md), accepted 2026-12-04) | A PostgreSQL-backed `ProcessingJob` queue. Upload returns `202 Accepted` once the Receipt and its job commit together. The worker is a separate deployable unit that never writes a Receipt Status or a Ledger Entry itself. One shared Repair Limit per Receipt survives job redelivery. | Keeps model latency out of the upload request and untrusted output behind the application layer. |
+| **Duplicate detection** | SHA-256 of the image bytes. A Duplicate goes straight to `needs_review` and is never processed. | Exact and free. Matching two different photos of one receipt is deferred. |
+| **Amounts** | Integers in the smallest currency unit. Currencies are never converted. | Exact comparison needs no floating-point rounding. |
+| **Repair posting rule** (AP-8, part of ADR 3) | Only a repair classified `non_posted_field` or `two_rules` can be Auto-posted. | A repaired value is trusted only if independent evidence confirms it. |
+
+### Proposed (awaiting a team decision)
+
+| ADR | Proposal |
+| --- | --- |
+| **ADR 3**: Repairing a failed Receipt | A **Repair Attempt** names the violated rule but withholds the target value. Optional **Blind Extractions** share the same Repair Limit. Repairs are classified by their evidence, not by the step that produced them. Four evaluation arms: repair off, Repair Attempts only, Blind Extractions only, both. |
+| **ADR 4**: Missing or invalid dates | A missing date never changes the outcome. The posting is **Undated** and is listed for a Reviewer instead of falling back to the posting time. |
+| **ADR 5**: Who can confirm a Receipt | Separate **Agent** and Reviewer credentials. An Agent can never confirm, reject, correct or reverse. |
+| **ADR 6**: Currency and amount normalisation | One currency and consistent separators per Receipt (AP-6), and a total inside the **Plausible Range** (AP-7) are decided. The decimal places for IDR are still open. |
+| **ADR 7**: Dataset split and thresholds ([file](docs/adr/dataset-split-and-thresholds.md)) | A fixed CORD v2 split with sealed test sets and draft quality, cost and latency targets in [eval/contract.yaml](eval/contract.yaml) (see below). |
+| **ADR 12**: Event-sourced Ledger ([file](docs/adr/event-sourced-ledger.md)) | Reversal plus replacement posting for a Correction that changes what a posting records, written in one transaction, with row locking so a Receipt never has two active postings. Amendment events are kept as the alternative. |
+| **Shared Extractor interface** ([file](docs/adr/shared-extractor-interface.md)) | One `Extractor` protocol for the VLM and the Baseline. Each declares the Fields it extracts, and every other Field is **Not Extracted**. Repair Attempts are an optional `RepairCapableExtractor` operation. |
+| **ADRs 9, 10, 13–16** | Pending: provider and model, the Repair Limit value (proposed default 4), re-processing, image retention, stack. |
+
+### Evaluation targets (draft, ADR 7)
+
+| Metric | Must | Plan |
+| --- | --- | --- |
+| Auto-post Precision (sealed test) | one-sided Wilson 95% lower bound ≥ 0.95 | 0.98 |
+| Auto-post Coverage | 0.40 | 0.60 |
+| Total exact match | 0.90, and beats the Baseline | 0.93 |
+| Field-level F1 | bootstrap 95% lower bound ≥ 0.80 | 0.85 |
+| Mean cost per Receipt / p95 latency | ≤ $0.02 / ≤ 30 s | |
+| Red-team Ledger violations | 0 | |
+
+With perfect Extraction, 90% is the upper bound on Auto-post Coverage on CORD dev labels ([domain-model.md §10](docs/domain-model.md#10-evidence-from-cord-v2-dev-labels)). The contract is frozen at version `1.0.0` before the sealed test sets are opened in Milestone 2.
+
+## 5. Repository layout
+
+| Path | Contents |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) | Rules for coding agents (and for humans) |
+| [docs/glossary.md](docs/glossary.md) | The ubiquitous language: one preferred term per concept, plus words to avoid |
+| [docs/domain-model.md](docs/domain-model.md) | Entities, lifecycle, invariants INV-1 to INV-9, bounded contexts, CORD evidence |
+| [docs/adr/](docs/adr/README.md) | Architecture Decision Records and the M1 decision register |
+| [docs/verifiability.md](docs/verifiability.md) | Verification plan: every requirement ID mapped to a claim and how it will be tested |
+| [docs/journal.md](docs/journal.md) | Team activity journal, newest entry on top |
+| [docs/improvement-log.md](docs/improvement-log.md) | Every AI-agent failure during the project, classified |
+| [docs/analysis/](docs/analysis/) | Scripts behind the evidence in the docs |
+| [openspec/changes/receiptlens-core-flow/](openspec/changes/receiptlens-core-flow/proposal.md) | The requirements: proposal, design, 8 capability specs (ING, EXT, VAL, REP, CAT, POL, REV, LED), tasks |
+| [data/](data/README.md) | Dataset datasheet, split manifest and the checksummed fetch script |
+| [eval/contract.yaml](eval/contract.yaml) | Draft evaluation contract (metrics, thresholds, budgets) |
+| [build/](build/) | `compose.yaml` and `justfile`, empty until the stack is chosen |
+| [history/](history/) | Exported agent session transcripts |
+
+## 6. Instructions
+
+### Prerequisites
+
+- **Python 3.10+.** The scripts use only the standard library.
+- **Node.js** and the [OpenSpec](https://github.com/Fission-AI/OpenSpec) CLI (`npm install -g @fission-ai/openspec`) for working on requirements.
+- Internet access to `datasets-server.huggingface.co` for fetching dataset rows.
+
+### Verify and fetch the dataset
+
+Raw data is downloaded to `data/raw/` (gitignored) and is never committed. See [data/README.md](data/README.md) for the full datasheet.
+
+```bash
+# Check the manifest offline: schema, counts, disjoint splits, sealing, splits_sha256
+python data/fetch_cord.py --verify-manifest
+
+# Print the manifest's SHA-256 (pinned in eval/contract.yaml)
+python data/fetch_cord.py --print-manifest-sha256
+
+# Fetch the open splits into data/raw/cord-v2/
+python data/fetch_cord.py --split dev --record-checksums       # 600 receipts
+python data/fetch_cord.py --split ci_slice --record-checksums  # 30 receipts
+```
+
+**Sealed splits.** `test_official` and `test_extended` are refused with exit code 2. Unseal them only once, in Milestone 2, after `eval/contract.yaml` is frozen:
+
+```bash
+python data/fetch_cord.py --split test_official --i-confirm-unseal-test-for-m2
+```
+
+### Reproduce the Arithmetic Contract evidence
+
+This downloads the 100 CORD v2 validation labels (text only) into `.cache/cord-dev/` and prints pass, fail and not-checkable counts for each version of the rules:
+
+```bash
+python docs/analysis/cord_contract_check.py
+```
+
+The expected result for the adopted ADR 2 rules with exact comparison is 90 pass, 8 fail and 2 not checkable.
+
+### Validate the requirements
+
+```bash
+openspec validate receiptlens-core-flow --strict
+```
+
+A behaviour change starts as an OpenSpec change proposal. Implementation comes after the proposal.
+
+### Run the system
+
+Not available yet. Implementation follows [tasks.md](openspec/changes/receiptlens-core-flow/tasks.md): once the stack is decided (ADRs 11 and 16), the API, worker, PostgreSQL and object store will be added to `build/compose.yaml` and started with `docker compose up`.
+
+### Contributing
+
+1. Read [docs/glossary.md](docs/glossary.md), [docs/domain-model.md](docs/domain-model.md) and the OpenSpec change before you write a spec, ADR, code or test. Use the preferred term for every concept. If a concept is missing, propose a glossary entry in the same PR.
+2. Use one branch per GitHub issue. Never commit to `main` directly. Never commit secrets (`.env`, API keys).
+3. Respect the hard rules in [AGENTS.md](AGENTS.md): no LLM or VLM calls in arithmetic, normalisation, Duplicate detection or posting; model output reaches the Ledger only after schema validation and Arithmetic Validation; the Ledger is append-only.
+4. Open a pull request. [CODEOWNERS](.github/CODEOWNERS) assigns the reviewer for each area.
+5. At the end of every work session, add an entry to [docs/journal.md](docs/journal.md) (newest on top) and save the agent session export into `history/`. Record agent mistakes in [docs/improvement-log.md](docs/improvement-log.md).
+
+## 7. Team
+
+| Member | Area (M1 issue) |
+| --- | --- |
+| Roni Ostrovsky | OpenSpec requirements and scope ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)) |
+| Tevel Schlezinger | Architecture Decision Records ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)) |
+| Shay Hahiashvili | Domain model and glossary ([#3](https://github.com/tevel-schlez/ReceiptLens/issues/3)) |
+| Aviel Pertsovsky | Verifiability, dataset split and evaluation contract ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)) |
