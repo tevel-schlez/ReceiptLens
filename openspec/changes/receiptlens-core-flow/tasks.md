@@ -18,7 +18,7 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 - [ ] 2.2 Implement Field states, including Not Extracted, and Amount, currency and date normalisation; verify tests cover every scenario in VAL-02 to VAL-06
 - [ ] 2.3 Implement the three arithmetic rules, Rule Results and Tax Treatment; verify tests cover every scenario in VAL-07 to VAL-13
 - [ ] 2.4 Implement the Plausible Range and separator reasons; verify a Receipt scaled by 1,000 reports `total_out_of_range`
-- [ ] 2.5 Add each requirement as a claim in `docs/verifiability.md` under its ID; verify every claim links to a test
+- [ ] 2.5 Add each requirement as a claim in `docs/verifiability.md` under its ID (all 82 claims mapped in PR #11); verify every claim links to an executable test in M2
 
 ## 3. Posting Policy
 
@@ -67,5 +67,5 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 ## Workflow follow-up
 
 - Write the remaining capabilities as separate changes: `model-gateway`, `application-api`, `cli`, `web-gui`, `agent-tools` and `extraction-evaluation`.
-- Deliver the dataset split and draft thresholds (ADR 7) for M1.
+- Dataset split and draft thresholds (ADR 7) delivered for M1 in `docs/adr/dataset-split-and-thresholds.md`, `data/`, and `eval/contract.yaml` (PR #13); freeze to `1.0.0` in M2 before unsealing `test`.
 - Archive this change after the team accepts it and implementation is complete.

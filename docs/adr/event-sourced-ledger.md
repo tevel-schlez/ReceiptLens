@@ -119,7 +119,7 @@ A Correction (REV-03) records the Field, old value, new value, Reviewer, time, o
 
 Comparing the computed content, rather than listing Fields, keeps the rule correct if the posting content changes later.
 
-The Receipt Status does not change because of a Correction (LED-09). An `auto_posted` Receipt stays `auto_posted`. **A replacement posting is audit evidence that the posted content changed:** it shows which posting was replaced, by whom, when and because of which Correction. It does not by itself measure quality. Auto-post Precision is defined in the glossary against labelled data (the total and the Expense Category), and its measurement belongs to the verification plan ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)); `docs/verifiability.md` does not define it yet.
+The Receipt Status does not change because of a Correction (LED-09). An `auto_posted` Receipt stays `auto_posted`. **A replacement posting is audit evidence that the posted content changed:** it shows which posting was replaced, by whom, when and because of which Correction. It does not by itself measure quality. Auto-post Precision is defined in the glossary against labelled data (the total and the Expense Category), and its measurement—together with a separate **Production Replacement Rate** monitoring metric—is defined in [verifiability.md §6.2](../verifiability.md#62-exact-metric-definitions-failure-accounting--error-bars) ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)).
 
 ### 3. One order for the whole history
 
@@ -274,7 +274,7 @@ The stable entry ID that amendment offers is available here through `receipt_id`
 4. **Rule Results after a Correction on a posted Receipt.** LED-09 keeps the status even if the new values fail a rule. Should such a Receipt return to the Review Queue?
 5. **Fields outside the posting in exports.** If an export shows the Merchant name, reproducing it at a position (LED-14) needs the Merchant name as of that position: either replay Corrections up to the position, or copy the Merchant name into the posting.
 6. **Reviewer identity.** The domain model has no user accounts (§8); ADR 5 proposes a typed human secret. What identifies the Reviewer on a Correction and a posting?
-7. **Measuring Auto-post Precision.** The glossary defines it against labels; `docs/verifiability.md` is still empty. Whether production replacements are also reported, and how, belongs to the verification plan (#4).
+7. **Measuring Auto-post Precision. Answered (Proposed in #4):** defined in [verifiability.md §6.2](../verifiability.md#62-exact-metric-definitions-failure-accounting--error-bars) and [glossary.md](../glossary.md#production-replacement-rate). Labelled `Auto-post Precision` is measured strictly against ground-truth labels (with the safety gate in [ADR 7](dataset-split-and-thresholds.md)); production replacements are reported separately as **Production Replacement Rate** for L5 drift monitoring and never conflated with labelled precision.
 8. **Event store (ADR 11).** This ADR assumes PostgreSQL tables, as the Async ADR does.
 
 ## References
@@ -284,4 +284,4 @@ The stable entry ID that amendment offers is available here through `receipt_id`
 - [Asynchronous receipt processing ADR](asynchronous-receipt-processing.md) (Accepted), [§4 Claim ownership](asynchronous-receipt-processing.md#4-claim-ownership)
 - [m1-decisions.md](m1-decisions.md): [ADR 1](m1-decisions.md#adr-1-ledger-entries-and-category-allocations), [ADR 2](m1-decisions.md#adr-2-arithmetic-rules-and-posting-outcomes), [ADR 4](m1-decisions.md#adr-4-missing-or-invalid-dates), [ADR 5](m1-decisions.md#adr-5-who-can-confirm-a-receipt), [ADR 12](m1-decisions.md#adr-12-position)
 - OpenSpec: [expense-ledger](../../openspec/changes/receiptlens-core-flow/specs/expense-ledger/spec.md), [human-review](../../openspec/changes/receiptlens-core-flow/specs/human-review/spec.md), [posting-policy](../../openspec/changes/receiptlens-core-flow/specs/posting-policy/spec.md), [design.md](../../openspec/changes/receiptlens-core-flow/design.md), [tasks.md](../../openspec/changes/receiptlens-core-flow/tasks.md)
-- [domain-model.md](../domain-model.md) §2, §3, §5; [glossary.md](../glossary.md): Auto-post Precision, Correction, Ledger, Ledger Entry, Posting, Provisionally Posted, Receipt Status
+- [domain-model.md](../domain-model.md) §2, §3, §5; [glossary.md](../glossary.md): Auto-post Precision, Correction, Ledger, Ledger Entry, Posting, Production Replacement Rate, Receipt Status

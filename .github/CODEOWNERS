@@ -1,1 +1,20 @@
-# Code owners will be added once the team assigns ownership.
+# ReceiptLens Code Owners (Milestone 1)
+
+# OpenSpec requirements & scope (#1)
+/openspec/ @Roni-Ostrovsky
+
+# Architecture Decision Records (#2)
+/docs/adr/ @tevel-schlez
+/docs/adr/dataset-split-and-thresholds.md @Tzohar @tevel-schlez
+
+# Domain model & ubiquitous language (#3)
+/docs/domain-model.md @Shayhha
+/docs/glossary.md @Shayhha
+
+# Verifiability, dataset split & evaluation contract (#4 / ADR 7)
+/docs/verifiability.md @Tzohar
+/data/ @Tzohar
+/eval/contract.yaml @Tzohar
+
+# Shared governance
+/AGENTS.md @Shayhha @tevel-schlez @Roni-Ostrovsky @Tzohar
