@@ -22,7 +22,7 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 | [4](#adr-4-missing-or-invalid-dates) | Missing or invalid dates | Proposed | |
 | [5](#adr-5-who-can-confirm-a-receipt) | Who can confirm a receipt | Proposed | **Yes** |
 | [6](#adr-6-currency-and-amount-normalisation) | Currency and amount normalisation | Proposed | |
-| [7](#adr-7-dataset-split-and-thresholds) | Dataset split and thresholds | Pending | **Yes** |
+| [7](#adr-7-dataset-split-and-thresholds) | Dataset split and thresholds | Proposed ([standalone ADR](dataset-split-and-thresholds.md)) | **Yes** |
 | [8](#adr-8-expense-categories) | Expense Categories | **Decided** (2026-12-05; list fixed 2026-12-06) | |
 | [9-16](#adrs-9-16-pending) | Design-stage topics | Pending | **12: yes** |
 
@@ -474,11 +474,11 @@ Conversion would need a rate source and date, and a change to what counts as a p
 
 ## ADR 7: Dataset split and thresholds
 
-**Status:** Pending. **Likely to change.** Left out of the spec for now.
+**Status:** Proposed — standalone ADR drafted in [dataset-split-and-thresholds.md](dataset-split-and-thresholds.md) (2026-12-07, Aviel Pertsovsky). Left out of the OpenSpec specs until frozen in M2.
 
-> The brief lists the dataset snapshot and split, and draft thresholds, as **M1 deliverables**. Someone on the team still needs to own them.
+> **Standalone ADR & M1 artifacts:** [docs/adr/dataset-split-and-thresholds.md](dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../data/fetch_cord.py), [data/README.md](../../data/README.md), and [eval/contract.yaml](../../eval/contract.yaml).
 
-### Draft notes
+### Draft notes (superseded by [dataset-split-and-thresholds.md](dataset-split-and-thresholds.md))
 
 **Split**
 

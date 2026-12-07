@@ -208,7 +208,7 @@ Voided Line Items and Sub-items are **in** the model: they are extracted as Line
 
 ## 10. Evidence from CORD v2 dev labels
 
-Measured on 2026-12-02 with [analysis/cord_contract_check.py](analysis/cord_contract_check.py), over the ground-truth labels of the 100 receipts in the CORD v2 dev ("validation") split. Labels only: no model was run. A receipt that fails here would fail **even with perfect Extraction**, so the pass rate is the **upper bound on how many receipts can be Auto-posted**.
+Measured on 2026-12-02 with [analysis/cord_contract_check.py](analysis/cord_contract_check.py), over the ground-truth labels of the 100 receipts in the CORD v2 official `validation` split (`dev_validation` inside the 600-receipt `dev` pool defined in [ADR 7](adr/dataset-split-and-thresholds.md)). Labels only: no model was run. A receipt that fails here would fail **even with perfect Extraction**, so the pass rate is the **upper bound on how many receipts can be Auto-posted**.
 
 | Contract version | Pass | Fail | Not checkable |
 | --- | --- | --- | --- |
