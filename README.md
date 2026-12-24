@@ -131,6 +131,8 @@ With perfect Extraction, 90% is the upper bound on Auto-post Coverage on CORD de
 | [docs/improvement-log.md](docs/improvement-log.md) | Every AI-agent failure during the project, classified |
 | [docs/analysis/](docs/analysis/) | Scripts behind the evidence in the docs |
 | [openspec/changes/receiptlens-core-flow/](openspec/changes/receiptlens-core-flow/proposal.md) | The requirements: proposal, design, 8 capability specs (ING, EXT, VAL, REP, CAT, POL, REV, LED), tasks |
+| [services/core/](services/core/) | The deterministic core. It may not import an LLM library |
+| [services/ai/](services/ai/) | The AI component (DSPy). It depends on `core` |
 | [data/](data/README.md) | Dataset datasheet, split manifest and the checksummed fetch script |
 | [eval/contract.yaml](eval/contract.yaml) | Draft evaluation contract (metrics, thresholds, budgets) |
 | [build/](build/) | `compose.yaml` and `justfile`, empty until the stack is chosen |
@@ -140,9 +142,17 @@ With perfect Extraction, 90% is the upper bound on Auto-post Coverage on CORD de
 
 ### Prerequisites
 
-- **Python 3.10+.** The scripts use only the standard library.
+- **[uv](https://docs.astral.sh/uv/) and Python 3.13** for `services/`. The scripts in `data/` and `docs/analysis/` use only the standard library.
 - **Node.js** and the [OpenSpec](https://github.com/Fission-AI/OpenSpec) CLI (`npm install -g @fission-ai/openspec`) for working on requirements.
 - Internet access to `datasets-server.huggingface.co` for fetching dataset rows.
+
+### Set up and check the code
+
+```bash
+uv sync          # install the workspace
+uv run pytest    # tests, including the check that core imports no LLM library
+uv run pyright   # strict type checking
+```
 
 ### Verify and fetch the dataset
 
