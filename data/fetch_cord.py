@@ -26,6 +26,8 @@ import hashlib
 import json
 import pathlib
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
@@ -34,9 +36,12 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_MANIFEST = REPO_ROOT / "data" / "manifests" / "cord_v2_splits.json"
 DEFAULT_OUT_DIR = REPO_ROOT / "data" / "raw" / "cord-v2"
 
+# `/filter` with a condition that every row meets: `/rows` refuses CORD `train` (HTTP 422), because
+# its blocks are larger than that endpoint's 300 MB read limit.
 HF_ROWS_URL = (
-    "https://datasets-server.huggingface.co/rows"
+    "https://datasets-server.huggingface.co/filter"
     "?dataset={dataset}&config=default&split={hf_split}&offset={offset}&length={length}"
+    "&where=%22ground_truth%22%3C%3E%27%27"
 )
 HF_BATCH_SIZE = 50
 
@@ -144,6 +149,19 @@ def verify_manifest(manifest_path: pathlib.Path) -> list[str]:
     return errors
 
 
+def read_url(url: str) -> bytes:
+    """GET a URL. The server answers 503 while it loads a split's index, so wait for it (up to 5 minutes)."""
+    for _ in range(20):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as err:
+            if err.code != 503:
+                raise
+            time.sleep(15)
+    raise RuntimeError(f"Dataset server still unavailable (HTTP 503): {url.split('?')[0]}")
+
+
 def fetch_hf_split_rows(
     dataset_repo: str, hf_split: str, needed_indices: set[int], images_dir: pathlib.Path
 ) -> list[dict[str, Any]]:
@@ -164,15 +182,13 @@ def fetch_hf_split_rows(
             offset=offset,
             length=HF_BATCH_SIZE,
         )
-        with urllib.request.urlopen(url, timeout=60) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
+        payload = json.loads(read_url(url))
         for row_wrapper in payload.get("rows", []):
             row_idx = int(row_wrapper["row_idx"])
             if row_idx in needed_indices:
                 # The link is signed and expires, so store the image itself and never the link.
                 src: str = row_wrapper["row"]["image"]["src"]
-                with urllib.request.urlopen(src, timeout=60) as resp:
-                    image = resp.read()
+                image = read_url(src)
                 suffix = pathlib.PurePosixPath(urllib.parse.urlsplit(src).path).suffix
                 image_file = images_dir / f"{row_idx}{suffix}"
                 image_file.write_bytes(image)

@@ -3,6 +3,8 @@
 import importlib.util
 import io
 import json
+import urllib.error
+from email.message import Message
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +23,9 @@ def test_refetch_matches_the_pinned_checksum(tmp_path: Path, monkeypatch: pytest
     def fake_urlopen(url: str, timeout: int) -> io.BytesIO:
         nonlocal calls
         calls += 1
-        if "/rows?" not in url:
+        if calls == 1:  # the server is still loading its index
+            raise urllib.error.HTTPError(url, 503, "Service Unavailable", Message(), None)
+        if "/filter?" not in url:
             return io.BytesIO(image + url.split("?")[0].encode())
         offset = int(url.split("offset=")[1].split("&")[0])
         rows = [
@@ -30,7 +34,10 @@ def test_refetch_matches_the_pinned_checksum(tmp_path: Path, monkeypatch: pytest
         ]
         return io.BytesIO(json.dumps({"rows": rows}).encode())
 
+    def no_wait(seconds: float) -> None: ...
+
     monkeypatch.setattr(fetch_cord.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(fetch_cord.time, "sleep", no_wait)
     manifest = tmp_path / "manifest.json"
     manifest.write_bytes(fetch_cord.DEFAULT_MANIFEST.read_bytes())
 
