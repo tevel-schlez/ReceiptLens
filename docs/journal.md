@@ -68,6 +68,10 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 > Prediction for dev_train (500): 450 receipts will pass. I did not split the other 50 between fail and not checkable. For all 600, that makes 540 with the known 90. That is the same pass rate as on dev_validation (90%).
 
+**Prediction: fractional amounts, for ADR 6** (written before the run, 2026-12-25 01:24, Shay Hahiashvili). The run counts the `dev` receipts (600) whose CORD labels have at least one amount with a meaningful fractional part. Amounts such as `42000.00` are counted separately and are not part of the predicted number.
+
+> My prediction: about 300 of the 600 dev receipts have at least one fractional amount.
+
 ### 2026-12-07 — README overview, decision summary and instructions (B3)
 
 | Field | Value |
