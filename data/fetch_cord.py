@@ -6,6 +6,9 @@ Enforces the ReceiptLens split discipline defined in docs/adr/dataset-split-and-
 - `test_official` (100 official test) and `test_extended` (300 remaining train) are SEALED
   until Milestone 2 one-shot evaluation and cannot be downloaded without an explicit unseal flag.
 
+Each split becomes `<split>.jsonl` plus its image files in `images/<split>/`. A row holds the image's
+relative path and SHA-256, so the split's `payload_sha256` covers the labels and the images.
+
 Uses Python standard library only.
 
 Usage:
@@ -141,10 +144,13 @@ def verify_manifest(manifest_path: pathlib.Path) -> list[str]:
     return errors
 
 
-def fetch_hf_split_rows(dataset_repo: str, hf_split: str, needed_indices: set[int]) -> list[dict[str, Any]]:
-    """Fetch only the required row indices from Hugging Face datasets-server API."""
+def fetch_hf_split_rows(
+    dataset_repo: str, hf_split: str, needed_indices: set[int], images_dir: pathlib.Path
+) -> list[dict[str, Any]]:
+    """Fetch only the required row indices from Hugging Face datasets-server API, saving each image."""
     if not needed_indices:
         return []
+    images_dir.mkdir(parents=True, exist_ok=True)
     max_idx = max(needed_indices)
     encoded_ds = urllib.parse.quote(dataset_repo, safe="")
     collected: list[dict[str, Any]] = []
@@ -163,12 +169,20 @@ def fetch_hf_split_rows(dataset_repo: str, hf_split: str, needed_indices: set[in
         for row_wrapper in payload.get("rows", []):
             row_idx = int(row_wrapper["row_idx"])
             if row_idx in needed_indices:
+                # The link is signed and expires, so store the image itself and never the link.
+                src: str = row_wrapper["row"]["image"]["src"]
+                with urllib.request.urlopen(src, timeout=60) as resp:
+                    image = resp.read()
+                suffix = pathlib.PurePosixPath(urllib.parse.urlsplit(src).path).suffix
+                image_file = images_dir / f"{row_idx}{suffix}"
+                image_file.write_bytes(image)
                 collected.append(
                     {
                         "hf_split": hf_split,
                         "row_idx": row_idx,
                         "ground_truth": row_wrapper["row"].get("ground_truth"),
-                        "image": row_wrapper["row"].get("image"),
+                        "image": f"images/{images_dir.name}/{image_file.name}",
+                        "image_sha256": sha256_bytes(image),
                     }
                 )
     collected.sort(key=lambda r: r["row_idx"])
@@ -230,6 +244,7 @@ def run_fetch(
             dataset_repo=manifest["dataset_repo"],
             hf_split=spec["hf_split"],
             needed_indices=set(spec["indices"]),
+            images_dir=out_dir / "images" / name,
         )
         out_file = out_dir / f"{name}.jsonl"
         with out_file.open("w", encoding="utf-8", newline="\n") as fh:
