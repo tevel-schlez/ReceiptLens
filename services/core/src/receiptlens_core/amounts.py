@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from fractions import Fraction
 
-# Working default: ADR 6 is still open on the IDR value. Changing it here needs no parser change.
+# ADR 6. Changing a value here needs no parser change.
 DECIMAL_PLACES: Mapping[str, int] = {"IDR": 0, "ILS": 2}
 
 _MARKERS: Mapping[str, str] = {"IDR": r"Rp\.?|IDR", "ILS": r"₪|ILS|NIS"}

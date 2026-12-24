@@ -144,13 +144,13 @@ The application layer receives an authenticated actor with a role and checks it 
 
 ### Amounts
 
-Integers in the smallest unit, as in the glossary. Each currency has a configured number of decimal places: 2 for ILS, and 0 for IDR until the team decides (ADR 6).
+Integers in the smallest unit, as in the glossary. Each currency has a configured number of decimal places: 2 for ILS, and 0 for IDR, rounded half up (ADR 6, decided 2026-12-25).
 
 ## Risks / Trade-offs
 
 - **The four Tax Treatments admit wrong Extractions** → Report precision per treatment and narrow the list if needed.
 - **Exact comparison fails a correct Receipt that rounds without printing a rounding line** → Measured: 2 of 100 CORD dev receipts (`domain-model.md` §10). They Need Review, which the group accepted.
-- **Whole-rupiah rounding with exact comparison can fail a correct Receipt by 1** → Settle the smallest unit for IDR (ADR 6) in task 1.2.
+- **Whole-rupiah rounding with exact comparison can fail a correct Receipt by 1** → Accepted in ADR 6 (2026-12-25): 5 of 600 CORD `dev` receipts have a meaningful fraction, and 2 decimal places changed none of their results.
 - **The model confuses Not Printed and Unreadable** → Test with smudged-subtotal images; ADR 3 treats a change to Not Printed as `risky`.
 - **Blind Extractions repeat the same mistake** → Agreement alone never applies a change.
 - **A Repair Attempt fits its answer to the named rule** → The target is withheld, two independent rules are required, and precision is reported per repair source.

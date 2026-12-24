@@ -22,8 +22,6 @@ The system SHALL convert printed amount text to an Amount, an integer in the sma
 
 **Type:** functional.
 
-**Open decision:** IDR decimal places and rounding (ADR 6).
-
 #### Scenario: No separator
 - **WHEN** the printed amount is `100` on an IDR receipt
 - **THEN** it becomes `Amount(value=100, currency="IDR")`
@@ -48,10 +46,9 @@ The system SHALL convert printed amount text to an Amount, an integer in the sma
 - **WHEN** the printed amount is `Rp 42000.00` on an IDR receipt
 - **THEN** it becomes `Amount(value=42000, currency="IDR")`, not 4200000
 
-#### Scenario: Fractional part in IDR (proposed, ADR 6)
+#### Scenario: Fractional part in IDR
 - **WHEN** the printed amount is `Rp 5272.73` on an IDR receipt
 - **THEN** it is rounded to the nearest whole rupiah, half up, and becomes `Amount(value=5273, currency="IDR")`
-- **AND** this is a working default until ADR 6 is decided
 
 #### Scenario: Two kinds of separator
 - **WHEN** the printed amount is `1,234.50` or `1.234,50` on an ILS receipt

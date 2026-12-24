@@ -1,4 +1,4 @@
-"""VAL-02 scenarios, and the ADR 6 working default for IDR."""
+"""VAL-02 scenarios, and the IDR rounding rule of ADR 6."""
 
 from fractions import Fraction
 
@@ -46,7 +46,7 @@ def test_unsupported_format_is_unreadable(text: str):
 @pytest.mark.parametrize(
     ("text", "value"),
     [
-        ("Rp 5272.73", 5273),  # VAL-02, proposed scenario
+        ("Rp 5272.73", 5273),  # VAL-02, fractional part in IDR
         ("5272.49", 5272),
         ("5272.50", 5273),  # half up, also from an even number
         ("5273.5", 5274),

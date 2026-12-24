@@ -57,7 +57,6 @@ Requirements marked **Open decision** may change. The ADRs they cite are `Propos
 | Conflict 6: Blind Extractions and a Repair Attempt that withholds the target (ADR 3) | REP-02 (Blind Extractions only; the shared Repair Limit is decided), REP-03 to REP-06, REP-08, REP-09 |
 | Conflict 7: Undated postings instead of the posting time (ADR 4) | LED-11 |
 | Conflict 8: Reviewer authentication (ADR 5) | REV-07, REV-09, LED-10 |
-| Decimal places for IDR (ADR 6) | VAL-02 |
 | Changing a posted Receipt: reversal plus new posting, or amendment (ADR 12) | LED-09 |
 | Repeated and concurrent Reviewer actions ([Event-Sourced Ledger ADR](../../../docs/adr/event-sourced-ledger.md), Proposed) | LED-16 |
 | Outcome of a failed repair call ([Shared Extractor Interface ADR](../../../docs/adr/shared-extractor-interface.md), open question 2) | REP-12 |
