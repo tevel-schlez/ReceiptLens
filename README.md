@@ -143,6 +143,9 @@ With perfect Extraction, 90% is the upper bound on Auto-post Coverage on CORD de
 ### Prerequisites
 
 - **[uv](https://docs.astral.sh/uv/) and Python 3.13** for `services/`. The scripts in `data/` and `docs/analysis/` use only the standard library.
+- **Tesseract 5** with the `eng` and `ind` language data, for the Baseline. `tesseract --list-langs` must list both.
+  - Windows (used for our setup, version 5.4.0.20240606): run `winget install --id UB-Mannheim.TesseractOCR -e --version 5.4.0.20240606 --interactive`, tick Indonesian under "Additional language data (download)", then add the install folder to `PATH`. The installer does not do that itself.
+  - Debian or Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-ind`. macOS: `brew install tesseract tesseract-lang`. These two were not tested as part of this setup.
 - **Node.js** and the [OpenSpec](https://github.com/Fission-AI/OpenSpec) CLI (`npm install -g @fission-ai/openspec`) for working on requirements.
 - Internet access to `datasets-server.huggingface.co` for fetching dataset rows.
 
