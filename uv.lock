@@ -537,6 +537,12 @@ requires-dist = [
 name = "receiptlens-core"
 version = "0.1.0"
 source = { editable = "services/core" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pydantic", specifier = ">=2.14,<3" }]
 
 [[package]]
 name = "referencing"
