@@ -21,7 +21,7 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 | [3](#adr-3-repairing-a-failed-receipt) | Repairing a failed receipt | Proposed | |
 | [4](#adr-4-missing-or-invalid-dates) | Missing or invalid dates | Proposed | |
 | [5](#adr-5-who-can-confirm-a-receipt) | Who can confirm a receipt | Proposed | **Yes** |
-| [6](#adr-6-currency-and-amount-normalisation) | Currency and amount normalisation | Proposed | |
+| [6](#adr-6-currency-and-amount-normalisation) | Currency and amount normalisation | Proposed; IDR decimal places **Decided** (2026-12-25) | |
 | [7](#adr-7-dataset-split-and-thresholds) | Dataset split and thresholds | Proposed ([standalone ADR](dataset-split-and-thresholds.md)) | **Yes** |
 | [8](#adr-8-expense-categories) | Expense Categories | **Decided** (2026-12-05; list fixed 2026-12-06) | |
 | [9-16](#adrs-9-16-pending) | Design-stage topics | Pending | **12: yes** |
@@ -217,7 +217,7 @@ Measured on 2026-12-05 by extending [cord_contract_check.py](../analysis/cord_co
 ### Open points
 
 - A line discount printed *after* the line amount (2 of 100 receipts) and a Sub-item that repeats its parent's price (1 of 100) fail B. Agreed 2026-12-05: such receipts Need Review; the Line Rule and Subtotal Rule may later be extended for line discounts.
-- Zero tolerance interacts with conflict 9: if rupiah Amounts are rounded to whole rupiah, a value such as `Rp 5272.73` can cause a difference of 1. See ADR 6.
+- Zero tolerance interacts with conflict 9: if rupiah Amounts are rounded to whole rupiah, a value such as `Rp 5272.73` can cause a difference of 1. Accepted in ADR 6 (2026-12-25).
 - A zero or negative printed total Needs Review with `total_out_of_range` (VAL-05, AP-7).
 
 ### Effect on other ADRs
@@ -412,7 +412,7 @@ The specs should not change if they use the wording above. The login, CLI and ag
 
 ## ADR 6: Currency and amount normalisation
 
-**Status:** Proposed (conflict 9 resolved in favour of the team documents). Its posting conditions are decided (group decision 2026-12-05): one currency and consistent separators (AP-6), and a total inside the Plausible Range (AP-7).
+**Status:** Proposed (conflict 9 resolved in favour of the team documents). Its posting conditions are decided (group decision 2026-12-05): one currency and consistent separators (AP-6), and a total inside the Plausible Range (AP-7). **IDR decimal places and rounding: Decided** (Shay Hahiashvili, 2026-12-25). The ADR stays Proposed because of its other open points.
 
 ### Context
 
@@ -440,6 +440,17 @@ Each posting keeps its own currency, and totals are shown per currency. There is
 
 Currency markers and symbols such as `Rp` and `@` are removed first.
 
+**Decimal places.** Each currency has a configured number of decimal places: 0 for IDR and 2 for ILS. An amount with more decimals than its currency keeps is rounded to the nearest unit, half up, with integer arithmetic: `Rp 5272.73` becomes 5273.
+
+Shay chose 0 for IDR because only 5 of the 600 `dev` receipts have a meaningful fractional amount, and 2 decimal places improved no validation result. The agent gave both options without a recommendation. Measured on the CORD labels with [idr_fraction_check.py](../analysis/idr_fraction_check.py):
+
+| Receipts | 0 decimal places | 2 decimal places |
+| --- | --- | --- |
+| The 5 with a meaningful fraction | 1 pass, 3 fail, 1 not checkable | the same |
+| `dev_validation` (100) | 90 pass, 8 fail, 2 not checkable | the same |
+
+Another 28 receipts have only zero decimals, such as `42000.00`.
+
 **Scale guards.** The arithmetic rules cannot see a scale error: if every amount is read 1,000 times too small, A, B and C still pass.
 
 1. Separators must be consistent across a Receipt, otherwise it Needs Review (`inconsistent_separators`). An amount with no separator is consistent with any.
@@ -452,6 +463,7 @@ Currency markers and symbols such as `Rp` and `@` are removed first.
 | One currency; the rest Needs Review | Cannot handle CORD and SROIE together |
 | Convert to one currency | Posts numbers that are not on the receipt and needs exchange rates |
 | Exact decimals (our earlier version) | The glossary uses integers, which are also exact |
+| 2 decimal places for IDR | Always exact, but changed no result on `dev`; every stored IDR amount would be 100 times larger |
 
 ### Consequences
 
@@ -459,10 +471,11 @@ Currency markers and symbols such as `Rp` and `@` are removed first.
 - The default currency may be wrong, and no rule detects it.
 - The Plausible Range catches only obvious scale errors.
 - Currencies with three decimal places are out of scope.
+- With 0 decimal places, two rounded IDR amounts can miss their total by 1 and fail the exact comparison: `100.50 + 100.50 = 201.00` becomes 101 + 101. No `dev` receipt does this.
 
 ### Open points
 
-- **What is the smallest unit for rupiah?** The glossary stores whole rupiah (`45,500` becomes 45500), which forces rounding of values such as `Rp 5272.73`. Storing two decimal places would be exact, which matters now that comparison is exact (conflict 5, decided 2026-12-05), but it changes the glossary's examples.
+- The condition for switching IDR to 2 decimal places is not set yet.
 - Confirm the meaning of "currency normalisation" with course staff.
 - Default currency, symbol meanings and Plausible Ranges. Ranges come from `dev`, never `test`.
 

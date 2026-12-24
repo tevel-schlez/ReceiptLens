@@ -112,7 +112,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Code name:** `Amount` (value object, proposed): `Amount.value: int`, `Amount.currency: str`
 
-**Example:** `"Rp 45,500"`, `"45.500"` and `"45 500"` all become `Amount(value=45500, currency="IDR")`. `"Rp 42000.00"` becomes 42000, not 4200000: one or two digits after the last separator are a decimal part. All these formats appear in CORD v2 (domain-model.md §10).
+**Example:** `"Rp 45,500"`, `"45.500"` and `"45 500"` all become `Amount(value=45500, currency="IDR")`. `"Rp 42000.00"` becomes 42000, not 4200000: one or two digits after the last separator are a decimal part. IDR has 0 decimal places, so `"Rp 5272.73"` is rounded half up to 5273 (ADR 6). All these formats appear in CORD v2 (domain-model.md §10).
 
 **Related:** [[Arithmetic Contract]], [[Receipt]]
 

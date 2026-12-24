@@ -20,7 +20,7 @@ This directory holds the team's Architecture Decision Records. Standalone ADRs u
 | **ADR 3** | Repairing a failed receipt | Proposed | `AP-8` posting rule decided (2026-12-05); `Blind Extraction` adoption and `REP-06` remain proposed. |
 | **ADR 4** | Missing or invalid dates | Proposed | `Undated` postings instead of falling back to `posted_at`. |
 | **ADR 5** | Who can confirm a receipt | Proposed | Separate `Agent` and `Reviewer` credentials (`REV-07`, `REV-09`). |
-| **ADR 6** | Currency and amount normalisation | Proposed | `AP-6` and `AP-7` decided (2026-12-05); IDR decimal places & `Plausible Range` bounds open. |
+| **ADR 6** | Currency and amount normalisation | Proposed | `AP-6` and `AP-7` decided (2026-12-05); IDR decimal places decided: 0, rounded half up (2026-12-25). `Plausible Range` bounds, default currency and symbol meanings open. |
 | **ADR 7** | Dataset split and thresholds | Proposed | Graduated to [dataset-split-and-thresholds.md](dataset-split-and-thresholds.md). |
 | **ADR 8** | Expense Categories | **Decided** (2026-12-05 / 2026-12-06) | Closed 9-category list (`CAT-01`) and highest-spend mixed-Receipt rule (`CAT-06`). |
 | **ADRs 9–16** | Design-stage topics (provider, `Repair Limit` value, storage, retention, stack) | Pending / Partly graduated | Queue in [asynchronous-receipt-processing.md](asynchronous-receipt-processing.md); Ledger in [event-sourced-ledger.md](event-sourced-ledger.md); Extractor interface in [shared-extractor-interface.md](shared-extractor-interface.md). |
