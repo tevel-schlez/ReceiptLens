@@ -6,7 +6,7 @@
 | Proposed by | Roni |
 | Deciders | Whole team |
 
-`Decided` and `Not adopted` are group decisions of 2026-12-05 ([journal.md](../journal.md)). `Proposed` means Roni's preferred option, waiting for a team decision. `Pending` means not decided.
+`Decided` and `Not adopted` are group decisions of 2026-12-05 ([journal.md](../journal.md)). `Accepted` means the group agreed, on the date given, to the decisions that the ADR lists as group decisions. The ADR can also hold decisions that one member made, and it marks them as individual. `Proposed` means Roni's preferred option, waiting for a team decision. `Pending` means not decided.
 
 **Ownership:** Tevel owns the final ADR files ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)), agreed between Roni and Tevel on 2026-12-04. This file is input to them: once the team decides an ADR, it moves into Tevel's ADR files and is removed from here (task 1.7).
 
@@ -21,7 +21,7 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 | [3](#adr-3-repairing-a-failed-receipt) | Repairing a failed receipt | Proposed | |
 | [4](#adr-4-missing-or-invalid-dates) | Missing or invalid dates | Proposed | |
 | [5](#adr-5-who-can-confirm-a-receipt) | Who can confirm a receipt | Proposed | **Yes** |
-| [6](#adr-6-currency-and-amount-normalisation) | Currency and amount normalisation | Proposed; IDR decimal places **Decided** (2026-12-25) | |
+| [6](#adr-6-currency-and-amount-normalisation) | Currency and amount normalisation | **Accepted** (2026-12-25); its settings are Shay's individual decisions | |
 | [7](#adr-7-dataset-split-and-thresholds) | Dataset split and thresholds | Proposed ([standalone ADR](dataset-split-and-thresholds.md)) | **Yes** |
 | [8](#adr-8-expense-categories) | Expense Categories | **Decided** (2026-12-05; list fixed 2026-12-06) | |
 | [9-16](#adrs-9-16-pending) | Design-stage topics | Pending | **12: yes** |
@@ -49,9 +49,9 @@ These compare the ADRs with [glossary.md](../glossary.md), [domain-model.md](../
 | 6 | Repair | Re-prompt names the rule and shows the numbers | Re-prompt withholds the target; Blind Extractions as an extra, separately measured step; repairs classified by evidence (ADR 3) | ADR |
 | 7 | Missing date | Not an Auto-posted condition; export falls back to `posted_at` (Q5) | Not a condition either; the posting is Undated instead of using `posted_at` (ADR 4) | ADR |
 | 8 | Reviewer | No user accounts; `posted_by` is system or reviewer | Human secret at confirmation, Agent recorded (ADR 5) | ADR |
-| 9 | Amounts | Integers in the smallest unit | Previously exact decimals | **Team documents** |
+| 9 | Amounts | Integers in the smallest unit | Previously exact decimals | **Decided:** team documents |
 
-Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../journal.md)). The glossary and domain model follow them ([PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)).
+Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../journal.md)). The glossary and domain model follow them ([PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)). Row 9 is part of ADR 6, accepted on 2026-12-25.
 
 ### Evidence and its limits
 
@@ -302,7 +302,7 @@ A loop that only re-prompts switches Blind Extractions off. It is already measur
 
 ## ADR 4: Missing or invalid dates
 
-**Status:** Proposed (conflict 7)
+**Status:** Proposed (conflict 7). Two-digit years are decided (the group agreed in the group chat, 2026-12-25): the century is not inferred, and the date is Unreadable. The day and month order and the maximum receipt age are Shay's individual decisions, not group decisions.
 
 ### Context
 
@@ -318,10 +318,12 @@ The date is **not** a posting condition, as in the team documents. It never chan
 | Not Printed, Unreadable or Not Extracted | Auto-posted, Undated |
 | Invalid, in the future, or older than a configured limit | Auto-posted, Undated |
 | Could be day/month or month/day, such as 03/04 | Use the configured order |
+| Two-digit year, such as 25/5/23 *(group agreement, 2026-12-25)* | Auto-posted, Undated: the century is not inferred, so the date is Unreadable and gives `missing_date` |
 
 - An Undated posting belongs to no month. Monthly reports and exports leave it out but show the number of Undated postings and their total, and Undated postings are listed for a Reviewer.
 - A Reviewer adds the date later with a Correction.
-- `missing_date` is stored in every decision record. It is shown as a review reason only when the Receipt is in the Review Queue for another reason.
+- Every decision record says whether a valid date was found. `missing_date` is a review reason only when the Receipt Needs Review for another reason. It never sends a Receipt to Needs Review by itself (POL-07).
+- The accepted date formats stay as the Core reads them now, in `normalise_date`. A date printed in any other format is not a valid date, so the posting is Undated.
 - AI copies the date as printed. Deterministic code converts it.
 - CORD v2 has no date labels. Because the date does not affect the outcome, Auto-post Coverage and Auto-post Precision on CORD do not depend on a field that cannot be measured there.
 
@@ -341,9 +343,31 @@ The date is **not** a posting condition, as in the team documents. It never chan
 - A plausible but misread date will be Auto-posted. The same risk applies to an ambiguous date.
 - Date accuracy needs its own measurement on SROIE.
 
+### Day and month order
+
+**Status:** Shay's decision of 2026-12-25, not a group decision. It is a configurable setting.
+
+An ambiguous numeric date is read **day first** (DD/MM/YYYY): `03/04/2027` is 3 April 2027. A date that is valid in only one order, such as `04/25/2027`, is read in that order.
+
+- **Regional assumption:** receipts from Indonesia and Israel, the countries of our two supported currencies, normally print the day first.
+- **Limitation:** an ambiguous date on a US-style receipt may be read incorrectly. The posting could then be in the wrong month, and usually no rule notices it.
+- **Not validated:** the available CORD data does not validate this choice. It has no date labels, and the saved OCR text of the 100 `dev_validation` photos has no readable numeric date.
+
+### Maximum receipt age
+
+**Status:** Shay's decision of 2026-12-25, not a group decision. It is a configurable setting.
+
+The limit is **365 days**. A date exactly 365 days before the upload is kept, and an older one is not a valid date, so the posting is Undated. The age never sends a Receipt to Needs Review by itself.
+
+- **Known limitation:** a Receipt uploaded on the day of purchase, whose year is misread as exactly one year earlier, may pass the check, because the misread date is then 365 days old. The posting would be in the wrong year, and no rule notices it. This is an accepted trade-off, so that a Receipt that is exactly 365 days old keeps its date. A limit of 364 days would always catch this error, but would make such a Receipt Undated.
+- **How far it goes:** for the upload days of 2025 to 2028, the misread date passes on 1,095 of 1,461 days. On the others a 29 February lies in between, or the misread date does not exist. The same misreading is always caught when the Receipt is uploaded one or more days after the purchase.
+- **Leap years:** 365 days is one year only without a 29 February in between. A Receipt of 1 March 2027 that is uploaded on 1 March 2028 is 366 days old, so it is Undated.
+
+The initial values of this setting and of the day and month order are in `INITIAL_SETTINGS` in [receipt_checks.py](../../services/core/src/receiptlens_core/receipt_checks.py), with those of ADR 6.
+
 ### Open points
 
-- Default day/month order and the maximum age of a receipt.
+None of the settings is open.
 
 ### If the team decides differently
 
@@ -412,7 +436,20 @@ The specs should not change if they use the wording above. The login, CLI and ag
 
 ## ADR 6: Currency and amount normalisation
 
-**Status:** Proposed (conflict 9 resolved in favour of the team documents). Its posting conditions are decided (group decision 2026-12-05): one currency and consistent separators (AP-6), and a total inside the Plausible Range (AP-7). **IDR decimal places and rounding: Decided** (Shay Hahiashvili, 2026-12-25). The ADR stays Proposed because of its other open points.
+**Status:** **Accepted** (2026-12-25). This covers only the group decisions listed here. It does not mean that the group approved Shay's individual decisions.
+
+- **Group decisions of 2026-12-05:** one currency and consistent separators (AP-6), and a total inside the Plausible Range (AP-7).
+- **Group agreement of 2026-12-25, in the group chat:**
+  - IDR has 0 decimal places, rounded half up. Shay Hahiashvili had chosen this after the measurement below.
+  - Validation stays exact, and the [condition for reconsidering IDR precision](#condition-for-reconsidering-idr-precision) applies.
+  - A clearly recognised currency that we do not support Needs Review, and the default is not used.
+- **Shay's individual decisions of 2026-12-25, not group decisions:**
+  - The [default currency](#default-currency) is IDR.
+  - [Ambiguous markers](#meanings-of-ambiguous-markers), such as `$`, `Dollar` or `Peso`, have no configured meaning. They are Unreadable, so the Receipt Needs Review. This is separate from the group's rule for unsupported currencies and was not part of the group agreement.
+  - The [Plausible Range bounds](#plausible-range-bounds).
+  - The rule for `1071.000`, and the other new rules for [markers without a supported currency](#markers-without-a-supported-currency).
+
+Conflict 9 is resolved in favour of the team documents.
 
 ### Context
 
@@ -424,10 +461,13 @@ Each posting keeps its own currency, and totals are shown per currency. There is
 
 | Printed currency | Outcome |
 | --- | --- |
-| Clear code or symbol | Use it |
+| Clear code, symbol or name of a supported currency | Use it |
+| Clearly recognised marker or name of a currency that is not supported, such as `€` or `Swiss Franc` *(group agreement, 2026-12-25)* | Needs Review. The configured default is not used |
 | Ambiguous symbol, such as `$` | Use the configured meaning |
 | None | Use the configured default, recorded as `default`; may be Auto-posted |
 | Two that conflict | Needs Review |
+
+How a marker is recognised, and what happens when it cannot be read, is under [Markers without a supported currency](#markers-without-a-supported-currency).
 
 | Printed amount | Read as | Rule |
 | --- | --- | --- |
@@ -441,9 +481,13 @@ Each posting keeps its own currency, and totals are shown per currency. There is
 
 Currency markers and symbols such as `Rp` and `@` are removed first.
 
-**Decimal places.** Each currency has a configured number of decimal places: 0 for IDR and 2 for ILS. An amount with more decimals than its currency keeps is rounded to the nearest unit, half up, with integer arithmetic: `Rp 5272.73` becomes 5273.
+**Decimal places.** Each currency has a configured number of decimal places: 0 for IDR and 2 for ILS. A printed amount with more decimals than its currency keeps is rounded to the nearest unit, half up, with integer arithmetic: `Rp 5272.73` becomes 5273. Half up applies to the size of the amount, and the sign is kept: `5272.50` becomes 5273 and `-5272.50` becomes -5273.
 
-Shay chose 0 for IDR because only 5 of the 600 `dev` receipts have a meaningful fractional amount, and 2 decimal places improved no validation result. The agent gave both options without a recommendation. Measured on the CORD labels with [idr_fraction_check.py](../analysis/idr_fraction_check.py):
+This is the rounding of printed amounts (VAL-02). The Line Rule rounds the amount it calculates in the same way (VAL-10): a calculated -2512.5 becomes -2513.
+
+Validation stays exact, with Tolerance 0 (ADR 2).
+
+Shay chose 0 for IDR because only 5 of the 600 `dev` receipts have a meaningful fractional amount, and 2 decimal places improved no validation result. The agent gave both options without a recommendation. Measured on the CORD labels at `ccdaf15`, before the Line Rule rounding of `4b9514c`, with [idr_fraction_check.py](../analysis/idr_fraction_check.py):
 
 | Receipts | 0 decimal places | 2 decimal places |
 | --- | --- | --- |
@@ -474,11 +518,81 @@ Another 28 receipts have only zero decimals, such as `42000.00`.
 - Currencies with three decimal places are out of scope.
 - With 0 decimal places, two rounded IDR amounts can miss their total by 1 and fail the exact comparison: `100.50 + 100.50 = 201.00` becomes 101 + 101. No `dev` receipt does this.
 
+### Condition for reconsidering IDR precision
+
+Reconsider 2 decimal places for IDR if at least 25% of correctly read IDR Receipts fail validation solely because meaningful fractional amounts were rounded to whole rupiah.
+
+- The share must come from measured evidence.
+- OCR and extraction errors do not count as precision failures.
+- Moving to 2 decimal places would keep validation exact. It would not introduce a Tolerance.
+
+### Default currency
+
+**Status:** Shay's decision of 2026-12-25, not a group decision.
+
+The default currency is **IDR**. It is a configurable default for a Receipt that prints no currency marker, not a guarantee that every such Receipt is in IDR. The Receipt records the source `default`, so an assumed currency can be told apart from a printed one. Another deployment can configure another supported currency.
+
+### Meanings of ambiguous markers
+
+**Status:** Shay's decision of 2026-12-25, not a group decision. It is a configurable setting.
+
+No ambiguous marker, such as `$`, `Dollar` or `Peso`, has a configured meaning. It is never silently mapped to one currency: it is Unreadable, no currency is assigned, and the Receipt Needs Review with `arithmetic_uncheckable`. This also holds when a clear marker stands beside it, as in `Rp $`. A recognised currency that we do not support, such as `€` or `US Dollar`, is a different case: it follows the group agreement above and gives `unsupported_currency`.
+
+### Plausible Range bounds
+
+**Status:** Shay's decision of 2026-12-25, not a group decision. Both ranges are initial settings and can be configured.
+
+| Currency | Lowest total | Highest total | Basis |
+| --- | --- | --- | --- |
+| IDR | Rp 1,000 | Rp 5,000,000 | Selected with the open labelled data (`dev`, never `test`) |
+| ILS | ₪1 | ₪10,000 | A provisional judgement: we have no ILS evaluation data |
+
+A total equal to a bound is inside the range. The 576 readable labelled totals of the 600 open receipts run from Rp 3,400 to Rp 3,600,000. Three ranges for IDR were compared on them:
+
+| Range for IDR | Correct totals outside it | Caught if read 1,000 times too small | Caught if read 1,000 times too large |
+| --- | --- | --- | --- |
+| 1,000 to 10,000,000 | 0 | 563 (97.7%) | 557 (96.7%) |
+| **1,000 to 5,000,000** | 0 | 563 (97.7%) | 574 (99.7%) |
+| 1,000 to 2,000,000 | 3 | 563 (97.7%) | 576 (100%) |
+
+The ranges were compared on the same receipts that were used to choose them, so the shares may be lower on new receipts. No range here catches most errors of a factor of 10.
+
+The default currency, the meanings of ambiguous markers and these ranges are in `INITIAL_SETTINGS` in [receipt_checks.py](../../services/core/src/receiptlens_core/receipt_checks.py).
+
+### Markers without a supported currency
+
+**Status:** The group agreed on the second row below in the group chat on 2026-12-25: such a Receipt Needs Review, and the default is not used. The other new rules in this section, and the reason name `unsupported_currency`, are Shay's decisions of 2026-12-25. The group has not confirmed them.
+
+The default is used only when no marker is printed:
+
+| Printed currency | Outcome |
+| --- | --- |
+| Recognised marker of a supported currency | Use it |
+| Recognised marker of a currency that is not supported, such as `€`, `£`, `USD`, `Euro` or `Swiss Franc` *(group agreement)* | Needs Review with the reason `unsupported_currency` |
+| A marker that cannot be read, a damaged currency name such as `Eurc`, or text that is not a recognised marker, such as `xyz` | The marker is Unreadable, and no currency is assigned. Needs Review with the existing reason `arithmetic_uncheckable` |
+| Marker Not Extracted, and none beside an amount | No currency is assigned: Not Extracted does not show that no marker is printed |
+| Marker Not Printed, and none beside an amount | Use the configured default, recorded as `default`; may be Auto-posted |
+
+- **Supported** means that the number of decimal places is configured: IDR and ILS.
+- **Recognised** means that the marker is in an explicit list, which separates real currencies from OCR noise. For every currency of [ISO 4217](https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html) (list of 2026-09-17, without funds, metals and test codes) it holds the code and the official name, such as `Swiss Franc` and `Pa'anga`. It also holds `Rp`, `NIS`, `₪`, `€` and `£`, the usual names of the shekel (also `שקל` and `ש"ח`), and a name without its country when only one current currency has it, such as `Lira`. Being in the list does not make a currency supported.
+- **Not in the list:** `Gold`, `Mark` and `Sum` alone. They are ordinary words, and only `Zimbabwe Gold`, `Convertible Mark` and `Uzbekistan Sum` are official names. Historical currencies are not in the list either. `Bolívar Soberano` is the official name of two currencies (VED and VES), so it is Unreadable without a configured meaning.
+- **Marker position.** Beside an amount, a currency name or a word of two or three letters directly before or after the number counts as a currency marker, so `xyz 5.000` gives an Unreadable marker. So does one letter directly before the number, such as `R 5.000`. Other longer words (`TOTAL`), one letter after a number (`5.000 T`), `x` and a short list of labels, tax codes and units (`TAX`, `PPN`, `PCS`) do not count. A currency symbol, or a marker of a supported currency, counts anywhere in the amount text. In the open `dev_train` labels, 53 of 2,999 printed amounts have letters or symbols: 50 print `Rp`, 2 print `x` and 1 prints the tax label `Pb1`.
+- **Damaged names** (Shay's decision of 2026-12-25, not a group decision). Text in the marker position that looks like a damaged currency name, such as `Eurc`, is an Unreadable marker, so the Receipt Needs Review. The system never guesses or corrects the currency. The default is used only when the marker is really Not Printed.
+  - The code looks for one wrong, missing or extra letter in `Euro` or in a currency name of five letters or more. The word must stand where a currency name stands: directly beside the number, with at most three words before it, such as `Swiss Frane`.
+  - Other short names are left out, because ordinary words are too close to them: `ROTI` to Loti, `KING` to Kina, `DEAL` to Real. `ROUND` (Pound) and `ROYAL` (Riyal) are the only exceptions, because receipts in `dev_train` print them.
+  - False negatives: on 289 synthetic damaged names (drawn, blurred and read with Tesseract) that were not used to choose the rule, the default was used for 156 (54%) before and 57 (20%) after. Not found are damaged short names (`Bamt`), two wrong letters, damaged Hebrew names, and damaged names that became `ROUND` or `ROYAL`.
+  - False positives: none in 1,196 `dev_train` item names and 112 common labels placed beside a price, and none in 2,999 printed amounts. In Tesseract's English and Indonesian word lists, 170 of about 101,500 words (0.17%) are close enough, such as `Diner` (Dinar). Beside a price, such a word sends the Receipt to Needs Review without need.
+  - The real rates with a VLM are not measured.
+- **The user is told** (Shay's decision of 2026-12-25, not a group decision). `unsupported_currency` is a Review Reason that the user sees, not only an entry in the record. The user is told explicitly that the printed currency is not supported (REV-02, POL-05).
+- An ambiguous symbol or a name of several currencies, such as `$`, `Dollar` or `Peso`, follows its configured meaning, so it can also be unsupported. Without a configured meaning it is Unreadable. The words before such a name are part of it: `US Dollar` and `Swiss Franc` are recognised, and `Bahraini Dollar`, which is no official name, is Unreadable.
+- Without a currency no printed amount becomes an Amount. The Total Rule is then `uncheckable` and the Receipt Needs Review with `arithmetic_uncheckable`.
+- `missing_total` is only for a total that is missing or unreadable. A total that is clearly read but has no currency does not get it, and a clear line amount does not get `unreadable_line_amount`.
+- **Two different reasons.** `unsupported_currency` means that we know the currency but do not support it. When the currency cannot be read or normalised, the Receipt gets only `arithmetic_uncheckable`, and no new reason is added for it. A Receipt with an unsupported currency carries both, because its Total Rule is `uncheckable` too.
+
 ### Open points
 
-- The condition for switching IDR to 2 decimal places is not set yet.
-- Confirm the meaning of "currency normalisation" with course staff.
-- Default currency, symbol meanings and Plausible Ranges. Ranges come from `dev`, never `test`.
+- Whether repair runs for a Receipt without a currency. REP-01 starts it, because the Total Rule is `uncheckable` (ADR 3).
+- Course staff have not confirmed what "currency normalisation" means ([question](#questions-for-course-staff)). This ADR uses the meaning in its Decision.
 
 ### If the team decides differently
 
