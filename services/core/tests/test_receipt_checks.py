@@ -335,6 +335,26 @@ def test_val_03_an_ambiguous_symbol_without_a_configured_meaning_gives_no_curren
     assert determine_currency(receipt(total="$ 45.500"), settings) == NO_CURRENCY
 
 
+@pytest.mark.parametrize(
+    "printed",
+    [
+        receipt(currency_marker="Rp $", total="45.500"),
+        receipt(currency_marker="Rp Dollar", total="45.500"),
+        receipt(currency_marker="Peso Rupiah", total="45.500"),
+        receipt({"unit_price": "Rp $5.000"}, total="45.500"),
+        receipt(total="Rp ¥45.500"),
+    ],
+)
+def test_val_03_a_clear_marker_does_not_hide_an_ambiguous_one_beside_it(printed: ExtractionResult):
+    assert determine_currency(printed, replace(SETTINGS, ambiguous_markers={})) == NO_CURRENCY
+
+
+def test_val_03_a_configured_meaning_that_agrees_with_the_clear_marker_is_no_conflict():
+    settings = replace(SETTINGS, ambiguous_markers={"$": "IDR"})
+    result = determine_currency(receipt(currency_marker="Rp $", total="45.500"), settings)
+    assert result == CurrencyCheck(ReceiptCurrency("IDR", CurrencySource.PRINTED))
+
+
 @pytest.mark.parametrize(("name", "printed"), [("dollar", "Dollar"), ("Peso", "PESO")])
 def test_val_03_a_shared_name_uses_only_its_configured_meaning(name: str, printed: str):
     result = determine_currency(receipt(total=f"{printed} 45.50"), replace(SETTINGS, ambiguous_markers={name: "ILS"}))

@@ -33,6 +33,16 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E8 — A clear currency marker hid an ambiguous one beside it
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: The agent wrote `determine_currency` so that one recognised marker was enough for each printed text. A marker read as `Rp $` therefore gave IDR, and the `$` was ignored, so the Receipt could be Auto-posted. With `Rp` in one Field and `$` in another, the same Receipt already went to Needs Review.
+- **Class**: `bug` — an ordinary defect. The tests had ambiguous markers only alone in a text, or beside a clear one with a configured meaning.
+- **Evidence**: [test_receipt_checks.py](../services/core/tests/test_receipt_checks.py), `test_val_03_a_clear_marker_does_not_hide_an_ambiguous_one_beside_it`, whose five cases failed before the fix. It was found while checking the code against Shay's decision on ambiguous markers.
+- **What we did about it**: an ambiguous marker without a configured meaning now makes the marker Unreadable wherever it stands.
+- **Did it work?**: yes. The five cases pass. None of the 8,248 label texts of the 600 open receipts has an ambiguous marker, so no result on them changes. How often a VLM reads one is not measured.
+
 ### E7 — The Baseline ignored total labels that lost their last letter
 
 - **Date**: 2026-12-25

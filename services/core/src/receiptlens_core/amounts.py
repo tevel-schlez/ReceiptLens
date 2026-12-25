@@ -116,6 +116,12 @@ def recognised_currencies(marker: str) -> set[str]:
     return {code for code, form in forms if re.fullmatch(rf"{_WORDS_BEFORE}(?:{form})", marker, re.IGNORECASE)}
 
 
+def is_ambiguous(marker: str) -> bool:
+    """A symbol or name of several currencies, such as `$` or `Dollar`. Only a configured meaning makes it readable."""
+    shared = re.fullmatch(rf"{_WORDS_BEFORE}(?:{_SHARED_NAMES})S?", marker, re.IGNORECASE)
+    return not recognised_currencies(marker) and bool(shared or re.search(rf"[{_SYMBOLS}]", marker))
+
+
 def _to_int(digits: str) -> int | None:
     """None for more digits than Python converts (4,300), which a model stuck on one digit can return."""
     try:

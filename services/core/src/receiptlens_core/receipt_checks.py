@@ -11,6 +11,7 @@ from receiptlens_core.amounts import (
     DECIMAL_PLACES,
     Amount,
     field_markers,
+    is_ambiguous,
     is_readable,
     printed_markers,
     recognised_currencies,
@@ -83,10 +84,10 @@ def _amount_texts(result: ExtractionResult) -> list[str]:
 
 def determine_currency(result: ExtractionResult, settings: CheckSettings) -> CurrencyCheck:
     """VAL-03. The marker can be in its own Field or beside any amount (EXT-02)."""
+    meanings = {marker.upper(): code for marker, code in settings.ambiguous_markers.items()}
 
     def currencies(markers: list[str]) -> tuple[set[str], set[str]]:
         clear = {code for marker in markers for code in recognised_currencies(marker)}
-        meanings = {marker.upper(): code for marker, code in settings.ambiguous_markers.items()}
         return clear, {meanings[m.upper()] for m in markers if m.upper() in meanings}
 
     marker = result.currency_marker
@@ -102,7 +103,10 @@ def determine_currency(result: ExtractionResult, settings: CheckSettings) -> Cur
     if found - DECIMAL_PLACES.keys():
         reasons.append(ReviewReason.UNSUPPORTED_CURRENCY)
 
-    unreadable = marker.state is FieldState.UNREADABLE or any(not any(currencies(markers)) for markers in printed)
+    unreadable = marker.state is FieldState.UNREADABLE or any(
+        not any(currencies(markers)) or any(is_ambiguous(m) and m.upper() not in meanings for m in markers)  # also `Rp $`
+        for markers in printed
+    )
     if reasons or unreadable:
         return CurrencyCheck(None, tuple(reasons))
     if clear:
