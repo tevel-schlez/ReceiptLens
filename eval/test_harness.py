@@ -16,6 +16,8 @@ from receiptlens_core.extraction import (
     Provenance,
     RawExtraction,
 )
+from receiptlens_core.posting_policy import PostingDecision, PostingOutcome
+from receiptlens_core.receipt_checks import ReviewReason
 
 import harness
 
@@ -125,3 +127,65 @@ def test_sealed_splits_are_refused(split: str, tmp_path: Path):
 @pytest.mark.parametrize(("correct", "n", "low", "high"), [(90, 100, 0.826, 0.945), (0, 10, 0.0, 0.278), (10, 10, 0.722, 1.0)])
 def test_wilson_interval(correct: int, n: int, low: float, high: float):
     assert harness.wilson95(correct, n) == pytest.approx((low, high), abs=0.001)
+
+
+@pytest.mark.parametrize(
+    ("correct", "n", "low"), [(52, 52, 0.951), (51, 51, 0.950), (60, 60, 0.957), (59, 60, 0.929), (24, 24, 0.899), (25, 25, 0.902)]
+)  # the values of the verification plan, sections 6.2 and 8.1
+def test_one_sided_wilson_bound(correct: int, n: int, low: float):
+    assert harness.wilson95_lower_one_sided(correct, n) == pytest.approx(low, abs=0.001)
+
+
+def test_coverage_counts_every_receipt_and_precision_only_the_auto_posted_ones():
+    eligible = PostingDecision(PostingOutcome.ELIGIBLE)
+    review = PostingDecision(PostingOutcome.NEEDS_REVIEW, (ReviewReason.NO_CATEGORY, ReviewReason.MISSING_DATE))
+    result = harness.auto_post([eligible, eligible, review, review], ["correct", "wrong", "correct", "failed"])
+    assert (result["receipts"], result["auto_posted"], result["coverage"]) == (4, 2, 0.5)
+    assert result["coverage_wilson95"] == pytest.approx(harness.wilson95(2, 4))
+    assert result["precision_total_only"] == 0.5
+    assert result["precision_wilson95_lower_one_sided"] == pytest.approx(harness.wilson95_lower_one_sided(1, 2))
+    assert result["review_reasons"] == {"no_category": 2, "missing_date": 2}
+
+
+def test_precision_is_undefined_when_nothing_is_auto_posted():
+    review = PostingDecision(PostingOutcome.NEEDS_REVIEW, (ReviewReason.NO_CATEGORY,))
+    result = harness.auto_post([review], ["correct"])
+    assert (result["coverage"], result["precision_total_only"], result["precision_wilson95_lower_one_sided"]) == (0.0, None, None)
+
+
+def test_overall_coverage_keeps_receipts_without_a_label_in_the_denominator(tmp_path: Path):
+    result = run(tmp_path, [("45.500", "45.500"), ("45.501", "45.500"), ("45.500", None), ("", None)])
+    assert result["overall_coverage"] == {"receipts": 4, "correct": 1, "share": 0.25, "wilson95": list(harness.wilson95(1, 4))}
+    assert result["all"]["total_exact_match"] == 0.5  # its definition is unchanged
+
+
+@pytest.mark.parametrize(("correct", "low", "high"), [(48, 0.385, 0.577), (50, 0.404, 0.596)])
+def test_wilson_interval_of_the_headline_figures(correct: int, low: float, high: float):
+    assert harness.wilson95(correct, 100) == pytest.approx((low, high), abs=0.0005)
+
+
+def test_an_extractor_without_line_items_is_never_auto_posted(tmp_path: Path):
+    result = run(tmp_path, [("45.500", "45.500"), ("Rp 45.500", "45.500"), ("", "45.500"), ("timeout", "45.500")])["auto_post"]
+    assert (result["receipts"], result["auto_posted"], result["precision_total_only"]) == (4, 0, None)
+    # A category is assumed, so `no_category` is not among the reasons.
+    assert result["review_reasons"] == {
+        "arithmetic_uncheckable": 3, "missing_date": 3, "missing_total": 1, "extraction_failed": 1,
+    }  # fmt: skip
+
+
+def test_auto_post_is_not_reported_for_an_extractor_that_reads_line_items(tmp_path: Path):
+    descriptor = Fake.descriptor.model_copy(update={"declared_fields": frozenset({FieldName.TOTAL, FieldName.LINE_ITEMS})})
+    assert harness.posting_decisions([], descriptor) is None
+
+
+def test_a_run_reports_field_level_f1(tmp_path: Path):
+    result = run(tmp_path, [("45.500", "45,500"), ("45.501", "45.500"), ("", "45.500"), ("timeout", "45.500")])["field_level_f1"]
+    assert (result["matched"], result["extracted"], result["labelled"]) == (1, 2, 4)
+    assert result["f1"] == 2 / 6
+
+
+def test_saved_outputs_are_the_outputs_of_the_run(tmp_path: Path):
+    run(tmp_path, [("45.500", "45.500"), ("", None), ("timeout", "1.000")])
+    outputs = harness.saved_outputs(tmp_path / "out")
+    assert [type(output) for output in outputs.values()] == [Extracted, Extracted, ExtractorFailure]
+    assert outputs["dev_validation/0"] == Fake().extract(ExtractionRequest(image=b"45.500", media_type="image/jpeg"))
