@@ -60,7 +60,7 @@ Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../jour
   - The brief's rules pass 53 of 100.
   - The domain model's refined rules pass 88 exactly and 90 with a tolerance of 1.
   - 33 of 100 have no subtotal.
-  - 8 of 66 receipts with a subtotal fail line amounts = subtotal only because line prices already include tax.
+  - 67 of 100 have a subtotal. On 6 of them the line amounts do not add up to it, and on 2 of those 6 the reason is that line prices include tax. *(Corrected on 2026-12-25. This line used to say that 8 of 66 receipts fail only because of tax-inclusive line prices; see the [improvement log, E9](../improvement-log.md).)*
   - 6 have a discount.
 - **The ADR 2 rules were measured on 2026-12-05** (task 1.1, [domain-model.md §10](../domain-model.md)): 90 of 100 pass exactly, 8 fail and 2 have no total. A tolerance of 1 would pass 92. Other numeric values in this file are starting points.
 
@@ -196,7 +196,7 @@ Arithmetic is one part of the Posting Policy, whose full list of conditions is A
 | Option | Why not preferred |
 | --- | --- |
 | Use the brief's formula unchanged | Passes only 53 of 100 correctly labelled receipts |
-| Accept only lines = subtotal in B (our earlier version) | Rejects receipts whose line prices include tax: 8 of 66 |
+| Accept only lines = subtotal in B (our earlier version) | Rejects receipts whose line prices include tax: 2 of the 67 with a subtotal *(corrected on 2026-12-25, before: 8 of 66)* |
 | Require printed evidence of Tax Treatment | More review; depends on reading the indicator |
 | Tolerance of 1 (team documents, Q2) | Adds 2 of 100 receipts on the measured rules; every relaxation also admits more wrong Extractions |
 | Treat a rule that cannot be evaluated as violated (team documents) | Rejects normal receipts that print no unit price or subtotal |

@@ -33,6 +33,26 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E9 — One cause reported for eight receipts without checking them
+
+- **Date**: 2026-12-25 (the error is from 2026-12-02)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: In M1 the agent counted the CORD receipts whose line amounts do not add up to the subtotal. It reported that 8 of 66 fail "because line prices already include tax". The session export shows no check of the individual receipts. The claim went into E1 and, in two places, into [m1-decisions.md](adr/m1-decisions.md).
+- **Class**: `context` — the labels that show the real causes were already downloaded, but the agent gave one plausible cause for all of them.
+- **Evidence**: the claim in [history/2026-12-02-shay-issue3.md](../history/2026-12-02-shay-issue3.md); the saved results of the [gold-label run](../eval/runs/gold-dev-2026-12-25/results.jsonl), and the labels of the six receipts below
+- **What we did about it**: corrected the texts from the saved results. The M1 script was not run again. With the ADR 2 rules, 67 of the 100 `dev_validation` receipts have a subtotal, and the line amounts of 6 differ from it:
+
+  | Receipts | Cause |
+  | --- | --- |
+  | 5 | Line prices include tax. It passes with the Tax Treatment `lines_include_tax` |
+  | 2 | Line prices include tax, but subtotal and tax add up to 1 rupiah less |
+  | 13 | The lines are 1 rupiah below the subtotal, because of rounding. They do not include tax |
+  | 8 | A line discount is printed after the line amount |
+  | 86 | A Sub-item repeats the price of its parent |
+  | 96 | The only line has a unit price and no line amount |
+
+- **Did it work?**: yes for the claim: tax-inclusive line prices explain 2 receipts, not 8. Not explained is how the 8 was counted, because the command was not saved in the export. No rule changes. The evidence for `lines_include_tax` is weaker than M1 said: 3 of the 600 open receipts pass with it, and none with `lines_include_tax_and_service`. Lesson: open every receipt before giving a cause for a count.
+
 ### E8 — A clear currency marker hid an ambiguous one beside it
 
 - **Date**: 2026-12-25
@@ -130,7 +150,7 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 - **Date**: 2026-12-02
 - **Author**: Shay Hahiashvili (Claude Code session, #3)
-- **What happened**: The first domain model draft (commit 192c4c9) took the P1 brief's rules as given: Σ lines = subtotal; subtotal + tax + service = total. Missing Amounts counted as a violation. A self-review asked whether every receipt has a subtotal. Measuring the 100 CORD dev labels showed that only 53/100 *correctly labelled* receipts pass these rules: 33 have no subtotal, 8 have tax-inclusive line prices, 6 have a discount. Even perfect extraction could never auto-post more than about half the receipts.
+- **What happened**: The first domain model draft (commit 192c4c9) took the P1 brief's rules as given: Σ lines = subtotal; subtotal + tax + service = total. Missing Amounts counted as a violation. A self-review asked whether every receipt has a subtotal. Measuring the 100 CORD dev labels showed that only 53/100 *correctly labelled* receipts pass these rules: 33 have no subtotal, 8 have tax-inclusive line prices *(wrong, corrected in E9)*, 6 have a discount. Even perfect extraction could never auto-post more than about half the receipts.
 - **Class**: `context` — the agent had no view of the dataset when it wrote the rules. Once given the data, it found the problem immediately.
 - **Evidence**: commits 192c4c9 (before) and ab69b8b (after); `docs/analysis/cord_contract_check.py`; domain-model.md §10
 - **What we did about it**: proposed refinements (Q1, Q2, Q7). A missing subtotal falls back to the line sum, discounts are subtracted, tax-inclusive prices are accepted, and a tolerance of 1 rupiah is allowed. Re-measured: 90/100 pass. The final decision goes to the OpenSpec requirements (#1).

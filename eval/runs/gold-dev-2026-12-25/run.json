@@ -1,0 +1,81 @@
+{
+  "git_sha": "174a82085b552fd0fa7d8941f391a185cc8f4f1c",
+  "uncommitted_files": [
+    "M README.md",
+    " M docs/adr/README.md",
+    " M docs/adr/m1-decisions.md",
+    " M docs/domain-model.md",
+    " M docs/glossary.md",
+    " M docs/journal.md",
+    " M docs/verifiability.md",
+    " M eval/baseline/README.md",
+    " M openspec/changes/receiptlens-core-flow/design.md",
+    " M openspec/changes/receiptlens-core-flow/proposal.md",
+    " M openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md",
+    " M openspec/changes/receiptlens-core-flow/specs/human-review/spec.md",
+    " M openspec/changes/receiptlens-core-flow/specs/posting-policy/spec.md",
+    " M openspec/changes/receiptlens-core-flow/specs/receipt-validation/spec.md",
+    "?? docs/analysis/gold_label_run.py",
+    "?? docs/m2-first-versions.md",
+    "?? eval/datasheet.md",
+    "?? eval/runs/gold-dev-2026-12-25/"
+  ],
+  "dataset_sha256": {
+    "dev_validation": "4e97d6b85848470474b7ae3930edcfb30752b1f3cc3caf533a13947b014aceb3",
+    "dev_train": "0d9a9d52ca4ec2ba1e8deed71cdce638b7735e92ab73496f1a0f298461c7616b"
+  },
+  "dev_validation": {
+    "receipts": 100,
+    "outcomes": {
+      "pass": 90,
+      "fail": 8,
+      "uncheckable": 2
+    },
+    "tax_treatment_of_passes": {
+      "added": 88,
+      "lines_include_tax": 1,
+      "included": 1
+    },
+    "subtotal_printed": 67,
+    "lines_differ_from_subtotal": {
+      "fail, None": 5,
+      "pass, lines_include_tax": 1
+    }
+  },
+  "dev_train": {
+    "receipts": 500,
+    "outcomes": {
+      "fail": 57,
+      "pass": 408,
+      "uncheckable": 35
+    },
+    "tax_treatment_of_passes": {
+      "added": 401,
+      "lines_include_tax": 2,
+      "included": 5
+    },
+    "subtotal_printed": 333,
+    "lines_differ_from_subtotal": {
+      "fail, None": 23,
+      "pass, lines_include_tax": 2
+    }
+  },
+  "dev": {
+    "receipts": 600,
+    "outcomes": {
+      "pass": 498,
+      "fail": 65,
+      "uncheckable": 37
+    },
+    "tax_treatment_of_passes": {
+      "added": 489,
+      "lines_include_tax": 3,
+      "included": 6
+    },
+    "subtotal_printed": 400,
+    "lines_differ_from_subtotal": {
+      "fail, None": 28,
+      "pass, lines_include_tax": 3
+    }
+  }
+}
