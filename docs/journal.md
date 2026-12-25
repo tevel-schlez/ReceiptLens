@@ -82,6 +82,19 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Members | Tevel Schlezinger (absent: Roni Ostrovsky, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | individual work session with Claude Code |
 
+**Prediction: Baseline on `dev_validation`** (written before the run, 2026-12-25 08:57, Shay Hahiashvili). One run of the frozen Baseline (c580676, `regex-1`) on the 98 receipts with a labelled total.
+
+> - Correct totals: 49 of 98
+> - Wrong: 24
+> - Not found: 24
+> - Failed: 1
+> - Expected causes of failure:
+>   1. OCR digit confusion, such as 7 being read as 1.
+>   2. Unusual or unsupported total labels and receipt layouts.
+>   3. Multiple amounts or misleading nearby labels.
+> - Time per receipt, 95th percentile: I don't know; I don't have enough evidence to make a prediction.
+> - Reason: The frozen baseline correctly extracted 10 of 20 totals on the held-out development check, so I expect approximately 50% correct on this evaluation, while recognizing that the sample was small.
+
 #### Planned
 
 - Rewrite `README.md` (audit finding `B3` from the 2026-12-07 polish session): explain the project, summarise the team's decisions, and give instructions for the repository.
