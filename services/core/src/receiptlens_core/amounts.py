@@ -116,8 +116,17 @@ def recognised_currencies(marker: str) -> set[str]:
     return {code for code, form in forms if re.fullmatch(rf"{_WORDS_BEFORE}(?:{form})", marker, re.IGNORECASE)}
 
 
-def _read_number(text: str, markers: str) -> tuple[bool, str, str] | None:
-    """Whether it is negative, its whole digits and its decimal digits, or None when it fits no supported format."""
+def _to_int(digits: str) -> int | None:
+    """None for more digits than Python converts (4,300), which a model stuck on one digit can return."""
+    try:
+        return int(digits)
+    except ValueError:
+        return None
+
+
+def _read_number(text: str, markers: str) -> tuple[bool, int, int] | None:
+    """Whether it is negative, all its digits as one integer and how many are decimals, or None when it fits no supported
+    format."""
     # Spaces, tabs and no-break spaces are one space. Markers become line breaks. A line break is removed only
     # at the ends and no format accepts one, so neither `1Rp200` nor `25` above `000` is joined into one number.
     body = re.sub(rf"{markers}|@", "\n", re.sub(r"[^\S\r\n]+", " ", text), flags=re.IGNORECASE).strip()
@@ -126,11 +135,13 @@ def _read_number(text: str, markers: str) -> tuple[bool, str, str] | None:
         body = (negative[1] or negative[2] or negative[3]).strip()
 
     if re.fullmatch(r"\d+|\d{1,3}([., ])\d{3}(?:\1\d{3})*", body):
-        return negative is not None, re.sub(r"\D", "", body), ""
+        digits = _to_int(re.sub(r"\D", "", body))
+        return None if digits is None else (negative is not None, digits, 0)
     match = re.fullmatch(r"(\d+|\d{1,3}([., ])\d{3}(?:\2\d{3})*)([.,])(\d{1,2})", body)
     if match is None or match[2] == match[3]:  # the same separator cannot mean both thousands and decimals
         return None
-    return negative is not None, re.sub(r"\D", "", match[1]), match[4]
+    digits = _to_int(re.sub(r"\D", "", match[1]) + match[4])
+    return None if digits is None else (negative is not None, digits, len(match[4]))
 
 
 def is_readable(text: str) -> bool:
@@ -146,9 +157,8 @@ def parse_amount(
     number = _read_number(text, CURRENCY_MARKERS[currency])
     if number is None:
         return None
-    negative, whole, fraction = number
-    digits = int(whole + fraction)
-    unit = 10 ** len(fraction)
+    negative, digits, decimals = number
+    unit = 10**decimals
     # Half up, on the size of the amount, so 0.50 and -0.50 round to the same size.
     value = (2 * digits * 10 ** decimal_places[currency] + unit) // (2 * unit)
     return Amount(-value if negative else value, currency)
@@ -157,4 +167,7 @@ def parse_amount(
 def parse_quantity(text: str) -> Fraction | None:
     """`2`, `2x`, `x2`, `1.00` or `0,5` to an exact number, or None when there is not exactly one."""
     numbers = re.findall(r"\d+(?:[.,]\d+)?|[.,]\d+", text)
-    return Fraction(numbers[0].replace(",", ".")) if len(numbers) == 1 else None
+    try:
+        return Fraction(numbers[0].replace(",", ".")) if len(numbers) == 1 else None
+    except ValueError:  # too many digits, as in _to_int
+        return None
