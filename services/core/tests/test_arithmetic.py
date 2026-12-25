@@ -114,6 +114,11 @@ def test_val_10_one_failing_line():
     assert (result.line_results, result.line_rule) == ((PASS, FAIL), FAIL)
 
 
+def test_val_10_a_failing_line_outweighs_an_uncheckable_one():
+    result = check([line("24.000", "2", "unreadable"), line("24.000", "3", "12.000")], total="48.000")
+    assert (result.line_results, result.line_rule) == ((UNCHECKABLE, FAIL), FAIL)
+
+
 def test_val_10_lines_that_do_not_apply_are_ignored():
     assert check([line("24.000", "2", "12.000"), line("5.000")], total="29.000").line_rule is PASS
 
@@ -238,6 +243,19 @@ def test_val_13_rules_need_different_treatments():
 def test_val_13_tax_drops_out_of_the_equation(subtotal: str):
     result = check([line("24.000")], subtotal=subtotal, tax="2.400", total="24.000")
     assert (result.total_rule, result.tax_unverified) == (PASS, True)
+    assert result.tax_treatment is TaxTreatment.INCLUDED  # without a subtotal, `lines_include_tax` fits too
+
+
+def test_val_13_line_prices_include_tax_and_service_without_a_subtotal():
+    result = check([line("27.600")], tax="2.400", service_charge="1.200", total="27.600")
+    assert (result.total_rule, result.tax_treatment) == (PASS, TaxTreatment.LINES_INCLUDE_TAX_AND_SERVICE)
+    assert result.tax_unverified
+
+
+def test_val_13_a_tax_that_is_not_printed_is_not_unverified():
+    result = check([line("25.200")], service_charge="1.200", total="25.200")
+    assert (result.total_rule, result.tax_treatment) == (PASS, TaxTreatment.LINES_INCLUDE_TAX_AND_SERVICE)
+    assert not result.tax_unverified
 
 
 def test_failed_subtotal_rule_records_no_treatment():

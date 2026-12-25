@@ -1,7 +1,7 @@
 """Every scenario of POL-01 to POL-08 that the Core can decide.
 
-`decide_posting` is not written yet: Shay writes its first version (#17). Until then its tests are reported as
-`xfailed`. A wrong answer is a normal failure, and a right one is `xpassed`. Delete the `policy` mark when all pass.
+Three scenarios need the API or the Ledger, which do not exist yet: a Duplicate at upload and the status response for an
+unsupported currency (POL-05), and no posting while a Receipt waits in the Review Queue (POL-06).
 """
 
 from dataclasses import replace
@@ -34,8 +34,6 @@ from receiptlens_core.posting_policy import (
     record_decision,
 )
 from receiptlens_core.receipt_checks import CheckSettings, ReviewReason
-
-policy = pytest.mark.xfail(raises=NotImplementedError, strict=False, reason="Shay writes decide_posting first (#17)")
 
 R = ReviewReason
 ELIGIBLE = PostingDecision(PostingOutcome.ELIGIBLE)
@@ -177,6 +175,11 @@ BLOCKED_RECEIPTS: dict[str, tuple[CheckedReceipt, str, set[ReviewReason]]] = {
         "uncheckable uncheckable uncheckable",
         {R.ARITHMETIC_UNCHECKABLE},
     ),
+    "Line Items Not Printed as a whole": (  # VAL-11: although the subtotal and total agree
+        checked(no_lines=FieldState.NOT_PRINTED),
+        "not_applicable uncheckable pass",
+        {R.ARITHMETIC_UNCHECKABLE},
+    ),
     # POL-05
     "total Not Printed": (
         checked(total="not_printed"),
@@ -257,7 +260,7 @@ def without_date(receipt: CheckedReceipt) -> CheckedReceipt:
     return replace(receipt, receipt_date=R.MISSING_DATE)
 
 
-# The inputs above. These tests need no policy.
+# The inputs above. These tests do not call `decide_posting`.
 
 
 @pytest.mark.parametrize("name", ELIGIBLE_RECEIPTS | BLOCKED_RECEIPTS)
@@ -293,19 +296,16 @@ def test_a_receipt_without_a_valid_date_differs_only_in_its_date(printed: str):
 # POL-03: eligible for Auto-posted
 
 
-@policy
 @pytest.mark.parametrize("name", ELIGIBLE_RECEIPTS)
 def test_pol_03_eligible(name: str):
     assert decide_posting(ELIGIBLE_RECEIPTS[name][0]) == ELIGIBLE
 
 
-@policy
 @pytest.mark.parametrize("printed", NO_VALID_DATE)
 def test_pol_03_a_missing_or_unreadable_date_alone_does_not_block(printed: str):
     assert decide_posting(checked(receipt_date=printed)) == ELIGIBLE
 
 
-@policy
 @pytest.mark.parametrize("name", ELIGIBLE_RECEIPTS)
 def test_pol_03_no_eligible_receipt_is_blocked_by_its_date(name: str):
     assert decide_posting(without_date(ELIGIBLE_RECEIPTS[name][0])) == ELIGIBLE
@@ -314,7 +314,6 @@ def test_pol_03_no_eligible_receipt_is_blocked_by_its_date(name: str):
 # POL-02, POL-04 to POL-07: Needs Review, with every reason that applies
 
 
-@policy
 @pytest.mark.parametrize("name", BLOCKED_RECEIPTS)
 def test_pol_04_to_06_needs_review_with_every_reason(name: str):
     receipt, _, reasons = BLOCKED_RECEIPTS[name]
@@ -323,7 +322,6 @@ def test_pol_04_to_06_needs_review_with_every_reason(name: str):
     assert sorted(decision.review_reasons) == sorted(reasons)  # any order, but no reason twice
 
 
-@policy
 @pytest.mark.parametrize("name", BLOCKED_RECEIPTS)
 def test_pol_07_a_missing_date_is_added_to_the_other_reasons(name: str):
     receipt, _, reasons = BLOCKED_RECEIPTS[name]
@@ -332,7 +330,6 @@ def test_pol_07_a_missing_date_is_added_to_the_other_reasons(name: str):
     assert sorted(decision.review_reasons) == sorted(reasons | {R.MISSING_DATE})
 
 
-@policy
 @pytest.mark.parametrize(
     ("kind", "reason"),
     [("error", R.EXTRACTION_FAILED), ("timeout", R.EXTRACTION_FAILED), ("schema_invalid", R.SCHEMA_INVALID)],
@@ -341,7 +338,6 @@ def test_pol_07_a_failed_extraction_carries_only_its_own_reason(kind: str, reaso
     assert decide_posting(FAILURES[kind]) == PostingDecision(PostingOutcome.NEEDS_REVIEW, (reason,))
 
 
-@policy
 def test_pol_04_an_unreadable_line_amount_alone_is_not_arithmetic_uncheckable():
     """The Rule Results are put in by hand: today VAL-11 and VAL-12 always give an `uncheckable` rule for such a line."""
     receipt = replace(checked({"line_amount": "unreadable"}), arithmetic=checked().arithmetic)
@@ -351,7 +347,6 @@ def test_pol_04_an_unreadable_line_amount_alone_is_not_arithmetic_uncheckable():
 # POL-01
 
 
-@policy
 def test_pol_01_the_same_input_gives_the_same_decision():
     receipts = [case[0] for case in (ELIGIBLE_RECEIPTS | BLOCKED_RECEIPTS).values()]
     for receipt in [*receipts, *map(without_date, receipts), *FAILURES.values()]:
