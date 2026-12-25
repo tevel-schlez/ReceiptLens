@@ -34,6 +34,10 @@ The system SHALL convert printed amount text to an Amount, an integer in the sma
 - **WHEN** the printed amount is `25.000`, `25,000` or `25 000` on an IDR receipt
 - **THEN** it becomes `Amount(value=25000, currency="IDR")`
 
+#### Scenario: More than three digits before a single thousands separator
+- **WHEN** the printed amount is `1071.000` on an IDR receipt
+- **THEN** the Field is Unreadable, because at most three digits may come before a single thousands separator that is followed by exactly three digits
+
 #### Scenario: Repeated separator
 - **WHEN** the printed amount is `1.234.567` on an IDR receipt
 - **THEN** it becomes `Amount(value=1234567, currency="IDR")`
