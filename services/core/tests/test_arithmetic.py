@@ -132,6 +132,13 @@ def test_val_10_line_discount(discount: str):
         ("0,225", "10.050", "not_printed", "2.262", FAIL),
         ("0,250", "10.050", "not_printed", "2.513", PASS),  # 2512.50 is half, so it rounds up
         ("0,250", "10.050", "not_printed", "2.512", FAIL),
+        ("0,250", "10.050", "not_printed", "2512.50", PASS),  # printed and calculated amounts round the same way
+        ("0,250", "-10.050", "not_printed", "-2.513", PASS),  # -2512.50: half up on the size, as in VAL-02
+        ("0,250", "-10.050", "not_printed", "-2.512", FAIL),
+        ("0,250", "-10.050", "not_printed", "-2512.50", PASS),
+        ("0,250", "10.050", "5.025", "-2.513", PASS),  # negative because of the line discount
+        ("0,335", "-10.050", "not_printed", "-3.367", PASS),  # -3366.75
+        ("0,225", "-10.050", "not_printed", "-2.261", PASS),  # -2261.25
         ("0,335", "10.050", "367", "3.000", PASS),  # with a line discount
     ],
 )

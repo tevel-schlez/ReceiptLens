@@ -7,10 +7,11 @@ from fractions import Fraction
 from math import floor
 from typing import Literal
 
-from receiptlens_core.amounts import DECIMAL_PLACES, Amount, parse_amount, parse_quantity
+from receiptlens_core.amounts import DECIMAL_PLACES, Amount, is_readable, parse_amount, parse_quantity
 from receiptlens_core.extraction import ExtractionResult, FieldState, FieldValue
 
 Missing = Literal[FieldState.NOT_PRINTED, FieldState.UNREADABLE, FieldState.NOT_EXTRACTED]
+NoAmount = Missing | Literal[FieldState.READ]  # `read`: a clear number, but the Receipt has no currency (VAL-03)
 
 
 class RuleResult(StrEnum):
@@ -32,22 +33,22 @@ class TaxTreatment(StrEnum):
 @dataclass(frozen=True)
 class NormalisedLineItem:
     quantity: Fraction | Missing
-    unit_price: Amount | Missing
-    line_discount: Amount | Missing
-    line_amount: Amount | Missing
+    unit_price: Amount | NoAmount
+    line_discount: Amount | NoAmount
+    line_amount: Amount | NoAmount
     is_voided: bool
 
 
 @dataclass(frozen=True)
 class NormalisedReceipt:
     line_items: tuple[NormalisedLineItem, ...] | Missing
-    subtotal: Amount | Missing
-    discount: Amount | Missing
-    tax: Amount | Missing
-    service_charge: Amount | Missing
-    other_charge: Amount | Missing
-    printed_rounding: Amount | Missing
-    total: Amount | Missing
+    subtotal: Amount | NoAmount
+    discount: Amount | NoAmount
+    tax: Amount | NoAmount
+    service_charge: Amount | NoAmount
+    other_charge: Amount | NoAmount
+    printed_rounding: Amount | NoAmount
+    total: Amount | NoAmount
 
 
 @dataclass(frozen=True)
@@ -61,13 +62,18 @@ class ArithmeticResult:
 
 
 def normalise(
-    result: ExtractionResult, currency: str, decimal_places: Mapping[str, int] = DECIMAL_PLACES
+    result: ExtractionResult, currency: str | None, decimal_places: Mapping[str, int] = DECIMAL_PLACES
 ) -> NormalisedReceipt:
-    """Turn printed text into Amounts. Text that cannot be normalised becomes Unreadable (VAL-02)."""
+    """Turn printed text into Amounts. Text that cannot be normalised becomes Unreadable (VAL-02).
 
-    def amount(field: FieldValue) -> Amount | Missing:
+    Without a currency (VAL-03) a clear amount stays `read` but gives no Amount, so a rule that needs it is `uncheckable`.
+    """
+
+    def amount(field: FieldValue) -> Amount | NoAmount:
         if field.state is not FieldState.READ:
             return field.state
+        if currency is None:
+            return FieldState.READ if is_readable(field.text or "") else FieldState.UNREADABLE
         return parse_amount(field.text or "", currency, decimal_places) or FieldState.UNREADABLE
 
     def quantity(field: FieldValue) -> Fraction | Missing:
@@ -100,14 +106,14 @@ def normalise(
     )
 
 
-def _or_zero(value: Amount | Missing) -> int | None:
+def _or_zero(value: Amount | NoAmount) -> int | None:
     """VAL-08: Not Printed counts as 0. None means the value is unknown."""
     if isinstance(value, Amount):
         return value.value
     return 0 if value is FieldState.NOT_PRINTED else None
 
 
-def _discount(value: Amount | Missing) -> int | None:
+def _discount(value: Amount | NoAmount) -> int | None:
     """A discount is printed with or without a minus sign; the rules subtract its size."""
     size = _or_zero(value)
     return None if size is None else abs(size)
@@ -125,7 +131,9 @@ def _line_rule(line: NormalisedLineItem) -> RuleResult:
     ):
         return RuleResult.UNCHECKABLE
     # VAL-10: a weighed item rarely gives a whole number of smallest units. Round half up, then compare exactly.
-    calculated = floor(line.quantity * line.unit_price.value - discount + Fraction(1, 2))
+    exact = line.quantity * line.unit_price.value - discount
+    size = floor(abs(exact) + Fraction(1, 2))  # on the size of the amount, as parse_amount does
+    calculated = -size if exact < 0 else size
     return RuleResult.PASS if calculated == line.line_amount.value else RuleResult.FAIL
 
 
