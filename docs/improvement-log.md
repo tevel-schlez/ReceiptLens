@@ -42,7 +42,7 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 - **Evidence**: the claim in [history/2026-12-02-shay-issue3.md](../history/2026-12-02-shay-issue3.md); the saved results of the [gold-label run](../eval/runs/gold-dev-2026-12-25/results.jsonl), and the labels of the six receipts below
 - **What we did about it**: corrected the texts from the saved results. The M1 script was not run again. With the ADR 2 rules, 67 of the 100 `dev_validation` receipts have a subtotal, and the line amounts of 6 differ from it:
 
-  | Receipts | Cause |
+  | Receipt number in `dev_validation` | Cause |
   | --- | --- |
   | 5 | Line prices include tax. It passes with the Tax Treatment `lines_include_tax` |
   | 2 | Line prices include tax, but subtotal and tax add up to 1 rupiah less |

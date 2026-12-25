@@ -212,7 +212,7 @@ Arithmetic is one part of the Posting Policy, whose full list of conditions is A
 
 ### Measurement
 
-Measured on 2026-12-05 by extending [cord_contract_check.py](../analysis/cord_contract_check.py) over the labels of the 100 CORD v2 dev receipts (task 1.1, [domain-model.md §10](../domain-model.md)): 90 pass exactly, 8 fail and 2 have no total. A tolerance of 1 would pass 92; the 2 extra receipts split a tax-inclusive price and round without printing a rounding line. The group chose exact comparison.
+Measured on 2026-12-05 by extending [cord_contract_check.py](../analysis/cord_contract_check.py) over the labels of the 100 CORD v2 dev receipts (task 1.1, [domain-model.md §10](../domain-model.md)): 90 pass exactly, 8 fail and 2 have no total. A tolerance of 1 would pass 92; the 2 extra receipts miss by 1 rupiah because of rounding, without printing a rounding line. The line price of receipt 2 of `dev_validation` includes tax, and the line prices of receipt 13 do not *(corrected on 2026-12-25, before: both split a tax-inclusive price)*. The group chose exact comparison.
 
 ### Open points
 
