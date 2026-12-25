@@ -82,7 +82,7 @@ The group decided the use of `dev_validation` and `dev_train` on 2026-12-24. The
 | Review Reason | Shows why Receipts Need Review. |
 | Expense Category | Shows a rare category that the overall number hides. |
 
-The harness calculates every slice. The Expense Category slice stays empty until the team's labels exist. The harness reports the first slice for every extractor. The others need the Decision Records, which it can build today only for an extractor that reads no Line Items, such as the [Baseline](baseline/README.md#result-of-version-2-on-dev_validation). Every slice except the first is required by the [verification plan, §6.2](../docs/verifiability.md).
+The harness calculates every slice. The Expense Category slice stays empty until the team's labels exist. The harness reports the first slice for every extractor. The others need the Decision Records. It can build them for an extractor that reads no Line Items, such as the [Baseline](baseline/README.md#result-of-version-2-on-dev_validation). For an extractor that reads Line Items it also needs the Expense Category and the repair of every Receipt, so those slices wait for the categorizer and the Repair Loop. Every slice except the first is required by the [verification plan, §6.2](../docs/verifiability.md).
 
 ## 6. Distribution
 

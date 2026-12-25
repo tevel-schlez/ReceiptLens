@@ -36,6 +36,7 @@ from receiptlens_core.posting_policy import (
     DecisionRecord,
     ExpenseCategory,
     PostingOutcome,
+    Repair,
     check_receipt,
     decide_posting,
     record_decision,
@@ -143,24 +144,34 @@ def overall_coverage(outcomes: Sequence[str]) -> dict[str, Any]:
     return {"receipts": n, "correct": correct, "share": correct / n, "wilson95": wilson95(correct, n)}
 
 
-def decision_records(outputs: Sequence[ExtractorOutput], descriptor: ExtractorDescriptor) -> list[DecisionRecord] | None:
-    """The Decision Records for an extractor that does not read Line Items, such as the Baseline. Otherwise None.
+def decision_records(
+    outputs: Sequence[ExtractorOutput],
+    descriptor: ExtractorDescriptor,
+    categories: Sequence[ExpenseCategory | None] | None = None,
+    repairs: Sequence[Repair | None] | None = None,
+) -> list[DecisionRecord] | None:
+    """The Decision Record of every output, or None when the inputs do not allow a decision.
 
-    Without Line Items no Receipt is eligible, whatever the settings and the Expense Category are (POL-04). A category is
-    therefore assumed.
-    shortcut: an extractor that reads Line Items needs the categorizer and the Repair Loop first.
+    `categories` and `repairs` have one entry per output, which is None for a Receipt without a category or a repair.
+    An extractor that reads Line Items needs both: a guess could make a Receipt eligible. Without Line Items, as with the
+    Baseline, no Receipt is eligible whatever they are (POL-04), so `other` and no repair are assumed.
+    shortcut: `run` does not pass them yet; add that with the categorizer and the Repair Loop.
     """
-    if FieldName.LINE_ITEMS in descriptor.declared_fields:
+    if FieldName.LINE_ITEMS in descriptor.declared_fields and (categories is None or repairs is None):
         return None
 
-    def decide(output: ExtractorOutput) -> DecisionRecord:
+    def decide(output: ExtractorOutput, category: ExpenseCategory | None, repair: Repair | None) -> DecisionRecord:
         if isinstance(output, ExtractorFailure):
             return record_decision(output, decide_posting(output))
         result = complete(output.raw, descriptor)
-        receipt = check_receipt(result, date.today(), INITIAL_SETTINGS, ExpenseCategory.OTHER, repair=None)
+        receipt = check_receipt(result, date.today(), INITIAL_SETTINGS, category, repair)
         return record_decision(receipt, decide_posting(receipt))
 
-    return [decide(output) for output in outputs]
+    if categories is None:
+        categories = [ExpenseCategory.OTHER] * len(outputs)
+    if repairs is None:
+        repairs = [None] * len(outputs)
+    return [decide(*inputs) for inputs in zip(outputs, categories, repairs, strict=True)]
 
 
 class Scored(NamedTuple):

@@ -47,6 +47,25 @@ class Fake:
         return Extracted(raw=RawExtraction.model_validate({"total": total}), provenance=provenance)
 
 
+class FakeWithLineItems(Fake):
+    """Reads every Field. The image says quantity, unit price, line amount and total of a receipt with one Line Item."""
+
+    descriptor = Fake.descriptor.model_copy(update={"declared_fields": frozenset(FieldName)})
+
+    def extract(self, request: ExtractionRequest) -> ExtractorOutput:
+        output = super().extract(request)
+        if isinstance(output, ExtractorFailure):
+            return output
+        not_printed = {"state": "not_printed"}
+        quantity, unit_price, line_amount, total = ({"state": "read", "text": t} for t in request.image.decode().split())
+        line = {
+            "description": not_printed, "quantity": quantity, "unit_price": unit_price, "line_discount": not_printed,
+            "line_amount": line_amount, "is_sub_item": False, "is_voided": False,
+        }  # fmt: skip
+        fields = {name: not_printed for name in FieldName} | {"line_items": {"state": "read", "items": [line]}, "total": total}
+        return Extracted(raw=RawExtraction.model_validate(fields), provenance=output.provenance)
+
+
 def dataset(folder: Path, receipts: list[tuple[str, str | None]], split: str = "dev_validation") -> Path:
     """Write (what the image says, the labelled total) in the layout of data/fetch_cord.py."""
     (folder / "images").mkdir(parents=True)
@@ -60,8 +79,8 @@ def dataset(folder: Path, receipts: list[tuple[str, str | None]], split: str = "
     return folder
 
 
-def run(tmp_path: Path, receipts: list[tuple[str, str | None]]) -> dict[str, Any]:
-    harness.run(Fake(), "dev_validation", dataset(tmp_path / "raw", receipts), tmp_path / "out", seen=frozenset({"dev_validation/0"}))
+def run(tmp_path: Path, receipts: list[tuple[str, str | None]], extractor: Fake | None = None) -> dict[str, Any]:
+    harness.run(extractor or Fake(), "dev_validation", dataset(tmp_path / "raw", receipts), tmp_path / "out", seen=frozenset({"dev_validation/0"}))
     return json.loads((tmp_path / "out/run.json").read_text(encoding="utf-8"))
 
 
@@ -318,9 +337,50 @@ def test_the_decision_records_use_the_initial_settings(tmp_path: Path):
     assert result["review_reasons"]["total_out_of_range"] == 2
 
 
-def test_auto_post_is_not_reported_for_an_extractor_that_reads_line_items(tmp_path: Path):
-    descriptor = Fake.descriptor.model_copy(update={"declared_fields": frozenset({FieldName.TOTAL, FieldName.LINE_ITEMS})})
-    assert harness.decision_records([], descriptor) is None
+GOOD, BAD_LINE = "2 12.000 24.000 24.000", "3 12.000 24.000 24.000"
+
+
+def test_auto_post_is_not_reported_for_line_items_without_categories_and_repairs(tmp_path: Path):
+    assert run(tmp_path, [(GOOD, "24.000")], FakeWithLineItems())["auto_post"] is None  # it would be eligible
+    outputs = list(harness.saved_outputs(tmp_path / "out").values())
+    assert harness.decision_records(outputs, FakeWithLineItems.descriptor, categories=[MEALS]) is None
+    assert harness.decision_records(outputs, FakeWithLineItems.descriptor, repairs=[None]) is None
+
+
+def test_auto_post_of_an_extractor_that_reads_line_items(tmp_path: Path):
+    # Eligible; Needs Review; failed; and repaired into Amounts that add up, although the labelled total is another one.
+    run(tmp_path, [(GOOD, "24.000"), (BAD_LINE, "24.000"), ("timeout", "24.000"), (GOOD, "42.000")], FakeWithLineItems())
+    outputs = list(harness.saved_outputs(tmp_path / "out").values())
+    repair = Repair(RepairClassification.TWO_RULES, RepairSource.REPAIR_ATTEMPT)
+    records = harness.decision_records(
+        outputs, FakeWithLineItems.descriptor, categories=[MEALS, MEALS, None, MEALS], repairs=[None, None, None, repair]
+    )
+    assert records is not None
+    result = harness.auto_post(records, ["correct", "correct", "failed", "wrong"])
+    assert (result["receipts"], result["auto_posted"], result["coverage"], result["precision"]) == (4, 2, 0.5, 0.5)
+    assert nonzero(result["review_reasons"]) == {
+        "arithmetic_uncheckable": 1, "line_rule_failed": 1, "missing_date": 1, "extraction_failed": 1,
+    }  # fmt: skip
+    assert figures(result["by_tax_treatment"]) == {"added": (2, 2, 0.5, 0.5), "none": (2, 0, None, 0.5)}
+    assert figures(result["by_repair_source"]) == {"no_repair": (3, 1, 1.0, 2 / 3), "repair_attempt": (1, 1, 0.0, 0.0)}
+
+
+def test_a_missing_category_or_a_weak_repair_of_one_receipt_is_used_as_it_is(tmp_path: Path):
+    run(tmp_path, [(GOOD, "24.000")] * 2, FakeWithLineItems())
+    outputs = list(harness.saved_outputs(tmp_path / "out").values())
+    repair = Repair(RepairClassification.ONE_RULE, RepairSource.BLIND_EXTRACTION)
+    records = harness.decision_records(outputs, FakeWithLineItems.descriptor, categories=[None, MEALS], repairs=[None, repair])
+    assert records is not None
+    assert [r.decision.review_reasons for r in records] == [
+        (ReviewReason.NO_CATEGORY, ReviewReason.MISSING_DATE), (ReviewReason.REPAIRED_AMOUNT, ReviewReason.MISSING_DATE),
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize(("categories", "repairs"), [(2, 1), (1, 2), (2, 0), (0, 2)])
+def test_every_output_needs_a_category_and_a_repair_entry(categories: int, repairs: int):
+    output = FakeWithLineItems().extract(ExtractionRequest(image=GOOD.encode(), media_type="image/jpeg"))
+    with pytest.raises(ValueError, match="zip"):
+        harness.decision_records([output] * 2, FakeWithLineItems.descriptor, [MEALS] * categories, [None] * repairs)
 
 
 def test_a_run_reports_field_level_f1(tmp_path: Path):
