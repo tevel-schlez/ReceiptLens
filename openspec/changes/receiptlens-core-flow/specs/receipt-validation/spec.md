@@ -119,7 +119,7 @@ The system SHALL convert the printed date to a calendar date. It SHALL use the c
 - **THEN** the Receipt has no receipt date and `missing_date` is recorded
 
 ### Requirement: VAL-07 Rule Results
-Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can be computed, `not_applicable` when the receipt does not print what it needs, or `uncheckable` when a needed value is Unreadable or Not Extracted, or depends on an earlier failure.
+Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can be computed, `not_applicable` when the receipt does not print what it needs, or `uncheckable` when a needed value is Unreadable or Not Extracted, or depends on an earlier failure. A printed subtotal without Line Items is the one exception (VAL-11).
 
 **Type:** functional.
 
@@ -166,7 +166,7 @@ Arithmetic rules SHALL compare Amounts exactly, with no tolerance.
 - **THEN** the rule gives `fail`
 
 ### Requirement: VAL-10 Line Rule
-For each Line Item with a printed quantity, unit price and line amount, the system SHALL check that quantity x unit price - line discount equals the line amount. The receipt-level result SHALL be `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable, otherwise `pass` if any line passes, otherwise `not_applicable`.
+For each Line Item with a printed quantity, unit price and line amount, the system SHALL check that quantity x unit price - line discount, rounded half up to the decimal places of the currency, equals the line amount. The receipt-level result SHALL be `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable, otherwise `pass` if any line passes, otherwise `not_applicable`.
 
 **Type:** functional.
 
@@ -178,8 +178,24 @@ For each Line Item with a printed quantity, unit price and line amount, the syst
 - **WHEN** one line passes and the others are `not_applicable`
 - **THEN** the receipt-level Line Rule result is `pass`
 
+#### Scenario: Weighed item rounded up
+- **WHEN** a line on an IDR receipt prints quantity `0,335` and unit price `10.050`, which gives 3366.75
+- **THEN** a line amount of `3.367` gives `pass`, and `3.366` gives `fail`
+
+#### Scenario: Weighed item rounded down
+- **WHEN** a line on an IDR receipt prints quantity `0,225` and unit price `10.050`, which gives 2261.25
+- **THEN** a line amount of `2.261` gives `pass`, and `2.262` gives `fail`
+
+#### Scenario: Weighed item exactly halfway
+- **WHEN** a line on an IDR receipt prints quantity `0,250` and unit price `10.050`, which gives 2512.5
+- **THEN** a line amount of `2.513` gives `pass`, and `2.512` gives `fail`
+
+#### Scenario: Weighed item in a currency with decimal places
+- **WHEN** a line on an ILS receipt prints quantity `0.335` and unit price `10.05`, which gives 3.36675
+- **THEN** a line amount of `3.37` gives `pass`, and `3.36` gives `fail`
+
 ### Requirement: VAL-11 Subtotal Rule
-The system SHALL check that line amounts, including priced sub-items and excluding voided items, equal the printed subtotal, the subtotal plus tax, or the subtotal plus tax and service charge.
+The system SHALL check that line amounts, including priced sub-items and excluding voided items, equal the printed subtotal, the subtotal plus tax, or the subtotal plus tax and service charge. When the receipt prints a subtotal but no Line Items, the rule SHALL give `uncheckable`.
 
 **Type:** functional.
 
@@ -194,6 +210,10 @@ The system SHALL check that line amounts, including priced sub-items and excludi
 #### Scenario: No subtotal printed
 - **WHEN** the subtotal is Not Printed
 - **THEN** the Subtotal Rule gives `not_applicable`
+
+#### Scenario: No Line Items printed
+- **WHEN** the Line Items are Not Printed, the subtotal is 24.000 and the total is 24.000
+- **THEN** the Subtotal Rule gives `uncheckable`, and the Receipt Needs Review with reason `arithmetic_uncheckable` although the subtotal and total agree
 
 #### Scenario: Unreadable line amount
 - **WHEN** a line amount is Unreadable and the subtotal is printed

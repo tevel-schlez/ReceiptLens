@@ -595,7 +595,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2, AP-3).
 
-**Definition:** The arithmetic rule that quantity x unit price - line discount equals the line amount. It is applied to each Line Item that prints all three; a line missing any of them gives `not_applicable`. For the Receipt it gives `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable, otherwise `pass` if any line passes, otherwise `not_applicable`.
+**Definition:** The arithmetic rule that quantity x unit price - line discount, rounded half up to the smallest unit of the currency, equals the line amount. The comparison itself is exact. It is applied to each Line Item that prints all three; a line missing any of them gives `not_applicable`. For the Receipt it gives `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable, otherwise `pass` if any line passes, otherwise `not_applicable`.
 
 **Not to be confused with:** *Subtotal Rule* — the Line Rule looks inside one Line Item. The Subtotal Rule adds Line Items up.
 
@@ -603,11 +603,11 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Code name:** `LINE_RULE` (proposed)
 
-**Example:** `Coffee 2 x 12,000 24,000` passes.
+**Example:** `Coffee 2 x 12,000 24,000` passes. A weighed item, 0.335 x 10,050 = 3366.75, passes with line amount 3,367 and fails with 3,366.
 
 **Related:** [[Line Item]], [[Arithmetic Contract]], [[Rule Result]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-10. On the CORD validation labels, one correct receipt fails it because its line discount is printed after the line amount; it Needs Review unless the rules are extended (agreed with #1 on 2026-12-05, domain-model.md §10).
+**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-10. Rounding added by Shay on 2026-12-25. On the CORD validation labels, one correct receipt fails it because its line discount is printed after the line amount; it Needs Review unless the rules are extended (agreed with #1 on 2026-12-05, domain-model.md §10).
 
 ### Merchant
 
@@ -1030,7 +1030,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** The result of one arithmetic rule: `pass`, `fail`, `not_applicable` (the rule does not apply to this receipt, for example no subtotal or no unit price is printed; a Not Printed tax or discount counts as 0 instead) or `uncheckable` (a value it needs is Unreadable or Not Extracted).
+**Definition:** The result of one arithmetic rule: `pass`, `fail`, `not_applicable` (the rule does not apply to this receipt, for example no subtotal or no unit price is printed; a Not Printed tax or discount counts as 0 instead) or `uncheckable` (a value it needs is Unreadable or Not Extracted, or depends on an earlier failure, or a subtotal is printed without Line Items).
 
 **Not to be confused with:** *Posting outcome* — a Rule Result concerns one rule. The Posting Policy combines them.
 
@@ -1064,7 +1064,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** The arithmetic rule that line amounts, including priced Sub-items and leaving out Voided Line Items, add up to the printed subtotal, or to subtotal + tax, or to subtotal + tax + service charge. With no printed subtotal it gives `not_applicable`. Refines INV-1.
+**Definition:** The arithmetic rule that line amounts, including priced Sub-items and leaving out Voided Line Items, add up to the printed subtotal, or to subtotal + tax, or to subtotal + tax + service charge. With no printed subtotal it gives `not_applicable`. With a printed subtotal but no Line Items it gives `uncheckable`, so a matching subtotal and total alone never make a Receipt eligible for Auto-posted. Refines INV-1.
 
 **Not to be confused with:** *Total Rule* — see that entry.
 
@@ -1076,7 +1076,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Arithmetic Contract]], [[Tax Treatment]], [[Total Rule]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md)
+**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-11. The result without Line Items was decided by Shay on 2026-12-25.
 
 ### Tax Treatment
 

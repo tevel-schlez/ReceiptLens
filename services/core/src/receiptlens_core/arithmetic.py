@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from fractions import Fraction
+from math import floor
 from typing import Literal
 
 from receiptlens_core.amounts import DECIMAL_PLACES, Amount, parse_amount, parse_quantity
@@ -123,8 +124,9 @@ def _line_rule(line: NormalisedLineItem) -> RuleResult:
         or discount is None
     ):
         return RuleResult.UNCHECKABLE
-    agrees = line.quantity * line.unit_price.value - discount == line.line_amount.value
-    return RuleResult.PASS if agrees else RuleResult.FAIL
+    # VAL-10: a weighed item rarely gives a whole number of smallest units. Round half up, then compare exactly.
+    calculated = floor(line.quantity * line.unit_price.value - discount + Fraction(1, 2))
+    return RuleResult.PASS if calculated == line.line_amount.value else RuleResult.FAIL
 
 
 def validate_arithmetic(receipt: NormalisedReceipt) -> ArithmeticResult:
@@ -155,9 +157,9 @@ def validate_arithmetic(receipt: NormalisedReceipt) -> ArithmeticResult:
     # Subtotal Rule (VAL-11)
     subtotal = receipt.subtotal
     fits_subtotal: set[TaxTreatment] = set()
-    if subtotal is FieldState.NOT_PRINTED or lines is FieldState.NOT_PRINTED:
+    if subtotal is FieldState.NOT_PRINTED:
         subtotal_rule = RuleResult.NOT_APPLICABLE
-    elif not isinstance(subtotal, Amount) or line_sum is None:
+    elif not isinstance(subtotal, Amount) or line_sum is None:  # also when no Line Items are printed
         subtotal_rule = RuleResult.UNCHECKABLE
     else:
         included = {t: in_lines(t) for t in TaxTreatment}

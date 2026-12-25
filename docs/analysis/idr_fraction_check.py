@@ -4,7 +4,8 @@ Labels of the open `dev` split only; no model is run. Fetch them first with
 `python data/fetch_cord.py --split dev`.
 
 The rules run on `dev_validation` and on the `dev` receipts with a meaningful fraction. For every other
-receipt the setting cannot change a Rule Result: both sides of each rule only grow by the same factor.
+receipt both sides of each rule only grow by the same factor, so the setting cannot change a Rule Result,
+except the Line Rule of a weighed item, whose calculated amount is rounded (VAL-10).
 Running the rules on all of `dev` is the gold-label run, which is separate (#17).
 
 Usage: uv run python docs/analysis/idr_fraction_check.py

@@ -143,7 +143,7 @@ If processing fails for a technical reason (a stopped worker, a storage error, L
 
 | ID | Invariant | Where it is enforced |
 | --- | --- | --- |
-| INV-1 | **Subtotal Rule** (when a subtotal is printed): Σ `line_amount` of the Line Items (priced Sub-items included, Voided Line Items left out) = `subtotal`, or `subtotal` + `tax`, or `subtotal` + `tax` + `service_charge` | Arithmetic Validation (deterministic) |
+| INV-1 | **Subtotal Rule** (when a subtotal is printed): Σ `line_amount` of the Line Items (priced Sub-items included, Voided Line Items left out) = `subtotal`, or `subtotal` + `tax`, or `subtotal` + `tax` + `service_charge`. With a subtotal but no Line Items, the rule is `uncheckable` | Arithmetic Validation (deterministic) |
 | INV-2 | **Total Rule:** `subtotal` − `discount` + `service_charge` + `other_charge` + `printed_rounding` + `tax` (unless already included) = `total`. With no subtotal, the line sum is used. A Not Printed discount, tax, charge or rounding counts as 0. One **Tax Treatment** must satisfy INV-1 and INV-2 together. | Arithmetic Validation (deterministic) |
 | INV-3 | A Receipt is `auto_posted` only if every condition AP-1 to AP-8 in the **Auto-posted** glossary entry holds | Posting service (deterministic) |
 | INV-4 | A Ledger Entry is never updated or deleted. Changes are new entries. | Ledger persistence (append-only) |
@@ -153,7 +153,7 @@ If processing fails for a technical reason (a stopped worker, a storage error, L
 | INV-8 | All Amounts in one arithmetic rule have the same currency | Arithmetic Validation (deterministic) |
 | INV-9 | A Receipt has status `auto_posted` or `posted` if and only if it has exactly one active `posting` entry. The status change and the entry are written in one transaction: both or neither. | Ledger persistence (transaction) |
 
-INV-1 and INV-2, together with the **Line Rule** (quantity × unit price − line discount = line amount, where all three are printed), are the **Arithmetic Contract**. All comparisons are exact (Tolerance 0). These are the rules of ADR 2 (OpenSpec VAL-08 to VAL-13), adopted by the group on 2026-12-05. The P1 brief's original rules (Σ lines = subtotal; subtotal + tax + service = total) pass only 53 of 100 correctly labelled CORD validation receipts; the adopted rules pass 90 (§10).
+INV-1 and INV-2, together with the **Line Rule** (quantity × unit price − line discount, rounded half up to the currency's smallest unit, = line amount, where all three are printed), are the **Arithmetic Contract**. All comparisons are exact (Tolerance 0). These are the rules of ADR 2 (OpenSpec VAL-08 to VAL-13), adopted by the group on 2026-12-05. Shay added the rounding and the `uncheckable` result for a subtotal without Line Items on 2026-12-25 (VAL-10, VAL-11). The P1 brief's original rules (Σ lines = subtotal; subtotal + tax + service = total) pass only 53 of 100 correctly labelled CORD validation receipts; the adopted rules pass 90 (§10).
 
 ## 6. Bounded contexts
 

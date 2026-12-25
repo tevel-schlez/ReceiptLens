@@ -39,7 +39,7 @@ def line(
     }
 
 
-def check(lines: list[dict[str, object]] | str, **amounts: str) -> ArithmeticResult:
+def check(lines: list[dict[str, object]] | str, currency: str = "IDR", **amounts: str) -> ArithmeticResult:
     names = ("subtotal", "discount", "tax", "service_charge", "other_charge", "printed_rounding", "total")
     receipt = {name: value(amounts.pop(name, "not_printed")) for name in names}
     assert not amounts
@@ -52,7 +52,7 @@ def check(lines: list[dict[str, object]] | str, **amounts: str) -> ArithmeticRes
             **receipt,
         }
     )
-    return validate_arithmetic(normalise(result, "IDR"))
+    return validate_arithmetic(normalise(result, currency))
 
 
 def test_val_01_repeated_validation():
@@ -123,6 +123,28 @@ def test_val_10_line_discount(discount: str):
     assert check([line("20.000", "2", "12.000", discount)], total="20.000").line_rule is PASS
 
 
+@pytest.mark.parametrize(
+    ("quantity", "unit_price", "discount", "amount", "expected"),
+    [
+        ("0,335", "10.050", "not_printed", "3.367", PASS),  # 3366.75 rounds up
+        ("0,335", "10.050", "not_printed", "3.366", FAIL),
+        ("0,225", "10.050", "not_printed", "2.261", PASS),  # 2261.25 rounds down
+        ("0,225", "10.050", "not_printed", "2.262", FAIL),
+        ("0,250", "10.050", "not_printed", "2.513", PASS),  # 2512.50 is half, so it rounds up
+        ("0,250", "10.050", "not_printed", "2.512", FAIL),
+        ("0,335", "10.050", "367", "3.000", PASS),  # with a line discount
+    ],
+)
+def test_val_10_weighed_item_is_rounded_half_up(quantity: str, unit_price: str, discount: str, amount: str, expected: RuleResult):
+    assert check([line(amount, quantity, unit_price, discount)], total=amount).line_results == (expected,)
+
+
+@pytest.mark.parametrize(("amount", "expected"), [("3.37", PASS), ("3.36", FAIL), ("3", FAIL)])
+def test_val_10_rounds_to_the_decimal_places_of_the_currency(amount: str, expected: RuleResult):
+    result = check([line(amount, "0.335", "10.05")], currency="ILS", total=amount)  # 3.36675
+    assert result.line_results == (expected,)
+
+
 def test_val_11_lines_equal_subtotal():
     result = check([line("10.000"), line("14.000", sub_item=True)], subtotal="24.000", total="24.000")
     assert result.subtotal_rule is PASS
@@ -147,6 +169,11 @@ def test_val_11_line_prices_include_tax_and_service():
 
 def test_val_11_no_subtotal_printed():
     assert check([line("24.000")], total="24.000").subtotal_rule is NOT_APPLICABLE
+
+
+def test_val_11_no_line_items_printed():
+    result = check("not_printed", subtotal="24.000", total="24.000")
+    assert (result.line_rule, result.subtotal_rule, result.total_rule) == (NOT_APPLICABLE, UNCHECKABLE, PASS)
 
 
 def test_val_11_unreadable_line_amount():

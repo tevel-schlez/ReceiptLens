@@ -28,7 +28,7 @@ Model output is never trusted. Deterministic code validates it against a schema,
 
 | Rule | What must hold |
 | --- | --- |
-| **Line Rule** | quantity × unit price − line discount = line amount (when all three are printed) |
+| **Line Rule** | quantity × unit price − line discount, rounded half up to the currency's smallest unit, = line amount (when all three are printed) |
 | **Subtotal Rule** | Σ line amounts = subtotal (or subtotal + tax, or subtotal + tax + service charge) |
 | **Total Rule** | subtotal − discount + service charge + other charge + printed rounding + tax (unless already included) = total |
 

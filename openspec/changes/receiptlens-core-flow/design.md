@@ -144,7 +144,7 @@ The application layer receives an authenticated actor with a role and checks it 
 
 ### Amounts
 
-Integers in the smallest unit, as in the glossary. Each currency has a configured number of decimal places: 2 for ILS, and 0 for IDR, rounded half up (ADR 6, decided 2026-12-25).
+Integers in the smallest unit, as in the glossary. Each currency has a configured number of decimal places: 2 for ILS, and 0 for IDR, rounded half up (ADR 6, decided 2026-12-25). The Line Rule rounds its calculated amount the same way before the exact comparison (VAL-10).
 
 ## Risks / Trade-offs
 
