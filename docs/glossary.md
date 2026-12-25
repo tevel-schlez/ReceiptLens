@@ -225,9 +225,9 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** benchmark, reference model
 
-**Code name:** baseline extractor (proposed)
+**Code name:** `TesseractRegexExtractor` (`eval/baseline/extractor.py`), `extractor_id` `baseline:tesseract-regex`
 
-**Example:** The Baseline finds the total on an image with one regular expression.
+**Example:** The Baseline finds the total on an image with regular expressions.
 
 **Related:** [[Extraction]], [[Not Extracted]]
 

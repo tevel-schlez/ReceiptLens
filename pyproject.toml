@@ -9,11 +9,13 @@ receiptlens-core = { workspace = true }
 receiptlens-ai = { workspace = true }
 
 [tool.pytest.ini_options]
-testpaths = ["services", "data"]
+testpaths = ["services", "data", "eval"]
+pythonpath = ["eval"]
 addopts = "--import-mode=importlib"
 
 [tool.pyright]
-include = ["services", "data"]
+include = ["services", "data", "eval"]
+extraPaths = ["eval"]
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"

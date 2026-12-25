@@ -135,6 +135,8 @@ With perfect Extraction, 90% is the upper bound on Auto-post Coverage on CORD de
 | [services/ai/](services/ai/) | The AI component (DSPy). It depends on `core` |
 | [data/](data/README.md) | Dataset datasheet, split manifest and the checksummed fetch script |
 | [eval/contract.yaml](eval/contract.yaml) | Draft evaluation contract (metrics, thresholds, budgets) |
+| [eval/baseline/](eval/baseline/README.md) | The Tesseract + regex Baseline: settings, rules and known limits |
+| [eval/harness.py](eval/harness.py) | Runs an extractor on an open split and scores its totals |
 | [build/](build/) | `compose.yaml` and `justfile`, empty until the stack is chosen |
 | [history/](history/) | Exported agent session transcripts |
 
