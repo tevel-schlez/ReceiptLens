@@ -493,6 +493,24 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** OpenSpec EXT-04, REP-02
 
+### Held-out Set
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** The portion of an evaluation split that excludes every receipt the specific extractor has already seen during development. The extractor's module lists those receipts in `SEEN`. Without a `SEEN` list the Held-out Set is unknown, so its result is `null`. An empty `SEEN` list is different: it states that nothing was seen, so the Held-out Set is the whole split.
+
+**Not to be confused with:** *Sealed split* — `test_official` and `test_extended` are closed to every extractor (see [[Dataset Split]]). A Held-out Set is part of an open split, and each extractor has its own.
+
+**Avoid:** holdout, unseen set
+
+**Code name:** `held_out` in `run.json`, `SEEN` in the extractor's module
+
+**Example:** An extractor lists 20 of the 100 receipts of `dev_validation` in `SEEN`. Its Held-out Set is the other 80.
+
+**Related:** [[Dataset Split]], [[Total Exact Match]], [[Baseline]]
+
+**Source / decision:** [Evaluation harness guide](../eval/README.md), [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)
+
 ### Human Review
 
 **Definition:** The activity in which a Reviewer looks at a Receipt that Needs Review, makes any Corrections, and then either confirms it (status `posted`) or rejects it (status `rejected`).
