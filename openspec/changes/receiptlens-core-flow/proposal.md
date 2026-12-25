@@ -50,7 +50,9 @@ Every requirement also has a type:
 
 ### Decisions still open
 
-Requirements marked **Open decision** may change. The ADRs they cite are `Proposed` or `Pending` and wait for a team decision. ADR 2 (conflicts 1, 4 and 5), ADR 1 (conflict 3, not adopted) and ADR 8 were decided by the group on 2026-12-05, so the requirements that follow them carry no marker.
+Requirements marked **Open decision** may change. The ADRs they cite are `Proposed` or `Pending` and wait for a team decision. ADR 2 (conflicts 1, 4 and 5), ADR 1 (conflict 3, not adopted) and ADR 8 were decided by the group on 2026-12-05, so the requirements that follow them carry no marker. ADR 6 was accepted on 2026-12-25, but the VAL-03, POL-05 and REV-02 points below are not confirmed by the group.
+
+**Pending Roni Ostrovsky's review:** the changes of 2026-12-25 for [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17) to VAL-03, VAL-06, VAL-12, POL-03, POL-04, POL-05, POL-07, REV-02, REV-07, [design.md](design.md) and this file.
 
 | Decision | Requirements |
 | --- | --- |
@@ -59,6 +61,10 @@ Requirements marked **Open decision** may change. The ADRs they cite are `Propos
 | Conflict 8: Reviewer authentication (ADR 5) | REV-07, REV-09, LED-10 |
 | Changing a posted Receipt: reversal plus new posting, or amendment (ADR 12) | LED-09 |
 | Repeated and concurrent Reviewer actions ([Event-Sourced Ledger ADR](../../../docs/adr/event-sourced-ledger.md), Proposed) | LED-16 |
+| Unreadable and Not Extracted currency markers (ADR 6, Shay's decision of 2026-12-25, not confirmed by the group) | VAL-03 |
+| The user is told that the printed currency is not supported (ADR 6, Shay's decision of 2026-12-25, not confirmed by the group) | POL-05, REV-02 |
+| The Total Rule and its review reason when the receipt prints neither a subtotal nor Line Items (Shay's decision of 2026-12-25, not confirmed by the group) | VAL-12, POL-04 |
+| Review reasons for Unreadable, Not Extracted and Voided Line Items, after a failed Extraction and after an unsuccessful repair (Shay's decisions of 2026-12-25, not confirmed by the group) | POL-04, POL-07 |
 | Outcome of a failed repair call ([Shared Extractor Interface ADR](../../../docs/adr/shared-extractor-interface.md), open question 2) | REP-12 |
 
 The glossary and domain model were aligned with the 2026-12-05 decisions in [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) (task 1.3).
@@ -68,13 +74,15 @@ The glossary and domain model were aligned with the 2026-12-05 decisions in [PR 
 | Capability | AI? | Out of scope |
 | --- | --- | --- |
 | `receipt-ingestion` | No | Email or bank import, PDF, several receipts in one photo, matching two photos of one receipt, upload idempotency keys |
-| `receipt-extraction` | **Yes** (VLM) | Inferring missing values, fine-tuning, handwriting |
+| `receipt-extraction` | **Yes** (VLM) | Inferring missing values, fine-tuning, handwriting, matching Merchants (see below) |
 | `receipt-validation` | No | Currency conversion, tax-law checks, fraud detection, currencies with three decimal places |
 | `extraction-repair` | **Only** the model calls; triggers, limits, choice of change and outcome are deterministic | Applying a calculated value, unbounded attempts, sources outside the image |
 | `expense-categorization` | **Yes** (LLM); validation and fallback are deterministic | User-made categories, learning per user, any effect on Amounts |
 | `posting-policy` | No | LLM judge or model confidence in the decision |
 | `human-review` | No | Multi-step approval, assignment, AI-suggested Corrections, bulk confirm |
-| `expense-ledger` | No | Double-entry accounting, reimbursement, tax filing, accounting-tool sync, several ledgers |
+| `expense-ledger` | No | Double-entry accounting, reimbursement, tax filing, accounting-tool sync, several ledgers, expenses grouped by Merchant (see below) |
+
+**Merchant matching and grouping are out of scope** (Shay, 2026-12-25, not confirmed by the group). The Merchant name stays a Field that is extracted (EXT-01) and can appear in the CSV export (LED-15). It can still help to choose the Expense Category (CAT-03). The system does not decide whether two names are the same Merchant, stores no Merchant ID, and reports no expenses per Merchant. Reasons: it is not one of our requirements, Merchants are not evaluated or handled as a separate concept, and CORD v2 has no Merchant labels, so matching could not be measured on it.
 
 ### Left for later changes
 

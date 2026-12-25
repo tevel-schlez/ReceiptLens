@@ -86,9 +86,9 @@ Each Field holds printed text, a state, a normalised value and its source Extrac
 
 | State | Set by | Meaning | In arithmetic rules |
 | --- | --- | --- | --- |
-| read | extractor | A value was extracted | Its Amount |
+| read | extractor | A value was extracted | Its Amount. `uncheckable` if the Receipt has no currency (VAL-03; Shay's decision of 2026-12-25, not confirmed by the group) |
 | Not Printed | extractor | Not on the receipt | 0 only for the Fields VAL-08 lists; the subtotal, date and total follow their own rules |
-| Unreadable | extractor | On the receipt, cannot be read | `uncheckable` |
+| Unreadable | extractor, or deterministic code when the printed text cannot be normalised | On the receipt, cannot be read or normalised | `uncheckable` |
 | Not Extracted | deterministic code | The extractor does not extract this Field | `uncheckable`, like Unreadable |
 
 **Alternative:** nullable values. Rejected because null merges the absent states, which lead to different outcomes. **Alternative for the Baseline:** mark Fields it does not extract as Unreadable. Rejected because it would describe the image wrongly and inflate `unreadable_line_amount`.
@@ -96,6 +96,14 @@ Each Field holds printed text, a state, a normalised value and its source Extrac
 ### Tax Treatment search
 
 Arithmetic Validation tries the four treatments in a fixed order and records the first that satisfies the Subtotal Rule and Total Rule together. **Alternative:** test each rule separately. Rejected because B could pass with one treatment and C with another.
+
+### A subtotal without Line Items
+
+When the receipt prints a subtotal but no Line Items, the Subtotal Rule gives `uncheckable`, so the Receipt Needs Review (VAL-11). This is Shay's decision of 2026-12-25, not confirmed by the group. **Alternative:** `not_applicable`, as for other values that the receipt does not print (VAL-07). Rejected because the Receipt could then be Auto-posted only because its subtotal and total agree.
+
+### Neither a subtotal nor Line Items
+
+When the receipt prints neither, the Total Rule has nothing to compare the total with. It gives `not_applicable`, and the Receipt Needs Review with `arithmetic_not_applicable` (VAL-12, POL-04). Repair does not start for it (REP-01). This is Shay's decision of 2026-12-25, not confirmed by the group. **Alternative:** `uncheckable`, which needs no new review reason. Rejected because the general wording of VAL-07 gives `not_applicable` when the receipt does not print what a rule needs.
 
 ### Repair order and evidence
 
@@ -114,7 +122,11 @@ The arithmetic results, not only `fail`, trigger repair. A Receipt that would al
 
 The full list is in the glossary's Needs Review entry, one reason for each failed Auto-posted condition (AP-1 to AP-8), plus `duplicate`, `processing_failed` and `missing_date`. The group adopted it on 2026-12-05. The conditions that ADR 2 first proposed for a third outcome (`line_rule_failed`, `repaired_amount`, `inconsistent_separators` and `no_category`) are Needs Review reasons (POL-06).
 
-`missing_date` never changes the decision. It is stored in every decision record and shown as a review reason when the Receipt is in the Review Queue for another reason.
+On 2026-12-25 the group agreed that a recognised currency we do not support Needs Review (ADR 6). Shay added one reason to the list for it, `unsupported_currency` (AP-6). Shay also decided that it is not only an internal code: the user is told that the printed currency is not supported (REV-02, POL-05). The group has not confirmed that part.
+
+On the same day Shay added `arithmetic_not_applicable` (AP-3), so that a Receipt cannot be Auto-posted without a Total Rule that gives `pass`. The group has not confirmed it.
+
+`missing_date` never changes the decision. Every decision record says whether a valid date was found. `missing_date` is a review reason only when the Receipt is in the Review Queue for another reason.
 
 ### Receipt Status
 
@@ -140,7 +152,7 @@ Follows the team documents: a reversal and a new posting, only when the Correcti
 
 ### Who can decide (ADR 5)
 
-The application layer receives an authenticated actor with a role and checks it on every confirm, reject and Correction. The specs do not say how authentication works. The proposed mechanism is a secret typed at confirmation. **Alternatives** are in ADR 5.
+A Reviewer confirms, rejects and applies a Correction only in the GUI, logged in with their own user account. The CLI and MCP do not offer these actions. The application layer receives an authenticated actor with a role and checks it on every confirm, reject and Correction, because the GUI alone is not the protection (REV-07). The login is enough: the password is not asked again for each action. The group approved this, and ADR 5 stays Proposed until Tevel reviews its text. **Alternatives** are in ADR 5.
 
 ### Amounts
 

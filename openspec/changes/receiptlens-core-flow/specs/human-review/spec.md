@@ -24,9 +24,15 @@ The system SHALL show a Reviewer the image, the Fields, Rule Results, review rea
 
 **Type:** functional.
 
+**Open decision:** ADR 6: telling the user about an unsupported currency (Shay, 2026-12-25).
+
 #### Scenario: Repaired Receipt
 - **WHEN** a Reviewer opens a repaired Receipt
 - **THEN** the first extracted value, the repaired value and whether it came from a Blind Extraction or a Repair Attempt are shown with the image
+
+#### Scenario: Unsupported currency
+- **WHEN** a Reviewer opens a Receipt with the review reason `unsupported_currency`
+- **THEN** a message says explicitly that the printed currency is not supported
 
 ### Requirement: REV-03 Corrections
 The system SHALL record each change by a Reviewer as a Correction with the Field, old value, new value, Reviewer, time and optional reason. A Correction SHALL never be edited or deleted.
@@ -81,11 +87,11 @@ A Reviewer SHALL be able to reject a Receipt that Needs Review. A rejected Recei
 - **THEN** its status is `rejected`, no Ledger Entry is appended, and it leaves the queue
 
 ### Requirement: REV-07 Only a Reviewer can decide
-The system SHALL refuse to confirm, reject or apply a Correction when the request does not come from an authenticated Reviewer, regardless of the interface used.
+A Reviewer SHALL confirm, reject and apply a Correction only in the GUI, logged in with their own user account. The CLI and MCP SHALL NOT offer these actions. The system SHALL refuse to confirm, reject or apply a Correction when the request does not come from an authenticated Reviewer, regardless of the interface used.
 
 **Type:** quality attribute (security).
 
-**Open decision:** ADR 5 (conflict 8).
+**Open decision:** ADR 5 (conflict 8). The group approved these points. The ADR stays Proposed until Tevel reviews its text.
 
 #### Scenario: Agent tries to confirm
 - **WHEN** an Agent asks to confirm a Receipt
@@ -94,6 +100,14 @@ The system SHALL refuse to confirm, reject or apply a Correction when the reques
 #### Scenario: Declared role is not enough
 - **WHEN** a request states that it comes from a human but has no Reviewer authentication
 - **THEN** the system returns a permission error
+
+#### Scenario: Not offered in the CLI or through MCP
+- **WHEN** someone looks for a way to confirm, reject or apply a Correction in the CLI or through MCP
+- **THEN** no such command or tool exists
+
+#### Scenario: Logged-in Reviewer
+- **WHEN** a Reviewer who is logged in to the GUI with their own user account confirms a Receipt
+- **THEN** the system accepts it without asking for the password again
 
 ### Requirement: REV-08 No bulk confirmation
 The system SHALL accept a confirmation for one Receipt at a time.
