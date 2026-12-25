@@ -187,6 +187,11 @@ def decide_posting(receipt: CheckedReceipt | ExtractorFailure) -> PostingDecisio
     ):
         add(ReviewReason.ARITHMETIC_UNCHECKABLE)
 
+    # Only the Total Rule: the other two may be `not_applicable` on an
+    # eligible Receipt.
+    if arithmetic.total_rule is RuleResult.NOT_APPLICABLE:
+        add(ReviewReason.ARITHMETIC_NOT_APPLICABLE)
+
     # Repair classification. The source does not affect the decision.
     if receipt.repair is not None:
         classification = receipt.repair.classification

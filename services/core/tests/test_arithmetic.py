@@ -263,6 +263,21 @@ def test_failed_subtotal_rule_records_no_treatment():
     assert (result.subtotal_rule, result.total_rule, result.tax_treatment) == (FAIL, PASS, None)
 
 
-def test_no_line_items_and_no_subtotal_cannot_be_checked():
-    result = check("not_printed", total="24.000")
-    assert (result.line_rule, result.subtotal_rule, result.total_rule) == (NOT_APPLICABLE, NOT_APPLICABLE, UNCHECKABLE)
+def test_val_12_neither_a_subtotal_nor_line_items_printed():
+    result = check("not_printed", tax="2.400", total="24.000")
+    assert (result.line_rule, result.subtotal_rule, result.total_rule) == (NOT_APPLICABLE, NOT_APPLICABLE, NOT_APPLICABLE)
+    assert (result.tax_treatment, result.tax_unverified) == (None, False)
+
+
+@pytest.mark.parametrize("state", ["unreadable", "not_extracted"])
+@pytest.mark.parametrize(
+    "name",
+    ["line_items", "subtotal", "discount", "tax", "service_charge", "other_charge", "printed_rounding", "total"],
+)
+def test_val_12_an_unknown_value_is_uncheckable_also_without_a_subtotal_and_line_items(name: str, state: str):
+    amounts = {"total": "24.000"} | ({} if name == "line_items" else {name: state})
+    assert check(state if name == "line_items" else "not_printed", **amounts).total_rule is UNCHECKABLE
+
+
+def test_val_08_a_total_that_is_not_printed_is_uncheckable_also_without_a_subtotal_and_line_items():
+    assert check("not_printed").total_rule is UNCHECKABLE

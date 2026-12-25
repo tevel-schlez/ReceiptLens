@@ -28,6 +28,7 @@ class ReviewReason(StrEnum):
     MISSING_TOTAL = "missing_total"
     ARITHMETIC_FAILED = "arithmetic_failed"
     ARITHMETIC_UNCHECKABLE = "arithmetic_uncheckable"
+    ARITHMETIC_NOT_APPLICABLE = "arithmetic_not_applicable"
     UNREADABLE_LINE_AMOUNT = "unreadable_line_amount"
     LINE_RULE_FAILED = "line_rule_failed"
     DUPLICATE = "duplicate"

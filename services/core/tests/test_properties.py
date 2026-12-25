@@ -155,6 +155,32 @@ def test_val_09_a_tax_of_one_can_hide_a_difference_of_one():
     assert validate_arithmetic(replace(receipt, total=idr(101))).tax_treatment is TaxTreatment.ADDED
 
 
+def test_val_07_the_total_rule_gives_the_result_that_the_printed_values_ask_for():
+    """The expected result comes from VAL-07, VAL-08 and VAL-12, and not from the code."""
+    random = Random(202709)
+    unknown = (FieldState.UNREADABLE, FieldState.NOT_EXTRACTED)
+    charges = ("discount", "tax", "service_charge", "other_charge", "printed_rounding")
+    seen: set[RuleResult] = set()
+    for receipt in passing_receipts(202710):
+        for name in random.sample(("line_items", "subtotal", "total", *charges), random.randint(0, 3)):
+            receipt = replace(receipt, **{name: random.choice((NOT_PRINTED, NOT_PRINTED, *unknown))})
+        if (
+            not isinstance(receipt.total, Amount)
+            or receipt.subtotal in unknown
+            or (receipt.subtotal is NOT_PRINTED and receipt.line_items in unknown)
+            or any(getattr(receipt, name) in unknown for name in charges)
+        ):
+            expected = {RuleResult.UNCHECKABLE}
+        elif receipt.subtotal is NOT_PRINTED and receipt.line_items is NOT_PRINTED:
+            expected = {RuleResult.NOT_APPLICABLE}
+        else:
+            expected = {RuleResult.PASS, RuleResult.FAIL}
+        result = validate_arithmetic(receipt).total_rule
+        seen.add(result)
+        assert result in expected, receipt
+    assert seen == set(RuleResult)
+
+
 def test_val_11_the_order_of_the_line_items_does_not_matter():
     random = Random(202706)
     for receipt in passing_receipts(202707):

@@ -180,6 +180,16 @@ BLOCKED_RECEIPTS: dict[str, tuple[CheckedReceipt, str, set[ReviewReason]]] = {
         "not_applicable uncheckable pass",
         {R.ARITHMETIC_UNCHECKABLE},
     ),
+    "neither a subtotal nor Line Items printed": (  # VAL-12
+        checked(subtotal="not_printed", no_lines=FieldState.NOT_PRINTED),
+        "not_applicable not_applicable not_applicable",
+        {R.ARITHMETIC_NOT_APPLICABLE},
+    ),
+    "neither a subtotal nor Line Items printed, and tax Unreadable": (
+        checked(subtotal="not_printed", tax="unreadable", no_lines=FieldState.NOT_PRINTED),
+        "not_applicable not_applicable uncheckable",
+        {R.ARITHMETIC_UNCHECKABLE},
+    ),
     # POL-05
     "total Not Printed": (
         checked(total="not_printed"),
@@ -342,6 +352,13 @@ def test_pol_04_an_unreadable_line_amount_alone_is_not_arithmetic_uncheckable():
     """The Rule Results are put in by hand: today VAL-11 and VAL-12 always give an `uncheckable` rule for such a line."""
     receipt = replace(checked({"line_amount": "unreadable"}), arithmetic=checked().arithmetic)
     assert decide_posting(receipt) == PostingDecision(PostingOutcome.NEEDS_REVIEW, (R.UNREADABLE_LINE_AMOUNT,))
+
+
+@pytest.mark.parametrize("total_rule", RuleResult)
+def test_pol_04_only_a_total_rule_that_passes_is_eligible(total_rule: RuleResult):
+    good = checked()
+    decision = decide_posting(replace(good, arithmetic=replace(good.arithmetic, total_rule=total_rule)))
+    assert (decision == ELIGIBLE) == (total_rule is RuleResult.PASS)
 
 
 # POL-01

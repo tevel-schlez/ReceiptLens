@@ -186,9 +186,10 @@ def validate_arithmetic(receipt: NormalisedReceipt) -> ArithmeticResult:
     base = subtotal.value if isinstance(subtotal, Amount) else None
     if subtotal is FieldState.NOT_PRINTED and line_rule is not RuleResult.FAIL:
         base = line_sum
+    nothing_to_compare = subtotal is FieldState.NOT_PRINTED and lines is FieldState.NOT_PRINTED
     if (
         not isinstance(receipt.total, Amount)
-        or base is None
+        or (base is None and not nothing_to_compare)
         or discount is None
         or service is None
         or other is None
@@ -196,6 +197,8 @@ def validate_arithmetic(receipt: NormalisedReceipt) -> ArithmeticResult:
         or tax is None
     ):
         total_rule = RuleResult.UNCHECKABLE
+    elif base is None:  # VAL-07: the receipt prints neither a subtotal nor Line Items
+        total_rule = RuleResult.NOT_APPLICABLE
     else:
         for candidate in TaxTreatment:
             if fits_subtotal and candidate not in fits_subtotal:
