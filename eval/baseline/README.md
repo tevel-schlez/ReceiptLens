@@ -10,7 +10,7 @@ It is the simple approach the VLM has to beat ([glossary](../../docs/glossary.md
 | [fields.py](fields.py) | The regular expressions |
 | [tune.py](tune.py) | Compares Tesseract settings on the development photos |
 | [development_images.json](development_images.json) | Every photo looked at while building the Baseline |
-| [../harness.py](../harness.py) | Scores any extractor against the CORD labels. Not run on them yet |
+| [../harness.py](../harness.py) | Scores any extractor against the CORD labels. Result of version 1 on `dev_validation`: [run.json](../runs/baseline-dev-2026-12-25/run.json) |
 
 ## Tesseract settings
 
