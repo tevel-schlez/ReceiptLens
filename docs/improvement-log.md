@@ -55,8 +55,8 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
   - The pattern was written after seeing these two failures, so this is not an independent evaluation.
   - The difference is +2.0 percentage points (paired 95% interval 0.0 to 5.0), and the exact McNemar test gives p = 0.5.
   - Every number of the prediction was right. That proves little, because OCR gives the same text each time and the failures were known.
-- **What is left** (48 failures, [listed by receipt](../eval/baseline/README.md#failures-left-in-version-2)): 25 have no total label in the OCR text, in 10 a label pattern matches but no usable amount stands beside it, 9 have misread or lost digits, and 4 are unclear. More label patterns can fix few of these. OCR is the limit.
-- **Correction**: the agent first wrote that in 6 receipts the rules "did not connect" the label and the right amount. Reading the lines again showed that this holds for only one of them (41). In 4 the amount beside the label is damaged, and in 1 the matched label is noise. The prediction of version 2 repeats the first description and is not edited.
+  - 48 failures are left ([listed by receipt](../eval/baseline/README.md#failures-left-in-version-2)). 25 have no total label in the OCR text, in 10 a label pattern matches but no usable amount stands beside it, 9 have misread or lost digits, and 4 are unclear. More label patterns can fix few of these. OCR is the limit.
+  - Correction: the agent first wrote that in 6 receipts the rules "did not connect" the label and the right amount. Reading the lines again showed that this holds for only one of them (41). In 4 the amount beside the label is damaged, and in 1 the matched label is noise. The prediction of version 2 repeats the first description and is not edited.
 
 ### E6 — The Baseline missed more totals than predicted
 

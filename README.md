@@ -137,6 +137,8 @@ With perfect Extraction, 90% is the upper bound on Auto-post Coverage on CORD de
 | [eval/contract.yaml](eval/contract.yaml) | Draft evaluation contract (metrics, thresholds, budgets) |
 | [eval/baseline/](eval/baseline/README.md) | The Tesseract + regex Baseline: settings, rules and known limits |
 | [eval/harness.py](eval/harness.py) | Runs an extractor on an open split and scores its totals |
+| [eval/field_f1.py](eval/field_f1.py) | Calculates field-level F1 |
+| [eval/compare.py](eval/compare.py) | Compares two saved runs receipt by receipt |
 | [build/](build/) | `compose.yaml` and `justfile`, empty until the stack is chosen |
 | [history/](history/) | Exported agent session transcripts |
 

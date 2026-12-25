@@ -4,22 +4,18 @@ How the first version of each part was written, what the agent criticised, and w
 
 ## Baseline: the regular expressions (Shay, [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17))
 
-**#17 asks Shay to write the first version of the regex without an agent. This was met only in part, because version 1 was developed with AI help.**
+**#17 asks Shay to write the first version of the regex without an agent. This was met only in part:** Shay gave the rules, but a coding agent wrote the patterns. The M2 spec asks for first versions of the main signatures and the retry/fallback policy, not of the Baseline. This section records what happened.
 
-- **Version 1:** Shay used ChatGPT's help when developing it, and gave the extraction rules in words. Claude Code turned the rules into the patterns and tests.
-- **After that:** Shay reviewed version 1 and its failures, chose what to correct, and wrote the new label pattern of version 2. Claude Code helped with the analysis, two suggestions and the tests.
-
-The M2 spec asks for first versions of the main signatures and the retry/fallback policy, not of the Baseline. This section records what happened.
-
-| Version | Who | What | Commit |
+| Step | Who | What | Commit |
 | --- | --- | --- | --- |
-| 1 | Shay, with ChatGPT's help | The rules in words: which labels count, which is stronger, what is excluded and where the amount may stand. The ChatGPT help is stated by Shay. The conversation is not in the repository, so its extent cannot be shown. | None |
-| 1 | Coding agent (Claude Code) | The patterns and the tests. It also added the labels `TL`, `DUE` and `JML RUPIAH`. Shay approved them. | `c580676` |
-| 2 | Coding agent | Grouped the 50 failures of version 1 and explained which part of the pattern refused each label, before Shay wrote anything | None |
-| 2 | Shay | The label pattern `T?[O0]TA(?![A-Z])` and its place after all other labels. Shay decided not to accept `Tama` and `Tome`. | `f0c5cba` |
-| 2 | Coding agent | Suggested `\b` in front of the pattern and the wider item-count exclusion, and wrote the tests. Shay approved both. | `f0c5cba` |
+| 1. Rules of version 1 | Shay, with ChatGPT's help | The extraction rules in words: which labels count, which is stronger, what is excluded, where the amount may stand, and how dates are read. The help is stated by Shay. That conversation is not in the repository. | None |
+| 2. Patterns and tests of version 1 | Coding agent (Claude Code) | Wrote all patterns and tests from these rules. It added three weak labels that were not in the rules: `TL`, `DUE` and `JML RUPIAH`. | `c580676` |
+| 3. Approval of version 1 | Shay | The agent named the three added labels in its report. Shay then approved the commit and froze version 1. | `c580676` |
+| 4. Review of the failures | Shay and the agent | The agent grouped the 50 failures of version 1 and explained which part of the pattern refused each label. Shay chose the group to fix. | None |
+| 5. Label pattern of version 2 | Shay | Wrote `T?[O0]TA(?![A-Z])` and chose its place after all other labels. Shay decided not to accept `Tama` and `Tome`. | `f0c5cba` |
+| 6. Rest of version 2 | Coding agent | Suggested `\b` in front of the pattern and, at Shay's request, proposed the wider item-count exclusion. Shay approved both. The agent put the changes into the code and wrote the tests. | `f0c5cba` |
 
-Version 2 contains a pattern that Shay wrote. It improves version 1 and does not replace the first version that #17 asks for. The results are in the [Baseline README](../eval/baseline/README.md#result-of-version-2-on-dev_validation).
+Version 2 improves version 1. It does not replace the first version that #17 asks for. The results are in the [Baseline README](../eval/baseline/README.md#result-of-version-2-on-dev_validation).
 
 ## Posting Policy: `decide_posting` (Shay, [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17))
 

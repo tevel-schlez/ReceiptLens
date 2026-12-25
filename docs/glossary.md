@@ -475,6 +475,24 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1), [#4](https://github.com/tevel-schlez/ReceiptLens/issues/4) ("field-level F1"), OpenSpec EXT-01, EXT-03
 
+### Field-level F1
+
+**Status:** Proposed. The definition is in the [verification plan, §6.2](verifiability.md).
+
+**Definition:** The share of agreement between the extracted and the labelled values, over all Fields that CORD labels: 2 x matches / (extracted values + labelled values). A value matches when its Field and its normalised value both equal a labelled value of the same Receipt. A wrong value counts against it twice, as an error and as a miss. A Field that is Not Extracted or Unreadable, and every Field of a failed Extraction, is a miss.
+
+**Not to be confused with:** *Total Exact Match* — it looks only at the total, once per Receipt.
+
+**Avoid:** F1 (alone), field accuracy
+
+**Code name:** `field_level_f1` (`eval/contract.yaml`, `eval/field_f1.py`)
+
+**Example:** A Receipt has 11 labelled values. The extractor returns only the total, and it is right: 2 x 1 / (1 + 11) = 0.17.
+
+**Related:** [[Field]], [[Not Extracted]], [[Total Exact Match]], [[Baseline]]
+
+**Source / decision:** `docs/verifiability.md` §6.2, [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)
+
 ### First Extraction
 
 **Status:** Proposed, pending team decision.
