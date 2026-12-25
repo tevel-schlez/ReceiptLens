@@ -1,4 +1,4 @@
-"""The Baseline's regex rules. OCR lines marked with a number come from that `dev_train` photo."""
+"""The Baseline's regex rules. OCR lines marked with a number come from that `dev_train` photo, if no split is named."""
 
 import pytest
 
@@ -45,6 +45,18 @@ def test_total_labels(label: str):
         "Jumlah Item 100",
         "a AMOUNT 21,636",  # 203, the tax amount
         "Totally fresh 12.000",
+        "Tota Item: 600",  # version 2: also after a damaged label
+        "OTA QTY 100",
+        "Tota) PCS 120",
+        "Otal Item: 600",
+        "TOTA1 ITEM 600",
+        "T0TAL QTY 100",
+        "Sub Tota 56,000",
+        "Nota 12345",  # the label must start a word
+        "Kota 25.000",
+        "Otak-otak 25.000",
+        "Tama 21,000",  # dev_validation/30: too close to ordinary words, such as `Tahu`
+        "Tome 45,500",  # dev_validation/0
     ],
 )
 def test_lines_that_are_not_the_total(line: str):
@@ -108,6 +120,22 @@ def test_text_that_is_not_an_amount(text: str):
 
 def test_ocr_that_lost_the_first_letter():
     assert total("Otal...... 41,000") == "41,000"  # 273
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (": Tota Rp, 35.000 |", "35.000"),  # dev_validation/26
+        ("Tota) Rp) 35000 |", "35000"),  # dev_validation/26, second pass
+        ("eee OTA 72.000 $", "72.000"),  # dev_validation/79
+        ("Tota 45.500 Item 3", "45.500"),
+        ("Tota 45.500\nTota Item: 600", "45.500"),
+        ("TOTAL 45.500\nTota 99.000", "45.500"),  # every other label comes first
+        ("DUE 45.500\nTota 99.000", "45.500"),
+    ],
+)
+def test_label_that_lost_its_last_letter(text: str, expected: str):
+    assert total(text) == expected
 
 
 def test_amount_on_the_next_line():

@@ -16,13 +16,14 @@ TOTAL_LABELS = [
         rf"\b(?:GRAND\s*{_TOTAL}|{_TOTAL}\s+(?:DUE|PAYABLE|BAYAR)|AMOUNT\s+DUE|JUMLAH\s+{_TOTAL})",
         rf"\b(?:{_TOTAL}|JUMLAH\b)",
         r"\b(?:TL|DUE?|JML\.?\s+RUPIAH)\b",  # not in Shay's list; seen on the development photos
+        r"\bT?[O0]TA(?![A-Z])",  # the final L is missing: `Tota`, `OTA`
     )
 ]
 # None of these may stand before the amount on a total line.
 NOT_THE_TOTAL = re.compile(
     r"S[UO]?B\W{0,3}T[O0]?T"
     r"|\b(?:TAX|PAJAK|PPN|PB\s?1|SERVICE|CASH|TUNAI|CHANGE|KEMBALI|DIS[CK]|POTONGAN)"
-    r"|(?:TOTAL|JUMLAH)\W*(?:ITEM|QTY|PCS)",
+    r"|(?:T?[O0]TA[L1I|]?|JUMLAH)\W*(?:ITEM|QTY|PCS)",
     re.IGNORECASE,
 )
 AMOUNT = re.compile(

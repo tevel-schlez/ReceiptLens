@@ -80,7 +80,7 @@ def test_ambiguous_date_keeps_its_text_and_is_marked(printed: str, ambiguous: bo
 def test_provenance():
     baseline, _ = extractor("TOTAL 45.500")
     provenance = baseline.extract(REQUEST).provenance
-    assert (provenance.extractor_id, provenance.version) == ("baseline:tesseract-regex", "tesseract-5.4.0/regex-1")
+    assert (provenance.extractor_id, provenance.version) == ("baseline:tesseract-regex", "tesseract-5.4.0/regex-2")
     assert (provenance.input_tokens, provenance.output_tokens, provenance.cost_usd) == (0, 0, 0.0)
     assert provenance.latency_seconds is not None
     raw = json.loads(provenance.raw_output or "")

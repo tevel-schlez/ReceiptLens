@@ -1,5 +1,5 @@
 {
-  "about": "Photos looked at while building the Baseline. The totals were read from the photos by the coding agent, not from the CORD labels. The sample is random.Random(202701).sample over the dev_train photos without photo 0: the first 40 for tuning, the next 20 as a check after the settings and patterns were fixed.",
+  "about": "Receipts seen while building the Baseline. The totals were read from the photos by the coding agent, not from the CORD labels. The sample is random.Random(202701).sample over the dev_train photos without photo 0: the first 40 for tuning, the next 20 as a check after the settings and patterns were fixed. seen_only: the photos dev_train/0 and dev_validation/0 were opened; dev_train/58 is the same photo as dev_train/109 in the check. The rest of dev_validation was added on 2026-12-25, before version 2 ran: the saved OCR text of version 1's 50 failures was inspected, and the results of all 100 receipts were known. For version 1 only dev_validation/0 had been seen.",
   "tuning": {
     "dev_train/26": "16.500",
     "dev_train/29": "226,500.00",
@@ -65,7 +65,16 @@
     "dev_train/729": "7,000"
   },
   "seen_only": [
-    "dev_train/0",
-    "dev_validation/0"
+    "dev_train/0", "dev_train/58",
+    "dev_validation/0", "dev_validation/1", "dev_validation/2", "dev_validation/3", "dev_validation/4", "dev_validation/5", "dev_validation/6", "dev_validation/7", "dev_validation/8", "dev_validation/9",
+    "dev_validation/10", "dev_validation/11", "dev_validation/12", "dev_validation/13", "dev_validation/14", "dev_validation/15", "dev_validation/16", "dev_validation/17", "dev_validation/18", "dev_validation/19",
+    "dev_validation/20", "dev_validation/21", "dev_validation/22", "dev_validation/23", "dev_validation/24", "dev_validation/25", "dev_validation/26", "dev_validation/27", "dev_validation/28", "dev_validation/29",
+    "dev_validation/30", "dev_validation/31", "dev_validation/32", "dev_validation/33", "dev_validation/34", "dev_validation/35", "dev_validation/36", "dev_validation/37", "dev_validation/38", "dev_validation/39",
+    "dev_validation/40", "dev_validation/41", "dev_validation/42", "dev_validation/43", "dev_validation/44", "dev_validation/45", "dev_validation/46", "dev_validation/47", "dev_validation/48", "dev_validation/49",
+    "dev_validation/50", "dev_validation/51", "dev_validation/52", "dev_validation/53", "dev_validation/54", "dev_validation/55", "dev_validation/56", "dev_validation/57", "dev_validation/58", "dev_validation/59",
+    "dev_validation/60", "dev_validation/61", "dev_validation/62", "dev_validation/63", "dev_validation/64", "dev_validation/65", "dev_validation/66", "dev_validation/67", "dev_validation/68", "dev_validation/69",
+    "dev_validation/70", "dev_validation/71", "dev_validation/72", "dev_validation/73", "dev_validation/74", "dev_validation/75", "dev_validation/76", "dev_validation/77", "dev_validation/78", "dev_validation/79",
+    "dev_validation/80", "dev_validation/81", "dev_validation/82", "dev_validation/83", "dev_validation/84", "dev_validation/85", "dev_validation/86", "dev_validation/87", "dev_validation/88", "dev_validation/89",
+    "dev_validation/90", "dev_validation/91", "dev_validation/92", "dev_validation/93", "dev_validation/94", "dev_validation/95", "dev_validation/96", "dev_validation/97", "dev_validation/98", "dev_validation/99"
   ]
 }

@@ -27,7 +27,7 @@ from baseline.fields import DateMatch, TotalMatch, find_date, find_total
 
 Ocr = Callable[[bytes, Sequence[str]], str]
 
-REGEX_VERSION = 1  # raise it with every change to fields.py or PASSES
+REGEX_VERSION = 2  # raise it with every change to fields.py or PASSES
 TIMEOUT_SECONDS = 60
 
 
