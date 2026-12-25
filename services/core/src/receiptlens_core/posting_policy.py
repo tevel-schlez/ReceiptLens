@@ -1,3 +1,4 @@
+
 """The inputs and outputs of the Posting Policy (POL-01 to POL-08, ADR 2). No AI.
 
 `decide_posting` is empty on purpose: Shay writes its first version (#17).
@@ -8,8 +9,18 @@ from datetime import date
 from enum import StrEnum
 from typing import Literal
 
-from receiptlens_core.arithmetic import ArithmeticResult, NormalisedReceipt, normalise, validate_arithmetic
-from receiptlens_core.extraction import ExtractionResult, ExtractorFailure
+from receiptlens_core.arithmetic import (
+    ArithmeticResult,
+    NormalisedReceipt,
+    RuleResult,
+    normalise,
+    validate_arithmetic,
+)
+from receiptlens_core.extraction import (
+    ExtractionResult,
+    ExtractorFailure,
+    FieldState,
+)
 from receiptlens_core.receipt_checks import (
     CheckSettings,
     CurrencyCheck,
@@ -20,7 +31,7 @@ from receiptlens_core.receipt_checks import (
     normalise_date,
 )
 
-POLICY_VERSION = "v1"  # as in the Decision Record example of the glossary
+POLICY_VERSION = "v1"
 
 
 class ExpenseCategory(StrEnum):
@@ -64,18 +75,18 @@ class Repair:
 class CheckedReceipt:
     """Everything the Posting Policy may use about a Receipt that was extracted (POL-01)."""
 
-    amounts: NormalisedReceipt  # holds the state of each line amount
+    amounts: NormalisedReceipt
     arithmetic: ArithmeticResult
     currency: CurrencyCheck
     separators: Literal[ReviewReason.INCONSISTENT_SEPARATORS] | None
     total: Literal[ReviewReason.MISSING_TOTAL, ReviewReason.TOTAL_OUT_OF_RANGE] | None
     receipt_date: date | Literal[ReviewReason.MISSING_DATE]
-    expense_category: ExpenseCategory | None  # None: no valid category (CAT-05)
-    repair: Repair | None  # None: no repair was needed, or none made the needed rules pass (REP-08)
+    expense_category: ExpenseCategory | None
+    repair: Repair | None
 
 
 class PostingOutcome(StrEnum):
-    ELIGIBLE = "eligible"  # for Auto-posted; the Receipt becomes `auto_posted` when its posting is written (LED-03)
+    ELIGIBLE = "eligible"
     NEEDS_REVIEW = "needs_review"
 
 
@@ -90,7 +101,7 @@ class DecisionRecord:
     """POL-08. After a failed Extraction there are no Rule Results and no repair."""
 
     decision: PostingDecision
-    arithmetic: ArithmeticResult | None  # the Rule Results and the Tax Treatment
+    arithmetic: ArithmeticResult | None
     repair: Repair | None
     has_valid_date: bool
     policy_version: str
@@ -119,8 +130,88 @@ def check_receipt(
 
 
 def decide_posting(receipt: CheckedReceipt | ExtractorFailure) -> PostingDecision:
-    """POL-01 to POL-07. An `ExtractorFailure` means that no Extraction succeeded within its tries (EXT-04)."""
-    raise NotImplementedError
+    """POL-01 to POL-07."""
+    if isinstance(receipt, ExtractorFailure):
+        reason = (
+            ReviewReason.SCHEMA_INVALID
+            if receipt.kind == "schema_invalid"
+            else ReviewReason.EXTRACTION_FAILED
+        )
+        return PostingDecision(PostingOutcome.NEEDS_REVIEW, (reason,))
+
+    reasons: list[ReviewReason] = []
+
+    def add(reason: ReviewReason) -> None:
+        if reason not in reasons:
+            reasons.append(reason)
+
+    # Currency, separators, total and category.
+    for reason in receipt.currency.reasons:
+        add(reason)
+
+    if receipt.separators is not None:
+        add(receipt.separators)
+
+    if receipt.total is not None:
+        add(receipt.total)
+
+    if receipt.expense_category is None:
+        add(ReviewReason.NO_CATEGORY)
+
+    # Unreadable line amounts. A whole-field NOT_EXTRACTED state is
+    # deliberately different from a NOT_EXTRACTED amount in a line list.
+    lines = receipt.amounts.line_items
+
+    if lines is FieldState.UNREADABLE:
+        add(ReviewReason.UNREADABLE_LINE_AMOUNT)
+    elif isinstance(lines, tuple):
+        for line in lines:
+            if not line.is_voided and line.line_amount in (
+                FieldState.UNREADABLE,
+                FieldState.NOT_EXTRACTED,
+            ):
+                add(ReviewReason.UNREADABLE_LINE_AMOUNT)
+                break
+
+    # Arithmetic rules.
+    arithmetic = receipt.arithmetic
+
+    if arithmetic.line_rule is RuleResult.FAIL:
+        add(ReviewReason.LINE_RULE_FAILED)
+
+    if (
+        arithmetic.subtotal_rule is RuleResult.FAIL
+        or arithmetic.total_rule is RuleResult.FAIL
+    ):
+        add(ReviewReason.ARITHMETIC_FAILED)
+
+    if (
+        arithmetic.subtotal_rule is RuleResult.UNCHECKABLE
+        or arithmetic.total_rule is RuleResult.UNCHECKABLE
+    ):
+        add(ReviewReason.ARITHMETIC_UNCHECKABLE)
+
+    # Repair classification. The source does not affect the decision.
+    if receipt.repair is not None:
+        classification = receipt.repair.classification
+
+        if classification in (
+            RepairClassification.ONE_RULE,
+            RepairClassification.SEVERAL_FIELDS,
+        ):
+            add(ReviewReason.REPAIRED_AMOUNT)
+        elif classification is RepairClassification.RISKY:
+            add(ReviewReason.RISKY_REPAIR)
+
+    # A missing date is recorded only if another reason already
+    # requires review. It never blocks eligibility by itself.
+    if receipt.receipt_date is ReviewReason.MISSING_DATE and reasons:
+        add(ReviewReason.MISSING_DATE)
+
+    if reasons:
+        return PostingDecision(PostingOutcome.NEEDS_REVIEW, tuple(reasons))
+
+    return PostingDecision(PostingOutcome.ELIGIBLE)
 
 
 def record_decision(receipt: CheckedReceipt | ExtractorFailure, decision: PostingDecision) -> DecisionRecord:
