@@ -8,6 +8,8 @@ from receiptlens_core.extraction import (
     FieldName,
     FieldState,
     RawExtraction,
+    RawState,
+    RawValue,
     RepairRequest,
     complete,
     validate_raw,
@@ -18,6 +20,9 @@ BASELINE = ExtractorDescriptor(
     version="test",
     declared_fields=frozenset({FieldName.TOTAL, FieldName.RECEIPT_DATE}),
     supports_repair_attempts=False,
+)
+LINES = ExtractorDescriptor(
+    extractor_id="fake", version="test", declared_fields=frozenset({FieldName.LINE_ITEMS}), supports_repair_attempts=False
 )
 TOTAL = {"state": "read", "text": "Rp 49.500"}
 DATE = {"state": "read", "text": "03/04/2026"}
@@ -54,17 +59,36 @@ def test_output_that_breaks_the_contract_is_rejected(raw: object):
 
 
 def test_line_items_are_never_an_empty_list():
-    lines = ExtractorDescriptor(
-        extractor_id="fake", version="test", declared_fields=frozenset({FieldName.LINE_ITEMS}), supports_repair_attempts=False
-    )
     with pytest.raises(ValueError):
-        validate_raw({"line_items": {"state": "read", "items": []}}, lines)
-    assert complete(validate_raw({"line_items": {"state": "not_printed"}}, lines), lines).line_items.items == []
+        validate_raw({"line_items": {"state": "read", "items": []}}, LINES)
+    assert complete(validate_raw({"line_items": {"state": "not_printed"}}, LINES), LINES).line_items.items == []
 
 
-def test_complete_refuses_output_that_was_not_validated():
-    with pytest.raises(ValueError):
-        complete(RawExtraction(), BASELINE)
+@pytest.mark.parametrize("flag", ["is_sub_item", "is_voided"])
+def test_line_item_without_a_flag_is_rejected(flag: str):
+    item: dict[str, object] = {"is_sub_item": False, "is_voided": True}
+    for name in ("description", "quantity", "unit_price", "line_discount", "line_amount"):
+        item[name] = {"state": "not_printed"}
+    raw = validate_raw({"line_items": {"state": "read", "items": [item]}}, LINES)
+    assert complete(raw, LINES).line_items.items[0].is_voided
+    del item[flag]
+    with pytest.raises(ValidationError, match=flag):
+        validate_raw({"line_items": {"state": "read", "items": [item]}}, LINES)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        RawExtraction(),  # declared Fields missing
+        RawExtraction.model_construct(  # read without text
+            total=RawValue.model_construct(state=RawState.READ), receipt_date=RawValue(state=RawState.UNREADABLE)
+        ),
+    ],
+)
+def test_a_defect_in_our_code_is_not_a_schema_error(raw: RawExtraction):
+    # Adapters report a ValueError as `schema_invalid`, so an internal error must be another type.
+    with pytest.raises(RuntimeError):
+        complete(raw, BASELINE)
 
 
 def test_repair_request_has_no_place_for_a_target_value():

@@ -58,8 +58,8 @@ class RawLineItem(_Model):
     unit_price: RawValue
     line_discount: RawValue
     line_amount: RawValue
-    is_sub_item: bool = False
-    is_voided: bool = False
+    is_sub_item: bool
+    is_voided: bool
 
 
 class RawLineItems(_Model):
@@ -231,7 +231,14 @@ def validate_raw(raw: object, descriptor: ExtractorDescriptor) -> RawExtraction:
 
 
 def complete(raw: RawExtraction, descriptor: ExtractorDescriptor) -> ExtractionResult:
-    """Mark every undeclared Field Not Extracted. A ValueError here is a defect in our code."""
-    _check_declared(raw, descriptor)
+    """Mark every undeclared Field Not Extracted.
+
+    A failure here is a defect in our code, not in model output. It raises RuntimeError, so that no
+    adapter reports it as `schema_invalid`.
+    """
     fields: dict[str, object] = {name: {"state": "not_extracted"} for name in FieldName}
-    return ExtractionResult.model_validate(fields | raw.model_dump(mode="json", exclude_none=True))
+    try:
+        _check_declared(raw, descriptor)
+        return ExtractionResult.model_validate(fields | raw.model_dump(mode="json", exclude_none=True))
+    except ValueError as error:
+        raise RuntimeError("a validated extraction could not be completed") from error
