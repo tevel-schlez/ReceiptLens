@@ -1,8 +1,4 @@
-
-"""The inputs and outputs of the Posting Policy (POL-01 to POL-08, ADR 2). No AI.
-
-`decide_posting` is empty on purpose: Shay writes its first version (#17).
-"""
+"""The Posting Policy: its inputs, its decision and the Decision Record (POL-01 to POL-08, ADR 2). No AI."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -31,7 +27,7 @@ from receiptlens_core.receipt_checks import (
     normalise_date,
 )
 
-POLICY_VERSION = "v1"
+POLICY_VERSION = "v1"  # as in the Decision Record example of the glossary
 
 
 class ExpenseCategory(StrEnum):
@@ -75,18 +71,18 @@ class Repair:
 class CheckedReceipt:
     """Everything the Posting Policy may use about a Receipt that was extracted (POL-01)."""
 
-    amounts: NormalisedReceipt
+    amounts: NormalisedReceipt  # holds the state of each line amount
     arithmetic: ArithmeticResult
     currency: CurrencyCheck
     separators: Literal[ReviewReason.INCONSISTENT_SEPARATORS] | None
     total: Literal[ReviewReason.MISSING_TOTAL, ReviewReason.TOTAL_OUT_OF_RANGE] | None
     receipt_date: date | Literal[ReviewReason.MISSING_DATE]
-    expense_category: ExpenseCategory | None
-    repair: Repair | None
+    expense_category: ExpenseCategory | None  # None: no valid category (CAT-05)
+    repair: Repair | None  # None: no repair was needed, or none made the needed rules pass (REP-08)
 
 
 class PostingOutcome(StrEnum):
-    ELIGIBLE = "eligible"
+    ELIGIBLE = "eligible"  # for Auto-posted; the Receipt becomes `auto_posted` when its posting is written (LED-03)
     NEEDS_REVIEW = "needs_review"
 
 
@@ -101,7 +97,7 @@ class DecisionRecord:
     """POL-08. After a failed Extraction there are no Rule Results and no repair."""
 
     decision: PostingDecision
-    arithmetic: ArithmeticResult | None
+    arithmetic: ArithmeticResult | None  # the Rule Results and the Tax Treatment
     repair: Repair | None
     has_valid_date: bool
     policy_version: str
