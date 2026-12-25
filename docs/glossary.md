@@ -110,7 +110,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Avoid:** price (alone), value, sum, number
 
-**Code name:** `Amount` (value object, proposed): `Amount.value: int`, `Amount.currency: str`
+**Code name:** `Amount` (value object): `Amount.value: int`, `Amount.currency: str`
 
 **Example:** `"Rp 45,500"`, `"45.500"` and `"45 500"` all become `Amount(value=45500, currency="IDR")`. `"Rp 42000.00"` becomes 42000, not 4200000: one or two digits after the last separator are a decimal part. IDR has 0 decimal places, so `"Rp 5272.73"` is rounded half up to 5273 (ADR 6). All these formats appear in CORD v2 (domain-model.md §10).
 
@@ -126,7 +126,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Avoid:** arithmetic invariants (as a separate term), math check, sum check, consistency rules
 
-**Code name:** `ArithmeticContract` (proposed)
+**Code name:** none of its own. The rules are in the module `receiptlens_core.arithmetic`
 
 **Example:** Lines of Rp 20,000 and Rp 25,500 with subtotal Rp 45,500 satisfy the Subtotal Rule.
 
@@ -142,7 +142,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Avoid:** verification (alone), check (alone), arithmetic check
 
-**Code name:** `validate_arithmetic()` returning the Rule Results (proposed)
+**Code name:** `validate_arithmetic()`, returning the Rule Results as an `ArithmeticResult`
 
 **Example:** On a receipt with subtotal Rp 45,500 and line amounts adding up to Rp 54,500, Arithmetic Validation reports the Subtotal Rule as `fail`.
 
@@ -367,7 +367,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** supported fields, capabilities
 
-**Code name:** TBD (part of the Extractor interface)
+**Code name:** `ExtractorDescriptor.declared_fields`
 
 **Example:** The Baseline's Declared Fields are `total` and `receipt_date`.
 
@@ -433,7 +433,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** parsing, reading, scanning, recognition
 
-**Code name:** `Extractor` interface (proposed). Implementations: VLM extractor and baseline extractor.
+**Code name:** `Extractor` interface. Implementations: VLM extractor and baseline extractor.
 
 **Example:** For one image, Extraction returns 3 Line Items, a subtotal, a tax and a total.
 
@@ -467,7 +467,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** attribute, key, entity (in the NER sense)
 
-**Code name:** a field path such as `total` or `line_items[2].unit_price` (proposed)
+**Code name:** a field path (`FieldPath`) such as `total` or `line_items[2].unit_price`
 
 **Example:** `total = Rp 45,500` is one Field.
 
@@ -583,7 +583,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** receipt row, product row, menu item (CORD's name for it: `menu`)
 
-**Code name:** `LineItem` (proposed)
+**Code name:** `LineItem`
 
 **Example:** A receipt lists two coffees at Rp 18,000 each as one Line Item with quantity 2 and line amount Rp 36,000.
 
@@ -601,7 +601,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** check A, line check
 
-**Code name:** `LINE_RULE` (proposed)
+**Code name:** `line_rule`, as in `ArithmeticResult.line_rule`
 
 **Example:** `Coffee 2 x 12,000 24,000` passes. A weighed item, 0.335 x 10,050 = 3366.75, passes with line amount 3,367 and fails with 3,366.
 
@@ -672,7 +672,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** skipped, not read, unknown (alone)
 
-**Code name:** `not_extracted` (proposed)
+**Code name:** `not_extracted` (`FieldState.NOT_EXTRACTED`)
 
 **Example:** The Baseline extracts only the total and the date, so the Line Items and the subtotal of every receipt it processes are Not Extracted.
 
@@ -690,7 +690,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** missing (alone), empty, null
 
-**Code name:** `not_printed` (proposed)
+**Code name:** `not_printed` (`FieldState.NOT_PRINTED`)
 
 **Example:** A receipt with no tax line has tax Not Printed.
 
@@ -1036,7 +1036,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Avoid:** check status
 
-**Code name:** `RuleResult` (enum, proposed)
+**Code name:** `RuleResult` (enum)
 
 **Example:** A line with no printed unit price gives `not_applicable` for the Line Rule.
 
@@ -1052,7 +1052,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Avoid:** modifier, option line, add-on (as a term)
 
-**Code name:** `LineItem.is_sub_item` (proposed; CORD: `menu.sub`)
+**Code name:** `LineItem.is_sub_item` (CORD: `menu.sub`)
 
 **Example:** `Iced Tea 28,000` with Sub-item `Less Ice` (no price) and Sub-item `Extra Pearl 5,000`.
 
@@ -1070,7 +1070,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Avoid:** check B
 
-**Code name:** `SUBTOTAL_RULE` (proposed)
+**Code name:** `subtotal_rule`, as in `ArithmeticResult.subtotal_rule`
 
 **Example:** Lines of 10,000 and 14,000 with subtotal 24,000 pass.
 
@@ -1088,7 +1088,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Avoid:** tax mode, tax type
 
-**Code name:** `TaxTreatment` (enum, proposed)
+**Code name:** `TaxTreatment` (enum)
 
 **Example:** Subtotal 24,000, tax 2,400 and total 26,400 match `added`.
 
@@ -1142,7 +1142,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Avoid:** check C
 
-**Code name:** `TOTAL_RULE` (proposed)
+**Code name:** `total_rule`, as in `ArithmeticResult.total_rule`
 
 **Example:** Subtotal 24,000 + tax 2,400 = total 26,400.
 
@@ -1196,7 +1196,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Avoid:** missing (alone), illegible
 
-**Code name:** `unreadable` (proposed)
+**Code name:** `unreadable` (`FieldState.UNREADABLE`)
 
 **Example:** A smudged subtotal.
 
@@ -1212,7 +1212,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Avoid:** void line, cancelled item, deleted line
 
-**Code name:** `LineItem.is_voided` (proposed; CORD: `void_menu`)
+**Code name:** `LineItem.is_voided` (CORD: `void_menu`)
 
 **Example:** `VOID Coffee -18,000` is kept, and the coffee does not count in the line sum.
 
