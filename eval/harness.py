@@ -18,7 +18,7 @@ from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 from receiptlens_core.amounts import parse_amount
 from receiptlens_core.extraction import (
@@ -32,11 +32,18 @@ from receiptlens_core.extraction import (
     RawState,
     complete,
 )
-from receiptlens_core.posting_policy import ExpenseCategory, PostingDecision, PostingOutcome, check_receipt, decide_posting
-from receiptlens_core.receipt_checks import CheckSettings
+from receiptlens_core.posting_policy import (
+    DecisionRecord,
+    ExpenseCategory,
+    PostingOutcome,
+    check_receipt,
+    decide_posting,
+    record_decision,
+)
+from receiptlens_core.receipt_checks import CheckSettings, ReviewReason
 
 from baseline import extractor as baseline
-from field_f1 import field_level_f1
+from field_f1 import Counts, f1, field_level_f1
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data/raw/cord-v2"
@@ -136,8 +143,8 @@ def overall_coverage(outcomes: Sequence[str]) -> dict[str, Any]:
     return {"receipts": n, "correct": correct, "share": correct / n, "wilson95": wilson95(correct, n)}
 
 
-def posting_decisions(outputs: Sequence[ExtractorOutput], descriptor: ExtractorDescriptor) -> list[PostingDecision] | None:
-    """The Posting Policy's decisions for an extractor that does not read Line Items, such as the Baseline. Otherwise None.
+def decision_records(outputs: Sequence[ExtractorOutput], descriptor: ExtractorDescriptor) -> list[DecisionRecord] | None:
+    """The Decision Records for an extractor that does not read Line Items, such as the Baseline. Otherwise None.
 
     Without Line Items no Receipt is eligible, whatever the undecided settings and the Expense Category are (POL-04). The
     settings below therefore cannot change Coverage. They are not decisions of the team, and a category is assumed.
@@ -147,30 +154,81 @@ def posting_decisions(outputs: Sequence[ExtractorOutput], descriptor: ExtractorD
         return None
     settings = CheckSettings(CURRENCY, {}, {CURRENCY: (1, 10**15)}, day_first=True, max_receipt_age=timedelta(days=36_500))
 
-    def decide(output: ExtractorOutput) -> PostingDecision:
+    def decide(output: ExtractorOutput) -> DecisionRecord:
         if isinstance(output, ExtractorFailure):
-            return decide_posting(output)
+            return record_decision(output, decide_posting(output))
         result = complete(output.raw, descriptor)
-        return decide_posting(check_receipt(result, date.today(), settings, ExpenseCategory.OTHER, repair=None))
+        receipt = check_receipt(result, date.today(), settings, ExpenseCategory.OTHER, repair=None)
+        return record_decision(receipt, decide_posting(receipt))
 
     return [decide(output) for output in outputs]
 
 
-def auto_post(decisions: Sequence[PostingDecision], outcomes: Sequence[str]) -> dict[str, Any]:
-    """Auto-post Coverage and Precision (docs/verifiability.md, section 6.2). Precision looks at the total only.
+class Scored(NamedTuple):
+    record: DecisionRecord
+    total: str  # the outcome of the total
+    category: ExpenseCategory | None = None
+    category_label: ExpenseCategory | None = None  # None where the team did not label it
 
-    An Auto-posted Receipt without a labelled total counts as not correct, because nothing confirms it.
-    """
-    posted = [o for decision, o in zip(decisions, outcomes, strict=True) if decision.outcome is PostingOutcome.ELIGIBLE]
-    n, k, correct = len(decisions), len(posted), posted.count("correct")
+
+def _auto_post_figures(receipts: Sequence[Scored]) -> dict[str, Any]:
+    posted = [r for r in receipts if r.record.decision.outcome is PostingOutcome.ELIGIBLE]
+    n, k = len(receipts), len(posted)
+    right_total = [r for r in posted if r.total == "correct"]
+    correct = sum(r.category_label in (None, r.category) for r in right_total)
     return {
         "receipts": n,
         "auto_posted": k,
         "coverage": k / n,
         "coverage_wilson95": wilson95(k, n),
-        "precision_total_only": correct / k if k else None,
+        "precision": correct / k if k else None,
         "precision_wilson95_lower_one_sided": wilson95_lower_one_sided(correct, k) if k else None,
-        "review_reasons": dict(Counter(reason.value for decision in decisions for reason in decision.review_reasons)),
+        "precision_total_only": len(right_total) / k if k else None,
+        "auto_posted_with_category_label": sum(r.category_label is not None for r in posted),
+    }
+
+
+def _category_f1(receipts: Sequence[Scored], category: ExpenseCategory) -> dict[str, Any]:
+    """Over the Receipts whose category the team labelled. A Receipt without a category is a miss, never left out."""
+    labelled = [r for r in receipts if r.category_label]
+    matched = sum(r.category is category and r.category_label is category for r in labelled)
+    counts = Counts(matched, sum(r.category is category for r in labelled), sum(r.category_label is category for r in labelled))
+    return counts._asdict() | {"f1": f1([counts])}
+
+
+def auto_post(
+    records: Sequence[DecisionRecord],
+    outcomes: Sequence[str],
+    categories: Sequence[tuple[ExpenseCategory | None, ExpenseCategory | None]] | None = None,
+) -> dict[str, Any]:
+    """Auto-post Coverage and Precision with their breakdowns (POL-09; docs/verifiability.md, section 6.2).
+
+    `categories` holds the Expense Category of every Receipt and the team's label, which is None where there is none.
+    Precision then looks at the total only. An Auto-posted Receipt without a labelled total counts as not correct.
+    A Receipt that a Reviewer confirmed has a record that Needs Review, so Precision never counts it.
+    `no_repair` includes a repair that did not make the needed rules pass, because it has no classification (REP-08).
+    A Receipt counts under each of its Review Reasons, so those groups overlap; `none` is the Auto-posted Receipts.
+    """
+    pairs = categories or [(None, None)] * len(records)
+    receipts = [Scored(r, total, *pair) for r, total, pair in zip(records, outcomes, pairs, strict=True)]
+    reasons = Counter(reason for record in records for reason in record.decision.review_reasons)
+
+    def breakdown(names: Callable[[Scored], Sequence[str]]) -> dict[str, Any]:
+        groups: dict[str, list[Scored]] = {}
+        for receipt in receipts:
+            for name in names(receipt):
+                groups.setdefault(name, []).append(receipt)
+        return {name: _auto_post_figures(group) | {"totals": summary([r.total for r in group])} for name, group in groups.items()}
+
+    return {
+        **_auto_post_figures(receipts),
+        "review_reasons": {reason.value: reasons[reason] for reason in ReviewReason},
+        "by_tax_treatment": breakdown(lambda r: [(r.record.arithmetic and r.record.arithmetic.tax_treatment) or "none"]),
+        "by_repair_source": breakdown(lambda r: [r.record.repair.source if r.record.repair else "no_repair"]),
+        "by_repair_classification": breakdown(lambda r: [r.record.repair.classification if r.record.repair else "no_repair"]),
+        "by_review_reason": breakdown(lambda r: r.record.decision.review_reasons or ["none"]),
+        "by_expense_category": breakdown(lambda r: [r.category_label or "not_labelled"]),
+        "expense_category_f1": {category.value: _category_f1(receipts, category) for category in ExpenseCategory},
     }
 
 
@@ -178,11 +236,11 @@ def more_metrics(
     outputs: Mapping[str, ExtractorOutput], outcomes: Mapping[str, str], descriptor: ExtractorDescriptor, raw_dir: Path, split: str
 ) -> dict[str, Any]:
     """The metrics that need only the outputs of a run and the labels, for a new run and for a saved one."""
-    decisions = posting_decisions(list(outputs.values()), descriptor)
+    records = decision_records(list(outputs.values()), descriptor)
     in_order = [outcomes[receipt] for receipt in outputs]
     return {
         "overall_coverage": overall_coverage(in_order),
-        "auto_post": auto_post(decisions, in_order) if decisions else None,
+        "auto_post": auto_post(records, in_order) if records else None,
         "field_level_f1": field_level_f1(outputs, gold_labels(raw_dir, split)),
     }
 
