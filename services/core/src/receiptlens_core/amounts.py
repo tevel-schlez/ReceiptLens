@@ -21,11 +21,12 @@ def parse_amount(
     text: str, currency: str, decimal_places: Mapping[str, int] = DECIMAL_PLACES
 ) -> Amount | None:
     """Printed text to an Amount, or None when it fits no supported format (the Field is Unreadable)."""
-    # Markers are removed only at the ends, so `1Rp200` does not become 1200.
-    body = re.sub(rf"{_MARKERS[currency]}|@", "¤", text, flags=re.IGNORECASE).strip("¤ ")
-    negative = re.fullmatch(r"-(.+)|(.+)-|\((.+)\)", body)
+    # Spaces, tabs and no-break spaces are one space. Markers become line breaks. A line break is removed only
+    # at the ends and no format accepts one, so neither `1Rp200` nor `25` above `000` is joined into one number.
+    body = re.sub(rf"{_MARKERS[currency]}|@", "\n", re.sub(r"[^\S\r\n]+", " ", text), flags=re.IGNORECASE).strip()
+    negative = re.fullmatch(r"-(.+)|(.+)-|\((.+)\)", body, re.DOTALL)
     if negative:
-        body = (negative[1] or negative[2] or negative[3]).strip("¤ ")
+        body = (negative[1] or negative[2] or negative[3]).strip()
 
     if re.fullmatch(r"\d+", body):
         whole, fraction = body, ""

@@ -30,6 +30,10 @@ from receiptlens_core.amounts import Amount, parse_amount, parse_quantity
         ("(5,000)", "IDR", -5000),
         ("1,260-", "IDR", -1260),
         ("1,400 -", "IDR", -1400),
+        ("25.000\n", "IDR", 25000),  # line breaks and other whitespace around the amount
+        ("Rp\n25.000", "IDR", 25000),
+        ("\tRp  25.000 ", "IDR", 25000),
+        ("25\u00a0000", "IDR", 25000),  # a no-break space between the thousands
     ],
 )
 def test_supported_formats(text: str, currency: str, value: int):
@@ -37,7 +41,7 @@ def test_supported_formats(text: str, currency: str, value: int):
 
 
 @pytest.mark.parametrize(
-    "text", ["12.34.5", "", "Rp", "abc", "1.234.50", "1,234.567", "1.23.456", "1234.567", "1Rp200", "12.0000", "---", "-"]
+    "text", ["12.34.5", "", "Rp", "abc", "1.234.50", "1,234.567", "1.23.456", "1234.567", "1Rp200", "12.0000", "---", "-", "¤500", "500¤", "Rp ¤500", "25\n000"]
 )
 def test_unsupported_format_is_unreadable(text: str):
     assert parse_amount(text, "IDR") is None
