@@ -72,6 +72,26 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 > My prediction: about 300 of the 600 dev receipts have at least one fractional amount.
 
+**Prediction: Baseline version 2 on `dev_validation`** (written before the run, 2026-12-25 15:23, Shay Hahiashvili). One run of `regex-2` on the 98 receipts with a labelled total, compared with the saved run of version 1. This is not an independent evaluation: version 1's 50 failures on these receipts were inspected before version 2 was written.
+
+> - Correct: 50
+> - Wrong: 13
+> - Not found: 35
+> - Failed: 0
+> - Expected to become correct: 2
+> - Expected to stop being correct: 0
+> - p95: I don’t know.
+> - Reason: The new pattern may recover two damaged Total labels, but it cannot fix OCR digit errors or totals missing from the OCR output.
+
+**Added before the run** (2026-12-25 17:55), because the prediction format of the M2 spec (§4.6) also asks for the three most common failures and the cost. The coding agent wrote this part at Shay's request, from the saved results of version 1. Shay's lines above are unchanged.
+
+- The three most common failures, most common first:
+  1. The OCR text has no total label, so the total is not found (27 receipts in version 1). Shay's reason above already names it.
+  2. OCR misreads or loses digits, so the total is wrong (9 receipts in version 1). Shay's reason above already names it.
+  3. The OCR text has a label and the right amount, but the rules do not connect them, so the total is not found (6 receipts in version 1). The agent added this one.
+- Cost per receipt: 0 USD. Tesseract runs on the local computer, and version 1 cost 0.
+- The 95th percentile stays "I don't know", as Shay wrote.
+
 ### 2026-12-07 — README overview, decision summary and instructions (B3)
 
 | Field | Value |
