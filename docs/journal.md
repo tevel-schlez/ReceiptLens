@@ -92,6 +92,36 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - Cost per receipt: 0 USD. Tesseract runs on the local computer, and version 1 cost 0.
 - The 95th percentile stays "I don't know", as Shay wrote.
 
+**Claude's prediction: field-level F1 of both Baseline versions** (written before the calculation, 2026-12-25, by Claude, the coding agent). This is not Shay's prediction. The calculation uses the saved outputs of both versions on `dev_validation`. Nothing is run again.
+
+- Micro-F1 of version 1: about 9.6% (95% interval about 7.5% to 12%).
+- Micro-F1 of version 2: about 10.0% (95% interval about 8% to 12%).
+- F1 of the total alone: about 60% for version 1 and 62% for version 2.
+- The three most common failures, most common first:
+  1. Labelled values in Fields that the Baseline never reads (841 of 939).
+  2. Totals that were not found (37 in version 1, 35 in version 2).
+  3. Wrong totals (13 in each version).
+- Cost: 0. There is no new latency, because nothing is run again.
+- Reason: the Baseline reads only one of the Fields that CORD labels.
+
+This is close to a calculation by hand, not a real forecast. Claude counted the matches, wrong values and misses in the saved results first, and put them into the F1 formula. If the measured values differ, the counting or the code is the first thing to check. Only the intervals are a guess.
+
+**Prediction: field-level F1 of both Baseline versions** (written before the calculation, 2026-12-25 18:29, Shay Hahiashvili). Shay wrote it after seeing Claude's estimates and the counts behind them.
+
+> My Field F1 prediction, written after reviewing Claude’s supporting counts:
+>
+> - Version 1 Micro-F1: approximately 9.6%.
+> - Version 2 Micro-F1: approximately 10.0%.
+> - 95% confidence intervals: I don’t know.
+> - Most common failures:
+>   1. Labelled values in Fields the Baseline does not extract.
+>   2. Missing totals.
+>   3. Incorrect totals.
+> - Cost: 0.
+> - Reason: The Baseline extracts only the Total Field, while the dataset contains many labelled values across other Fields. Therefore, most false negatives come from Fields the Baseline does not attempt to extract. Version 2 is expected to improve slightly because it correctly finds two additional totals.
+>
+> This prediction was written after reviewing Claude’s supporting counts, so it is not an independent blind prediction.
+
 ### 2026-12-07 — README overview, decision summary and instructions (B3)
 
 | Field | Value |
