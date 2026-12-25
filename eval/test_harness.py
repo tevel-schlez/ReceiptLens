@@ -39,7 +39,7 @@ class Fake:
     )
 
     def extract(self, request: ExtractionRequest) -> ExtractorOutput:
-        provenance = Provenance(extractor_id="fake", version="1", cost_usd=0.0, latency_seconds=0.5)
+        provenance = Provenance(extractor_id="fake", version="1", context="the prompt", cost_usd=0.0, latency_seconds=0.5)
         text = request.image.decode()
         if text == "timeout":
             return ExtractorFailure(kind="timeout", detail="", provenance=provenance)
@@ -99,7 +99,17 @@ def test_run_is_reproducible_from_its_record(tmp_path: Path):
     assert len(result["git_sha"]) == 40 and result["splits_sha256"] and result["python"]
     assert result["latency_seconds"] == {"p50": 0.5, "p95": 0.5}
     [prediction] = (tmp_path / "out/predictions.jsonl").read_text(encoding="utf-8").splitlines()
-    assert json.loads(prediction)["output"]["raw"]["total"]["text"] == "45.500"
+    logged = json.loads(prediction)
+    assert logged["input"] == {"image_sha256": hashlib.sha256(b"45.500").hexdigest(), "media_type": "image/jpeg"}
+    assert logged["output"]["provenance"]["context"] == "the prompt"
+    assert logged["output"]["raw"]["total"]["text"] == "45.500"
+
+
+def test_a_failed_extraction_keeps_its_input_and_context(tmp_path: Path):
+    run(tmp_path, [("timeout", "45.500")])
+    logged = json.loads((tmp_path / "out/predictions.jsonl").read_text(encoding="utf-8"))
+    assert logged["input"]["image_sha256"] == hashlib.sha256(b"timeout").hexdigest()
+    assert (logged["output"]["kind"], logged["output"]["provenance"]["context"]) == ("timeout", "the prompt")
 
 
 def test_labels_are_opened_only_after_every_prediction_is_saved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -168,6 +178,7 @@ def test_coverage_counts_every_receipt_and_precision_only_the_auto_posted_ones()
     assert (result["receipts"], result["auto_posted"], result["coverage"]) == (4, 2, 0.5)
     assert result["coverage_wilson95"] == pytest.approx(harness.wilson95(2, 4))
     assert result["precision_total_only"] == 0.5
+    assert result["precision_wilson95"] == pytest.approx(harness.wilson95(1, 2))
     assert result["precision_wilson95_lower_one_sided"] == pytest.approx(harness.wilson95_lower_one_sided(1, 2))
     assert nonzero(result["review_reasons"]) == {"no_category": 2, "missing_date": 2}
 
@@ -175,7 +186,7 @@ def test_coverage_counts_every_receipt_and_precision_only_the_auto_posted_ones()
 def test_precision_is_undefined_when_nothing_is_auto_posted():
     result = harness.auto_post([REVIEW], ["correct"])
     assert (result["coverage"], result["precision"], result["precision_total_only"]) == (0.0, None, None)
-    assert result["precision_wilson95_lower_one_sided"] is None
+    assert (result["precision_wilson95"], result["precision_wilson95_lower_one_sided"]) == (None, None)
 
 
 def test_pol_09_precision_needs_the_total_and_the_expense_category():

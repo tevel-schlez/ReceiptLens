@@ -158,6 +158,7 @@ class Provenance(_Model):
     version: str
     model: str | None = None
     prompt_version: str | None = None
+    context: str | None = None  # what the model was sent, with its sampling parameters; the image is left out
     raw_output: str | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None

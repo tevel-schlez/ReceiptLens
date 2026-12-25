@@ -182,6 +182,7 @@ def _auto_post_figures(receipts: Sequence[Scored]) -> dict[str, Any]:
         "coverage": k / n,
         "coverage_wilson95": wilson95(k, n),
         "precision": correct / k if k else None,
+        "precision_wilson95": wilson95(correct, k) if k else None,
         "precision_wilson95_lower_one_sided": wilson95_lower_one_sided(correct, k) if k else None,
         "precision_total_only": len(right_total) / k if k else None,
         "auto_posted_with_category_label": sum(r.category_label is not None for r in posted),
@@ -257,8 +258,10 @@ def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozen
     outputs: dict[str, ExtractorOutput] = {}
     with (out / "predictions.jsonl").open("w", encoding="utf-8", newline="\n") as file:
         for receipt, image in images(raw_dir, split):
-            outputs[receipt] = extractor.extract(ExtractionRequest(image=image, media_type="image/jpeg"))
-            record = {"receipt": receipt, "output": outputs[receipt].model_dump(mode="json")}
+            request = ExtractionRequest(image=image, media_type="image/jpeg")
+            sent = {"image_sha256": hashlib.sha256(image).hexdigest(), "media_type": request.media_type}
+            outputs[receipt] = extractor.extract(request)
+            record = {"receipt": receipt, "input": sent, "output": outputs[receipt].model_dump(mode="json")}
             file.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     labels = gold_totals(raw_dir, split)
