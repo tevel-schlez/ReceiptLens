@@ -432,7 +432,8 @@ Each posting keeps its own currency, and totals are shown per currency. There is
 | Printed amount | Read as | Rule |
 | --- | --- | --- |
 | `100` | 100 | No separator: taken as printed, never scaled |
-| `25.000`, `25,000` or `154 000` | 25000 or 154000 | One separator (dot, comma or space) and three digits: thousands |
+| `25.000`, `25,000` or `154 000` | 25000 or 154000 | One separator (dot, comma or space), one to three digits before it and exactly three after it: thousands |
+| `1071.000` | Unreadable | More than three digits before a single thousands separator. One of the 600 `dev` receipts prints this; it Needs Review (decided by Shay, 2026-12-25) |
 | `1.234.567` | 1234567 | The same separator repeated, always with three digits after it: thousands |
 | `25.50` or `25,50` | 25.50 | One dot or comma and one or two digits: decimals |
 | `1,234.50` or `1.234,50` | 1234.50 | Two kinds: the last one is the decimal |
@@ -463,7 +464,7 @@ Another 28 receipts have only zero decimals, such as `42000.00`.
 | One currency; the rest Needs Review | Cannot handle CORD and SROIE together |
 | Convert to one currency | Posts numbers that are not on the receipt and needs exchange rates |
 | Exact decimals (our earlier version) | The glossary uses integers, which are also exact |
-| 2 decimal places for IDR | Always exact, but changed no result on `dev`; every stored IDR amount would be 100 times larger |
+| 2 decimal places for IDR | Always exact, but improved no result on `dev`; every stored IDR amount would be 100 times larger |
 
 ### Consequences
 
