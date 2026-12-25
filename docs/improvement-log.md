@@ -33,6 +33,59 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E7 — The Baseline ignored total labels that lost their last letter
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: On `dev_validation/26` and `/79`, OCR read the total correctly but lost the last letter of its label (`Tota Rp, 35.000`, `OTA 72.000`). The patterns of version 1 accepted a missing first letter, but not a missing last one, so both totals were not found.
+- **Class**: `bug` — an ordinary gap in the patterns.
+- **Evidence**: [version 1](../eval/runs/baseline-dev-2026-12-25/run.json), [version 2](../eval/runs/baseline-v2-dev-2026-12-25/run.json) and the [comparison](../eval/runs/baseline-v1-against-v2-field-f1-dev-2026-12-25.json)
+- **What we did about it**: version 2 (`f0c5cba`). Shay wrote a weaker label for `TOTAL` without its last letter. The agent suggested the word boundary and a wider exclusion of item counts, and Shay approved them. The prediction was committed before the run (`d853a0f`).
+
+| `dev_validation` | Before (version 1) | After (version 2) |
+| --- | --- | --- |
+| **Receipts whose total was read correctly, out of all 100** (95% interval) | 48.0% (38.5% to 57.7%) | 50.0% (40.4% to 59.6%) |
+| Total Exact Match, supplementary (95% interval) | 48 of 98, 49.0% (39.3% to 58.7%) | 50 of 98, 51.0% (41.3% to 60.7%) |
+| Wrong / not found / failed | 13 / 37 / 0 | 13 / 35 / 0 |
+| Field-level F1 (95% interval) | 9.6% (7.4% to 12.0%) | 10.0% (7.8% to 12.3%) |
+| Time per receipt, 95th percentile | 4.15 s | 4.40 s |
+| Cost | 0 | 0 |
+
+- **Did it work?**: yes for these two receipts, and no correct receipt was lost. It is not evidence of a general improvement:
+  - The pattern was written after seeing these two failures, so this is not an independent evaluation.
+  - The difference is +2.0 percentage points (paired 95% interval 0.0 to 5.0), and the exact McNemar test gives p = 0.5.
+  - Every number of the prediction was right. That proves little, because OCR gives the same text each time and the failures were known.
+- **What is left** (48 failures, [listed by receipt](../eval/baseline/README.md#failures-left-in-version-2)): 25 have no total label in the OCR text, in 10 a label pattern matches but no usable amount stands beside it, 9 have misread or lost digits, and 4 are unclear. More label patterns can fix few of these. OCR is the limit.
+- **Correction**: the agent first wrote that in 6 receipts the rules "did not connect" the label and the right amount. Reading the lines again showed that this holds for only one of them (41). In 4 the amount beside the label is damaged, and in 1 the matched label is noise. The prediction of version 2 repeats the first description and is not edited.
+
+### E6 — The Baseline missed more totals than predicted
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: The prediction for version 1 was close for correct totals and wrong about the kind of failure.
+
+| `dev_validation`, 98 receipts with a labelled total | Predicted | Observed |
+| --- | ---: | ---: |
+| Correct | 49 | 48 |
+| Wrong | 24 | 13 |
+| Not found | 24 | 37 |
+| Failed | 1 | 0 |
+
+- **Class**: `context` — the only evidence before the run was a check of 20 photos, with 5 wrong and 5 not found.
+- **Evidence**: prediction `f01e161`, run `4db13fe`, and the [journal entry](journal.md) of 2026-12-25 with what Shay believed that was wrong
+- **What we did about it**: grouped the 50 failures by cause from the saved OCR text. Most of the missing totals have no total label in the text. Version 2 addresses the small group in which only the last letter of the label was lost (E7).
+- **Did it work?**: partly. The totals not found went from 37 to 35. The main cause, OCR that does not read the label or the amount, is unchanged.
+
+### E5 — The amount parser crashed on a very long number
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: The agent wrote `parse_amount` and `parse_quantity` so that they convert every matched digit. Python refuses to convert more than 4,300 digits, so such a text raised an error instead of becoming Unreadable (VAL-02). A model that repeats one digit could return such a text, and the error would have stopped the processing of the Receipt.
+- **Class**: `bug` — an ordinary defect. The hand-written tests used only texts that a receipt could print.
+- **Evidence**: [test_properties.py](../services/core/tests/test_properties.py), `test_val_02_no_text_raises_an_error`, which failed before the fix
+- **What we did about it**: added the randomised tests of the verification plan (§4.3) for the Core. A number that Python cannot convert is now Unreadable (`40594d5`).
+- **Did it work?**: yes. The failing test passes, and all 1,326 amount and quantity texts in the open CORD labels are read as before.
+
 ### E4 — Requirement IDs and a group rationale written from memory
 
 - **Date**: 2026-12-05

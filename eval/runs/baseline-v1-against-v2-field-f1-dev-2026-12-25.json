@@ -1,0 +1,460 @@
+{
+  "split": "dev_validation",
+  "dataset_sha256": "4e97d6b85848470474b7ae3930edcfb30752b1f3cc3caf533a13947b014aceb3",
+  "old": {
+    "run": "baseline-dev-2026-12-25",
+    "extractor": {
+      "extractor_id": "baseline:tesseract-regex",
+      "version": "tesseract-5.4.0.20240606/regex-1",
+      "declared_fields": [
+        "receipt_date",
+        "total"
+      ],
+      "supports_repair_attempts": false
+    },
+    "git_sha": "f01e1612d25a9979b109891fc96cd38c92b41e02",
+    "all": {
+      "receipts": 100,
+      "correct": 48,
+      "wrong": 13,
+      "not_found": 37,
+      "failed": 0,
+      "no_label": 2,
+      "with_label": 98,
+      "total_exact_match": 0.4897959183673469,
+      "wilson95": [
+        0.3930904002751632,
+        0.5872712594002543
+      ]
+    },
+    "latency_seconds": {
+      "p50": 0.5877015999867581,
+      "p95": 4.151988600031473
+    },
+    "cost_usd": 0.0,
+    "overall_coverage": {
+      "receipts": 100,
+      "correct": 48,
+      "share": 0.48,
+      "wilson95": [
+        0.38464384320080547,
+        0.5768359490982345
+      ]
+    },
+    "auto_post": {
+      "receipts": 100,
+      "auto_posted": 0,
+      "coverage": 0.0,
+      "coverage_wilson95": [
+        0.0,
+        0.03699480747600191
+      ],
+      "precision_total_only": null,
+      "precision_wilson95_lower_one_sided": null,
+      "review_reasons": {
+        "arithmetic_uncheckable": 100,
+        "missing_date": 100,
+        "missing_total": 39
+      }
+    },
+    "field_level_f1": {
+      "f1": 0.096,
+      "bootstrap95": [
+        0.07400555041628122,
+        0.11984282907662082
+      ],
+      "precision": 0.7868852459016393,
+      "recall": 0.051118210862619806,
+      "matched": 48,
+      "extracted": 61,
+      "labelled": 939,
+      "fields": {
+        "menu.cnt": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 210
+        },
+        "menu.discountprice": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 4
+        },
+        "menu.nm": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 222
+        },
+        "menu.price": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 220
+        },
+        "menu.unitprice": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 50
+        },
+        "sub_total.discount_price": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 6
+        },
+        "sub_total.etc": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 2
+        },
+        "sub_total.service_price": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 13
+        },
+        "sub_total.subtotal_price": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 67
+        },
+        "sub_total.tax_price": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 47
+        },
+        "total.total_price": {
+          "f1": 0.6037735849056604,
+          "bootstrap95": [
+            0.5031446540880503,
+            0.6956521739130435
+          ],
+          "precision": 0.7868852459016393,
+          "recall": 0.4897959183673469,
+          "matched": 48,
+          "extracted": 61,
+          "labelled": 98
+        }
+      }
+    }
+  },
+  "new": {
+    "run": "baseline-v2-dev-2026-12-25",
+    "extractor": {
+      "extractor_id": "baseline:tesseract-regex",
+      "version": "tesseract-5.4.0.20240606/regex-2",
+      "declared_fields": [
+        "receipt_date",
+        "total"
+      ],
+      "supports_repair_attempts": false
+    },
+    "git_sha": "d853a0f9ee11817f33fbbd088752a926af4658b4",
+    "all": {
+      "receipts": 100,
+      "correct": 50,
+      "wrong": 13,
+      "not_found": 35,
+      "failed": 0,
+      "no_label": 2,
+      "with_label": 98,
+      "total_exact_match": 0.5102040816326531,
+      "wilson95": [
+        0.41272874059974574,
+        0.6069095997248368
+      ]
+    },
+    "latency_seconds": {
+      "p50": 0.5935360500006936,
+      "p95": 4.403910900000483
+    },
+    "cost_usd": 0.0,
+    "overall_coverage": {
+      "receipts": 100,
+      "correct": 50,
+      "share": 0.5,
+      "wilson95": [
+        0.40382982859014716,
+        0.5961701714098528
+      ]
+    },
+    "auto_post": {
+      "receipts": 100,
+      "auto_posted": 0,
+      "coverage": 0.0,
+      "coverage_wilson95": [
+        0.0,
+        0.03699480747600191
+      ],
+      "precision_total_only": null,
+      "precision_wilson95_lower_one_sided": null,
+      "review_reasons": {
+        "arithmetic_uncheckable": 100,
+        "missing_date": 100,
+        "missing_total": 37
+      }
+    },
+    "field_level_f1": {
+      "f1": 0.0998003992015968,
+      "bootstrap95": [
+        0.07823470411233702,
+        0.12278876170655567
+      ],
+      "precision": 0.7936507936507936,
+      "recall": 0.05324813631522897,
+      "matched": 50,
+      "extracted": 63,
+      "labelled": 939,
+      "fields": {
+        "menu.cnt": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 210
+        },
+        "menu.discountprice": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 4
+        },
+        "menu.nm": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 222
+        },
+        "menu.price": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 220
+        },
+        "menu.unitprice": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 50
+        },
+        "sub_total.discount_price": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 6
+        },
+        "sub_total.etc": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 2
+        },
+        "sub_total.service_price": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 13
+        },
+        "sub_total.subtotal_price": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 67
+        },
+        "sub_total.tax_price": {
+          "f1": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ],
+          "precision": null,
+          "recall": 0.0,
+          "matched": 0,
+          "extracted": 0,
+          "labelled": 47
+        },
+        "total.total_price": {
+          "f1": 0.6211180124223602,
+          "bootstrap95": [
+            0.5217391304347826,
+            0.7125
+          ],
+          "precision": 0.7936507936507936,
+          "recall": 0.5102040816326531,
+          "matched": 50,
+          "extracted": 63,
+          "labelled": 98
+        }
+      }
+    }
+  },
+  "overall_coverage": {
+    "receipts": 100,
+    "both_correct": 48,
+    "both_not_correct": 50,
+    "became_correct": [
+      "dev_validation/26",
+      "dev_validation/79"
+    ],
+    "stopped_being_correct": [],
+    "difference": 0.02,
+    "bootstrap95": [
+      0.0,
+      0.05
+    ],
+    "mcnemar_exact_p": 0.5
+  },
+  "total_exact_match": {
+    "receipts": 98,
+    "both_correct": 48,
+    "both_not_correct": 48,
+    "became_correct": [
+      "dev_validation/26",
+      "dev_validation/79"
+    ],
+    "stopped_being_correct": [],
+    "difference": 0.02040816326530612,
+    "bootstrap95": [
+      0.0,
+      0.05102040816326531
+    ],
+    "mcnemar_exact_p": 0.5
+  },
+  "changed_receipts": [
+    {
+      "receipt": "dev_validation/26",
+      "label": "Rp. 35.000",
+      "old": "not_found",
+      "old_total": null,
+      "new": "correct",
+      "new_total": "35.000"
+    },
+    {
+      "receipt": "dev_validation/79",
+      "label": "72.000",
+      "old": "not_found",
+      "old_total": null,
+      "new": "correct",
+      "new_total": "72.000"
+    }
+  ]
+}
