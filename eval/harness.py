@@ -16,7 +16,7 @@ import subprocess
 import sys
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, NamedTuple, cast
 
@@ -40,7 +40,7 @@ from receiptlens_core.posting_policy import (
     decide_posting,
     record_decision,
 )
-from receiptlens_core.receipt_checks import CheckSettings, ReviewReason
+from receiptlens_core.receipt_checks import INITIAL_SETTINGS, ReviewReason
 
 from baseline import extractor as baseline
 from field_f1 import Counts, f1, field_level_f1
@@ -146,19 +146,18 @@ def overall_coverage(outcomes: Sequence[str]) -> dict[str, Any]:
 def decision_records(outputs: Sequence[ExtractorOutput], descriptor: ExtractorDescriptor) -> list[DecisionRecord] | None:
     """The Decision Records for an extractor that does not read Line Items, such as the Baseline. Otherwise None.
 
-    Without Line Items no Receipt is eligible, whatever the undecided settings and the Expense Category are (POL-04). The
-    settings below therefore cannot change Coverage. They are not decisions of the team, and a category is assumed.
-    shortcut: an extractor that reads Line Items needs the decided settings, the categorizer and the Repair Loop first.
+    Without Line Items no Receipt is eligible, whatever the settings and the Expense Category are (POL-04). A category is
+    therefore assumed.
+    shortcut: an extractor that reads Line Items needs the categorizer and the Repair Loop first.
     """
     if FieldName.LINE_ITEMS in descriptor.declared_fields:
         return None
-    settings = CheckSettings(CURRENCY, {}, {CURRENCY: (1, 10**15)}, day_first=True, max_receipt_age=timedelta(days=36_500))
 
     def decide(output: ExtractorOutput) -> DecisionRecord:
         if isinstance(output, ExtractorFailure):
             return record_decision(output, decide_posting(output))
         result = complete(output.raw, descriptor)
-        receipt = check_receipt(result, date.today(), settings, ExpenseCategory.OTHER, repair=None)
+        receipt = check_receipt(result, date.today(), INITIAL_SETTINGS, ExpenseCategory.OTHER, repair=None)
         return record_decision(receipt, decide_posting(receipt))
 
     return [decide(output) for output in outputs]

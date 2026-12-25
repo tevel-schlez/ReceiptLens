@@ -65,13 +65,26 @@ class CurrencyCheck:
 
 @dataclass(frozen=True)
 class CheckSettings:
-    """Values that are not decided yet (ADR 4, ADR 6). They have no defaults on purpose."""
+    """The configurable values of ADR 4 and ADR 6. A deployment can use others than `INITIAL_SETTINGS`."""
 
     default_currency: str
     ambiguous_markers: Mapping[str, str]  # printed symbol or name to currency, such as `$` or `Dollar`
     plausible_ranges: Mapping[str, tuple[int, int]]  # lowest and highest total per currency, in its smallest unit
     day_first: bool  # the order of an ambiguous date, such as 03/04/2027
     max_receipt_age: timedelta
+
+
+# Shay's decisions of 2026-12-25, not confirmed by the group. The reasons and limitations are in ADR 4 and ADR 6.
+INITIAL_SETTINGS = CheckSettings(
+    default_currency="IDR",  # an assumption for a Receipt without a marker, not a guarantee
+    ambiguous_markers={},  # `$`, `Dollar` and `Peso` are Unreadable
+    plausible_ranges={
+        "IDR": (1_000, 5_000_000),  # chosen with the open labels
+        "ILS": (100, 1_000_000),  # ₪1 to ₪10,000 in agorot; provisional, there is no ILS evaluation data
+    },
+    day_first=True,
+    max_receipt_age=timedelta(days=365),  # a same-day upload with its year misread one too early can pass
+)
 
 
 def _amount_texts(result: ExtractionResult) -> list[str]:

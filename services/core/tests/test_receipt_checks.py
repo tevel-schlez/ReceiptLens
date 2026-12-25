@@ -1,6 +1,6 @@
-"""Every scenario of VAL-03 to VAL-06.
+"""Every scenario of VAL-03 to VAL-06, and the initial settings (ADR 4, ADR 6).
 
-The settings below are made up for these tests. The real values are not decided yet (ADR 4, ADR 6).
+The settings in `SETTINGS` are made up, so that these tests do not depend on the initial ones. Those are tested at the end.
 """
 
 from dataclasses import replace
@@ -12,7 +12,9 @@ from receiptlens_core.amounts import DECIMAL_PLACES, Amount
 from receiptlens_core.arithmetic import RuleResult, normalise, validate_arithmetic
 from receiptlens_core.extraction import ExtractionResult, FieldName, FieldState, FieldValue
 from receiptlens_core.iso_4217 import OFFICIAL_NAMES
+from receiptlens_core.posting_policy import ExpenseCategory, PostingOutcome, check_receipt, decide_posting, record_decision
 from receiptlens_core.receipt_checks import (
+    INITIAL_SETTINGS,
     CheckSettings,
     CurrencyCheck,
     CurrencySource,
@@ -578,3 +580,81 @@ def test_val_06_leap_day():
 
 def test_val_06_the_other_order_is_not_tried_when_the_configured_one_is_in_the_future():
     assert normalise_date(read("03/04/2027"), date(2027, 3, 10), SETTINGS) is ReviewReason.MISSING_DATE
+
+
+# The initial settings (Shay, 2026-12-25; ADR 4, ADR 6)
+
+
+def test_initial_default_currency_is_used_only_without_a_marker():
+    assert determine_currency(receipt(total="45.500"), INITIAL_SETTINGS) == DEFAULT_CURRENCY
+    assert determine_currency(receipt(currency_marker="unreadable", total="45.500"), INITIAL_SETTINGS) == NO_CURRENCY
+    assert determine_currency(receipt(currency_marker="not_extracted", total="45.500"), INITIAL_SETTINGS) == NO_CURRENCY
+
+
+@pytest.mark.parametrize("marker", ["$", "Dollar", "Peso", "Rp $"])
+def test_initially_no_ambiguous_marker_has_a_meaning(marker: str):
+    assert determine_currency(receipt(currency_marker=marker, total="45.500"), INITIAL_SETTINGS) == NO_CURRENCY
+
+
+@pytest.mark.parametrize("marker", ["€", "USD", "US Dollar"])
+def test_a_recognised_unsupported_currency_stays_separate_from_an_ambiguous_marker(marker: str):
+    result = determine_currency(receipt(currency_marker=marker, total="45.500"), INITIAL_SETTINGS)
+    assert result == CurrencyCheck(None, (ReviewReason.UNSUPPORTED_CURRENCY,))
+
+
+@pytest.mark.parametrize(
+    ("printed", "currency", "plausible"),
+    [
+        ("Rp 999", "IDR", False), ("Rp 1.000", "IDR", True), ("Rp 5.000.000", "IDR", True), ("Rp 5.000.001", "IDR", False),
+        ("₪0.99", "ILS", False), ("₪1", "ILS", True), ("₪10,000", "ILS", True), ("₪10,000.01", "ILS", False),
+    ],
+)  # fmt: skip
+def test_initial_plausible_ranges(printed: str, currency: str, plausible: bool):
+    total = normalise(receipt(total=printed), currency).total
+    assert isinstance(total, Amount)
+    assert check_total(total, INITIAL_SETTINGS) is (None if plausible else ReviewReason.TOTAL_OUT_OF_RANGE)
+
+
+def test_every_supported_currency_has_an_initial_plausible_range():
+    assert INITIAL_SETTINGS.plausible_ranges.keys() == DECIMAL_PLACES.keys()
+
+
+def test_initially_an_ambiguous_date_is_read_day_first():
+    assert normalise_date(read("03/04/2027"), TODAY, INITIAL_SETTINGS) == date(2027, 4, 3)
+    assert normalise_date(read("04/25/2027"), TODAY, INITIAL_SETTINGS) == date(2027, 4, 25)
+
+
+@pytest.mark.parametrize(("age", "kept"), [(364, True), (365, True), (366, False)])
+def test_initial_maximum_receipt_age(age: int, kept: bool):
+    printed = TODAY - timedelta(days=age)
+    assert normalise_date(read(printed.isoformat()), TODAY, INITIAL_SETTINGS) == (printed if kept else ReviewReason.MISSING_DATE)
+
+
+@pytest.mark.parametrize(
+    ("misread", "uploaded", "expected"),
+    [
+        ("25/12/2025", date(2026, 12, 25), date(2025, 12, 25)),  # accepted limitation: bought and uploaded today, read as last year
+        ("24/12/2025", date(2026, 12, 25), ReviewReason.MISSING_DATE),  # bought yesterday
+        ("25/12/2027", date(2028, 12, 25), ReviewReason.MISSING_DATE),  # 366 days, because of 29 February 2028
+        ("29/02/2027", date(2028, 2, 29), ReviewReason.MISSING_DATE),  # no such day
+    ],
+)
+def test_a_year_misread_one_too_early_passes_only_exactly_365_days_later(
+    misread: str, uploaded: date, expected: date | ReviewReason
+):
+    assert normalise_date(read(misread), uploaded, INITIAL_SETTINGS) == expected
+
+
+def test_a_receipt_older_than_the_limit_is_undated_and_still_eligible():
+    line = {"quantity": "1", "unit_price": "45.500", "line_amount": "45.500"}
+    printed = receipt(line, receipt_date="29/04/2026", total="45.500")
+    checked = check_receipt(printed, TODAY, INITIAL_SETTINGS, ExpenseCategory.MEALS, repair=None)
+    decision = decide_posting(checked)
+    assert (decision.outcome, decision.review_reasons) == (PostingOutcome.ELIGIBLE, ())
+    assert not record_decision(checked, decision).has_valid_date
+
+
+def test_the_initial_settings_can_be_configured():
+    settings = replace(INITIAL_SETTINGS, default_currency="ILS", max_receipt_age=timedelta(days=30))
+    assert determine_currency(receipt(total="45.50"), settings) == CurrencyCheck(ReceiptCurrency("ILS", CurrencySource.DEFAULT))
+    assert normalise_date(read("31/03/2027"), TODAY, settings) is ReviewReason.MISSING_DATE

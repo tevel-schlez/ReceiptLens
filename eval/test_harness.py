@@ -313,6 +313,11 @@ def test_an_extractor_without_line_items_is_never_auto_posted(tmp_path: Path):
     assert {name: s["receipts"] for name, s in result["by_repair_source"].items()} == {"no_repair": 4}
 
 
+def test_the_decision_records_use_the_initial_settings(tmp_path: Path):
+    result = run(tmp_path, [("Rp 999", "999"), ("Rp 1.000", "1.000"), ("Rp 5.000.001", "5.000.001")])["auto_post"]
+    assert result["review_reasons"]["total_out_of_range"] == 2
+
+
 def test_auto_post_is_not_reported_for_an_extractor_that_reads_line_items(tmp_path: Path):
     descriptor = Fake.descriptor.model_copy(update={"declared_fields": frozenset({FieldName.TOTAL, FieldName.LINE_ITEMS})})
     assert harness.decision_records([], descriptor) is None
