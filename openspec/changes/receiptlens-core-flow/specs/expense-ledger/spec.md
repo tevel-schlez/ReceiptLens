@@ -150,8 +150,6 @@ A reversal SHALL cancel exactly one posting, with the same total, currency and E
 
 **Type:** functional.
 
-**Open decision:** ADR 5 (conflict 8).
-
 #### Scenario: Reversal in a Correction
 - **WHEN** a Correction replaces a posting of 110 under `groceries`
 - **THEN** the reversal has the total 110 and the Expense Category `groceries`
