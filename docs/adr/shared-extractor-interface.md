@@ -2,10 +2,11 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-12-05 |
 | Author | Tevel Schlezinger ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)) |
 | Deciders | Whole team |
+| Approval | Approved by the group on 2026-12-26. The [open questions](#open-questions) that are not marked as decided stay open. |
 | Depends on | [Asynchronous receipt processing ADR](asynchronous-receipt-processing.md) (Accepted): the worker, Delivery Attempts, the shared Repair Limit and its reservation rows |
 | Related | OpenSpec change [receiptlens-core-flow](../../openspec/changes/receiptlens-core-flow/): EXT-01 to EXT-07, VAL-07, VAL-08, VAL-12, POL-04, REP-01 to REP-03, REP-06, REP-10 to REP-12, ING-06. ADR 2, ADR 3, ADR 4, ADR 9 and ADR 10 in [m1-decisions.md](m1-decisions.md). |
 
@@ -34,8 +35,8 @@ The brief does not say what the shared interface contains, how a partial result 
 - **`design.md`:** a Blind Extraction reuses the normal extraction request; a Repair Attempt uses a separate request type with no field for a target value.
 - **Async ADR (Accepted):**
   - The worker runs Extraction, schema validation, normalisation, Arithmetic Validation, the Repair Loop and categorization in its own process. The application layer runs the Posting Policy and persists the decision.
-  - Each Receipt has one shared Repair Limit. The first Extraction is outside it. Every Repair Attempt consumes one call, and so does every Blind Extraction if Blind Extraction is adopted. Each repair call is reserved as a row before it is made, so job redelivery does not reset the count.
-- **ADR 3 (Proposed):** whether to adopt Blind Extraction is still open. How a Repair Classification affects posting is decided (AP-8, group decision 2026-12-05).
+  - Each Receipt has one shared Repair Limit. The first Extraction is outside it. Every Repair Attempt consumes one call, and so does every Blind Extraction. Each repair call is reserved as a row before it is made, so job redelivery does not reset the count.
+- **ADR 3 (Accepted, 2026-12-26):** Blind Extraction is adopted as an additional step that can be switched off. How a Repair Classification affects posting is decided (AP-8, group decision 2026-12-05).
 
 ### Forces
 
@@ -275,7 +276,7 @@ class RepairRequest(BaseModel):
 - `repair` returns the same `ExtractorOutput`. Its raw output goes through the same steps 1 to 3 (§2) and the same Arithmetic Validation as the output of `extract`.
 - **The Baseline does not support Repair Attempts**, and does not need to: regular expressions cannot act on feedback. When the configured extractor does not support them, the worker makes no Repair Attempt. The Receipt reaches the Posting Policy with its current Rule Results, as if Repair Attempts were switched off.
 
-**Blind Extraction, if the team adopts it (ADR 3, still open), needs no new operation.** A Blind Extraction calls `extract` with the same `ExtractionRequest` as the first Extraction: the image only, with no earlier values and no rule feedback, because the request type has no field for them (REP-03). The worker records it as a Blind Extraction in its provenance and in its repair row; the extractor cannot tell it apart from a first Extraction.
+**Blind Extraction (ADR 3) needs no new operation.** A Blind Extraction calls `extract` with the same `ExtractionRequest` as the first Extraction: the image only, with no earlier values and no rule feedback, because the request type has no field for them (REP-03). The worker records it as a Blind Extraction in its provenance and in its repair row; the extractor cannot tell it apart from a first Extraction.
 
 ### 7. Counting calls against the Repair Limit
 
@@ -286,13 +287,13 @@ The Repair Limit is the shared per-Receipt limit approved in the Async ADR §6. 
 - after a schema failure: review reason `schema_invalid`;
 - after an error or timeout: review reason `extraction_failed`.
 
-**Every repair call counts, whatever its outcome (REP-12).** This follows from the approved shared Repair Limit. Every model call made for a Repair Attempt, or for a Blind Extraction if adopted, consumes one call from the Repair Limit. This includes a call that times out, returns an error or fails schema validation. Repeating such a call is another Repair Attempt (or Blind Extraction) and consumes another call. Repair calls have no separate try count: the Repair Limit is their only bound.
+**Every repair call counts, whatever its outcome (REP-12).** This follows from the approved shared Repair Limit. Every model call made for a Repair Attempt, or for a Blind Extraction, consumes one call from the Repair Limit. This includes a call that times out, returns an error or fails schema validation. Repeating such a call is another Repair Attempt (or Blind Extraction) and consumes another call. Repair calls have no separate try count: the Repair Limit is their only bound.
 
 | Call | Operation | Consumes the Repair Limit? |
 | --- | --- | --- |
 | First Extraction, first try | `extract` | No |
 | First Extraction, a further try after an error, timeout or schema failure | `extract` | No |
-| Blind Extraction, if adopted, whatever its outcome | `extract` | Yes, one call each |
+| Blind Extraction, whatever its outcome | `extract` | Yes, one call each |
 | Repair Attempt, whatever its outcome | `repair` | Yes, one call each |
 | Repeat of a Blind Extraction or Repair Attempt after a timeout or schema failure | `extract` or `repair` | Yes, one more call |
 
@@ -343,9 +344,9 @@ A failed repair call is stored with its failure and provenance (REP-10), and no 
 2. **Outcome of a failed repair call.** This ADR proposes (§7) that the Receipt keeps its last schema-valid result, that a failed repair call gives no review reason of its own, and that it does not fail the Delivery Attempt. EXT-04 states `schema_invalid` and `extraction_failed` without saying which calls they cover. The team should confirm that they apply to the first Extraction only. That the failed call counts against the Repair Limit is not open.
 3. **Which trigger when several apply.** A Receipt can fail several rules, or have several Unreadable Fields. Which one does a Repair Attempt name, and in what order? A deterministic order is needed (ADR 3).
 4. **Earlier values in a Repair Attempt.** May a `RepairRequest` include the model's own earlier values for the Fields involved? This ADR says no, because they can reveal the target. The glossary example of a Repair Attempt has been changed to match REP-06.
-5. **Blind Extraction with a deterministic extractor.** If Blind Extraction is adopted, should it run when the configured extractor is the Baseline? It would return the same output every time and still consume the Repair Limit.
+5. **Blind Extraction with a deterministic extractor.** Should Blind Extraction run when the configured extractor is the Baseline? It would return the same output every time and still consume the Repair Limit.
 6. **The Baseline as fallback, and fallback during repair.** EXT-04 allows a configured fallback after errors and timeouts. Should the Baseline be allowed as the fallback of the first Extraction, and is any fallback used for repair calls? A Receipt would then mix extractors with different declared Fields (ADR 9).
-7. **Unchanged open decisions.** Whether to adopt Blind Extraction (ADR 3), the rule for switching from Blind Extractions to Repair Attempts, and the Repair Limit value (ADR 10). Provider, model and fallback choice (ADR 9).
+7. **Unchanged open decisions.** The rule for switching from Blind Extractions to Repair Attempts, and the Repair Limit value (ADR 10). Provider, model and fallback choice (ADR 9). Adopting Blind Extraction is decided (ADR 3, accepted 2026-12-26).
 8. **A receipt that prints no Line Items** (ADR 2). This ADR represents it as `line_items` Not Printed with no items. How the rules treat it is decided there. (Category Allocations, ADR 1, were not adopted: group decision 2026-12-05.)
 
 ## References

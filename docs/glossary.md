@@ -152,7 +152,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 ### Auto-post Coverage
 
-**Status:** Proposed, pending team decision.
+**Status:** Decided with [ADR 7](adr/dataset-split-and-thresholds.md), accepted on 2026-12-26. Its thresholds stay drafts until they are frozen.
 
 **Definition:** The share of evaluated Receipts that are Auto-posted.
 
@@ -170,7 +170,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 ### Auto-post Precision
 
-**Status:** Proposed, pending team decision.
+**Status:** Decided with [ADR 7](adr/dataset-split-and-thresholds.md), accepted on 2026-12-26. Its thresholds stay drafts until they are frozen.
 
 **Definition:** The share of Auto-posted Receipts whose total matches its label and, where the team labelled the category, whose Expense Category matches that label. Receipts confirmed by a Reviewer (`posted`) are not counted. The total-only share is reported beside it.
 
@@ -217,7 +217,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Baseline
 
-**Status:** Proposed, pending team decision.
+**Status:** Decided with the [Shared Extractor Interface ADR](adr/shared-extractor-interface.md), accepted on 2026-12-26.
 
 **Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts.
 
@@ -231,13 +231,13 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Extraction]], [[Not Extracted]]
 
-**Source / decision:** Course brief (P1: "Tesseract OCR + regex for total and date"), [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed)
+**Source / decision:** Course brief (P1: "Tesseract OCR + regex for total and date"), [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Accepted)
 
 ### Blind Extraction
 
-**Status:** Proposed, pending team decision.
+**Status:** Decided with [ADR 3](adr/m1-decisions.md#adr-3-repairing-a-failed-receipt), accepted on 2026-12-26.
 
-**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. It uses the same extraction request as the First Extraction: the image only. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit, also when it times out or fails schema validation. Whether to adopt Blind Extraction at all is still open (ADR 3).
+**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. It uses the same extraction request as the First Extraction: the image only. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit, also when it times out or fails schema validation. It is an additional step that can be switched off (ADR 3).
 
 **Not to be confused with:** *Repair Attempt* — a Repair Attempt tells the model which rule was violated. A Blind Extraction does not.
 
@@ -253,7 +253,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Candidate Value
 
-**Status:** Proposed, pending team decision.
+**Status:** Decided with [ADR 3](adr/m1-decisions.md#adr-3-repairing-a-failed-receipt), accepted on 2026-12-26.
 
 **Definition:** A value for one Field that appeared in the First Extraction or in a Blind Extraction and may replace the current value. It must have been read from the image.
 
@@ -301,7 +301,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Ledger Entry]], [[Reviewer]], [[Field]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("corrections are events"), domain-model.md INV-6, OpenSpec LED-09. Storage is proposed in the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Proposed, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("corrections are events"), domain-model.md INV-6, OpenSpec LED-09. Storage is decided in the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Accepted, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
 
 ### Currency Marker
 
@@ -323,7 +323,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Dataset Split
 
-**Status:** Decided by the group on 2026-12-24: the use of `dev_validation` and `dev_train`. Which sealed splits the precision gate uses is still open ([ADR 7](adr/dataset-split-and-thresholds.md), Proposed).
+**Status:** Decided by the group on 2026-12-24: the use of `dev_validation` and `dev_train`. Which sealed splits the precision gate uses is still open ([ADR 7](adr/dataset-split-and-thresholds.md), accepted on 2026-12-26 with this point open).
 
 **Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. Dev is `dev_validation` (CORD's 100 validation receipts). The optimizer trains on a fixed slice of `dev_train` (500 train receipts); the other ~400 stay in reserve, and are added only by a recorded amendment if a result is inconclusive. `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option, and they are scored once.
 
@@ -359,7 +359,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Declared Fields
 
-**Status:** Proposed, pending team decision.
+**Status:** Decided with the [Shared Extractor Interface ADR](adr/shared-extractor-interface.md), accepted on 2026-12-26.
 
 **Definition:** The list of Fields an extractor says it extracts. Its output must contain exactly those Fields, each read, Not Printed or Unreadable. Deterministic code marks every other Field Not Extracted.
 
@@ -373,7 +373,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Extraction]], [[Baseline]], [[Not Extracted]]
 
-**Source / decision:** OpenSpec EXT-03, [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed)
+**Source / decision:** OpenSpec EXT-03, [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Accepted)
 
 ### Default Currency
 
@@ -457,7 +457,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Field]], [[Repair Attempt]], [[Arithmetic Validation]]
 
-**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("field extraction"), domain-model.md §6, [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed)
+**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("field extraction"), domain-model.md §6, [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Accepted)
 
 ### Fallback
 
@@ -577,11 +577,11 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Ledger Entry]], [[Correction]], [[Posting]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("the ledger is event-sourced"), domain-model.md INV-4. Storage design is proposed in the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Proposed, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("the ledger is event-sourced"), domain-model.md INV-4. Storage design is decided in the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Accepted, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
 
 ### Ledger Entry
 
-**Definition:** One immutable record in the Ledger. It is either a `posting` (records a Receipt's total, currency, receipt date and its one Expense Category as an expense) or a `reversal` (cancels an earlier posting, which it references). A posting is an Active Posting until a reversal cancels it; a Receipt has at most one. *Proposed ([Event-Sourced Ledger ADR](adr/event-sourced-ledger.md)): a posting appended with a reversal after a Correction is a replacement posting and references the posting it replaces.*
+**Definition:** One immutable record in the Ledger. It is either a `posting` (records a Receipt's total, currency, receipt date and its one Expense Category as an expense) or a `reversal` (cancels an earlier posting, which it references). A posting is an Active Posting until a reversal cancels it; a Receipt has at most one. A posting appended with a reversal after a Correction is a replacement posting and references the posting it replaces ([Event-Sourced Ledger ADR](adr/event-sourced-ledger.md), Accepted).
 
 **Not to be confused with:** *Line Item* — a Line Item is one line printed on a receipt. A Ledger Entry is one record in our books for a whole Receipt.
 
@@ -736,7 +736,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Not Printed]], [[Unreadable]], [[Baseline]], [[Field]]
 
-**Source / decision:** PR [#6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review, [ADR 2](adr/m1-decisions.md), [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed)
+**Source / decision:** PR [#6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review, [ADR 2](adr/m1-decisions.md), [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Accepted)
 
 ### Not Printed
 
@@ -978,7 +978,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Attempt
 
-**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. If the proposed rule REP-06 is adopted (still open, ADR 3), the prompt does not state the value that would make the rule pass.
+**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt does not state the value that would make the rule pass (REP-06, ADR 3).
 
 **Not to be confused with:** *Correction* — see that entry. A further try of the First Extraction after an error is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
@@ -994,7 +994,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Classification
 
-**Status:** Proposed (ADR 3). How it affects posting (AP-8) was decided by the group on 2026-12-05.
+**Status:** Decided with [ADR 3](adr/m1-decisions.md#adr-3-repairing-a-failed-receipt), accepted on 2026-12-26. How it affects posting (AP-8) was already decided by the group on 2026-12-05.
 
 **Definition:** The label deterministic code gives a repair that makes the needed rules pass, by the evidence for what it changed: `non_posted_field` (only a value that is not posted, such as a quantity), `two_rules` (two independent rules confirm the change), `one_rule` (only one rule confirms it), `several_fields` (more than one Amount changed) or `risky` (the total changed, a line was removed, or a Field became Not Printed). If several apply, the strictest wins. Only `non_posted_field` and `two_rules` can be Auto-posted (AP-8).
 
@@ -1012,7 +1012,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Limit
 
-**Definition:** The maximum number of Blind Extractions and Repair Attempts together for one Receipt: one shared limit. The First Extraction does not count. Every Repair Attempt counts against it, and so does every Blind Extraction if Blind Extraction is adopted (still open, ADR 3); there is no separate limit for Blind Extractions. The count holds for the Receipt as a whole: a repair call that was started counts even if the worker stopped before saving it, and a new Delivery Attempt does not reset it. When the limit is reached and a rule still fails, the Receipt Needs Review: `arithmetic_failed` for the Subtotal or Total Rule, `line_rule_failed` for the Line Rule.
+**Definition:** The maximum number of Blind Extractions and Repair Attempts together for one Receipt: one shared limit. The First Extraction does not count. Every Repair Attempt counts against it, and so does every Blind Extraction; there is no separate limit for Blind Extractions. The count holds for the Receipt as a whole: a repair call that was started counts even if the worker stopped before saving it, and a new Delivery Attempt does not reset it. When the limit is reached and a rule still fails, the Receipt Needs Review: `arithmetic_failed` for the Subtotal or Total Rule, `line_rule_failed` for the Line Rule.
 
 **Not to be confused with:** *Token budget* — the Repair Limit counts model calls. Token cost is measured separately for the hook evaluation. *Delivery Attempts* — those count how often the whole job ran, not repair calls.
 
@@ -1024,11 +1024,11 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Repair Attempt]], [[Blind Extraction]], [[Repair Loop]], [[Needs Review]], [[Delivery Attempt]]
 
-**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("repair limit"). Shared limit and persistence across redelivery: [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §6. The proposed default is 4 ([proposed defaults](adr/asynchronous-receipt-processing.md#proposed-defaults)), to be measured on `dev` (Q3). Whether to adopt Blind Extraction, and if so the rule for switching from Blind Extractions to Repair Attempts, are open.
+**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("repair limit"). Shared limit and persistence across redelivery: [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §6. The proposed default is 4 ([proposed defaults](adr/asynchronous-receipt-processing.md#proposed-defaults)), to be measured on `dev` (Q3). The rule for switching from Blind Extractions to Repair Attempts is open (ADR 10).
 
 ### Repair Loop
 
-**Definition:** The bounded cycle of Extraction → Arithmetic Validation → repair call (Repair Attempt, or Blind Extraction if adopted). It ends when the needed rules pass or the Repair Limit is reached. The hook measures how much Total Exact Match and Auto-post Precision it gains against how many tokens it costs.
+**Definition:** The bounded cycle of Extraction → Arithmetic Validation → repair call (Repair Attempt or Blind Extraction). It ends when the needed rules pass or the Repair Limit is reached. The hook measures how much Total Exact Match and Auto-post Precision it gains against how many tokens it costs.
 
 **Avoid:** retry loop, self-healing, agent loop
 
@@ -1042,7 +1042,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Source
 
-**Status:** Proposed, pending team decision.
+**Status:** Decided with [ADR 3](adr/m1-decisions.md#adr-3-repairing-a-failed-receipt), accepted on 2026-12-26.
 
 **Definition:** Which kind of repair call produced a repaired value: `repair_attempt` or `blind_extraction`. It is recorded so that Auto-post Precision can be reported per source. It never changes the Repair Classification or the posting decision.
 
@@ -1214,7 +1214,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Total Exact Match
 
-**Status:** Proposed (thresholds in [ADR 7](adr/dataset-split-and-thresholds.md)).
+**Status:** Decided with [ADR 7](adr/dataset-split-and-thresholds.md), accepted on 2026-12-26. Its thresholds stay drafts until they are frozen.
 
 **Definition:** The share of evaluated Receipts with a labelled total whose normalised total equals the label exactly. A missing, Unreadable or failed extraction counts as wrong. It is the main measure for comparing the VLM with the Baseline and for the Repair Loop hook.
 
@@ -1268,7 +1268,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Undated
 
-**Status:** Proposed, pending team decision.
+**Status:** Decided with [ADR 4](adr/m1-decisions.md#adr-4-missing-or-invalid-dates), accepted on 2026-12-26.
 
 **Definition:** The state of a posting whose Receipt has no valid date. It belongs to no month until a Reviewer adds the date.
 
