@@ -114,6 +114,11 @@ def test_val_10_one_failing_line():
     assert (result.line_results, result.line_rule) == ((PASS, FAIL), FAIL)
 
 
+def test_val_10_an_uncheckable_line_outweighs_a_passing_one():
+    result = check([line("24.000", "2", "12.000"), line("24.000", "2", "unreadable")], total="48.000")
+    assert (result.line_results, result.line_rule) == ((PASS, UNCHECKABLE), UNCHECKABLE)
+
+
 def test_val_10_a_failing_line_outweighs_an_uncheckable_one():
     result = check([line("24.000", "2", "unreadable"), line("24.000", "3", "12.000")], total="48.000")
     assert (result.line_results, result.line_rule) == ((UNCHECKABLE, FAIL), FAIL)
