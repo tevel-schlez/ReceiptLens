@@ -114,6 +114,11 @@ def test_val_10_one_failing_line():
     assert (result.line_results, result.line_rule) == ((PASS, FAIL), FAIL)
 
 
+def test_val_10_a_failing_line_outweighs_an_uncheckable_one():
+    result = check([line("24.000", "2", "unreadable"), line("24.000", "3", "12.000")], total="48.000")
+    assert (result.line_results, result.line_rule) == ((UNCHECKABLE, FAIL), FAIL)
+
+
 def test_val_10_lines_that_do_not_apply_are_ignored():
     assert check([line("24.000", "2", "12.000"), line("5.000")], total="29.000").line_rule is PASS
 
@@ -132,6 +137,13 @@ def test_val_10_line_discount(discount: str):
         ("0,225", "10.050", "not_printed", "2.262", FAIL),
         ("0,250", "10.050", "not_printed", "2.513", PASS),  # 2512.50 is half, so it rounds up
         ("0,250", "10.050", "not_printed", "2.512", FAIL),
+        ("0,250", "10.050", "not_printed", "2512.50", PASS),  # printed and calculated amounts round the same way
+        ("0,250", "-10.050", "not_printed", "-2.513", PASS),  # -2512.50: half up on the size, as in VAL-02
+        ("0,250", "-10.050", "not_printed", "-2.512", FAIL),
+        ("0,250", "-10.050", "not_printed", "-2512.50", PASS),
+        ("0,250", "10.050", "5.025", "-2.513", PASS),  # negative because of the line discount
+        ("0,335", "-10.050", "not_printed", "-3.367", PASS),  # -3366.75
+        ("0,225", "-10.050", "not_printed", "-2.261", PASS),  # -2261.25
         ("0,335", "10.050", "367", "3.000", PASS),  # with a line discount
     ],
 )
@@ -231,6 +243,19 @@ def test_val_13_rules_need_different_treatments():
 def test_val_13_tax_drops_out_of_the_equation(subtotal: str):
     result = check([line("24.000")], subtotal=subtotal, tax="2.400", total="24.000")
     assert (result.total_rule, result.tax_unverified) == (PASS, True)
+    assert result.tax_treatment is TaxTreatment.INCLUDED  # without a subtotal, `lines_include_tax` fits too
+
+
+def test_val_13_line_prices_include_tax_and_service_without_a_subtotal():
+    result = check([line("27.600")], tax="2.400", service_charge="1.200", total="27.600")
+    assert (result.total_rule, result.tax_treatment) == (PASS, TaxTreatment.LINES_INCLUDE_TAX_AND_SERVICE)
+    assert result.tax_unverified
+
+
+def test_val_13_a_tax_that_is_not_printed_is_not_unverified():
+    result = check([line("25.200")], service_charge="1.200", total="25.200")
+    assert (result.total_rule, result.tax_treatment) == (PASS, TaxTreatment.LINES_INCLUDE_TAX_AND_SERVICE)
+    assert not result.tax_unverified
 
 
 def test_failed_subtotal_rule_records_no_treatment():
@@ -238,6 +263,21 @@ def test_failed_subtotal_rule_records_no_treatment():
     assert (result.subtotal_rule, result.total_rule, result.tax_treatment) == (FAIL, PASS, None)
 
 
-def test_no_line_items_and_no_subtotal_cannot_be_checked():
-    result = check("not_printed", total="24.000")
-    assert (result.line_rule, result.subtotal_rule, result.total_rule) == (NOT_APPLICABLE, NOT_APPLICABLE, UNCHECKABLE)
+def test_val_12_neither_a_subtotal_nor_line_items_printed():
+    result = check("not_printed", tax="2.400", total="24.000")
+    assert (result.line_rule, result.subtotal_rule, result.total_rule) == (NOT_APPLICABLE, NOT_APPLICABLE, NOT_APPLICABLE)
+    assert (result.tax_treatment, result.tax_unverified) == (None, False)
+
+
+@pytest.mark.parametrize("state", ["unreadable", "not_extracted"])
+@pytest.mark.parametrize(
+    "name",
+    ["line_items", "subtotal", "discount", "tax", "service_charge", "other_charge", "printed_rounding", "total"],
+)
+def test_val_12_an_unknown_value_is_uncheckable_also_without_a_subtotal_and_line_items(name: str, state: str):
+    amounts = {"total": "24.000"} | ({} if name == "line_items" else {name: state})
+    assert check(state if name == "line_items" else "not_printed", **amounts).total_rule is UNCHECKABLE
+
+
+def test_val_08_a_total_that_is_not_printed_is_uncheckable_also_without_a_subtotal_and_line_items():
+    assert check("not_printed").total_rule is UNCHECKABLE
