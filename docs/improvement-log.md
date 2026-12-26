@@ -33,6 +33,26 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E11 — A case that the requirements did not settle was decided in the code
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: No scenario says what the Total Rule gives for a receipt that prints neither a subtotal nor Line Items. The agent chose `uncheckable` in the code, with a test, and did not ask. Later it proposed a second test for this result. That test only repeated what the code does. The general wording of VAL-07 gives `not_applicable`.
+- **Class**: `spec` — VAL-12 had no scenario for this case, and the agent guessed.
+- **Evidence**: `test_no_line_items_and_no_subtotal_cannot_be_checked` in 0c26f88, and point 3 of the critique in [m2-first-versions.md](m2-first-versions.md)
+- **What we did about it**: Shay asked for the exact wording of VAL-07 before deciding, and the agent withdrew its test. Shay chose `not_applicable` with the new Review Reason `arithmetic_not_applicable`. VAL-12 and POL-04 now have scenarios for it. The new tests take their expected results from the requirements.
+- **Did it work?**: yes. Six new test cases failed before the change and pass now. In a comparison of the old and the new code on 1,125,000 combinations of values, only this case changed. Such a Receipt went to Needs Review before as well, so none was Auto-posted wrongly. Lesson: when a case has no scenario, quote the requirement and ask before a test fixes the answer.
+
+### E10 — Decisions attributed to the wrong people
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: In the ADR texts prepared for a commit, the agent wrote that "the group agreed on the decisions of this ADR" about all of ADR 6. The group had agreed to only some of them. The default currency, the ambiguous markers and the Plausible Ranges were Shay's individual decisions. In ADR 4 the agent called keeping the accepted date formats Shay's individual decision, but the records do not say who decided it. In the draft of ADR 5 it gave the change of REV-07 to Roni, although #17 gives it to Shay.
+- **Class**: `context` — the journal and #17 had the right information, but the agent did not check every attribution against them.
+- **Evidence**: the final texts in e50daa7, and the group agreements of 2026-12-25 in the [journal](journal.md)
+- **What we did about it**: Shay found the mistakes while reviewing the diffs. ADR 6 now lists the group decisions and Shay's individual decisions separately, ADR 4 names nobody for the date formats, and the draft of ADR 5 gives REV-07 to Shay.
+- **Did it work?**: yes for these texts. The two ADR mistakes were corrected before the commit. Lesson: check each attribution against the journal before showing a diff.
+
 ### E9 — One cause reported for eight receipts without checking them
 
 - **Date**: 2026-12-25 (the error is from 2026-12-02)

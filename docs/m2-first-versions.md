@@ -30,6 +30,7 @@ Version 2 improves version 1. It does not replace the first version that #17 ask
 | 5. Handover | Shay | The version given to the agent, committed unchanged. The agent ran its tests only after the commit. | `5262f01` |
 | 6. Audit | Coding agent | The critique below. | None |
 | 7. Corrections | Coding agent, approved by Shay | The file description and the lost comments. The function did not change. | `174a820` |
+| 8. Case for a Total Rule that is `not_applicable` | Coding agent, decided by Shay | Point 3 of the critique. The agent added the Review Reason `arithmetic_not_applicable` and its case to the function, tests first. This part of `decide_posting` is not Shay's code. | `dfbac54` |
 
 The message of `5262f01` calls it the first version. It is the version after step 4. Because no earlier draft was kept, the corrections made with ChatGPT cannot be shown.
 
@@ -53,7 +54,7 @@ All 93 Posting Policy tests that were waiting for the function gave the right an
 ### What Shay changed or rejected
 
 - Changed: points 1 and 2 (`174a820`).
-- Not decided: point 3.
-- Kept for now: the tests and their `policy` marks.
+- Changed: point 3. It matters only for a receipt that prints neither a subtotal nor Line Items. The code gave `uncheckable`, but the general wording of VAL-07 gives `not_applicable`. *The agent proposed `uncheckable`; I chose `not_applicable` because, when neither a subtotal nor Line Items are printed, the Total Rule has no applicable comparison to perform.* I also asked for an explicit Review Reason, so that a Receipt cannot be eligible without a Total Rule that gives `pass`.
+- Removed later by the agent, at Shay's request: the `policy` marks of the tests, because every marked test passes. No test case was removed.
 
-Session log: to be linked after the export.
+Session log: [history/2026-12-25-shay-m2-core-00-index.md](../history/2026-12-25-shay-m2-core-00-index.md) (index of the three parts).
