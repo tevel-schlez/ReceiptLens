@@ -22,8 +22,6 @@ The system SHALL convert printed amount text to an Amount, an integer in the sma
 
 **Type:** functional.
 
-**Open decision:** IDR decimal places and rounding (ADR 6).
-
 #### Scenario: No separator
 - **WHEN** the printed amount is `100` on an IDR receipt
 - **THEN** it becomes `Amount(value=100, currency="IDR")`
@@ -36,6 +34,10 @@ The system SHALL convert printed amount text to an Amount, an integer in the sma
 - **WHEN** the printed amount is `25.000`, `25,000` or `25 000` on an IDR receipt
 - **THEN** it becomes `Amount(value=25000, currency="IDR")`
 
+#### Scenario: More than three digits before a single thousands separator
+- **WHEN** the printed amount is `1071.000` on an IDR receipt
+- **THEN** the Field is Unreadable, because at most three digits may come before a single thousands separator that is followed by exactly three digits
+
 #### Scenario: Repeated separator
 - **WHEN** the printed amount is `1.234.567` on an IDR receipt
 - **THEN** it becomes `Amount(value=1234567, currency="IDR")`
@@ -47,6 +49,10 @@ The system SHALL convert printed amount text to an Amount, an integer in the sma
 #### Scenario: Zero decimal part in IDR
 - **WHEN** the printed amount is `Rp 42000.00` on an IDR receipt
 - **THEN** it becomes `Amount(value=42000, currency="IDR")`, not 4200000
+
+#### Scenario: Fractional part in IDR
+- **WHEN** the printed amount is `Rp 5272.73` on an IDR receipt
+- **THEN** it is rounded to the nearest whole rupiah, half up, and becomes `Amount(value=5273, currency="IDR")`
 
 #### Scenario: Two kinds of separator
 - **WHEN** the printed amount is `1,234.50` or `1.234,50` on an ILS receipt
@@ -61,9 +67,11 @@ The system SHALL convert printed amount text to an Amount, an integer in the sma
 - **THEN** the Field is Unreadable
 
 ### Requirement: VAL-03 Currency is determined without conversion
-The system SHALL assign one currency to a Receipt from its printed marker, the configured meaning of an ambiguous marker, or the configured default, and SHALL record which source was used. It SHALL NOT convert between currencies.
+The system SHALL assign one supported currency to a Receipt from its printed marker, the configured meaning of an ambiguous marker, or, only when no marker is printed, the configured default, and SHALL record which source was used. It SHALL report `unsupported_currency` for a recognised marker of an unsupported currency. It SHALL NOT convert between currencies.
 
 **Type:** functional.
+
+**Open decision:** ADR 6: Unreadable and Not Extracted markers (Shay, 2026-12-25).
 
 #### Scenario: Clear marker
 - **WHEN** the receipt prints `Rp`
@@ -76,6 +84,55 @@ The system SHALL assign one currency to a Receipt from its printed marker, the c
 #### Scenario: Conflicting markers
 - **WHEN** the receipt prints markers of two different currencies
 - **THEN** the review reason `currency_conflict` is reported
+
+#### Scenario: Recognised marker of an unsupported currency
+- **WHEN** the receipt prints `€`, `£`, `USD`, `Euro` or `Swiss Franc`, in the currency marker or beside an amount, and that currency is not supported
+- **THEN** the review reason `unsupported_currency` is reported, and the default is not used
+
+#### Scenario: Unsupported marker beside a supported one
+- **WHEN** the receipt prints `€` and `Rp`, and EUR is not supported
+- **THEN** both `currency_conflict` and `unsupported_currency` are reported
+
+#### Scenario: Unreadable marker
+- **WHEN** the currency marker is Unreadable
+- **THEN** the Receipt has no currency, the default is not used, and no printed amount becomes an Amount
+- **AND** the Total Rule gives `uncheckable`, so the Receipt Needs Review with `arithmetic_uncheckable` (POL-04), and `unsupported_currency` is not reported
+
+#### Scenario: Text that is not a recognised marker
+- **WHEN** the currency marker is read as `xyz`
+- **THEN** it is Unreadable, and `unsupported_currency` is not reported
+
+#### Scenario: Marker Not Extracted
+- **WHEN** the currency marker is Not Extracted and no amount is printed with a marker
+- **THEN** the Receipt has no currency and the default is not used, because nothing shows that no marker is printed
+
+#### Scenario: Unrecognised text in the marker position
+- **WHEN** a unit price is printed as `xyz 5.000`
+- **THEN** `xyz` is an Unreadable marker, the Receipt has no currency, and the default is not used
+
+#### Scenario: Damaged currency name
+- **WHEN** a unit price is printed as `Eurc 5.000`, one letter away from `Euro`
+- **THEN** `Eurc` is an Unreadable marker, no currency is guessed, and the default is not used
+
+#### Scenario: Name of a supported currency
+- **WHEN** the total is printed as `45.500 Rupiah`
+- **THEN** the currency is IDR with source `printed`
+
+#### Scenario: Name shared by several currencies
+- **WHEN** an amount is printed as `Dollar 5.00` and no meaning is configured for `Dollar`
+- **THEN** the marker is Unreadable, the Receipt has no currency, and the default is not used
+
+#### Scenario: Ambiguous marker beside a clear one
+- **WHEN** the currency marker is read as `Rp $` and no meaning is configured for `$`
+- **THEN** the marker is Unreadable, the Receipt has no currency, and the default is not used
+
+#### Scenario: Ordinary text beside an amount
+- **WHEN** a unit price is printed as `TOTAL 5.000`, `TAX 5.000`, `ROUND 5.000`, `ROTI 5.000` or `5.000 T`, and no currency marker is printed
+- **THEN** that text is not a currency marker, and the currency is the configured default
+
+#### Scenario: Clear total without a currency
+- **WHEN** the total is clearly read and the Receipt has no currency
+- **THEN** the Total Rule gives `uncheckable`, and `missing_total` is not reported
 
 ### Requirement: VAL-04 Consistent separators
 The system SHALL report the review reason `inconsistent_separators` when amounts on one Receipt use the same separator with different meanings, or different separators with the same meaning. An amount without a separator is consistent with any.
@@ -104,7 +161,7 @@ The system SHALL report the review reason `total_out_of_range` when the total is
 - **THEN** `total_out_of_range` is reported
 
 ### Requirement: VAL-06 Date normalisation
-The system SHALL convert the printed date to a calendar date. It SHALL use the configured day and month order for ambiguous dates. When there is no valid date, the Receipt SHALL have no receipt date and the system SHALL record `missing_date`.
+The system SHALL convert the printed date to a calendar date. It SHALL use the configured day and month order for ambiguous dates. It SHALL NOT infer the century of a two-digit year. When there is no valid date, the Receipt SHALL have no receipt date and the system SHALL record `missing_date`.
 
 **Type:** functional.
 
@@ -116,8 +173,12 @@ The system SHALL convert the printed date to a calendar date. It SHALL use the c
 - **WHEN** the date is Not Printed, Unreadable, Not Extracted, invalid, in the future, or older than the configured limit
 - **THEN** the Receipt has no receipt date and `missing_date` is recorded
 
+#### Scenario: Two-digit year
+- **WHEN** the printed date is `25/04/27`
+- **THEN** the date is Unreadable, the Receipt has no receipt date, and `missing_date` is recorded
+
 ### Requirement: VAL-07 Rule Results
-Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can be computed, `not_applicable` when the receipt does not print what it needs, or `uncheckable` when a needed value is Unreadable or Not Extracted, or depends on an earlier failure.
+Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can be computed, `not_applicable` when the receipt does not print what it needs, or `uncheckable` when a needed value is Unreadable or Not Extracted, or depends on an earlier failure. A printed subtotal without Line Items is the one exception (VAL-11).
 
 **Type:** functional.
 
@@ -164,7 +225,7 @@ Arithmetic rules SHALL compare Amounts exactly, with no tolerance.
 - **THEN** the rule gives `fail`
 
 ### Requirement: VAL-10 Line Rule
-For each Line Item with a printed quantity, unit price and line amount, the system SHALL check that quantity x unit price - line discount equals the line amount. The receipt-level result SHALL be `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable, otherwise `pass` if any line passes, otherwise `not_applicable`.
+For each Line Item with a printed quantity, unit price and line amount, the system SHALL check that quantity x unit price - line discount, rounded half up to the decimal places of the currency, equals the line amount. The receipt-level result SHALL be `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable, otherwise `pass` if any line passes, otherwise `not_applicable`.
 
 **Type:** functional.
 
@@ -176,8 +237,28 @@ For each Line Item with a printed quantity, unit price and line amount, the syst
 - **WHEN** one line passes and the others are `not_applicable`
 - **THEN** the receipt-level Line Rule result is `pass`
 
+#### Scenario: Weighed item rounded up
+- **WHEN** a line on an IDR receipt prints quantity `0,335` and unit price `10.050`, which gives 3366.75
+- **THEN** a line amount of `3.367` gives `pass`, and `3.366` gives `fail`
+
+#### Scenario: Weighed item rounded down
+- **WHEN** a line on an IDR receipt prints quantity `0,225` and unit price `10.050`, which gives 2261.25
+- **THEN** a line amount of `2.261` gives `pass`, and `2.262` gives `fail`
+
+#### Scenario: Weighed item exactly halfway
+- **WHEN** a line on an IDR receipt prints quantity `0,250` and unit price `10.050`, which gives 2512.5
+- **THEN** a line amount of `2.513` gives `pass`, and `2.512` gives `fail`
+
+#### Scenario: Negative amount exactly halfway
+- **WHEN** a line on an IDR receipt prints quantity `0,250` and unit price `-10.050`, which gives -2512.5
+- **THEN** a line amount of `-2.513` gives `pass`, and `-2.512` gives `fail`
+
+#### Scenario: Weighed item in a currency with decimal places
+- **WHEN** a line on an ILS receipt prints quantity `0.335` and unit price `10.05`, which gives 3.36675
+- **THEN** a line amount of `3.37` gives `pass`, and `3.36` gives `fail`
+
 ### Requirement: VAL-11 Subtotal Rule
-The system SHALL check that line amounts, including priced sub-items and excluding voided items, equal the printed subtotal, the subtotal plus tax, or the subtotal plus tax and service charge.
+The system SHALL check that line amounts, including priced sub-items and excluding voided items, equal the printed subtotal, the subtotal plus tax, or the subtotal plus tax and service charge. When the receipt prints a subtotal but no Line Items, the rule SHALL give `uncheckable`.
 
 **Type:** functional.
 
@@ -193,12 +274,16 @@ The system SHALL check that line amounts, including priced sub-items and excludi
 - **WHEN** the subtotal is Not Printed
 - **THEN** the Subtotal Rule gives `not_applicable`
 
+#### Scenario: No Line Items printed
+- **WHEN** the Line Items are Not Printed, the subtotal is 24.000 and the total is 24.000
+- **THEN** the Subtotal Rule gives `uncheckable`, and the Receipt Needs Review with reason `arithmetic_uncheckable` although the subtotal and total agree
+
 #### Scenario: Unreadable line amount
 - **WHEN** a line amount is Unreadable and the subtotal is printed
 - **THEN** the Subtotal Rule gives `uncheckable`
 
 ### Requirement: VAL-12 Total Rule
-The system SHALL check that subtotal - discount + service charge + other charge + printed rounding, plus tax when tax is not already included, equals the printed total. When no subtotal is printed, it SHALL use the sum of line amounts and add only what the line prices do not already include.
+The system SHALL check that subtotal - discount + service charge + other charge + printed rounding, plus tax when tax is not already included, equals the printed total. When no subtotal is printed, it SHALL use the sum of line amounts and add only what the line prices do not already include. With neither subtotal nor Line Items printed, it SHALL give `not_applicable`, unless VAL-08 makes it `uncheckable`.
 
 **Type:** functional.
 
@@ -220,6 +305,14 @@ The system SHALL check that subtotal - discount + service charge + other charge 
 
 #### Scenario: Line failure without a subtotal
 - **WHEN** the subtotal is Not Printed and the Line Rule gives `fail`
+- **THEN** the Total Rule gives `uncheckable`
+
+#### Scenario: Neither a subtotal nor Line Items printed
+- **WHEN** the subtotal and the Line Items are Not Printed, tax is 2.400 and the total is 24.000
+- **THEN** the Total Rule gives `not_applicable`, and the Receipt Needs Review with reason `arithmetic_not_applicable` (POL-04)
+
+#### Scenario: Neither a subtotal nor Line Items printed, and tax Unreadable
+- **WHEN** the subtotal and the Line Items are Not Printed, and tax is Unreadable
 - **THEN** the Total Rule gives `uncheckable`
 
 #### Scenario: Unreadable subtotal

@@ -6,13 +6,13 @@ See [proposal.md](proposal.md) for motivation. There is no application code yet:
 
 - The brief requires separate deployable units, an event-sourced Ledger, typed model boundaries, and no LLM SDK import in the domain core.
 - [domain-model.md](../../../docs/domain-model.md) defines two bounded contexts, Extraction (untrusted) and Ledger (deterministic), with an anti-corruption layer between them.
-- The decisions below follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). ADR 2 (two posting outcomes, exact comparison) and ADR 8 (one Expense Category per Receipt) were decided by the group on 2026-12-05, and ADR 1 was not adopted. The other ADRs are `Proposed`.
+- The decisions below follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). ADR 2 (two posting outcomes, exact comparison) and ADR 8 (one Expense Category per Receipt) were decided by the group on 2026-12-05, and ADR 1 was not adopted. ADR 6 was accepted on 2026-12-25, and ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2 on 2026-12-26.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - Keep every posting decision reproducible from stored data.
-- Keep the decisions most likely to change (ADR 5 and ADR 12) each behind one boundary.
+- Keep the decision most likely to change (ADR 12) and the authorization of Reviewer actions (ADR 5, accepted) each behind one boundary.
 - Make repair measurable and possible to switch off.
 
 **Non-Goals:**
@@ -78,7 +78,7 @@ Normalisation, Arithmetic Validation, choice of change, repair classification an
 
 ### Model calls behind two interfaces
 
-An Extractor and a categorizer interface hide providers. Categorization is a separate LLM call behind the categorizer interface, not part of the Extractor. The VLM extractor and the Baseline implement the same Extractor, and each declares the Fields it extracts. Its raw output holds exactly the declared Fields and is validated at the boundary; deterministic code then completes it with Not Extracted for every other Field. Blind Extraction reuses the normal extraction request, which carries only the image, so it cannot leak a Rule Result. A Repair Attempt uses a separate, optional operation whose request names the violated rule or the Unreadable Field and has no field for any value. The Baseline does not support Repair Attempts. Details are in the [Shared Extractor Interface ADR](../../../docs/adr/shared-extractor-interface.md) (Proposed).
+An Extractor and a categorizer interface hide providers. Categorization is a separate LLM call behind the categorizer interface, not part of the Extractor. The VLM extractor and the Baseline implement the same Extractor, and each declares the Fields it extracts. Its raw output holds exactly the declared Fields and is validated at the boundary; deterministic code then completes it with Not Extracted for every other Field. Blind Extraction reuses the normal extraction request, which carries only the image, so it cannot leak a Rule Result. A Repair Attempt uses a separate, optional operation whose request names the violated rule or the Unreadable Field and has no field for any value. The Baseline does not support Repair Attempts. Details are in the [Shared Extractor Interface ADR](../../../docs/adr/shared-extractor-interface.md) (Accepted).
 
 ### Fields carry a state
 
@@ -86,9 +86,9 @@ Each Field holds printed text, a state, a normalised value and its source Extrac
 
 | State | Set by | Meaning | In arithmetic rules |
 | --- | --- | --- | --- |
-| read | extractor | A value was extracted | Its Amount |
+| read | extractor | A value was extracted | Its Amount. `uncheckable` if the Receipt has no currency (VAL-03; Shay's decision of 2026-12-25, not confirmed by the group) |
 | Not Printed | extractor | Not on the receipt | 0 only for the Fields VAL-08 lists; the subtotal, date and total follow their own rules |
-| Unreadable | extractor | On the receipt, cannot be read | `uncheckable` |
+| Unreadable | extractor, or deterministic code when the printed text cannot be normalised | On the receipt, cannot be read or normalised | `uncheckable` |
 | Not Extracted | deterministic code | The extractor does not extract this Field | `uncheckable`, like Unreadable |
 
 **Alternative:** nullable values. Rejected because null merges the absent states, which lead to different outcomes. **Alternative for the Baseline:** mark Fields it does not extract as Unreadable. Rejected because it would describe the image wrongly and inflate `unreadable_line_amount`.
@@ -96,6 +96,14 @@ Each Field holds printed text, a state, a normalised value and its source Extrac
 ### Tax Treatment search
 
 Arithmetic Validation tries the four treatments in a fixed order and records the first that satisfies the Subtotal Rule and Total Rule together. **Alternative:** test each rule separately. Rejected because B could pass with one treatment and C with another.
+
+### A subtotal without Line Items
+
+When the receipt prints a subtotal but no Line Items, the Subtotal Rule gives `uncheckable`, so the Receipt Needs Review (VAL-11). This is Shay's decision of 2026-12-25, approved by the group on 2026-12-26. **Alternative:** `not_applicable`, as for other values that the receipt does not print (VAL-07). Rejected because the Receipt could then be Auto-posted only because its subtotal and total agree.
+
+### Neither a subtotal nor Line Items
+
+When the receipt prints neither, the Total Rule has nothing to compare the total with. It gives `not_applicable`, and the Receipt Needs Review with `arithmetic_not_applicable` (VAL-12, POL-04). Repair does not start for it (REP-01). This is Shay's decision of 2026-12-25, approved by the group on 2026-12-26. **Alternative:** `uncheckable`, which needs no new review reason. Rejected because the general wording of VAL-07 gives `not_applicable` when the receipt does not print what a rule needs.
 
 ### Repair order and evidence
 
@@ -114,7 +122,11 @@ The arithmetic results, not only `fail`, trigger repair. A Receipt that would al
 
 The full list is in the glossary's Needs Review entry, one reason for each failed Auto-posted condition (AP-1 to AP-8), plus `duplicate`, `processing_failed` and `missing_date`. The group adopted it on 2026-12-05. The conditions that ADR 2 first proposed for a third outcome (`line_rule_failed`, `repaired_amount`, `inconsistent_separators` and `no_category`) are Needs Review reasons (POL-06).
 
-`missing_date` never changes the decision. It is stored in every decision record and shown as a review reason when the Receipt is in the Review Queue for another reason.
+On 2026-12-25 the group agreed that a recognised currency we do not support Needs Review (ADR 6). Shay added one reason to the list for it, `unsupported_currency` (AP-6). Shay also decided that it is not only an internal code: the user is told that the printed currency is not supported (REV-02, POL-05). The group has not confirmed that part.
+
+On the same day Shay added `arithmetic_not_applicable` (AP-3), so that a Receipt cannot be Auto-posted without a Total Rule that gives `pass`. The group approved it on 2026-12-26.
+
+`missing_date` never changes the decision. Every decision record says whether a valid date was found. `missing_date` is a review reason only when the Receipt is in the Review Queue for another reason.
 
 ### Receipt Status
 
@@ -136,21 +148,21 @@ A posting holds the single `expense_category` of its Receipt and the category li
 
 ### Changing a posted Receipt (ADR 12)
 
-Follows the team documents: a reversal and a new posting, only when the Correction changes what the active posting records (LED-09). The Correction, the corrected Receipt Fields, the reversal and the new posting are written in one database transaction. Every Ledger write for a Receipt (automatic posting, confirmation, Correction, rejection) locks that Receipt's row and checks its expected status, active posting and version, so a repeated or concurrent action cannot create a second active posting (LED-16). Only the Ledger module knows this. Other modules ask it to apply a Correction, so switching to amendments changes one module and the two matching requirements in `expense-ledger`. Details, including the 100 ILS to 110 ILS example, are in the [Event-Sourced Ledger ADR](../../../docs/adr/event-sourced-ledger.md) (Proposed).
+Follows the team documents: a reversal and a new posting, only when the Correction changes what the active posting records (LED-09). The Correction, the corrected Receipt Fields, the reversal and the new posting are written in one database transaction. Every Ledger write for a Receipt (automatic posting, confirmation, Correction, rejection) locks that Receipt's row and checks its expected status, active posting and version, so a repeated or concurrent action cannot create a second active posting (LED-16). Only the Ledger module knows this. Other modules ask it to apply a Correction, so switching to amendments changes one module and the two matching requirements in `expense-ledger`. Details, including the 100 ILS to 110 ILS example, are in the [Event-Sourced Ledger ADR](../../../docs/adr/event-sourced-ledger.md) (Accepted).
 
 ### Who can decide (ADR 5)
 
-The application layer receives an authenticated actor with a role and checks it on every confirm, reject and Correction. The specs do not say how authentication works. The proposed mechanism is a secret typed at confirmation. **Alternatives** are in ADR 5.
+A Reviewer confirms, rejects and applies a Correction only in the GUI, logged in with their own user account. The CLI and MCP do not offer these actions. The application layer receives an authenticated actor with a role and checks it on every confirm, reject and Correction, because the GUI alone is not the protection (REV-07). The login is enough: the password is not asked again for each action. The group approved this with ADR 5, accepted on 2026-12-26. **Alternatives** are in ADR 5.
 
 ### Amounts
 
-Integers in the smallest unit, as in the glossary. Each currency has a configured number of decimal places: 2 for ILS, and 0 for IDR until the team decides (ADR 6).
+Integers in the smallest unit, as in the glossary. Each currency has a configured number of decimal places: 2 for ILS, and 0 for IDR, rounded half up (ADR 6, decided 2026-12-25). The Line Rule rounds its calculated amount the same way before the exact comparison (VAL-10).
 
 ## Risks / Trade-offs
 
 - **The four Tax Treatments admit wrong Extractions** → Report precision per treatment and narrow the list if needed.
 - **Exact comparison fails a correct Receipt that rounds without printing a rounding line** → Measured: 2 of 100 CORD dev receipts (`domain-model.md` §10). They Need Review, which the group accepted.
-- **Whole-rupiah rounding with exact comparison can fail a correct Receipt by 1** → Settle the smallest unit for IDR (ADR 6) in task 1.2.
+- **Whole-rupiah rounding with exact comparison can fail a correct Receipt by 1** → Accepted in ADR 6 (2026-12-25): 5 of 600 CORD `dev` receipts have a meaningful fraction, and 2 decimal places changed none of their results.
 - **The model confuses Not Printed and Unreadable** → Test with smudged-subtotal images; ADR 3 treats a change to Not Printed as `risky`.
 - **Blind Extractions repeat the same mistake** → Agreement alone never applies a change.
 - **A Repair Attempt fits its answer to the named rule** → The target is withheld, two independent rules are required, and precision is reported per repair source.

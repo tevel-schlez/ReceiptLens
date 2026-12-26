@@ -52,6 +52,26 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-25 — M2 start: decisions, predictions and project setup (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-25 |
+| Start | 00:13 |
+| End | (session in progress) |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Predictions
+
+**Prediction: gold-label ceiling** (written before the run, 2026-12-25 00:31, Shay Hahiashvili). The run applies the ADR 2 rules, exact, to the CORD labels of `dev_train` (500) and of all 600 `dev` receipts.
+
+> Prediction for dev_train (500): 450 receipts will pass. I did not split the other 50 between fail and not checkable. For all 600, that makes 540 with the known 90. That is the same pass rate as on dev_validation (90%).
+
+**Prediction: fractional amounts, for ADR 6** (written before the run, 2026-12-25 01:24, Shay Hahiashvili). The run counts the `dev` receipts (600) whose CORD labels have at least one amount with a meaningful fractional part. Amounts such as `42000.00` are counted separately and are not part of the predicted number.
+
+> My prediction: about 300 of the 600 dev receipts have at least one fractional amount.
+
 ### 2026-12-07 — README overview, decision summary and instructions (B3)
 
 | Field | Value |

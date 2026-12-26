@@ -1,0 +1,21 @@
+[tool.uv.workspace]
+members = ["services/core", "services/ai"]
+
+[dependency-groups]
+dev = ["pyright==1.1.414", "pytest==9.2.0", "receiptlens-core", "receiptlens-ai"]
+
+[tool.uv.sources]
+receiptlens-core = { workspace = true }
+receiptlens-ai = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["services", "data", "eval"]
+pythonpath = ["eval"]
+addopts = "--import-mode=importlib"
+
+[tool.pyright]
+include = ["services", "data", "eval"]
+extraPaths = ["eval"]
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"

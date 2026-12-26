@@ -2,11 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-12-07 |
 | Author | Aviel Pertsovsky |
 | Deciders | Whole team |
-| Decides | [ADR 7](m1-decisions.md#adr-7-dataset-split-and-thresholds) (dataset split, sealing discipline, and draft M1 thresholds), once accepted |
+| Approval | Approved by the group on 2026-12-26. The thresholds stay drafts until `eval/contract.yaml` is frozen, and the [open points](#open-points) stay open. |
+| Decides | [ADR 7](m1-decisions.md#adr-7-dataset-split-and-thresholds) (dataset split, sealing discipline, and draft M1 thresholds) |
 | Depends on | [verifiability.md](../verifiability.md) (§6–§8), [domain-model.md](../domain-model.md) (§10 CORD v2 evidence), [m1-decisions.md](m1-decisions.md) (`ADR 2`, `ADR 8` decided) |
 | Related | [data/README.md](../../data/README.md), [data/manifests/cord_v2_splits.json](../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../data/fetch_cord.py), [eval/contract.yaml](../../eval/contract.yaml), OpenSpec change [receiptlens-core-flow](../../openspec/changes/receiptlens-core-flow/proposal.md) (`EXT-01`, `EXT-03`, `EXT-06`, `POL-09`, `REP-02`, `REP-10`) |
 

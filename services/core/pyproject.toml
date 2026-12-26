@@ -1,0 +1,10 @@
+[project]
+name = "receiptlens-core"
+version = "0.1.0"
+description = "ReceiptLens deterministic core. It must not depend on any LLM library."
+requires-python = ">=3.13"
+dependencies = ["pydantic>=2.14,<3"]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
