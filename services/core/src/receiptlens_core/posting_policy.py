@@ -12,6 +12,7 @@ from receiptlens_core.arithmetic import (
     normalise,
     validate_arithmetic,
 )
+from receiptlens_core.expense_category import ExpenseCategory
 from receiptlens_core.extraction import (
     ExtractionResult,
     ExtractorFailure,
@@ -28,20 +29,6 @@ from receiptlens_core.receipt_checks import (
 )
 
 POLICY_VERSION = "v1"  # as in the Decision Record example of the glossary
-
-
-class ExpenseCategory(StrEnum):
-    """In the order that settles a tie on a mixed Receipt (CAT-06)."""
-
-    MEALS = "meals"
-    GROCERIES = "groceries"
-    HOUSEHOLD = "household"
-    HEALTH_PERSONAL = "health_personal"
-    OFFICE = "office"
-    ELECTRONICS = "electronics"
-    CLOTHING = "clothing"
-    TRANSPORT = "transport"
-    OTHER = "other"
 
 
 class RepairClassification(StrEnum):

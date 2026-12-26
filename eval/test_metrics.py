@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 from receiptlens_core.arithmetic import ArithmeticResult, RuleResult, TaxTreatment
+from receiptlens_core.expense_category import ExpenseCategory
 from receiptlens_core.extraction import Extracted, ExtractionRequest, ExtractorFailure, ExtractorOutput, FieldName, RawExtraction
 from receiptlens_core.posting_policy import (
     DecisionRecord,
-    ExpenseCategory,
     PostingDecision,
     PostingOutcome,
     Repair,

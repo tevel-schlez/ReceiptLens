@@ -28,10 +28,10 @@ from receiptlens_core.arithmetic import (
     TaxTreatment,
     validate_arithmetic,
 )
+from receiptlens_core.expense_category import ExpenseCategory
 from receiptlens_core.extraction import FieldState
 from receiptlens_core.posting_policy import (
     CheckedReceipt,
-    ExpenseCategory,
     PostingOutcome,
     Repair,
     RepairClassification,

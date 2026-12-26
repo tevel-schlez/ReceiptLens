@@ -16,10 +16,10 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from receiptlens_core.expense_category import ExpenseCategory
 from receiptlens_core.extraction import ExtractorDescriptor, ExtractorFailure, ExtractorOutput, FieldName, complete
 from receiptlens_core.posting_policy import (
     DecisionRecord,
-    ExpenseCategory,
     PostingOutcome,
     Repair,
     check_receipt,

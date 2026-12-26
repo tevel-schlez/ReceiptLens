@@ -11,6 +11,7 @@ from itertools import product
 import pytest
 
 from receiptlens_core.arithmetic import RuleResult, TaxTreatment
+from receiptlens_core.expense_category import ExpenseCategory
 from receiptlens_core.extraction import (
     ExtractionResult,
     ExtractorFailure,
@@ -23,7 +24,6 @@ from receiptlens_core.extraction import (
 from receiptlens_core.posting_policy import (
     CheckedReceipt,
     DecisionRecord,
-    ExpenseCategory,
     PostingDecision,
     PostingOutcome,
     Repair,

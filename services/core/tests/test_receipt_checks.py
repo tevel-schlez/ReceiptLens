@@ -10,9 +10,10 @@ import pytest
 
 from receiptlens_core.amounts import DECIMAL_PLACES, Amount
 from receiptlens_core.arithmetic import RuleResult, normalise, validate_arithmetic
+from receiptlens_core.expense_category import ExpenseCategory
 from receiptlens_core.extraction import ExtractionResult, FieldName, FieldState, FieldValue
 from receiptlens_core.iso_4217 import OFFICIAL_NAMES
-from receiptlens_core.posting_policy import ExpenseCategory, PostingOutcome, check_receipt, decide_posting, record_decision
+from receiptlens_core.posting_policy import PostingOutcome, check_receipt, decide_posting, record_decision
 from receiptlens_core.receipt_checks import (
     INITIAL_SETTINGS,
     CheckSettings,
