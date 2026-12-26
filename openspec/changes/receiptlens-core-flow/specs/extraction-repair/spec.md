@@ -13,6 +13,8 @@ The system SHALL start repair only when the arithmetic results of a schema-valid
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Failing rule
 - **WHEN** the Subtotal Rule gives `fail`
 - **THEN** repair starts
@@ -26,7 +28,9 @@ Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, a
 
 **Type:** constraint (course brief).
 
-**Open decision:** ADR 3 (conflict 6): whether Blind Extractions are adopted.
+**Priority:** Must.
+
+**Open decision:** Blind Extractions, ADR 3 (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Limit reached
 - **GIVEN** a Repair Limit of 2, with Blind Extractions switched off
@@ -63,7 +67,9 @@ When Blind Extractions are configured, the system SHALL make them before any Rep
 
 **Type:** functional.
 
-**Open decision:** ADR 3 (conflict 6).
+**Priority:** Should.
+
+**Open decision:** ADR 3, conflict 6 (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Blind request
 - **WHEN** a Blind Extraction is made
@@ -74,7 +80,9 @@ The system SHALL only apply a Candidate Value from Blind Extractions that was re
 
 **Type:** functional.
 
-**Open decision:** ADR 3 (conflict 6).
+**Priority:** Should.
+
+**Open decision:** ADR 3, conflict 6 (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Value never read
 - **WHEN** only a value that appeared in no Extraction would make the rules pass
@@ -89,7 +97,9 @@ From Blind Extractions, the system SHALL apply a change only when exactly one ch
 
 **Type:** functional.
 
-**Open decision:** ADR 3 (conflict 6).
+**Priority:** Should.
+
+**Open decision:** ADR 3, conflict 6 (Tevel, #18, due 2026-12-30).
 
 #### Scenario: One possible change
 - **WHEN** exactly one Candidate Value for one line amount makes all needed rules pass
@@ -104,7 +114,9 @@ A Repair Attempt SHALL give the model the image and the violated rule, or the Un
 
 **Type:** functional.
 
-**Open decision:** ADR 3 (conflict 6).
+**Priority:** Must.
+
+**Open decision:** ADR 3, conflict 6 (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Target is withheld
 - **WHEN** a Repair Attempt is made because the subtotal and the line amounts differ
@@ -124,6 +136,8 @@ The system SHALL determine what a repair changed by comparing it with the first 
 
 **Type:** constraint (model output is untrusted, AGENTS.md).
 
+**Priority:** Must.
+
 #### Scenario: Unreported change
 - **WHEN** a Repair Attempt also changes a tax Amount
 - **THEN** the change is recorded even if the model does not mention it
@@ -133,7 +147,9 @@ The system SHALL classify every repair that makes the needed rules pass by the e
 
 **Type:** functional.
 
-**Open decision:** ADR 3 (conflict 6).
+**Priority:** Must.
+
+**Open decision:** ADR 3, conflict 6 (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Quantity only
 - **WHEN** a repair changes only a quantity or unit price and the Subtotal Rule and Total Rule results are unchanged
@@ -168,7 +184,9 @@ The system SHALL record the repair source of every repair: `blind_extraction` or
 
 **Type:** functional.
 
-**Open decision:** ADR 3 (conflict 6).
+**Priority:** Must.
+
+**Open decision:** ADR 3, conflict 6 (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Same evidence, different source
 - **WHEN** one Receipt is repaired by a Blind Extraction and another by a Repair Attempt, and both repairs are classified `two_rules`
@@ -179,6 +197,8 @@ The system SHALL store every Blind Extraction and Repair Attempt with its output
 
 **Type:** quality attribute (auditability, measurability).
 
+**Priority:** Must.
+
 #### Scenario: Measure the Repair Loop
 - **WHEN** an evaluation runs with repair off, with Repair Attempts only, with Blind Extractions only, and with both steps
 - **THEN** total exact match, Auto-post Precision, Auto-post Coverage, tokens and cost can be reported for each, and Auto-post Precision can be broken down by repair source and repair classification
@@ -187,6 +207,8 @@ The system SHALL store every Blind Extraction and Repair Attempt with its output
 The count of Blind Extractions and Repair Attempts SHALL hold for the Receipt across processing restarts. A repair call that was started SHALL count even if processing stopped before its result was saved, and processing the Receipt again SHALL NOT reset the count.
 
 **Type:** constraint (course brief: bounded budget).
+
+**Priority:** Must.
 
 #### Scenario: Processing restarts during repair
 - **GIVEN** a Repair Limit of 4, and a Receipt whose processing stopped after 3 repair calls were started
@@ -198,7 +220,9 @@ Every Repair Attempt, and every Blind Extraction if adopted, SHALL consume one c
 
 **Type:** constraint (course brief: bounded budget).
 
-**Open decision:** outcome of a failed repair call (Shared Extractor Interface ADR, question 2).
+**Priority:** Must.
+
+**Open decision:** Shared Extractor Interface ADR, question 2 (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Failed repair calls still count
 - **GIVEN** a Repair Limit of 2, with Blind Extractions switched off

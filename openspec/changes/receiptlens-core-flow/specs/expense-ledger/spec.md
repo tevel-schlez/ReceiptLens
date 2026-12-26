@@ -11,6 +11,8 @@ The system SHALL keep exactly one Ledger, and writing to it SHALL NOT use AI.
 
 **Type:** constraint (AGENTS.md).
 
+**Priority:** Must.
+
 #### Scenario: Model is unavailable
 - **WHEN** no model provider is available
 - **THEN** a Reviewer can still confirm, correct, query and export
@@ -20,6 +22,8 @@ The system SHALL post a Receipt only when the Posting Policy decides it is eligi
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Receipt that Needs Review
 - **WHEN** an Agent calls `post_to_ledger` for a Receipt that Needs Review
 - **THEN** the system returns a structured error with the review reasons and posts nothing
@@ -28,6 +32,8 @@ The system SHALL post a Receipt only when the Posting Policy decides it is eligi
 The system SHALL write a posting Ledger Entry and the Receipt's new status in one atomic write: both or neither (INV-9). A Receipt SHALL have status `auto_posted` or `posted` only while it has exactly one active posting.
 
 **Type:** quality attribute (data integrity).
+
+**Priority:** Must.
 
 #### Scenario: Automatic posting is written
 - **WHEN** the Posting Policy decides a Receipt is eligible for Auto-posted and the write succeeds
@@ -41,6 +47,8 @@ The system SHALL write a posting Ledger Entry and the Receipt's new status in on
 If a posting write fails, nothing SHALL be written and the Receipt SHALL keep its previous status. Posting SHALL run again up to the configured number of posting runs within the current Delivery Attempt. When the posting runs are used up during automatic processing, the current Delivery Attempt SHALL fail (ING-06): the Receipt is processed again if Delivery Attempts remain, and gets `processing_failed` only when they are exhausted.
 
 **Type:** quality attribute (reliability).
+
+**Priority:** Must.
 
 #### Scenario: Ledger write fails
 - **WHEN** the Posting Policy decides a Receipt is eligible for Auto-posted and the Ledger write fails
@@ -75,6 +83,8 @@ A posting SHALL record the Receipt, its printed or corrected total, currency, re
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Automatic posting
 - **WHEN** a Receipt is Auto-posted
 - **THEN** its posting holds the total from the Receipt and is recorded as posted by the system
@@ -84,6 +94,8 @@ A Receipt SHALL have at most one active posting.
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Post twice
 - **WHEN** a Receipt that already has an active posting is posted again
 - **THEN** no second active posting is created
@@ -92,6 +104,8 @@ A Receipt SHALL have at most one active posting.
 A posting SHALL hold exactly one Expense Category, which applies to its whole total. A posting SHALL NOT be split by category, and a Receipt SHALL NOT be posted without an Expense Category.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: Mixed Receipt
 - **WHEN** a Receipt with line amounts of 60 for groceries and 40 for stationery and a total of 110 is posted with the Expense Category `groceries`
@@ -106,6 +120,8 @@ Every change to the Ledger SHALL keep its full history and SHALL be possible to 
 
 **Type:** constraint (append-only Ledger, AGENTS.md).
 
+**Priority:** Must.
+
 #### Scenario: View history
 - **WHEN** a user requests the history of a Receipt
 - **THEN** every posting, reversal, Correction, confirmation and rejection is returned in order with its actor, interface, time and source proposal, if any
@@ -115,7 +131,9 @@ When a Correction changes the total, currency, receipt date or Expense Category 
 
 **Type:** functional.
 
-**Open decision:** ADR 12. Reversal plus new posting is the proposed mechanism; amendment is the alternative.
+**Priority:** Must.
+
+**Open decision:** ADR 12, alternative: amendment (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Corrected total
 - **WHEN** a Reviewer corrects the total of a posted Receipt from 54.500 to 45.500
@@ -150,7 +168,9 @@ A reversal SHALL cancel exactly one posting, with the same total, currency and E
 
 **Type:** functional.
 
-**Open decision:** ADR 5 (conflict 8).
+**Priority:** Must.
+
+**Open decision:** ADR 5, conflict 8 (Shay, #17, due 2026-12-30).
 
 #### Scenario: Reversal in a Correction
 - **WHEN** a Correction replaces a posting of 110 under `groceries`
@@ -165,7 +185,9 @@ Monthly queries and exports SHALL include active postings by receipt date, leave
 
 **Type:** functional.
 
-**Open decision:** ADR 4 (conflict 7).
+**Priority:** Should.
+
+**Open decision:** ADR 4, conflict 7 (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Undated posting
 - **WHEN** a March report is requested and one Undated posting of 20.000 exists
@@ -180,6 +202,8 @@ The system SHALL show totals separately for each currency.
 
 **Type:** functional.
 
+**Priority:** Should.
+
 #### Scenario: Two currencies
 - **WHEN** a month contains IDR and ILS postings
 - **THEN** the report shows one total for each and no combined total
@@ -188,6 +212,8 @@ The system SHALL show totals separately for each currency.
 Each export SHALL record the Ledger position it was made from, and SHALL be reproducible from that position.
 
 **Type:** quality attribute (auditability).
+
+**Priority:** Should.
 
 #### Scenario: Export after a Correction
 - **WHEN** a posting is corrected after an export and the export is requested again at its recorded position
@@ -204,6 +230,8 @@ CSV exports SHALL NOT contain receipt text that a spreadsheet program would run 
 
 **Type:** quality attribute (security).
 
+**Priority:** Must.
+
 #### Scenario: Formula in a Merchant name
 - **WHEN** a Merchant name is `=HYPERLINK("http://example.com")`
 - **THEN** the exported cell is stored as text
@@ -213,7 +241,9 @@ A Reviewer's Correction, confirmation or rejection that is sent again SHALL be a
 
 **Type:** quality attribute (data integrity).
 
-**Open decision:** Event-Sourced Ledger ADR (Proposed).
+**Priority:** Must.
+
+**Open decision:** Event-Sourced Ledger ADR (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Correction sent twice
 - **WHEN** the same Correction request of a Reviewer arrives twice, because the first reply was lost

@@ -81,6 +81,136 @@ The glossary and domain model were aligned with the 2026-12-05 decisions in [PR 
 
 `model-gateway`, `application-api`, `cli`, `web-gui`, `agent-tools` and `extraction-evaluation`.
 
+## User stories
+
+Stories say who needs a behaviour and why; the requirements say what the system does. Each acceptance criterion cites the requirement that states it, so the scenarios in the specs stay the only place where behaviour is defined. A story's priority is the highest priority (MoSCoW) among the requirements its criteria cite. Story IDs, like requirement IDs, are never reused: `US-R` for the Reviewer, `US-A` for the Agent and `US-M` for misuse cases.
+
+The Agent stories and US-M1 depend on ADR 5, which decides how an Agent is told apart from a Reviewer (Shay, #17, due 2026-12-30), as REV-07 and REV-09 do.
+
+### Reviewer
+
+#### US-R1 Work the Review Queue (Must)
+
+As a Reviewer, I want to see every Receipt that Needs Review, oldest first, with all its review reasons, so that the Receipts that waited longest are handled first and I know why each one needs me.
+
+- The queue lists every Receipt that Needs Review, oldest first (REV-01).
+- Each Receipt shows all its review reasons (REV-01, POL-07).
+- A Receipt queued for another reason also shows `missing_date`, so that I can add the date (POL-07).
+- A Receipt leaves the queue when I confirm or reject it (REV-01).
+
+#### US-R2 Check a Receipt against its evidence (Must)
+
+As a Reviewer, I want to see a Receipt's image next to its Fields, Rule Results and repair changes, so that I can decide on it without another tool.
+
+- I see the image, Fields, Rule Results, review reasons, repair changes with their repair source, and Proposed Corrections (REV-02).
+- For a repaired value, I see the first extracted value, the repaired value, and whether it came from a Blind Extraction or a Repair Attempt (REV-02).
+- I can find the Extraction behind any Field, with its extractor, model and prompt version (EXT-07).
+- I can see each Auto-posted condition and its result for the decision (POL-08).
+- After the image retention period, I see that the image was deleted and when, and the Fields are still shown (REV-02, ING-10).
+
+#### US-R3 Correct a Field and see the new Rule Results (Must)
+
+As a Reviewer, I want to correct a misread value and see the arithmetic again at once, so that I know whether my Correction makes the Receipt consistent.
+
+- Each change is stored as a Correction with the Field, old value, new value, me, the time and an optional reason (REV-03).
+- Undoing a Correction stores a new Correction, and the first one remains (REV-03).
+- After a Correction, normalisation and Arithmetic Validation run again, with no model call and no repair (REV-04).
+- A Correction that makes every rule pass does not post the Receipt; it still waits for my decision (REV-04).
+
+#### US-R4 Confirm or reject a Receipt (Must)
+
+As a Reviewer, I want to confirm or reject a Receipt that Needs Review, so that the Ledger holds only totals that the arithmetic or a person stands behind.
+
+- Confirming posts the Receipt with me recorded, sets `posted` in the same atomic write, and removes it from the queue (REV-05, LED-03).
+- A Receipt without a total or an Expense Category cannot be confirmed (REV-05, LED-07).
+- Confirming a Receipt whose rules still fail stores the failed rules with the confirmation (REV-05).
+- Rejecting sets `rejected`, appends no Ledger Entry, and removes the Receipt from the queue (REV-06).
+- I confirm one Receipt at a time (REV-08).
+- A confirmation or rejection that is sent twice is applied once (LED-16).
+
+#### US-R5 Correct a posted Receipt without losing its history (Must)
+
+As a Reviewer, I want to correct a Receipt after it was posted, so that a mistake found later is fixed while the Ledger still shows what was posted before.
+
+- A Correction to the total, currency, receipt date or Expense Category appends a reversal and a new posting, written together with the Correction (LED-09).
+- A Correction that changes none of these appends no Ledger Entry (LED-09).
+- No Ledger Entry is ever updated or deleted, and every change can be undone (LED-08).
+- The reversal cancels exactly one posting, with the same total, currency and Expense Category (LED-10).
+- An action made from an outdated view of the Receipt is refused and writes nothing, and the Receipt never has two active postings (LED-16).
+
+#### US-R6 Report a month and export it (Must, from LED-15)
+
+As a Reviewer, I want monthly totals and an export I can reproduce, so that the Ledger can be checked and shared.
+
+- Monthly totals include active postings by receipt date, leave out Undated postings, and state their number and total (LED-11).
+- I get a list of Undated postings so that I can add their dates (LED-11).
+- Totals are shown separately for each currency (LED-12).
+- Each export records the Ledger position it was made from and can be made again from it (LED-14).
+- A CSV export never contains receipt text that a spreadsheet program would run as a formula (LED-15).
+
+#### US-R7 Apply an Agent's Proposed Correction (Should)
+
+As a Reviewer, I want to apply a Proposed Correction that an Agent made, so that I can accept its work without typing the values again.
+
+- A Proposed Correction changes nothing on the Receipt until I apply it (REV-09).
+- Applying it stores a Correction that names me and the proposal it came from (REV-09).
+
+#### US-R8 Find repeated extraction errors (Should)
+
+As a Reviewer, I want my Corrections, confirmations and rejections kept with what caused them, so that the team can find repeated extraction errors and fix the prompt or the extractor.
+
+- Each Correction, confirmation and rejection is available with its Extraction, review reasons, repair classification and repair source (REV-10).
+- Each exported Correction links to the model, prompt version and review reasons of its Receipt (REV-10).
+
+### Agent
+
+#### US-A1 Read the Review Queue and a Receipt (priority set by `agent-tools`)
+
+As an Agent, I want to read the Review Queue and the review information of a Receipt, so that I can find values worth a Proposed Correction.
+
+- I can list the Review Queue with each Receipt's review reasons (requirement in `agent-tools`).
+- I can read a Receipt's image, Fields, Rule Results, review reasons, repair changes and Proposed Corrections (requirement in `agent-tools`).
+- I never receive the identity of a Reviewer, including the Reviewer of a Correction (requirement in `agent-tools`).
+
+**Gap:** no requirement in this change gives an Agent read access, because REV-01 and REV-02 name only a Reviewer. The requirement belongs to the `agent-tools` change (Tevel, not yet written), which also defines the MCP and CLI tools. The agreed scope for it is everything a Reviewer sees except people. What an Agent reads goes to the Agent's own model provider, which EXT-08 and EXT-09 do not cover; ADR 14 is to record this as a risk.
+
+#### US-A2 Propose a Correction and preview it (Should)
+
+As an Agent, I want to propose a Correction and preview its Rule Results, so that a Reviewer gets a checked suggestion and nothing changes until a person accepts it.
+
+- I can make a Proposed Correction for a Receipt (REV-09).
+- A preview returns the resulting Rule Results and stores nothing (REV-09).
+- My proposal does not change the Receipt or its outcome: even a proposal that makes every rule pass leaves the Receipt in the Review Queue, not posted (REV-09).
+
+### Misuse cases
+
+#### US-M1 An Agent tries to decide a Receipt (Must)
+
+An Agent, or a request that only claims to come from a person, tries to confirm, reject, correct or reverse. It may do so by mistake, or because text printed on a receipt told the Agent to.
+
+- An Agent's confirmation, rejection or Correction is refused with a permission error, and the Receipt is unchanged (REV-07).
+- A request that states it comes from a person but has no Reviewer authentication is refused (REV-07).
+- An Agent cannot reverse a posting (LED-10).
+- A request to confirm several Receipts at once is refused, and none of them changes (REV-08).
+
+### Traceability
+
+| Story | Priority | Requirements |
+| --- | --- | --- |
+| US-R1 | Must | REV-01, POL-07 |
+| US-R2 | Must | REV-02, EXT-07, POL-08, ING-10 |
+| US-R3 | Must | REV-03, REV-04 |
+| US-R4 | Must | REV-05, REV-06, REV-08, LED-03, LED-07, LED-16 |
+| US-R5 | Must | LED-08, LED-09, LED-10, LED-16 |
+| US-R6 | Must (from LED-15) | LED-11, LED-12, LED-14, LED-15 |
+| US-R7 | Should | REV-09 |
+| US-R8 | Should | REV-10 |
+| US-A1 | Set by `agent-tools` | None yet (gap, see US-A1) |
+| US-A2 | Should | REV-09 |
+| US-M1 | Must | REV-07, REV-08, LED-10 |
+
+**Not covered by any story:** every `human-review` requirement is covered. In `expense-ledger`, LED-01, LED-02, LED-04, LED-05 and LED-06 have no Reviewer or Agent acting: they constrain automatic posting and are checked through their claims in `docs/verifiability.md`. The other capabilities (ING, EXT, VAL, REP, CAT, POL) run without a person or Agent acting, apart from the requirements cited above.
+
 ## Notes for verification (#4)
 
 - **Dates do not affect the outcome.** CORD v2 has no date labels, so the Extraction of dates cannot be scored on it. A missing date therefore does not change the posting decision (POL-03): the posting is Undated and is listed for a Reviewer (LED-11). Auto-post Coverage and Auto-post Precision do not depend on dates and are computed with the production configuration (POL-09). Date accuracy needs another dataset, such as SROIE, or stays unmeasured.

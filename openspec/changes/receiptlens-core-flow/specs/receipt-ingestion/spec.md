@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Accepts receipt images, stores them unchanged, detects Duplicates and starts processing, so that every Receipt can be traced to its source image and every accepted Receipt is either processed or already in the Review Queue.
+Accepts receipt images, stores them unchanged, detects Duplicates and starts processing, so that every Receipt can be traced to its source image until the image retention period ends (ING-10), and to its content hash after that, and every accepted Receipt is either processed or already in the Review Queue.
 
-The database design (the PostgreSQL-backed ProcessingJob queue, claims and leases) is in the [asynchronous receipt processing ADR](../../../../../docs/adr/asynchronous-receipt-processing.md). These requirements state what can be observed. Upload idempotency keys and matching different photos of the same paper receipt are out of scope.
+The database design (the PostgreSQL-backed ProcessingJob queue, claims and leases) is in the [asynchronous receipt processing ADR](../../../../../docs/adr/asynchronous-receipt-processing.md). These requirements state what can be observed. Upload idempotency keys are out of scope. Only exact-byte copies are Duplicates: different photos of the same paper receipt are not matched, and no warning is given when their Fields match ([ADR 15](../../../../../docs/adr/m1-decisions.md#adrs-9-16-pending)).
 
 ## ADDED Requirements
 
@@ -13,19 +13,23 @@ The system SHALL accept one JPEG or PNG image per Receipt, store its bytes uncha
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Valid image
 - **GIVEN** no earlier Receipt has the same image bytes
 - **WHEN** a user uploads a JPEG or PNG image within the configured size limit
 - **THEN** the system stores the image and returns a new receipt identifier with status `received`
 
 #### Scenario: Original image is kept
-- **WHEN** the image of an existing Receipt is retrieved
+- **WHEN** the image of an existing Receipt is retrieved before its image retention period ends (ING-10)
 - **THEN** its bytes are identical to the uploaded bytes
 
 ### Requirement: ING-02 Invalid uploads are rejected
 The system SHALL reject an upload that is not a decodable JPEG or PNG image, or that exceeds the configured size limit, with a structured error and without creating a Receipt.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: Unsupported file
 - **WHEN** a user uploads a PDF
@@ -38,7 +42,9 @@ The system SHALL reject an upload that is not a decodable JPEG or PNG image, or 
 ### Requirement: ING-03 Upload hand-off
 Exact-byte Duplicates skip background processing (ING-05). For every other Receipt, the system SHALL return `202 Accepted` with the `receipt_id` and status `received` only after: (1) the image is stored in the object store; (2) the Receipt is saved with its `receipt_id`, image reference and status `received`; (3) a durable ProcessingJob for that `receipt_id` is saved in the same database transaction; (4) that transaction commits.
 
-**Type:** quality attribute (reliability, responsiveness).
+**Type:** quality attribute (reliability).
+
+**Priority:** Must.
 
 #### Scenario: Successful hand-off
 - **GIVEN** no earlier Receipt has the same image bytes, and no worker has claimed any ProcessingJob yet
@@ -59,6 +65,8 @@ If storing the image fails, the system SHALL return a structured error before an
 
 **Type:** quality attribute (reliability).
 
+**Priority:** Must.
+
 #### Scenario: Database transaction fails
 - **GIVEN** the image can be stored, but the database transaction that saves the Receipt and its ProcessingJob fails
 - **WHEN** a user uploads a valid image that is not a Duplicate
@@ -74,7 +82,9 @@ If storing the image fails, the system SHALL return a structured error before an
 ### Requirement: ING-08 Accepted Receipts are processed
 For a Receipt that requires background processing and was acknowledged with `202 Accepted`, the upload SHALL NOT wait for a worker to claim its ProcessingJob or for Extraction, and a worker MAY claim it before the client gets the acknowledgement. Every such Receipt in `received` SHALL be processed without another upload. Exact-byte Duplicates are never processed (ING-05). The status SHALL be available at any time.
 
-**Type:** quality attribute (reliability, responsiveness).
+**Type:** quality attribute (reliability).
+
+**Priority:** Must.
 
 #### Scenario: Accepted while no worker runs
 - **GIVEN** no worker is running
@@ -97,6 +107,8 @@ The system SHALL give every processed Receipt exactly one decision and SHALL NOT
 
 **Type:** quality attribute (reliability).
 
+**Priority:** Must.
+
 #### Scenario: Worker stops during processing
 - **GIVEN** a worker stops while it is processing a Receipt
 - **WHEN** the configured claim time passes
@@ -116,6 +128,8 @@ The system SHALL compute a SHA-256 hash of the uploaded image bytes. When an ear
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Same file uploaded twice
 - **GIVEN** a Receipt exists for the image bytes of `IMG_0042.jpg`
 - **WHEN** a user uploads `IMG_0042.jpg` again
@@ -127,10 +141,17 @@ The system SHALL compute a SHA-256 hash of the uploaded image bytes. When an ear
 - **WHEN** two different photos of the same paper receipt are uploaded
 - **THEN** neither is marked as a Duplicate
 
+#### Scenario: Same values in a different image
+- **GIVEN** a Receipt with Merchant `Kopi Kenangan`, total `Rp 45.500` and a date
+- **WHEN** a different image whose Fields have the same Merchant, total and date is processed
+- **THEN** it is not a Duplicate, no review reason or warning is added for the match, and only an exact hash match makes a Duplicate ([ADR 15](../../../../../docs/adr/m1-decisions.md#adrs-9-16-pending))
+
 ### Requirement: ING-09 One original per image
 Of several uploads with the same image bytes, exactly one SHALL become the original and get a ProcessingJob, also when they arrive at the same time. Every other upload of those bytes SHALL be a Duplicate that refers to the original.
 
 **Type:** quality attribute (data integrity).
+
+**Priority:** Should.
 
 #### Scenario: Identical uploads at the same time
 - **GIVEN** no Receipt exists for some image bytes
@@ -142,6 +163,8 @@ Of several uploads with the same image bytes, exactly one SHALL become the origi
 A technical failure (a stopped worker, a storage error, or used-up Ledger write runs, LED-04) SHALL fail the current Delivery Attempt and record its error. If Delivery Attempts remain, the Receipt SHALL stay `received` and be processed again. Only when they are exhausted SHALL it get status `needs_review`, reason `processing_failed` and the underlying error. `extraction_failed` is only for extractor failures (EXT-04).
 
 **Type:** quality attribute (reliability).
+
+**Priority:** Must.
 
 #### Scenario: Failure with Delivery Attempts left
 - **GIVEN** 3 Delivery Attempts are configured, and processing of a Receipt fails with a storage error on Delivery Attempt 1 only
@@ -163,3 +186,48 @@ A technical failure (a stopped worker, a storage error, or used-up Ledger write 
 - **GIVEN** the worker stops each time it processes a particular Receipt
 - **WHEN** the last configured Delivery Attempt fails
 - **THEN** the Receipt has status `needs_review` with reason `processing_failed`, and the recorded error says that processing was interrupted
+
+### Requirement: ING-10 Image retention
+The system SHALL delete the stored image of a Receipt once the configured image retention period has passed since the Receipt first reached `auto_posted`, `posted` or `rejected`. A Receipt that Needs Review SHALL keep its image. Deleting it SHALL keep every other record of the Receipt, including its content hash, and SHALL be recorded with its time.
+
+**Type:** quality attribute (privacy).
+
+**Priority:** Must.
+
+**Open decision:** retention period, ADR 14 (Roni, #20, due 2026-12-30).
+
+#### Scenario: Image deleted after the period
+- **GIVEN** the image retention period is 90 days, and a Receipt became `posted` 91 days ago
+- **WHEN** the image of the Receipt is requested
+- **THEN** the system returns that the image was deleted under ING-10, with the time of deletion
+- **AND** the Receipt, its Fields, Extractions, Corrections and Ledger Entries are unchanged
+
+#### Scenario: A Receipt in the Review Queue keeps its image
+- **GIVEN** the image retention period is 90 days, and a Receipt has Needed Review for 120 days
+- **WHEN** its image is requested
+- **THEN** its bytes are identical to the uploaded bytes
+
+#### Scenario: Duplicate after deletion
+- **GIVEN** the image of a Receipt was deleted under ING-10
+- **WHEN** a user uploads the same image bytes again
+- **THEN** the new Receipt is a Duplicate that refers to the original (ING-05)
+
+### Requirement: ING-11 Processing latency
+The p95 processing time of a Receipt, from the start of its first Extraction to its Posting Policy decision, SHALL be no greater than `budget.latency_p95_seconds` in [eval/contract.yaml](../../../../../eval/contract.yaml), measured from OpenTelemetry spans over a full `dev` or `test` run. Time spent waiting in the queue SHALL NOT be included.
+
+**Type:** quality attribute (performance).
+
+**Priority:** Must.
+
+#### Scenario: Latency in an evaluation run
+- **WHEN** a full `dev` run is reported
+- **THEN** the report gives the p50 and p95 processing time, including every repair call and categorization, and states whether the p95 is within `budget.latency_p95_seconds`
+
+#### Scenario: The upload does not wait for the model
+- **WHEN** an upload that is not a Duplicate is acknowledged with `202 Accepted` (ING-08)
+- **THEN** the acknowledgement time includes no model call, and the processing time of that Receipt starts later, with its first Extraction
+
+#### Scenario: Budget exceeded
+- **GIVEN** `budget.latency_p95_seconds` is 30
+- **WHEN** the p95 processing time of a run is 34 seconds
+- **THEN** the report states that the latency budget is not met

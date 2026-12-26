@@ -6,7 +6,7 @@ See [proposal.md](proposal.md) for motivation. There is no application code yet:
 
 - The brief requires separate deployable units, an event-sourced Ledger, typed model boundaries, and no LLM SDK import in the domain core.
 - [domain-model.md](../../../docs/domain-model.md) defines two bounded contexts, Extraction (untrusted) and Ledger (deterministic), with an anti-corruption layer between them.
-- The decisions below follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). ADR 2 (two posting outcomes, exact comparison) and ADR 8 (one Expense Category per Receipt) were decided by the group on 2026-12-05, and ADR 1 was not adopted. The other ADRs are `Proposed`.
+- The decisions below follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). ADR 2 (two posting outcomes, exact comparison) and ADR 8 (one Expense Category per Receipt) were decided by the group on 2026-12-05, and ADR 1 was not adopted. ADR 15 (same receipt photographed twice) and the position of ADR 14 (what reaches a model provider, and image retention) are decided below. The other ADRs are `Proposed`; each requirement that depends on one names its owner and its due date.
 
 ## Goals / Non-Goals
 
@@ -17,7 +17,7 @@ See [proposal.md](proposal.md) for motivation. There is no application code yet:
 
 **Non-Goals:**
 - Choosing provider, model, storage products or stack (ADRs 9, 11, 16).
-- Numeric targets (ADR 7).
+- Numeric targets (ADR 7). The latency and cost requirements (ING-11, EXT-10) point to the budget in `eval/contract.yaml` and do not repeat its numbers.
 - CLI, GUI and MCP design.
 
 ## Decisions
@@ -146,6 +146,20 @@ The application layer receives an authenticated actor with a role and checks it 
 
 Integers in the smallest unit, as in the glossary. Each currency has a configured number of decimal places: 2 for ILS, and 0 for IDR until the team decides (ADR 6).
 
+### What reaches a model provider, and image retention (ADR 14)
+
+A model request carries only what the call needs: the image re-encoded without its metadata, the versioned prompt, and the rule and Field names of a Repair Attempt or the categorizer input of CAT-04 (EXT-08). Identifiers, people, Corrections, Ledger data and other Receipts never leave the system. Re-encoding happens only on the way out; the stored image keeps its uploaded bytes, so the content hash and Duplicate detection are unaffected. Only a provider and model whose terms ADR 14 records, with no training on inputs, may be configured (EXT-09). The provider is chosen in ADR 9.
+
+The stored image is deleted a fixed, configured period after the Receipt first reaches `auto_posted`, `posted` or `rejected` (ING-10). The proposed period is 90 days; ADR 14 fixes it. A Receipt in the Review Queue keeps its image, because a Reviewer needs it to decide. The content hash, Fields, Extractions, Corrections and Ledger Entries stay, so the Ledger remains auditable from its stored data and a re-upload of the same bytes is still a Duplicate.
+
+**Alternative:** keep every image as long as its Receipt. Rejected because a receipt photo can show personal data, such as a name or part of a card number, and the Ledger does not need the photo once the Receipt is decided. **Alternative:** redact printed personal data before a model call. Rejected for now: it needs an OCR pass before Extraction, it changes what the model reads, so a mask can hide a Field, and whether it found everything is hard to verify. **Condition for switching:** redaction is reconsidered when ReceiptLens processes real users' receipts rather than CORD v2, or when a provider's recorded terms allow it to keep inputs.
+
+### Same receipt photographed twice (ADR 15)
+
+Only an exact match of the SHA-256 hash of the image bytes makes a Receipt a Duplicate (ING-05). Two photos of one paper receipt are two Receipts, and the system gives no warning when their Fields match. A Reviewer who notices it rejects one of them.
+
+**Alternative:** a perceptual hash that matches similar-looking images. Rejected because two receipts from the same Merchant look alike, so a false match would hide a real expense, and the threshold would need its own labelled evaluation. **Alternative:** a warning when Merchant, total and date match an earlier Receipt. Rejected because repeated purchases from the same Merchant produce the same Fields, it would add a review reason without a measured need, and the date is often Not Printed or Unreadable (ADR 4). **Condition for switching:** re-photographed receipts appear in the team's labelled receipts or in Reviewer rejections.
+
 ## Risks / Trade-offs
 
 - **The four Tax Treatments admit wrong Extractions** → Report precision per treatment and narrow the list if needed.
@@ -158,6 +172,9 @@ Integers in the smallest unit, as in the glossary. Each currency has a configure
 - **A mixed Receipt is posted under one category** → Documented limit; the highest-sum rule makes it predictable and the same for labellers.
 - **Undated Auto-posted Receipts are never queued** → Reports state the Undated count and total, and Undated postings are listed for a Reviewer.
 - **A plausible but wrong date, default currency or category passes every rule** → Documented limits, each needing its own evaluation.
+- **After the image retention period, a Reviewer cannot check a posted Receipt against its photo** → Corrections remain possible from the stored Fields and Extractions; the period is chosen in ADR 14.
+- **Personal data printed on a receipt reaches the model provider** → Only metadata is removed. The provider's terms must exclude training on inputs (EXT-09); redaction is deferred with a switching condition (ADR 14).
+- **The same paper receipt photographed twice is posted twice** → Documented limit (ADR 15); the Reviewer rejects one of them.
 
 ## Migration Plan
 
