@@ -24,7 +24,7 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 | [6](#adr-6-currency-and-amount-normalisation) | Currency and amount normalisation | **Accepted** (2026-12-25); its settings are Shay's individual decisions | |
 | [7](#adr-7-dataset-split-and-thresholds) | Dataset split and thresholds | **Accepted** (2026-12-26, [standalone ADR](dataset-split-and-thresholds.md)); the thresholds stay drafts until they are frozen | **Yes** |
 | [8](#adr-8-expense-categories) | Expense Categories | **Decided** (2026-12-05; list fixed 2026-12-06) | |
-| [9-16](#adrs-9-16-pending) | Design-stage topics | Pending, except ADR 12 (**Accepted**, 2026-12-26), the queue part of ADR 11 (**Accepted**, 2026-12-04) and ADR 16 (Proposed) | **12: yes** |
+| [9-16](#adrs-9-16-pending) | Design-stage topics | Pending, except ADR 12 (**Accepted**, 2026-12-26), the queue part of ADR 11 (**Accepted**, 2026-12-04) and the Python part of ADR 16 (**Accepted**, 2026-12-26) | **12: yes** |
 
 ### Posting outcomes
 
@@ -785,7 +785,7 @@ Changing the list affects the labelling rubric and evaluation only, as long as i
 | 13 | Re-process old Receipts when the model changes? | No; store model and prompt version |
 | 14 | Image retention and third-party API privacy | None yet |
 | 15 | Same receipt photographed twice | Known limitation; consider a match warning later |
-| 16 | Python and Next.js, or another stack | Follow the brief; deviations need an ADR. The Python part is in the [stack ADR](stack.md) (Proposed). The web front end is still open. |
+| 16 | Python and Next.js, or another stack | Follow the brief; deviations need an ADR. The Python part is in the [stack ADR](stack.md) (**Accepted**, 2026-12-26). The web front end is still open. |
 
 ### ADR 12 position
 
