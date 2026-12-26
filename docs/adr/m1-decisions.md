@@ -381,6 +381,7 @@ An ambiguous numeric date is read **day first** (DD/MM/YYYY): `03/04/2027` is 3 
 The limit is **365 days**. A date exactly 365 days before the upload is kept, and an older one is not a valid date, so the posting is Undated. The age never sends a Receipt to Needs Review by itself.
 
 - **Known limitation:** a Receipt uploaded on the day of purchase, whose year is misread as exactly one year earlier, may pass the check, because the misread date is then 365 days old. The posting would be in the wrong year, and no rule notices it. This is an accepted trade-off, so that a Receipt that is exactly 365 days old keeps its date. A limit of 364 days would always catch this error, but would make such a Receipt Undated.
+- **Overrule:** *The agent proposed 364 days, because it always catches that misreading; Shay chose 365 because a Receipt that is exactly 365 days old should keep its date.*
 - **How far it goes:** for the upload days of 2025 to 2028, the misread date passes on 1,095 of 1,461 days. On the others a 29 February lies in between, or the misread date does not exist. The same misreading is always caught when the Receipt is uploaded one or more days after the purchase.
 - **Leap years:** 365 days is one year only without a 29 February in between. A Receipt of 1 March 2027 that is uploaded on 1 March 2028 is 366 days old, so it is Undated.
 
@@ -565,6 +566,7 @@ Another 28 receipts have only zero decimals, such as `42000.00`.
 | Convert to one currency | Posts numbers that are not on the receipt and needs exchange rates |
 | Exact decimals (our earlier version) | The glossary uses integers, which are also exact |
 | 2 decimal places for IDR | Always exact, but improved no result on `dev`; every stored IDR amount would be 100 times larger |
+| ILS as the default currency | Shay's intended target market is Indonesia (not a group decision). Shay would choose ILS if the application primarily targeted Israeli stores and receipts ([Default currency](#default-currency)) |
 
 ### Consequences
 
@@ -588,11 +590,16 @@ Reconsider 2 decimal places for IDR if at least 25% of correctly read IDR Receip
 
 The default currency is **IDR**. It is a configurable default for a Receipt that prints no currency marker, not a guarantee that every such Receipt is in IDR. The Receipt records the source `default`, so an assumed currency can be told apart from a printed one. Another deployment can configure another supported currency.
 
+- **Reason** (Shay): ReceiptLens targets Indonesia, and its primary receipt dataset is Indonesian.
+- **When to switch:** make ILS the default if the target market and the primary receipt dataset change to Israel.
+
 ### Meanings of ambiguous markers
 
 **Status:** Shay's decision of 2026-12-25, not a group decision. It is a configurable setting.
 
 No ambiguous marker, such as `$`, `Dollar` or `Peso`, has a configured meaning. It is never silently mapped to one currency: it is Unreadable, no currency is assigned, and the Receipt Needs Review with `arithmetic_uncheckable`. This also holds when a clear marker stands beside it, as in `Rp $`. A recognised currency that we do not support, such as `€` or `US Dollar`, is a different case: it follows the group agreement above and gives `unsupported_currency`.
+
+- **Reason** (Shay): `$` can stand for several currencies, so by itself it should not be relied on to identify one. It is not a central case, because the intended dataset is Indonesian receipts in IDR.
 
 ### Plausible Range bounds
 
@@ -612,6 +619,10 @@ A total equal to a bound is inside the range. The 576 readable labelled totals o
 | 1,000 to 2,000,000 | 3 | 563 (97.7%) | 576 (100%) |
 
 The ranges were compared on the same receipts that were used to choose them, so the shares may be lower on new receipts. No range here catches most errors of a factor of 10.
+
+- **Not validated:** Rp 5,000,000 is Shay's initial estimate of a plausible upper bound. That all 576 readable totals are within it is an observation from the existing labelled data, not proof of the correct upper bound for all Indonesian receipts. The agent had measured these totals and recommended this range before Shay chose it.
+- **What a VLM run can show:** a run of the VLM with the rules does not exist yet. It may help evaluate how the range behaves on the available receipts, such as which misread totals it catches. It cannot establish the highest valid total for the entire target market.
+- **When to revise:** if new evidence shows that the bound is too restrictive, especially independent valid Indonesian receipts with higher totals.
 
 The default currency, the meanings of ambiguous markers and these ranges are in `INITIAL_SETTINGS` in [receipt_checks.py](../../services/core/src/receiptlens_core/receipt_checks.py).
 
