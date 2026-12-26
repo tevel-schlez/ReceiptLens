@@ -86,7 +86,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 ### Agent
 
-**Status:** Term proposed. What an Agent may do was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) stays Proposed. A proposed update is awaiting Tevel's review and is not in the ADR yet.
+**Status:** Term proposed. What an Agent may do was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) has the updated text and stays Proposed until the group reviews it.
 
 **Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI with an Agent token. It can make a Proposed Correction, but it can never confirm or reject a Receipt or apply a Correction. MCP and the CLI do not offer these actions.
 
@@ -880,7 +880,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 ### Proposed Correction
 
-**Status:** Term proposed. That an Agent can only propose, and only a Reviewer can apply, was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) stays Proposed. A proposed update is awaiting Tevel's review and is not in the ADR yet.
+**Status:** Term proposed. That an Agent can only propose, and only a Reviewer can apply, was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) has the updated text and stays Proposed until the group reviews it.
 
 **Definition:** A change to a Field suggested by an Agent or a Reviewer that has not been applied. It changes nothing until a Reviewer makes it a Correction.
 
@@ -960,7 +960,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Rejection Reason
 
-**Status:** Term proposed. That a rejection needs a reason was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) stays Proposed. A proposed update is awaiting Tevel's review and is not in the ADR yet.
+**Status:** Term proposed. That a rejection needs a reason was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) has the updated text and stays Proposed until the group reviews it.
 
 **Definition:** The reason a Reviewer gives when rejecting a Receipt. It is required, and it is kept in the Receipt's history.
 
@@ -1090,7 +1090,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Reviewer
 
-**Status:** Decided by the group: individual accounts (date not recorded), and the permission and the GUI on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) stays Proposed. A proposed update is awaiting Tevel's review and is not in the ADR yet.
+**Status:** Decided by the group: individual accounts (date not recorded), and the permission and the GUI on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) has the updated text and stays Proposed until the group reviews it.
 
 **Definition:** A person who does Human Review, logged in to the GUI with their own user account that has Reviewer permission. There is no shared account. The application layer checks the permission on every request. It is the only human role, and all human users currently have it.
 

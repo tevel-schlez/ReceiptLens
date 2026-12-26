@@ -17,10 +17,10 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 | ADR | Topic | Status | Likely to change? |
 | --- | --- | --- | --- |
 | [1](#adr-1-ledger-entries-and-category-allocations) | Ledger Entries and Category Allocations | **Not adopted** (2026-12-05) | |
-| [2](#adr-2-arithmetic-rules-and-posting-outcomes) | Arithmetic rules and posting outcomes | **Decided** (2026-12-05) | |
+| [2](#adr-2-arithmetic-rules-and-posting-outcomes) | Arithmetic rules and posting outcomes | **Decided** (2026-12-05); its four additions of 2026-12-25 wait for the group's validation | |
 | [3](#adr-3-repairing-a-failed-receipt) | Repairing a failed receipt | Proposed | |
 | [4](#adr-4-missing-or-invalid-dates) | Missing or invalid dates | Proposed | |
-| [5](#adr-5-who-can-confirm-a-receipt) | Who can confirm a receipt | Proposed | **Yes** |
+| [5](#adr-5-who-can-confirm-a-receipt) | Who can confirm a receipt | Proposed; the group has not reviewed the revised text yet | |
 | [6](#adr-6-currency-and-amount-normalisation) | Currency and amount normalisation | **Accepted** (2026-12-25); its settings are Shay's individual decisions | |
 | [7](#adr-7-dataset-split-and-thresholds) | Dataset split and thresholds | Proposed ([standalone ADR](dataset-split-and-thresholds.md)) | **Yes** |
 | [8](#adr-8-expense-categories) | Expense Categories | **Decided** (2026-12-05; list fixed 2026-12-06) | |
@@ -48,7 +48,7 @@ These compare the ADRs with [glossary.md](../glossary.md), [domain-model.md](../
 | 5 | Tolerance | 1 rupiah (Q2) | Zero (ADR 2) | **Decided:** ADR |
 | 6 | Repair | Re-prompt names the rule and shows the numbers | Re-prompt withholds the target; Blind Extractions as an extra, separately measured step; repairs classified by evidence (ADR 3) | ADR |
 | 7 | Missing date | Not an Auto-posted condition; export falls back to `posted_at` (Q5) | Not a condition either; the posting is Undated instead of using `posted_at` (ADR 4) | ADR |
-| 8 | Reviewer | No user accounts; `posted_by` is system or reviewer | Human secret at confirmation, Agent recorded (ADR 5) | ADR |
+| 8 | Reviewer | No user accounts; `posted_by` is system or reviewer | An individual user account for each Reviewer, and Reviewer actions only in the GUI (ADR 5; the group approved these decisions, not the ADR text) | ADR |
 | 9 | Amounts | Integers in the smallest unit | Previously exact decimals | **Decided:** team documents |
 
 Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../journal.md)). The glossary and domain model follow them ([PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)). Row 9 is part of ADR 6, accepted on 2026-12-25.
@@ -120,7 +120,7 @@ The group chose the alternative "one category per Receipt". This removes Categor
 
 ## ADR 2: Arithmetic rules and posting outcomes
 
-**Status:** **Decided** (group decision 2026-12-05; conflicts 1, 4, 5)
+**Status:** **Decided** (group decision 2026-12-05; conflicts 1, 4, 5). The four [additions of 2026-12-25](#additions-of-2026-12-25) are not part of that decision. They wait for the group's explicit validation.
 
 > Decided by the whole team on 2026-12-05 ([journal.md](../journal.md)): the rules and Rule Results below, exact comparison (Tolerance 0), and **two outcomes**, Auto-posted and Needs Review. The third outcome this ADR first proposed, Provisionally Posted, was not adopted. The conditions that led to it are Needs Review reasons (`line_rule_failed`, `repaired_amount`, `inconsistent_separators`, `no_category`). The rules were measured before the decision (Measurement, below).
 
@@ -134,7 +134,7 @@ The brief promises that every posted number satisfies the receipt's arithmetic o
 
 | Rule | Content | Domain model |
 | --- | --- | --- |
-| **A. Line Rule** (per Line Item) | quantity x unit price - line discount = line amount | New |
+| **A. Line Rule** (per Line Item) | quantity x unit price - line discount, rounded half up to the decimal places of the currency = line amount *(rounding added on 2026-12-25, waiting for the group's validation, see [Additions](#additions-of-2026-12-25))* | New |
 | **B. Subtotal Rule** | Line amounts add up to the printed subtotal, or to subtotal + tax, or to subtotal + tax + service charge | Refines INV-1 |
 | **C. Total Rule** | Subtotal - discount + service charge + other charges + printed rounding + tax (unless already included) = printed total | Refines INV-2 |
 
@@ -163,6 +163,8 @@ The brief promises that every posted number satisfies the receipt's arithmetic o
 
 - A receipt-level Line Rule result is `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable. Lines where it does not apply are ignored.
 - With no printed subtotal, a Line Rule failure makes the Total Rule `uncheckable`.
+- With a printed subtotal but no Line Items, the Subtotal Rule is `uncheckable` *(added on 2026-12-25, waiting for the group's validation, see [Additions](#additions-of-2026-12-25))*.
+- With neither of them printed, the Total Rule is `not_applicable` *(added on 2026-12-25, waiting for the group's validation, see [Additions](#additions-of-2026-12-25))*.
 - A quantity or unit price is never inferred.
 
 **Empty Fields:** Not Printed counts as 0, including a line amount. Unreadable and Not Extracted make the rule that needs them `uncheckable`. A missing total is never 0; the Total Rule is `uncheckable`.
@@ -172,7 +174,8 @@ The brief promises that every posted number satisfies the receipt's arithmetic o
 ```
 C does not pass                          -> Needs Review
 B fails or is uncheckable                -> Needs Review
-A line amount is Unreadable              -> Needs Review
+A line amount is Unreadable or Not Extracted,
+  except on a Voided Line Item           -> Needs Review
 A fails                                  -> Needs Review
 Otherwise                                -> Auto-posted
 ```
@@ -185,11 +188,29 @@ Otherwise                                -> Auto-posted
 | Only quantity or unit price Unreadable; line amount clearly read | Pass or not applicable | Pass | Auto-posted |
 | Fail | Any | Any | Needs Review |
 | Any | Fail | Any | Needs Review |
-| Line amount Unreadable | Uncheckable or not applicable | Any | Needs Review |
+| Line amount Unreadable or Not Extracted, except on a Voided Line Item | Uncheckable or not applicable | Any | Needs Review |
 | Any | Subtotal Unreadable | Any | Needs Review |
-| Any | Any | Fail or uncheckable | Needs Review |
+| Any | Any | Fail, uncheckable or not applicable | Needs Review |
+
+The exception for a Voided Line Item (POL-04) was added on 2026-12-25 and waits for the group's validation, see [Additions](#additions-of-2026-12-25).
 
 Arithmetic is one part of the Posting Policy, whose full list of conditions is AP-1 to AP-8 in the glossary. A Receipt with an invalid schema or a Duplicate Needs Review. A missing date does not change the outcome (ADR 4), currency follows ADR 6 and categories follow ADR 8. The Posting Policy only decides; the Receipt Status changes in the same atomic write as the posting Ledger Entry (INV-9). Every Receipt that is not Auto-posted carries at least one review reason.
+
+### Additions of 2026-12-25
+
+**Status:** waiting for the group's explicit validation, in one review together with ADR 5 and [ADR 16](stack.md) ([#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)).
+
+These four points are Shay's individual decisions. They are not part of the group decision of 2026-12-05, and the group has not confirmed them. The code and the requirements already follow them.
+
+| # | Case | Decision | Reason and effect | Validated by the group |
+| --- | --- | --- | --- | --- |
+| 1 | The calculated line amount has a fraction, such as 0,335 x 10.050 = 3366.75 | It is rounded half up to the decimal places of the currency, and then compared exactly. There is no added Tolerance (VAL-10) | It uses the 0 decimal places of IDR (ADR 6). In `dev` it changes one Line Rule result, and no further receipt passes | Not yet |
+| 2 | The receipt prints a subtotal but no Line Items | The Subtotal Rule gives `uncheckable`, so the Receipt Needs Review with `arithmetic_uncheckable` (VAL-11) | A subtotal and a total that agree are not enough for Auto-posting. All 600 `dev` receipts have Line Items, so no result there changes | Not yet |
+| 3 | The receipt prints neither a subtotal nor Line Items | The Total Rule gives `not_applicable`, so the Receipt Needs Review with the new reason `arithmetic_not_applicable` (VAL-12, POL-04). It stays `uncheckable` when the total is missing, or when another value it needs is Unreadable or Not Extracted | It follows the general wording of VAL-07. No result of the 600 `dev` receipts changes, for the same reason | Not yet |
+| 4 | The line amount of a Voided Line Item is Unreadable or Not Extracted | It does not send the Receipt to Needs Review (POL-04) | The Subtotal Rule and the Total Rule already leave this line out, so its amount changes neither of them. The Line Rule still checks the line | Not yet |
+
+- **Overrule** (number 3): *The agent proposed `uncheckable`; Shay chose `not_applicable` because, when neither a subtotal nor Line Items are printed, the Total Rule has no applicable comparison to perform.*
+- **Rule Result and outcome:** `not_applicable` says only that there is nothing to compare, even when a total is printed. With this result the Receipt is not eligible for Auto-posted: it Needs Review (POL-04), and no repair starts (REP-01).
 
 ### Alternatives
 
@@ -208,7 +229,7 @@ Arithmetic is one part of the Posting Policy, whose full list of conditions is A
 - C can be weak evidence. With no tax or charges, it only compares subtotal with total.
 - Each accepted Tax Treatment gives a wrong Extraction another way to pass. Report precision per treatment.
 - The model chooses between Not Printed and Unreadable. Calling a smudged subtotal "not printed" can turn Needs Review into Auto-posted, so smudged-subtotal images belong in the evaluation.
-- One Unreadable line amount blocks posting even if subtotal and total agree.
+- One Unreadable or Not Extracted line amount, except on a Voided Line Item, blocks posting even if subtotal and total agree.
 
 ### Measurement
 
@@ -377,60 +398,95 @@ Using Needs Review removes the Undated state from the Ledger and reports, and ma
 
 ## ADR 5: Who can confirm a receipt
 
-**Status:** Proposed (conflict 8). **Likely to change.**
+**Status:** Proposed (conflict 8), until the group reviews this text, together with the additions to ADR 2 and [ADR 16](stack.md). *Who decided what* shows which points the group already approved, and when.
 
 ### Context
 
-The promise depends on confirmation by a human. An Agent with shell access could run the confirm command, whether because it is trying to be helpful or because text on a receipt influenced it. The audit trail would then say a Reviewer confirmed it when nobody looked.
+The promise of ReceiptLens depends on confirmation by a human. An Agent with shell access could run a confirm command, whether because it is trying to be helpful or because text on a receipt influenced it. The history would then say that a Reviewer confirmed the Receipt when nobody looked.
+
+The earlier text of this ADR let a Reviewer confirm from the CLI with a secret typed at that moment. An Agent on the same machine could obtain that secret.
 
 ### Decision
 
-Human and Agent credentials are separate. Confirming needs a human secret, such as a PIN or password, **typed at that moment**. It is never saved in a file, environment variable or flag.
+1. **Several Reviewers.** Each Reviewer has an individual user account with Reviewer permission. There is no shared account. All human users currently have Reviewer permission.
+2. **Only in the GUI.** Confirming, rejecting and applying a Correction are possible only in the GUI. The CLI and MCP do not offer these actions.
+3. **A login is enough.** The Reviewer logs in to the GUI. An authenticated Reviewer session is sufficient, without entering the password again for each action.
+4. **Checked in the application layer.** The application layer checks the Reviewer on every request. The GUI alone is not the protection.
+5. **Corrections.** A Reviewer can apply their own Corrections. An Agent can only make a Proposed Correction. It cannot apply or approve one.
+6. **Rejection.** A rejected Receipt gets the status `rejected`. The reason for the rejection is required and is kept in the Receipt's history. **Not in the requirements yet:** the current REV-06 does not require this reason.
+7. **Confirmation.** A confirmed Receipt is recorded as the existing requirements say (REV-05, LED-03).
 
-| Credential | Used by | Can confirm? |
-| --- | --- | --- |
-| Agent token | MCP, and CLI by default | No |
-| Human secret, typed | CLI confirm, GUI login | Yes |
-
-| Action | Agent token | Reviewer |
+| Action | Agent (CLI or MCP) | Reviewer |
 | --- | --- | --- |
 | Upload, read, query, list the Review Queue | Yes | Yes |
 | Make a Proposed Correction, with dry-run | Yes, never applied automatically | Yes |
-| `post_to_ledger` | Runs the Posting Policy only; a Receipt that Needs Review returns a structured error | Yes, through confirmation |
-| Confirm or reject | **No** | **Yes** |
-| Make a Correction | Propose only | Yes |
+| `post_to_ledger` | Runs the Posting Policy only. A Receipt that Needs Review returns a structured error (LED-02) | Posts a Receipt that Needs Review only by confirming it |
+| Confirm or reject | **No** | **Only in the GUI** |
+| Apply a Correction | **No** | **Only in the GUI** |
 | Reverse a posting | **No** | Only through a Correction |
 
+These points of the earlier text stay:
+
 - An Agent's Proposed Correction never leads to automatic posting, even if it passes every rule.
-- An Agent cannot reverse a posting. A reversal without a new posting would leave the Receipt with no active posting and no valid status under INV-9 (PR #6 review). An Agent that finds a wrong posting makes a Proposed Correction instead.
-- Reviewers see original and proposed values. There is no bulk confirm.
-- Every event records the actor, interface and source proposal.
-- The application layer enforces the rules, so interfaces contain no business logic. CLI and MCP behave the same with the same credential.
+- An Agent cannot reverse a posting. A reversal without a new posting would leave the Receipt with no active posting and no valid status under INV-9.
+- Reviewers see the original and the proposed values. There is no bulk confirm.
+- Every event records the actor, the interface and the source proposal. For a Reviewer, the actor is their own account.
 
-**Wording for specs:** say "confirmed by a Reviewer". Keep the credential mechanism out of the specs so this ADR can change.
+**How an Agent resolves a mismatch.** The course brief asks an Agent to find mismatched receipts "and resolve them". Here, the Agent does this by making a Proposed Correction, and a Reviewer applies it. This is our reading of the brief. Course staff have not confirmed it.
 
-### Alternatives
+### Who decided what
 
-| Option | Why not preferred |
+The group approved the points in this table, except those already in the requirements. The points kept from the earlier text were not part of that approval. The table shows where each point came from.
+
+| Point | Where it came from | Group |
+| --- | --- | --- |
+| 1: several Reviewers with individual accounts, no shared account | Proposed by Shay | Agreed before the other points. The date is not recorded |
+| 1: all human users currently have Reviewer permission | Shay's decision | Approved on 2026-12-25 |
+| 2: only in the GUI | Shay's decision | Approved on 2026-12-25 |
+| 3: a login is enough | Shay's decision | Approved on 2026-12-25 |
+| 4: the check in the application layer | Shay's decision, with the explicit agreement of Tevel and Roni | Approved on 2026-12-25 |
+| 5: Reviewers apply their own Corrections, and Agents only propose | Shay's decision, with the explicit agreement of Tevel and Roni | Approved on 2026-12-25 |
+| How an Agent resolves a mismatch | Shay's decision | Approved on 2026-12-25 |
+| 6: a required reason for a rejection, kept in the history | Shay's decision | Approved on 2026-12-25 |
+| The condition for switching | Suggested by the coding agent at Shay's request, and accepted by Shay | Approved on 2026-12-25 |
+| 6: the status `rejected`, and 7: recording a confirmed Receipt | Already in the requirements (REV-05, REV-06, LED-03) | Not a new decision |
+
+The group approved the decisions, not the wording of this ADR. The [journal](../journal.md) has the details.
+
+### Alternatives considered
+
+| Alternative | Why not |
 | --- | --- |
-| Caller states whether it is human | An Agent can make the same statement |
-| Separate tokens, with the human token saved | An Agent on the same machine may read it |
-| Confirm only in the GUI | People could not confirm from the CLI; considered stricter than needed |
+| **Reviewer actions in the CLI as well, authenticated for each action** (second-best) | With a typed secret, an Agent could obtain the secret. Shay: "an Agent must never be able to confirm a Receipt." |
+| A saved Reviewer token | An Agent on the same machine may read it. |
+| The caller states whether it is human | An Agent can make the same statement. |
+| One shared Reviewer account | The history would not show which person acted. |
+| The password again for each action in the GUI | The group approved that a session is sufficient. The cost is the third limit in the Consequences below. |
+
+### When to switch
+
+Allow Reviewer actions in the CLI as well only when both are true:
+
+1. **Need:** Reviewers have to work somewhere the GUI can't be used, such as a server without browser access, and Receipts stay in the Review Queue because of it.
+2. **Safety:** each action needs an approval that an Agent on the same machine can't give or read, such as a hardware key or an approval on another device. A typed password is not enough. The REV-07 tests must show that an Agent is refused even when it has the Reviewer's password.
 
 ### Consequences
 
-- The claim means "confirmed using a human's credential, for which that person is responsible".
-- Not protected: an Agent that has the human's secret or direct database access.
-- Adds a simple login. SSO and multi-tenancy stay out of scope.
+- "Confirmed by a Reviewer" means "confirmed from the account of a person who is responsible for it".
+- The history shows which Reviewer acted, not only that a Reviewer did.
+- Reviewers cannot confirm, reject or apply a Correction from the CLI.
+- The system needs user accounts and a login in the GUI. SSO and multi-tenancy stay out of scope.
+- The earlier text kept the credential mechanism out of the specs. REV-07 now names the GUI and the user account, so a change of this decision also changes the specs.
+- **Limits.** This ADR does not protect against:
+  1. an Agent that has a Reviewer's login;
+  2. an Agent with direct access to the database;
+  3. an Agent that controls a browser where a Reviewer is already logged in.
+- The application layer can check who the Reviewer is. It cannot prove that a request came from the GUI.
 
 ### Open points
 
-- The domain model has no user accounts. Decide whether one Reviewer credential is enough, given that a Correction records who made it.
-- The brief's agent task says to find mismatched receipts "and resolve them". Here, an Agent resolves one by submitting a valid Proposed Correction. Confirm with course staff.
-
-### If the team decides differently
-
-The specs should not change if they use the wording above. The login, CLI and agent task suite would.
+- How user accounts are created and removed.
+- Whether a posted Receipt can be rejected ([Event-Sourced Ledger ADR](event-sourced-ledger.md#open-questions), question 2).
 
 ---
 
@@ -718,7 +774,7 @@ Changing the list affects the labelling rubric and evaluation only, as long as i
 | 13 | Re-process old Receipts when the model changes? | No; store model and prompt version |
 | 14 | Image retention and third-party API privacy | None yet |
 | 15 | Same receipt photographed twice | Known limitation; consider a match warning later |
-| 16 | Python and Next.js, or another stack | Follow the brief; deviations need an ADR |
+| 16 | Python and Next.js, or another stack | Follow the brief; deviations need an ADR. The Python part is in the [stack ADR](stack.md) (Proposed). The web front end is still open. |
 
 ### ADR 12 position
 
