@@ -116,6 +116,7 @@ After Claude explained the mistake in the third answer, Shay answered it again: 
 - Blocker: Roni's branch and PR 1 change the same OpenSpec files, so one has to be merged before the other is adapted.
 - Open question for Roni and Tevel: Roni's branch deletes a Receipt's image after a retention period (ING-10, ADR 14), but the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md) stores identical images once. Deleting the original's image would also delete the image of a Duplicate that still Needs Review. The coding agent found this in the comparison.
 - Decision (group, confirmed by Shay): ADR 16 is approved. This replaces the lines above that keep it open. Only the Python part is decided: one uv workspace with `services/core/` and `services/ai/`. The web front end, the event store and the object store stay open. Who replied, and when, is not recorded here yet.
+- Decision (group, confirmed by Shay): all four members approved in the group chat. Every presented ADR except ADR 16 was approved by 13:05 on 2026-12-26, and ADR 16 by 14:56. These are the times when Shay reported the approvals, not the times of the replies. ADR 6 was already accepted on 2026-12-25. This adds what the two lines above leave open about who replied and when.
 - Decision (Roni and Shay): every Receipt keeps its own stored copy of the image, even when two uploads are identical. Deleting one Receipt's image (ING-10) then never removes the image of another Receipt. Duplicate detection by content hash does not change. This answers the open question above. Tevel's agreement is still open, and the asynchronous processing ADR and ING-10 are not changed yet.
 
 #### Next
@@ -127,7 +128,6 @@ After Claude explained the mistake in the third answer, Shay answered it again: 
 | Open PR 2 | Shay Hahiashvili | Not set |
 | Hold the handoff with Roni: the review of the spec changes, the order of PR 1 and Roni's branch, and the glossary and domain model | Shay Hahiashvili | Not set |
 | Tell Aviel that the verification plan counts 16 Review Reasons and that there are 18 | Shay Hahiashvili | Not set |
-| Add who approved the ADRs, and when, from the group chat | Shay Hahiashvili | Not set |
 | Agree to the separate image copies, then update step 3 of the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md), which stores identical images once | Tevel Schlezinger | Not set |
 | Add a sentence to ING-10: every Receipt has its own stored copy of the image | Roni Ostrovsky | Not set |
 | The coordination tasks in the entry of 2026-12-25 stay open | Shay Hahiashvili | See there |
