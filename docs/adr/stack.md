@@ -2,10 +2,11 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-12-24 |
 | Author | Shay Hahiashvili ([#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)) |
-| Deciders | Shay Hahiashvili. The group has not explicitly approved it, and nobody objected |
+| Deciders | Shay Hahiashvili chose it, and the group approved it |
+| Approval | Approved by the group on 2026-12-26, for the Python part only. The [open points](#open-points) stay open. |
 | Related | [Shared Extractor Interface ADR](shared-extractor-interface.md), [asynchronous receipt processing ADR](asynchronous-receipt-processing.md) |
 
 Terms follow [glossary.md](../glossary.md).

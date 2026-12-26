@@ -94,6 +94,7 @@ The full records are in [docs/adr/](docs/adr/README.md). Preliminary decisions a
 | **ADR 1**: Category Allocations per Line Item | **Not adopted** (2026-12-05) | Replaced by ADR 8. |
 | **ADR 11**: Asynchronous receipt processing ([file](docs/adr/asynchronous-receipt-processing.md), accepted 2026-12-04) | A PostgreSQL-backed `ProcessingJob` queue. Upload returns `202 Accepted` once the Receipt and its job commit together. The worker is a separate deployable unit that never writes a Receipt Status or a Ledger Entry itself. One shared Repair Limit per Receipt survives job redelivery. | Keeps model latency out of the upload request and untrusted output behind the application layer. |
 | **ADR 12**: Event-sourced Ledger ([file](docs/adr/event-sourced-ledger.md), accepted 2026-12-26) | Reversal plus replacement posting for a Correction that changes what a posting records, written in one transaction, with row locking so a Receipt never has two active postings. Amendment events are kept as the alternative. | A report needs only the postings that are active at a position, and the choice matches the existing invariants. |
+| **ADR 16**: Stack ([file](docs/adr/stack.md), accepted 2026-12-26) | One uv workspace with two Python packages: `services/core/` (deterministic, no LLM library) and `services/ai/` (DSPy). The web front end, the event store and the object store are still open. | It separates the AI part from the deterministic part. |
 | **Shared Extractor interface** ([file](docs/adr/shared-extractor-interface.md), accepted 2026-12-26) | One `Extractor` protocol for the VLM and the Baseline. Each declares the Fields it extracts, and every other Field is **Not Extracted**. Repair Attempts are an optional `RepairCapableExtractor` operation. | The Baseline must not look like a VLM that found nothing, and a Field that was never inspected must never count as 0. |
 | **Duplicate detection** | SHA-256 of the image bytes. A Duplicate goes straight to `needs_review` and is never processed. | Exact and free. Matching two different photos of one receipt is deferred. |
 | **Amounts** | Integers in the smallest currency unit. Currencies are never converted. | Exact comparison needs no floating-point rounding. |
@@ -103,7 +104,6 @@ The full records are in [docs/adr/](docs/adr/README.md). Preliminary decisions a
 
 | ADR | Proposal |
 | --- | --- |
-| **ADR 16**: Stack ([file](docs/adr/stack.md)) | One uv workspace with two Python packages: `services/core/` (deterministic, no LLM library) and `services/ai/` (DSPy). The web front end is still open. |
 | **ADRs 9, 10, 13–15** | Pending: provider and model, the Repair Limit value (proposed default 4), re-processing, image retention. |
 
 ### Evaluation targets (draft, ADR 7)

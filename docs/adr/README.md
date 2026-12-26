@@ -10,7 +10,7 @@ This directory holds the team's Architecture Decision Records. Standalone ADRs u
 | **ADR 9 / Interface** | [shared-extractor-interface.md](shared-extractor-interface.md) | Shared `Extractor` and `RepairCapableExtractor` interface for VLM and `Baseline` | **Accepted** (2026-12-26); the provider and model (`ADR 9`) are still Pending | Tevel Schlezinger |
 | **ADR 11 / Queue** | [asynchronous-receipt-processing.md](asynchronous-receipt-processing.md) | PostgreSQL-backed `ProcessingJob` queue, upload hand-off, claim guards, and shared `Repair Limit` | **Accepted** (2026-12-04) | Tevel Schlezinger |
 | **ADR 12** | [event-sourced-ledger.md](event-sourced-ledger.md) | Append-only `Ledger`, reversal plus replacement vs. amendment, locking, and reproducible exports | **Accepted** (2026-12-26) | Tevel Schlezinger |
-| **ADR 16** | [stack.md](stack.md) | uv workspace with `services/core/` (deterministic) and `services/ai/` (DSPy); the web front end is still open | Proposed | Shay Hahiashvili |
+| **ADR 16** | [stack.md](stack.md) | uv workspace with `services/core/` (deterministic) and `services/ai/` (DSPy); the web front end, the event store and the object store are still open | **Accepted** (2026-12-26) | Shay Hahiashvili |
 
 ## M1 Decision Register ([m1-decisions.md](m1-decisions.md))
 
