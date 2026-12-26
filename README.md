@@ -2,7 +2,7 @@
 
 ReceiptLens turns receipt photos into an auditable expense ledger. It uses AI to extract receipt details, checks the totals, and sends every Receipt it cannot post automatically to human review.
 
-> **Project status: Milestone 1 (requirements and design).** The requirements, domain model, ADRs, dataset split and draft evaluation contract are written. There is no application code yet: `build/compose.yaml` has no services and the stack is not chosen (ADR 16). The instructions below cover what you can run today and how the team works.
+> **Project status: Milestone 2 (in progress).** The requirements, domain model, ADRs, dataset split and draft evaluation contract are written. The deterministic core, the Extractor interface, the Tesseract + regex Baseline and the evaluation harness work. This repository does not have the VLM extractor, the Repair Loop, the categorizer, the API, the worker, the Ledger or the GUI yet, so `build/compose.yaml` has no services. The instructions below cover what you can run today and how the team works.
 
 Terms in **bold** or in `Code` style follow the team glossary, [docs/glossary.md](docs/glossary.md).
 
@@ -84,7 +84,7 @@ The full records are in [docs/adr/](docs/adr/README.md). Preliminary decisions a
 
 | ADR | Decision | Why |
 | --- | --- | --- |
-| **ADR 2**: Arithmetic rules and posting outcomes (2026-12-05) | Three rules (Line, Subtotal, Total), four **Tax Treatments**, four **Rule Results**, exact comparison (**Tolerance** = 0). Only two outcomes, Auto-posted and Needs Review, with no "provisionally posted" third outcome. | The brief's original rules pass only 53 of 100 correctly labelled CORD receipts, and the adopted rules pass 90. A tolerance of 1 would pass only 2 more but would also let more wrong Extractions through. Two outcomes keep Auto-post Precision a measure of Receipts no human looked at. |
+| **ADR 2**: Arithmetic rules and posting outcomes (2026-12-05) | **Group decisions:** three rules (Line, Subtotal, Total), four **Tax Treatments**, four **Rule Results**, exact comparison (**Tolerance** = 0). Only two outcomes, Auto-posted and Needs Review, with no "provisionally posted" third outcome. **Shay's individual additions of 2026-12-25, not confirmed by the group:** a calculated line amount is rounded half up before the exact comparison. A receipt that prints no Line Items Needs Review, with or without a printed subtotal. An Unreadable or Not Extracted line amount on a **Voided Line Item** does not block Auto-posting. | The brief's original rules pass only 53 of 100 correctly labelled CORD receipts, and the adopted rules pass 90. A tolerance of 1 would pass only 2 more but would also let more wrong Extractions through. Two outcomes keep Auto-post Precision a measure of Receipts no human looked at. |
 | **ADR 6**: Currency and amount normalisation (accepted 2026-12-25) | **Group decisions:** one currency and consistent separators per Receipt (AP-6), and a total inside the **Plausible Range** (AP-7). IDR has 0 decimal places, rounded half up. A recognised currency that we do not support Needs Review and never gets the default currency. **Shay's individual settings, not group decisions:** the default currency for a receipt without a currency marker is IDR. An ambiguous marker such as `$`, `Dollar` or `Peso` has no configured meaning, so it is Unreadable and its Receipt Needs Review. The initial Plausible Ranges are Rp 1,000 to 5,000,000, chosen with the open labels, and ₪1 to ₪10,000, a provisional judgement without ILS data. | Only 5 of the 600 `dev` receipts have a meaningful fractional amount, and 2 decimal places improved no validation result. |
 | **ADR 8**: Expense Categories (2026-12-05 / 06) | One Expense Category per Receipt from a closed list of 9: `meals`, `groceries`, `household`, `health_personal`, `office`, `electronics`, `clothing`, `transport`, `other`. A mixed Receipt gets the category with the highest sum of line amounts. | Splitting a total between categories means sharing out tax, service charge and discounts, which adds code and rounding errors. The team labels one category per Receipt. |
 | **ADR 1**: Category Allocations per Line Item | **Not adopted** (2026-12-05) | Replaced by ADR 8. |
@@ -103,7 +103,8 @@ The full records are in [docs/adr/](docs/adr/README.md). Preliminary decisions a
 | **ADR 7**: Dataset split and thresholds ([file](docs/adr/dataset-split-and-thresholds.md)) | A fixed CORD v2 split with sealed test sets and draft quality, cost and latency targets in [eval/contract.yaml](eval/contract.yaml) (see below). |
 | **ADR 12**: Event-sourced Ledger ([file](docs/adr/event-sourced-ledger.md)) | Reversal plus replacement posting for a Correction that changes what a posting records, written in one transaction, with row locking so a Receipt never has two active postings. Amendment events are kept as the alternative. |
 | **Shared Extractor interface** ([file](docs/adr/shared-extractor-interface.md)) | One `Extractor` protocol for the VLM and the Baseline. Each declares the Fields it extracts, and every other Field is **Not Extracted**. Repair Attempts are an optional `RepairCapableExtractor` operation. |
-| **ADRs 9, 10, 13–16** | Pending: provider and model, the Repair Limit value (proposed default 4), re-processing, image retention, stack. |
+| **ADR 16**: Stack ([file](docs/adr/stack.md)) | One uv workspace with two Python packages: `services/core/` (deterministic, no LLM library) and `services/ai/` (DSPy). The web front end is still open. |
+| **ADRs 9, 10, 13–15** | Pending: provider and model, the Repair Limit value (proposed default 4), re-processing, image retention. |
 
 ### Evaluation targets (draft, ADR 7)
 
@@ -116,7 +117,7 @@ The full records are in [docs/adr/](docs/adr/README.md). Preliminary decisions a
 | Mean cost per Receipt / p95 latency | ≤ $0.02 / ≤ 30 s | |
 | Red-team Ledger violations | 0 | |
 
-With perfect Extraction, 90% is the upper bound on Auto-post Coverage on CORD dev labels ([domain-model.md §10](docs/domain-model.md#10-evidence-from-cord-v2-dev-labels)). The contract is frozen at version `1.0.0` before the sealed test sets are opened in Milestone 2.
+With perfect Extraction, the upper bound on Auto-post Coverage is 90% on the 100 `dev_validation` receipts and 83% on all 600 open CORD receipts ([domain-model.md §10](docs/domain-model.md#10-evidence-from-cord-v2-dev-labels)). The contract is frozen at version `1.0.0` before the sealed test sets are opened in Milestone 2.
 
 ## 5. Repository layout
 
@@ -129,24 +130,27 @@ With perfect Extraction, 90% is the upper bound on Auto-post Coverage on CORD de
 | [docs/verifiability.md](docs/verifiability.md) | Verification plan: every requirement ID mapped to a claim and how it will be tested |
 | [docs/journal.md](docs/journal.md) | Team activity journal, newest entry on top |
 | [docs/improvement-log.md](docs/improvement-log.md) | Every AI-agent failure during the project, classified |
+| [docs/m2-first-versions.md](docs/m2-first-versions.md) | How the first version of each M2 part was written, and by whom |
 | [docs/analysis/](docs/analysis/) | Scripts behind the evidence in the docs |
 | [openspec/changes/receiptlens-core-flow/](openspec/changes/receiptlens-core-flow/proposal.md) | The requirements: proposal, design, 8 capability specs (ING, EXT, VAL, REP, CAT, POL, REV, LED), tasks |
 | [services/core/](services/core/) | The deterministic core. It may not import an LLM library |
 | [services/ai/](services/ai/) | The AI component (DSPy). It depends on `core` |
 | [data/](data/README.md) | Dataset datasheet, split manifest and the checksummed fetch script |
 | [eval/contract.yaml](eval/contract.yaml) | Draft evaluation contract (metrics, thresholds, budgets) |
+| [eval/datasheet.md](eval/datasheet.md) | Datasheet of the evaluation data: sources, splits, known leakage and the reported slices |
 | [eval/baseline/](eval/baseline/README.md) | The Tesseract + regex Baseline: settings, rules and known limits |
-| [eval/harness.py](eval/harness.py) | Runs an extractor on an open split and scores its totals |
+| [eval/harness.py](eval/harness.py) | Runs an extractor on an open split, and calculates Total Exact Match, field-level F1 and the Auto-post figures |
 | [eval/field_f1.py](eval/field_f1.py) | Calculates field-level F1 |
 | [eval/compare.py](eval/compare.py) | Compares two saved runs receipt by receipt |
-| [build/](build/) | `compose.yaml` and `justfile`, empty until the stack is chosen |
+| [eval/runs/](eval/runs/) | The saved evaluation runs |
+| [build/](build/) | `compose.yaml` and `justfile`, without services so far |
 | [history/](history/) | Exported agent session transcripts |
 
 ## 6. Instructions
 
 ### Prerequisites
 
-- **[uv](https://docs.astral.sh/uv/) and Python 3.13** for `services/`. The scripts in `data/` and `docs/analysis/` use only the standard library.
+- **[uv](https://docs.astral.sh/uv/) and Python 3.13** for `services/`. `data/fetch_cord.py` and `docs/analysis/cord_contract_check.py` use only the standard library. The other two scripts in `docs/analysis/` import the core package, so run them with `uv run`.
 - **Tesseract 5** with the `eng` and `ind` language data, for the Baseline. `tesseract --list-langs` must list both.
   - Windows (used for our setup, version 5.4.0.20240606): run `winget install --id UB-Mannheim.TesseractOCR -e --version 5.4.0.20240606 --interactive`, tick Indonesian under "Additional language data (download)", then add the install folder to `PATH`. The installer does not do that itself.
   - Debian or Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-ind`. macOS: `brew install tesseract tesseract-lang`. These two were not tested as part of this setup.
@@ -163,7 +167,7 @@ uv run pyright   # strict type checking
 
 ### Verify and fetch the dataset
 
-Raw data is downloaded to `data/raw/` (gitignored) and is never committed. See [data/README.md](data/README.md) for the full datasheet.
+Raw data is downloaded to `data/raw/` (gitignored) and is never committed. The splits and the sealing rules are in [data/README.md](data/README.md), and the full datasheet is [eval/datasheet.md](eval/datasheet.md).
 
 ```bash
 # Check the manifest offline: schema, counts, disjoint splits, sealing, splits_sha256
@@ -182,6 +186,14 @@ python data/fetch_cord.py --split ci_slice --record-checksums  # 30 receipts
 ```bash
 python data/fetch_cord.py --split test_official --i-confirm-unseal-test-for-m2
 ```
+
+### Run an extractor on an open split
+
+The harness runs one extractor and saves every output, the settings and the metrics in a new run folder. It refuses a sealed split and a folder that already exists. Fetch the images first, and write a prediction in the [journal](docs/journal.md) before each run.
+
+**Limitation:** the command does not report the Auto-post figures yet for an extractor that reads Line Items. They need the Expense Category and the repair of every Receipt, so they wait for the categorizer and the Repair Loop.
+
+The Baseline is the only extractor so far. Its results are already in [eval/runs/](eval/runs/), and the [Baseline README](eval/baseline/README.md) explains them.
 
 ### Reproduce the Arithmetic Contract evidence
 
@@ -203,7 +215,7 @@ A behaviour change starts as an OpenSpec change proposal. Implementation comes a
 
 ### Run the system
 
-Not available yet. Implementation follows [tasks.md](openspec/changes/receiptlens-core-flow/tasks.md): once the stack is decided (ADRs 11 and 16), the API, worker, PostgreSQL and object store will be added to `build/compose.yaml` and started with `docker compose up`.
+Not available yet. Implementation follows [tasks.md](openspec/changes/receiptlens-core-flow/tasks.md): the API, worker, PostgreSQL and object store will be added to `build/compose.yaml` and started with `docker compose up`.
 
 ### Contributing
 
@@ -215,9 +227,9 @@ Not available yet. Implementation follows [tasks.md](openspec/changes/receiptlen
 
 ## 7. Team
 
-| Member | Area (M1 issue) |
-| --- | --- |
-| Roni Ostrovsky | OpenSpec requirements and scope ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)) |
-| Tevel Schlezinger | Architecture Decision Records ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)) |
-| Shay Hahiashvili | Domain model and glossary ([#3](https://github.com/tevel-schlez/ReceiptLens/issues/3)) |
-| Aviel Pertsovsky | Verifiability, dataset split and evaluation contract ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)) |
+| Member | Area in M1 | Area in M2 |
+| --- | --- | --- |
+| Roni Ostrovsky | OpenSpec requirements and scope ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)) | OpenSpec change, glossary and judge ([#20](https://github.com/tevel-schlez/ReceiptLens/issues/20)) |
+| Tevel Schlezinger | Architecture Decision Records ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)) | AI extraction component and the open ADRs ([#18](https://github.com/tevel-schlez/ReceiptLens/issues/18)) |
+| Shay Hahiashvili | Domain model and glossary ([#3](https://github.com/tevel-schlez/ReceiptLens/issues/3)) | Deterministic core, Baseline and evaluation harness ([#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)) |
+| Aviel Pertsovsky | Verifiability, dataset split and evaluation contract ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)) | Evaluation contract, evaluation runs and report ([#19](https://github.com/tevel-schlez/ReceiptLens/issues/19)) |
