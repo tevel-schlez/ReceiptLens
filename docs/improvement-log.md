@@ -33,6 +33,45 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E14 — Shay predicted far more fractional amounts than the receipts have
+
+- **Date**: 2026-12-26 (the prediction and the count are from 2026-12-25, so this entry was written after the day of the run)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: This is a wrong prediction by Shay, not a mistake of the agent. Before the IDR decimal places were chosen (ADR 6), Shay predicted how many `dev` receipts have at least one amount with a meaningful fractional part.
+
+| `dev`, 600 receipts | Predicted | Observed |
+| --- | ---: | ---: |
+| With a meaningful fractional amount | about 300 | 5 |
+
+Another 28 receipts have only zero decimals, such as `42000.00`. They were counted separately and are not part of the prediction. What Shay believed, from the journal:
+
+> My prediction was influenced by my experience with Israeli receipts, where it is not unusual to encounter amounts with decimal fractions. I assumed this would also be relatively common in Indonesian receipts. The measurement showed that this assumption was wrong: meaningful fractional amounts are much less common in the Indonesian receipts we examined.
+
+- **Class**: `context` — the prediction came from experience with Israeli receipts, and the `dev` receipts are Indonesian.
+- **Evidence**: prediction `dd3277c`, count `ccdaf15` ([idr_fraction_check.py](analysis/idr_fraction_check.py)), and the [journal entry](journal.md#2026-12-25--m2-start-decisions-predictions-and-project-setup-17) of 2026-12-25
+- **What we did about it**: after the count, Shay chose 0 decimal places for IDR, rounded half up, and the group agreed on the same day ([ADR 6](adr/m1-decisions.md#adr-6-currency-and-amount-normalisation)). VAL-02 now has a scenario for `Rp 5272.73`, which becomes 5273.
+- **Did it work?**: yes on the open labels. With 0 and with 2 decimal places the results are the same: of the 5 receipts, 1 passes, 3 fail and 1 is not checkable, and `dev_validation` gives 90 pass, 8 fail and 2 not checkable. ADR 6 states when to [reconsider 2 decimal places](adr/m1-decisions.md#condition-for-reconsidering-idr-precision).
+
+### E13 — Shay predicted too many passing receipts in the gold-label run
+
+- **Date**: 2026-12-26 (the prediction and the run are from 2026-12-25, so this entry was written after the day of the run)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: This is a wrong prediction by Shay, not a mistake of the agent. Shay predicted how many receipts pass the ADR 2 rules when the CORD labels are the input, and used the 90% of `dev_validation` for `dev_train` as well. The prediction was 42 receipts too high.
+
+| Receipts | Predicted to pass | Passed | Pass rate (95% interval) |
+| --- | ---: | ---: | --- |
+| `dev_train` (500) | 450 | 408 | 81.6% (78.0% to 84.8%) |
+| All open receipts (600) | 540 | 498 | 83.0% (79.8% to 85.8%) |
+
+What Shay believed, from the journal:
+
+> I expected the rules to achieve a similar pass rate on dev_train as on dev_validation. I didn’t account enough for the fact that the rules had been refined using dev_validation, so its 90% result was likely an optimistic estimate of how well they would generalize to dev_train.
+
+- **Class**: `context` — the prediction used only the pass rate of `dev_validation`, the 100 receipts on which the rules had been refined.
+- **Evidence**: prediction `ccd6d8c`, the [gold-label run](../eval/runs/gold-dev-2026-12-25/run.json), and the [journal entry](journal.md#2026-12-25--m2-start-decisions-predictions-and-project-setup-17) of 2026-12-25
+- **What we did about it**: the [datasheet](../eval/datasheet.md) lists the refinement on `dev_validation` as known leakage. It warns that the 90% can be too optimistic for other receipts, and gives the 81.6% of `dev_train` next to it. The [domain model](domain-model.md#10-evidence-from-cord-v2-dev-labels) and the [README](../README.md) now also give the 83% of all 600 open receipts.
+- **Did it work?**: partly. These three documents no longer give the 90% alone, but the verification plan and ADR 7 still do. There is no second measurement, because the rules were applied once. The cause is only partly known. `dev_train` passes 8.4 percentage points less than `dev_validation`: 5.0 points are receipts that are not checkable (7.0% against 2.0%), and 3.4 points are receipts that fail (11.4% against 8.0%). The receipts that fail were not looked at one by one.
+
 ### E12 — The metrics of a saved run depended on the day they were calculated
 
 - **Date**: 2026-12-26 (the error is from 2026-12-25)
