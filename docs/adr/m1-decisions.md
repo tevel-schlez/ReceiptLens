@@ -17,10 +17,10 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 | ADR | Topic | Status | Likely to change? |
 | --- | --- | --- | --- |
 | [1](#adr-1-ledger-entries-and-category-allocations) | Ledger Entries and Category Allocations | **Not adopted** (2026-12-05) | |
-| [2](#adr-2-arithmetic-rules-and-posting-outcomes) | Arithmetic rules and posting outcomes | **Decided** (2026-12-05); its four additions of 2026-12-25 wait for the group's validation | |
+| [2](#adr-2-arithmetic-rules-and-posting-outcomes) | Arithmetic rules and posting outcomes | **Accepted** (2026-12-26): the rules were decided on 2026-12-05, and the group then approved the four additions | |
 | [3](#adr-3-repairing-a-failed-receipt) | Repairing a failed receipt | Proposed | |
 | [4](#adr-4-missing-or-invalid-dates) | Missing or invalid dates | Proposed | |
-| [5](#adr-5-who-can-confirm-a-receipt) | Who can confirm a receipt | Proposed; the group has not reviewed the revised text yet | |
+| [5](#adr-5-who-can-confirm-a-receipt) | Who can confirm a receipt | **Accepted** (2026-12-26) | |
 | [6](#adr-6-currency-and-amount-normalisation) | Currency and amount normalisation | **Accepted** (2026-12-25); its settings are Shay's individual decisions | |
 | [7](#adr-7-dataset-split-and-thresholds) | Dataset split and thresholds | Proposed ([standalone ADR](dataset-split-and-thresholds.md)) | **Yes** |
 | [8](#adr-8-expense-categories) | Expense Categories | **Decided** (2026-12-05; list fixed 2026-12-06) | |
@@ -48,10 +48,10 @@ These compare the ADRs with [glossary.md](../glossary.md), [domain-model.md](../
 | 5 | Tolerance | 1 rupiah (Q2) | Zero (ADR 2) | **Decided:** ADR |
 | 6 | Repair | Re-prompt names the rule and shows the numbers | Re-prompt withholds the target; Blind Extractions as an extra, separately measured step; repairs classified by evidence (ADR 3) | ADR |
 | 7 | Missing date | Not an Auto-posted condition; export falls back to `posted_at` (Q5) | Not a condition either; the posting is Undated instead of using `posted_at` (ADR 4) | ADR |
-| 8 | Reviewer | No user accounts; `posted_by` is system or reviewer | An individual user account for each Reviewer, and Reviewer actions only in the GUI (ADR 5; the group approved these decisions, not the ADR text) | ADR |
+| 8 | Reviewer | No user accounts; `posted_by` is system or reviewer | An individual user account for each Reviewer, and Reviewer actions only in the GUI (ADR 5) | **Decided:** ADR |
 | 9 | Amounts | Integers in the smallest unit | Previously exact decimals | **Decided:** team documents |
 
-Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../journal.md)). The glossary and domain model follow them ([PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)). Row 9 is part of ADR 6, accepted on 2026-12-25.
+Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../journal.md)). The glossary and domain model follow them ([PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)). Row 9 is part of ADR 6, accepted on 2026-12-25. Row 8 was decided with ADR 5, accepted on 2026-12-26.
 
 ### Evidence and its limits
 
@@ -120,7 +120,7 @@ The group chose the alternative "one category per Receipt". This removes Categor
 
 ## ADR 2: Arithmetic rules and posting outcomes
 
-**Status:** **Decided** (group decision 2026-12-05; conflicts 1, 4, 5). The four [additions of 2026-12-25](#additions-of-2026-12-25) are not part of that decision. They wait for the group's explicit validation.
+**Status:** **Accepted** (2026-12-26). The group decided the rules on 2026-12-05 (conflicts 1, 4, 5), and approved the four [additions of 2026-12-25](#additions-of-2026-12-25) in the group chat on 2026-12-26.
 
 > Decided by the whole team on 2026-12-05 ([journal.md](../journal.md)): the rules and Rule Results below, exact comparison (Tolerance 0), and **two outcomes**, Auto-posted and Needs Review. The third outcome this ADR first proposed, Provisionally Posted, was not adopted. The conditions that led to it are Needs Review reasons (`line_rule_failed`, `repaired_amount`, `inconsistent_separators`, `no_category`). The rules were measured before the decision (Measurement, below).
 
@@ -134,7 +134,7 @@ The brief promises that every posted number satisfies the receipt's arithmetic o
 
 | Rule | Content | Domain model |
 | --- | --- | --- |
-| **A. Line Rule** (per Line Item) | quantity x unit price - line discount, rounded half up to the decimal places of the currency = line amount *(rounding added on 2026-12-25, waiting for the group's validation, see [Additions](#additions-of-2026-12-25))* | New |
+| **A. Line Rule** (per Line Item) | quantity x unit price - line discount, rounded half up to the decimal places of the currency = line amount *(rounding added on 2026-12-25, approved by the group on 2026-12-26, see [Additions](#additions-of-2026-12-25))* | New |
 | **B. Subtotal Rule** | Line amounts add up to the printed subtotal, or to subtotal + tax, or to subtotal + tax + service charge | Refines INV-1 |
 | **C. Total Rule** | Subtotal - discount + service charge + other charges + printed rounding + tax (unless already included) = printed total | Refines INV-2 |
 
@@ -163,8 +163,8 @@ The brief promises that every posted number satisfies the receipt's arithmetic o
 
 - A receipt-level Line Rule result is `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable. Lines where it does not apply are ignored.
 - With no printed subtotal, a Line Rule failure makes the Total Rule `uncheckable`.
-- With a printed subtotal but no Line Items, the Subtotal Rule is `uncheckable` *(added on 2026-12-25, waiting for the group's validation, see [Additions](#additions-of-2026-12-25))*.
-- With neither of them printed, the Total Rule is `not_applicable` *(added on 2026-12-25, waiting for the group's validation, see [Additions](#additions-of-2026-12-25))*.
+- With a printed subtotal but no Line Items, the Subtotal Rule is `uncheckable` *(added on 2026-12-25, approved by the group on 2026-12-26, see [Additions](#additions-of-2026-12-25))*.
+- With neither of them printed, the Total Rule is `not_applicable` *(added on 2026-12-25, approved by the group on 2026-12-26, see [Additions](#additions-of-2026-12-25))*.
 - A quantity or unit price is never inferred.
 
 **Empty Fields:** Not Printed counts as 0, including a line amount. Unreadable and Not Extracted make the rule that needs them `uncheckable`. A missing total is never 0; the Total Rule is `uncheckable`.
@@ -192,22 +192,22 @@ Otherwise                                -> Auto-posted
 | Any | Subtotal Unreadable | Any | Needs Review |
 | Any | Any | Fail, uncheckable or not applicable | Needs Review |
 
-The exception for a Voided Line Item (POL-04) was added on 2026-12-25 and waits for the group's validation, see [Additions](#additions-of-2026-12-25).
+The exception for a Voided Line Item (POL-04) was added on 2026-12-25 and approved by the group on 2026-12-26, see [Additions](#additions-of-2026-12-25).
 
 Arithmetic is one part of the Posting Policy, whose full list of conditions is AP-1 to AP-8 in the glossary. A Receipt with an invalid schema or a Duplicate Needs Review. A missing date does not change the outcome (ADR 4), currency follows ADR 6 and categories follow ADR 8. The Posting Policy only decides; the Receipt Status changes in the same atomic write as the posting Ledger Entry (INV-9). Every Receipt that is not Auto-posted carries at least one review reason.
 
 ### Additions of 2026-12-25
 
-**Status:** waiting for the group's explicit validation, in one review together with ADR 5 and [ADR 16](stack.md) ([#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)).
+**Status:** approved by the group in the group chat on 2026-12-26 ([#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)).
 
-These four points are Shay's individual decisions. They are not part of the group decision of 2026-12-05, and the group has not confirmed them. The code and the requirements already follow them.
+Shay decided these four points on 2026-12-25. They were not part of the group decision of 2026-12-05. The code and the requirements follow them.
 
-| # | Case | Decision | Reason and effect | Validated by the group |
+| # | Case | Decision | Reason and effect | Approved by the group |
 | --- | --- | --- | --- | --- |
-| 1 | The calculated line amount has a fraction, such as 0,335 x 10.050 = 3366.75 | It is rounded half up to the decimal places of the currency, and then compared exactly. There is no added Tolerance (VAL-10) | It uses the 0 decimal places of IDR (ADR 6). In `dev` it changes one Line Rule result, and no further receipt passes | Not yet |
-| 2 | The receipt prints a subtotal but no Line Items | The Subtotal Rule gives `uncheckable`, so the Receipt Needs Review with `arithmetic_uncheckable` (VAL-11) | A subtotal and a total that agree are not enough for Auto-posting. All 600 `dev` receipts have Line Items, so no result there changes | Not yet |
-| 3 | The receipt prints neither a subtotal nor Line Items | The Total Rule gives `not_applicable`, so the Receipt Needs Review with the new reason `arithmetic_not_applicable` (VAL-12, POL-04). It stays `uncheckable` when the total is missing, or when another value it needs is Unreadable or Not Extracted | It follows the general wording of VAL-07. No result of the 600 `dev` receipts changes, for the same reason | Not yet |
-| 4 | The line amount of a Voided Line Item is Unreadable or Not Extracted | It does not send the Receipt to Needs Review (POL-04) | The Subtotal Rule and the Total Rule already leave this line out, so its amount changes neither of them. The Line Rule still checks the line | Not yet |
+| 1 | The calculated line amount has a fraction, such as 0,335 x 10.050 = 3366.75 | It is rounded half up to the decimal places of the currency, and then compared exactly. There is no added Tolerance (VAL-10) | It uses the 0 decimal places of IDR (ADR 6). In `dev` it changes one Line Rule result, and no further receipt passes | 2026-12-26 |
+| 2 | The receipt prints a subtotal but no Line Items | The Subtotal Rule gives `uncheckable`, so the Receipt Needs Review with `arithmetic_uncheckable` (VAL-11) | A subtotal and a total that agree are not enough for Auto-posting. All 600 `dev` receipts have Line Items, so no result there changes | 2026-12-26 |
+| 3 | The receipt prints neither a subtotal nor Line Items | The Total Rule gives `not_applicable`, so the Receipt Needs Review with the new reason `arithmetic_not_applicable` (VAL-12, POL-04). It stays `uncheckable` when the total is missing, or when another value it needs is Unreadable or Not Extracted | It follows the general wording of VAL-07. No result of the 600 `dev` receipts changes, for the same reason | 2026-12-26 |
+| 4 | The line amount of a Voided Line Item is Unreadable or Not Extracted | It does not send the Receipt to Needs Review (POL-04) | The Subtotal Rule and the Total Rule already leave this line out, so its amount changes neither of them. The Line Rule still checks the line | 2026-12-26 |
 
 - **Overrule** (number 3): *The agent proposed `uncheckable`; Shay chose `not_applicable` because, when neither a subtotal nor Line Items are printed, the Total Rule has no applicable comparison to perform.*
 - **Rule Result and outcome:** `not_applicable` says only that there is nothing to compare, even when a total is printed. With this result the Receipt is not eligible for Auto-posted: it Needs Review (POL-04), and no repair starts (REP-01).
@@ -237,7 +237,7 @@ Measured on 2026-12-05 by extending [cord_contract_check.py](../analysis/cord_co
 
 ### Open points
 
-- A line discount printed *after* the line amount (2 of 100 receipts) and a Sub-item that repeats its parent's price (1 of 100) fail B. Agreed 2026-12-05: such receipts Need Review; the Line Rule and Subtotal Rule may later be extended for line discounts.
+- A line discount printed *after* the line amount (2 of 100 receipts) and a Sub-item that repeats its parent's price (1 of 100) make a rule fail. Of the two with the discount, receipt 8 of `dev_validation` fails A and B, and receipt 55 prints no subtotal and fails C. The receipt with the Sub-item fails B *(corrected on 2026-12-26, before: all three fail B)*. Agreed 2026-12-05: such receipts Need Review; the Line Rule and Subtotal Rule may later be extended for line discounts.
 - Zero tolerance interacts with conflict 9: if rupiah Amounts are rounded to whole rupiah, a value such as `Rp 5272.73` can cause a difference of 1. Accepted in ADR 6 (2026-12-25).
 - A zero or negative printed total Needs Review with `total_out_of_range` (VAL-05, AP-7).
 
@@ -399,7 +399,7 @@ Using Needs Review removes the Undated state from the Ledger and reports, and ma
 
 ## ADR 5: Who can confirm a receipt
 
-**Status:** Proposed (conflict 8), until the group reviews this text, together with the additions to ADR 2 and [ADR 16](stack.md). *Who decided what* shows which points the group already approved, and when.
+**Status:** **Accepted** (2026-12-26; conflict 8). The group approved this ADR in the group chat. *Who decided what* shows where each point came from, and which points the group had already approved before.
 
 ### Context
 
@@ -437,7 +437,7 @@ These points of the earlier text stay:
 
 ### Who decided what
 
-The group approved the points in this table, except those already in the requirements. The points kept from the earlier text were not part of that approval. The table shows where each point came from.
+The group approved the points in this table, except those already in the requirements. The points kept from the earlier text were not part of those approvals. The group approved them with the whole ADR on 2026-12-26.
 
 | Point | Where it came from | Group |
 | --- | --- | --- |
@@ -452,7 +452,7 @@ The group approved the points in this table, except those already in the require
 | The condition for switching | Suggested by the coding agent at Shay's request, and accepted by Shay | Approved on 2026-12-25 |
 | 6: the status `rejected`, and 7: recording a confirmed Receipt | Already in the requirements (REV-05, REV-06, LED-03) | Not a new decision |
 
-The group approved the decisions, not the wording of this ADR. The [journal](../journal.md) has the details.
+The [journal](../journal.md) has the details.
 
 ### Alternatives considered
 
@@ -558,7 +558,7 @@ Another 28 receipts have only zero decimals, such as `42000.00`.
 1. Separators must be consistent across a Receipt, otherwise it Needs Review (`inconsistent_separators`). An amount with no separator is consistent with any.
 2. A total outside the configured Plausible Range for its currency Needs Review.
 
-### Alternatives
+### Alternatives considered
 
 | Option | Why not preferred |
 | --- | --- |

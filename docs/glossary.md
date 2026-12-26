@@ -86,7 +86,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 ### Agent
 
-**Status:** Term proposed. What an Agent may do was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) has the updated text and stays Proposed until the group reviews it.
+**Status:** Term proposed. What an Agent may do was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) was accepted on 2026-12-26.
 
 **Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI with an Agent token. It can make a Proposed Correction, but it can never confirm or reject a Receipt or apply a Correction. MCP and the CLI do not offer these actions.
 
@@ -194,7 +194,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 | --- | --- | --- |
 | AP-1 | Extraction returned output, and that output passes schema validation. | `extraction_failed`, `schema_invalid` |
 | AP-2 | `total` is printed and read. | `missing_total` |
-| AP-3 | Within the Repair Limit: the Total Rule gives `pass`; the Subtotal Rule gives `pass` or `not_applicable`; the Line Rule does not give `fail`; no line amount is Unreadable or Not Extracted, except on a Voided Line Item *(Shay, 2026-12-25, not confirmed by the group)*. | `arithmetic_failed` (the Subtotal or Total Rule gives `fail`), `arithmetic_uncheckable` (the Total or Subtotal Rule gives `uncheckable`), `arithmetic_not_applicable` (the Total Rule gives `not_applicable`), `unreadable_line_amount`, `line_rule_failed` |
+| AP-3 | Within the Repair Limit: the Total Rule gives `pass`; the Subtotal Rule gives `pass` or `not_applicable`; the Line Rule does not give `fail`; no line amount is Unreadable or Not Extracted, except on a Voided Line Item *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)*. | `arithmetic_failed` (the Subtotal or Total Rule gives `fail`), `arithmetic_uncheckable` (the Total or Subtotal Rule gives `uncheckable`), `arithmetic_not_applicable` (the Total Rule gives `not_applicable`), `unreadable_line_amount`, `line_rule_failed` |
 | AP-4 | The Receipt is not a Duplicate. | `duplicate` (set at upload) |
 | AP-5 | `expense_category` is one value from the closed Expense Category list. | `no_category` |
 | AP-6 | All Amounts have one currency, it is a Supported Currency, and the amount separators are used consistently. | `currency_conflict`, `unsupported_currency`, `inconsistent_separators` |
@@ -661,7 +661,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Line Item]], [[Arithmetic Contract]], [[Rule Result]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-10. Rounding added by Shay on 2026-12-25. On the CORD validation labels, one correct receipt fails it because its line discount is printed after the line amount; it Needs Review unless the rules are extended (agreed with #1 on 2026-12-05, domain-model.md §10).
+**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-10. Rounding added by Shay on 2026-12-25, approved by the group on 2026-12-26. On the CORD validation labels, one correct receipt fails it because its line discount is printed after the line amount; it Needs Review unless the rules are extended (agreed with #1 on 2026-12-05, domain-model.md §10).
 
 ### Merchant
 
@@ -690,8 +690,8 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 | `missing_total` | AP-2: the total is Not Printed, Unreadable or Not Extracted. Not when the total is clearly read and only its currency is unknown *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
 | `arithmetic_failed` | AP-3: the Subtotal or Total Rule still gives `fail` when the Repair Limit is reached | Posting Policy |
 | `arithmetic_uncheckable` | AP-3: the Subtotal or Total Rule gives `uncheckable`. An Unreadable line amount gives it only through one of these two rules. Also when the currency cannot be read or normalised, which gets no reason of its own *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
-| `arithmetic_not_applicable` | AP-3: the Total Rule gives `not_applicable`, because the receipt prints neither a subtotal nor Line Items. The same result of the Subtotal Rule or the Line Rule adds no reason *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
-| `unreadable_line_amount` | AP-3: a line amount is Unreadable or Not Extracted, or the Line Items are Unreadable as a whole. Not for a Voided Line Item, and not when the Line Items are Not Extracted as a whole, as with the Baseline *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `arithmetic_not_applicable` | AP-3: the Total Rule gives `not_applicable`, because the receipt prints neither a subtotal nor Line Items. The same result of the Subtotal Rule or the Line Rule adds no reason *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)* | Posting Policy |
+| `unreadable_line_amount` | AP-3: a line amount is Unreadable or Not Extracted, or the Line Items are Unreadable as a whole. Not for a Voided Line Item *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)*, and not when the Line Items are Not Extracted as a whole, as with the Baseline. The two rules for Line Items as a whole are Shay's decision of 2026-12-25, *not confirmed by the group* | Posting Policy |
 | `line_rule_failed` | AP-3: the Line Rule gives `fail` | Posting Policy |
 | `duplicate` | AP-4: set at upload. The Receipt is never processed. | Ingestion |
 | `no_category` | AP-5 | Posting Policy |
@@ -880,7 +880,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 ### Proposed Correction
 
-**Status:** Term proposed. That an Agent can only propose, and only a Reviewer can apply, was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) has the updated text and stays Proposed until the group reviews it.
+**Status:** Term proposed. That an Agent can only propose, and only a Reviewer can apply, was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) was accepted on 2026-12-26.
 
 **Definition:** A change to a Field suggested by an Agent or a Reviewer that has not been applied. It changes nothing until a Reviewer makes it a Correction.
 
@@ -960,7 +960,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Rejection Reason
 
-**Status:** Term proposed. That a rejection needs a reason was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) has the updated text and stays Proposed until the group reviews it.
+**Status:** Term proposed. That a rejection needs a reason was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) was accepted on 2026-12-26.
 
 **Definition:** The reason a Reviewer gives when rejecting a Receipt. It is required, and it is kept in the Receipt's history.
 
@@ -1090,7 +1090,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Reviewer
 
-**Status:** Decided by the group: individual accounts (date not recorded), and the permission and the GUI on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) has the updated text and stays Proposed until the group reviews it.
+**Status:** Decided by the group: individual accounts (date not recorded), and the permission and the GUI on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) was accepted on 2026-12-26.
 
 **Definition:** A person who does Human Review, logged in to the GUI with their own user account that has Reviewer permission. There is no shared account. The application layer checks the permission on every request. It is the only human role, and all human users currently have it.
 
@@ -1156,7 +1156,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Arithmetic Contract]], [[Tax Treatment]], [[Total Rule]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-11. The result without Line Items was decided by Shay on 2026-12-25.
+**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-11. The result without Line Items was decided by Shay on 2026-12-25 and approved by the group on 2026-12-26.
 
 ### Supported Currency
 
@@ -1234,7 +1234,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** The arithmetic rule that subtotal - discount + service charge + other charge + printed rounding + tax (unless already included) equals the printed total. With no printed subtotal it uses the sum of line amounts and adds only what the line prices do not already include. With neither a subtotal nor Line Items printed it gives `not_applicable`, and the Receipt Needs Review *(Shay, 2026-12-25, not confirmed by the group)*. Refines INV-2.
+**Definition:** The arithmetic rule that subtotal - discount + service charge + other charge + printed rounding + tax (unless already included) equals the printed total. With no printed subtotal it uses the sum of line amounts and adds only what the line prices do not already include. With neither a subtotal nor Line Items printed it gives `not_applicable`, and the Receipt Needs Review *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)*. Refines INV-2.
 
 **Not to be confused with:** *Subtotal Rule* — the Subtotal Rule compares Line Items with the subtotal.
 
@@ -1306,7 +1306,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** A Line Item that the receipt prints and then cancels. It is extracted and kept as evidence, but left out of the Subtotal Rule. An Unreadable or Not Extracted amount on it does not send the Receipt to Needs Review *(Shay, 2026-12-25, not confirmed by the group)*.
+**Definition:** A Line Item that the receipt prints and then cancels. It is extracted and kept as evidence, but left out of the Subtotal Rule. An Unreadable or Not Extracted amount on it does not send the Receipt to Needs Review *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)*.
 
 **Avoid:** void line, cancelled item, deleted line
 
