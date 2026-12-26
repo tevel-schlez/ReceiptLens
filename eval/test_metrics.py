@@ -2,6 +2,7 @@
 
 import json
 import sys
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -239,14 +240,15 @@ def test_the_decision_records_use_the_initial_settings(tmp_path: Path):
     assert result["review_reasons"]["total_out_of_range"] == 2
 
 
+TODAY = date(2026, 12, 26)
 GOOD, BAD_LINE = "2 12.000 24.000 24.000", "3 12.000 24.000 24.000"
 
 
 def test_auto_post_is_not_reported_for_line_items_without_categories_and_repairs(tmp_path: Path):
     assert run(tmp_path, [(GOOD, "24.000")], FakeWithLineItems())["auto_post"] is None  # it would be eligible
     outputs = list(harness.saved_outputs(tmp_path / "out").values())
-    assert metrics.decision_records(outputs, FakeWithLineItems.descriptor, categories=[MEALS]) is None
-    assert metrics.decision_records(outputs, FakeWithLineItems.descriptor, repairs=[None]) is None
+    assert metrics.decision_records(outputs, FakeWithLineItems.descriptor, TODAY, categories=[MEALS]) is None
+    assert metrics.decision_records(outputs, FakeWithLineItems.descriptor, TODAY, repairs=[None]) is None
 
 
 def test_auto_post_of_an_extractor_that_reads_line_items(tmp_path: Path):
@@ -255,7 +257,7 @@ def test_auto_post_of_an_extractor_that_reads_line_items(tmp_path: Path):
     outputs = list(harness.saved_outputs(tmp_path / "out").values())
     repair = Repair(RepairClassification.TWO_RULES, RepairSource.REPAIR_ATTEMPT)
     records = metrics.decision_records(
-        outputs, FakeWithLineItems.descriptor, categories=[MEALS, MEALS, None, MEALS], repairs=[None, None, None, repair]
+        outputs, FakeWithLineItems.descriptor, TODAY, categories=[MEALS, MEALS, None, MEALS], repairs=[None, None, None, repair]
     )
     assert records is not None
     result = metrics.auto_post(records, ["correct", "correct", "failed", "wrong"])
@@ -271,18 +273,37 @@ def test_a_missing_category_or_a_weak_repair_of_one_receipt_is_used_as_it_is(tmp
     run(tmp_path, [(GOOD, "24.000")] * 2, FakeWithLineItems())
     outputs = list(harness.saved_outputs(tmp_path / "out").values())
     repair = Repair(RepairClassification.ONE_RULE, RepairSource.BLIND_EXTRACTION)
-    records = metrics.decision_records(outputs, FakeWithLineItems.descriptor, categories=[None, MEALS], repairs=[None, repair])
+    records = metrics.decision_records(outputs, FakeWithLineItems.descriptor, TODAY, categories=[None, MEALS], repairs=[None, repair])
     assert records is not None
     assert [r.decision.review_reasons for r in records] == [
         (ReviewReason.NO_CATEGORY, ReviewReason.MISSING_DATE), (ReviewReason.REPAIRED_AMOUNT, ReviewReason.MISSING_DATE),
     ]  # fmt: skip
 
 
+class FakeWithDate(Fake):
+    """The image is the receipt date. The total is always the same."""
+
+    descriptor = Fake.descriptor.model_copy(update={"declared_fields": frozenset({FieldName.TOTAL, FieldName.RECEIPT_DATE})})
+
+    def extract(self, request: ExtractionRequest) -> ExtractorOutput:
+        fields = {"total": {"state": "read", "text": "1.000"}, "receipt_date": {"state": "read", "text": request.image.decode()}}
+        return Extracted(raw=RawExtraction.model_validate(fields), provenance=self.provenance)
+
+
+def test_a_saved_run_gives_the_same_dates_whenever_its_metrics_are_calculated(tmp_path: Path):
+    """The age of a receipt counts from the day of the run, not from the day of the calculation."""
+    run(tmp_path, [("25/12/2020", None), ("25/12/2018", None)], FakeWithDate())
+    path = tmp_path / "out/run.json"
+    record = json.loads(path.read_text(encoding="utf-8")) | {"started": "2021-03-01T09:00:00+00:00"}
+    path.write_text(json.dumps(record), encoding="utf-8")
+    assert metrics.more_metrics(tmp_path / "out", tmp_path / "raw")["auto_post"]["review_reasons"]["missing_date"] == 1
+
+
 @pytest.mark.parametrize(("categories", "repairs"), [(2, 1), (1, 2), (2, 0), (0, 2)])
 def test_every_output_needs_a_category_and_a_repair_entry(categories: int, repairs: int):
     output = FakeWithLineItems().extract(ExtractionRequest(image=GOOD.encode(), media_type="image/jpeg"))
     with pytest.raises(ValueError, match="zip"):
-        metrics.decision_records([output] * 2, FakeWithLineItems.descriptor, [MEALS] * categories, [None] * repairs)
+        metrics.decision_records([output] * 2, FakeWithLineItems.descriptor, TODAY, [MEALS] * categories, [None] * repairs)
 
 
 def test_a_run_reports_field_level_f1(tmp_path: Path):

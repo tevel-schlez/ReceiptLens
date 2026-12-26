@@ -33,6 +33,16 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E12 — The metrics of a saved run depended on the day they were calculated
+
+- **Date**: 2026-12-26 (the error is from 2026-12-25)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: The Posting Policy figures are calculated from the saved outputs of a run. The agent's code measured the age of a receipt from the day of the calculation, not from the day of the run. A date can be at most 365 days old, so the same saved run could later give more `missing_date` reasons.
+- **Class**: `bug` — an ordinary defect. A function that reads saved data used today's date.
+- **Evidence**: `date.today()` in f78ee28, and `test_a_saved_run_gives_the_same_dates_whenever_its_metrics_are_calculated` in [test_metrics.py](../eval/test_metrics.py)
+- **What we did about it**: the agent found it while reviewing the diff of PR 2, and wrote a failing test first. [metrics.py](../eval/metrics.py) now uses the start date saved in `run.json`.
+- **Did it work?**: yes. The test failed before the change and passes now. The Auto-post figures of both saved Baseline runs are the same as before, so no reported number changes. Lesson: a calculation on saved data takes its date from the saved data.
+
 ### E11 — A case that the requirements did not settle was decided in the code
 
 - **Date**: 2026-12-25

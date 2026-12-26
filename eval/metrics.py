@@ -12,7 +12,7 @@ import math
 import sys
 from collections import Counter
 from collections.abc import Callable, Sequence
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -47,6 +47,7 @@ def overall_coverage(outcomes: Sequence[str]) -> dict[str, Any]:
 def decision_records(
     outputs: Sequence[ExtractorOutput],
     descriptor: ExtractorDescriptor,
+    today: date,
     categories: Sequence[ExpenseCategory | None] | None = None,
     repairs: Sequence[Repair | None] | None = None,
 ) -> list[DecisionRecord] | None:
@@ -64,7 +65,7 @@ def decision_records(
         if isinstance(output, ExtractorFailure):
             return record_decision(output, decide_posting(output))
         result = complete(output.raw, descriptor)
-        receipt = check_receipt(result, date.today(), INITIAL_SETTINGS, category, repair)
+        receipt = check_receipt(result, today, INITIAL_SETTINGS, category, repair)
         return record_decision(receipt, decide_posting(receipt))
 
     if categories is None:
@@ -149,7 +150,8 @@ def more_metrics(run_folder: Path, raw_dir: Path) -> dict[str, Any]:
     with (run_folder / "scores.jsonl").open(encoding="utf-8") as lines:
         outcomes = {score["receipt"]: score["outcome"] for score in map(json.loads, lines)}
     outputs = harness.saved_outputs(run_folder)
-    records = decision_records(list(outputs.values()), ExtractorDescriptor.model_validate(record["extractor"]))
+    ran_on = datetime.fromisoformat(record["started"]).date()  # so that a saved run always gives the same result
+    records = decision_records(list(outputs.values()), ExtractorDescriptor.model_validate(record["extractor"]), ran_on)
     in_order = [outcomes[receipt] for receipt in outputs]
     return {
         "overall_coverage": overall_coverage(in_order),
