@@ -60,7 +60,16 @@ One run on 2026-12-25 ([run.json](../runs/baseline-v2-dev-2026-12-25/run.json)),
 
 **This does not show that version 2 is better on other receipts.** The new pattern was written for exactly these two receipts. OCR gave the same text as in version 1, so the result was almost certain before the run. The difference is also too small to be significant.
 
-**Auto-post Coverage** comes from the Posting Policy, applied to the saved outputs. The Baseline reads no Line Items, so the Subtotal Rule and the Total Rule are `uncheckable` for every receipt, and none can be Auto-posted (POL-04). The harness assumes an Expense Category and uses settings that the team has not decided. Neither can change this result.
+**Auto-post Coverage** comes from the Posting Policy, applied to the saved outputs. It is 0 because the Baseline reads neither the subtotal nor the Line Items. Both are Not Extracted, so the Subtotal Rule and the Total Rule are `uncheckable` for every receipt, and every Receipt Needs Review (POL-04).
+
+Missing Line Items do not always make the Total Rule `uncheckable`. When a receipt prints no Line Items, the result depends on the subtotal:
+
+- **No subtotal printed:** the Total Rule is `not_applicable` (VAL-12).
+- **Subtotal printed:** the Subtotal Rule is `uncheckable` (VAL-11), but the Total Rule can still be evaluated.
+
+Such a Receipt also Needs Review in both cases (POL-04), so none can be Auto-posted.
+
+The harness assumes an Expense Category and uses the five settings that Shay chose on 2026-12-25 (`INITIAL_SETTINGS` in [receipt_checks.py](../../services/core/src/receiptlens_core/receipt_checks.py)). The group has not confirmed them. Neither can change this result.
 
 **Slices** of the [verification plan, §6.2](../../docs/verifiability.md):
 
@@ -196,7 +205,7 @@ Before Shay wrote the pattern, the agent had grouped the failures and explained 
 - **Same scoring:** the amount parser changed between the two runs. Scoring version 1's saved outputs with the old and the new parser gives the same 100 results.
 - **Measures:** the ones used for version 1, overall coverage (out of 100) and Total Exact Match (out of 98), and how many receipts became correct or stopped being correct.
 - **`held_out` in `run.json` is empty.** All 100 receipts are listed as seen. Leaving out only the 50 failures would keep just the receipts that version 1 read correctly and the two without a labelled total, so that figure would be misleading.
-- **Unseen photos:** a comparison of both versions on unseen `dev_train` photos needs the group's approval first, because most of `dev_train` is in reserve. It has not been approved or run.
+- **Unseen photos:** the two versions were not compared on unseen `dev_train` photos. Shay decided on 2026-12-25 not to run this comparison.
 
 ### Known limits
 
