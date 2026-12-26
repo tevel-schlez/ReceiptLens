@@ -86,9 +86,9 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 ### Agent
 
-**Status:** Proposed, pending team decision.
+**Status:** Term proposed. What an Agent may do was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) stays Proposed. A proposed update is awaiting Tevel's review and is not in the ADR yet.
 
-**Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI with an Agent token. It can make a Proposed Correction but can never confirm or reject a Receipt.
+**Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI with an Agent token. It can make a Proposed Correction, but it can never confirm or reject a Receipt or apply a Correction. MCP and the CLI do not offer these actions.
 
 **Not to be confused with:** *Reviewer* — a Reviewer is a person and can confirm. An Agent cannot.
 
@@ -194,14 +194,14 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 | --- | --- | --- |
 | AP-1 | Extraction returned output, and that output passes schema validation. | `extraction_failed`, `schema_invalid` |
 | AP-2 | `total` is printed and read. | `missing_total` |
-| AP-3 | Within the Repair Limit: the Total Rule gives `pass`; the Subtotal Rule gives `pass` or `not_applicable`; the Line Rule does not give `fail`; no line amount is Unreadable or Not Extracted. | `arithmetic_failed` (the Subtotal or Total Rule gives `fail`), `arithmetic_uncheckable` (the Total or Subtotal Rule gives `uncheckable`), `unreadable_line_amount`, `line_rule_failed` |
+| AP-3 | Within the Repair Limit: the Total Rule gives `pass`; the Subtotal Rule gives `pass` or `not_applicable`; the Line Rule does not give `fail`; no line amount is Unreadable or Not Extracted, except on a Voided Line Item *(Shay, 2026-12-25, not confirmed by the group)*. | `arithmetic_failed` (the Subtotal or Total Rule gives `fail`), `arithmetic_uncheckable` (the Total or Subtotal Rule gives `uncheckable`), `arithmetic_not_applicable` (the Total Rule gives `not_applicable`), `unreadable_line_amount`, `line_rule_failed` |
 | AP-4 | The Receipt is not a Duplicate. | `duplicate` (set at upload) |
 | AP-5 | `expense_category` is one value from the closed Expense Category list. | `no_category` |
-| AP-6 | All Amounts have one currency, and the amount separators are used consistently. | `currency_conflict`, `inconsistent_separators` |
+| AP-6 | All Amounts have one currency, it is a Supported Currency, and the amount separators are used consistently. | `currency_conflict`, `unsupported_currency`, `inconsistent_separators` |
 | AP-7 | The total is inside the Plausible Range for its currency. | `total_out_of_range` |
 | AP-8 | No repair was needed, or the repair is classified `non_posted_field` or `two_rules`. | `risky_repair` (`risky`), `repaired_amount` (`one_rule` or `several_fields`) |
 
-Merchant and date are **not** conditions. CORD v2 does not label them, so a requirement on them could not be measured. A Receipt with no valid date can be Auto-posted and its posting is Undated; `missing_date` is added as a review reason only when the Receipt Needs Review for another reason (OpenSpec POL-07).
+Merchant and date are **not** conditions. CORD v2 does not label them, so a requirement on them could not be measured. A Receipt with no valid date can be Auto-posted and its posting is Undated; `missing_date` is added as a review reason only when the Receipt Needs Review for another reason (OpenSpec POL-07). The group has confirmed that a missing date alone does not block Auto-posted (reported by Shay on 2026-12-25).
 
 **Not to be confused with:** *Posted* — a receipt that a Reviewer confirmed during Human Review. Both create a Ledger Entry. Only Auto-posted Receipts are counted in Auto-post Precision.
 
@@ -213,7 +213,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Needs Review]], [[Posting]], [[Posting Policy]], [[Receipt Status]], [[Repair Classification]], [[Review Reason]]
 
-**Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3), domain-model.md INV-3. AP-1 to AP-5 are the original list; AP-6 to AP-8 and the arithmetic details of AP-3 come from [ADR 2](adr/m1-decisions.md) and OpenSpec POL-03 to POL-05. One list, all conditions required: group decision 2026-12-05 ([journal.md](journal.md)). Each AP-n condition is meant to become one verifiable claim in `docs/verifiability.md` ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)).
+**Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3), domain-model.md INV-3. AP-1 to AP-5 are the original list; AP-6 to AP-8 and the arithmetic details of AP-3 come from [ADR 2](adr/m1-decisions.md) and OpenSpec POL-03 to POL-05. One list, all conditions required: group decision 2026-12-05 ([journal.md](journal.md)). The Supported Currency in AP-6 follows the group's agreement of 2026-12-25 ([ADR 6](adr/m1-decisions.md#markers-without-a-supported-currency)). Each AP-n condition is meant to become one verifiable claim in `docs/verifiability.md` ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)).
 
 ### Baseline
 
@@ -307,37 +307,37 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Proposed, pending team decision.
 
-**Definition:** The currency text or symbol printed on a receipt, such as `Rp` or `₪`, as Extraction read it. Deterministic currency normalisation turns it into the ISO 4217 code of each Amount. Two different markers on one Receipt are a `currency_conflict` (AP-6).
+**Definition:** The currency text or symbol printed on a receipt, such as `Rp` or `₪`, as Extraction read it. Deterministic currency normalisation turns it into the ISO 4217 code of each Amount. Two different markers on one Receipt are a `currency_conflict` (AP-6). The markers we recognise are an explicit list: the ISO 4217 codes and official names, such as `Swiss Franc`, the symbols `Rp`, `NIS`, `₪`, `€` and `£`, and other names that only one currency has, such as `Lira`. Beside an amount, a currency name or a word of two or three letters directly before or after the number is in the marker position, and so is one letter directly before it. Other longer words, one letter after a number, and listed labels, tax codes and units are not markers. An ambiguous marker, such as `$` or `Dollar`, follows its configured meaning. None is configured, so it is Unreadable, also beside a clear marker (`Rp $`). A recognised marker of a currency that is not a [[Supported Currency]] gives `unsupported_currency`. A marker that cannot be read or is not in the list is Unreadable, and so is a damaged currency name such as `Eurc`: the currency is never guessed. The default currency is used only when no marker is printed, never when the marker is Unreadable or Not Extracted.
 
 **Not to be confused with:** *Currency code* — the code (`IDR`) is part of an Amount. The marker is the printed text it came from.
 
 **Avoid:** currency symbol (alone), currency sign
 
-**Code name:** `Receipt.currency_marker` (proposed)
+**Code name:** `Receipt.currency_marker` (proposed); the list of recognised markers is `CURRENCY_MARKERS`
 
 **Example:** `Rp 45.500` gives currency marker `Rp` and the Amount `45500 IDR`.
 
-**Related:** [[Amount]], [[Auto-posted]]
+**Related:** [[Amount]], [[Auto-posted]], [[Supported Currency]]
 
-**Source / decision:** OpenSpec EXT-01, VAL-03
+**Source / decision:** OpenSpec EXT-01, VAL-03. The group agreed on 2026-12-25 that a recognised currency we do not support Needs Review and never gets the default. The list, the marker position, the rules for damaged, Unreadable and Not Extracted markers, and leaving ambiguous markers without a meaning are Shay's decisions of the same date, not confirmed by the group ([ADR 6](adr/m1-decisions.md#markers-without-a-supported-currency)).
 
 ### Dataset Split
 
-**Status:** Proposed ([ADR 7](adr/dataset-split-and-thresholds.md)).
+**Status:** Decided by the group on 2026-12-24: the use of `dev_validation` and `dev_train`. Which sealed splits the precision gate uses is still open ([ADR 7](adr/dataset-split-and-thresholds.md), Proposed).
 
-**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. `dev` (600) is used for development and tuning: `dev_validation` (CORD's 100 validation receipts) and `dev_train` (500 train receipts). `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option, and they are scored once.
+**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. Dev is `dev_validation` (CORD's 100 validation receipts). The optimizer trains on a fixed slice of `dev_train` (500 train receipts); the other ~400 stay in reserve, and are added only by a recorded amendment if a result is inconclusive. `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option, and they are scored once.
 
-**Not to be confused with:** *CORD's own splits* — CORD ships `train` / `validation` / `test`. `dev` is ours and includes CORD `validation` plus 500 `train` receipts.
+**Not to be confused with:** *CORD's own splits* — CORD ships `train` / `validation` / `test`. Our `dev_validation` is CORD `validation`, and our `dev_train` is 500 of CORD's 800 `train` receipts. *`dev` in the manifest, the fetch script and the contract draft* — there it still means both open splits together (600).
 
 **Avoid:** holdout, validation set (for `dev`), eval set
 
 **Code name:** `data/manifests/cord_v2_splits.json`, `data/fetch_cord.py`
 
-**Example:** The upper bound in domain-model.md §10 was measured on `dev_validation`; Auto-post Precision is gated on `test_official` + `test_extended`.
+**Example:** The upper bound in domain-model.md §10 was measured on `dev_validation`; the contract draft gates Auto-post Precision on `test_official` + `test_extended`.
 
 **Related:** [[Auto-post Precision]], [[Total Exact Match]], [[Baseline]]
 
-**Source / decision:** [ADR 7](adr/dataset-split-and-thresholds.md), course brief §1.2 (fixed `dev` / `test` split, `test` sealed until W6)
+**Source / decision:** group decision of 2026-12-24 ([journal](journal.md)), [ADR 7](adr/dataset-split-and-thresholds.md), course brief §1.2 (fixed `dev` / `test` split, `test` sealed until W6)
 
 ### Decision Record
 
@@ -349,7 +349,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** decision log, audit row
 
-**Code name:** TBD
+**Code name:** `DecisionRecord`
 
 **Example:** Receipt R-0042: Auto-posted; Subtotal Rule `pass`, Total Rule `pass`, Line Rule `not_applicable`; Tax Treatment `added`; no repair; policy v1.
 
@@ -374,6 +374,24 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 **Related:** [[Extraction]], [[Baseline]], [[Not Extracted]]
 
 **Source / decision:** OpenSpec EXT-03, [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed)
+
+### Default Currency
+
+**Status:** Term proposed. The value IDR is Shay's decision of 2026-12-25, not confirmed by the group.
+
+**Definition:** The configured currency that a Receipt gets when it prints no Currency Marker. It is an assumption, not a fact about the Receipt, so its source is recorded as `default`. It is never used when a marker is printed but is unsupported or Unreadable, or when the marker is Not Extracted.
+
+**Not to be confused with:** *Supported Currency* — a currency whose number of decimal places is configured. The Default Currency is one of them.
+
+**Avoid:** base currency, home currency
+
+**Code name:** `CheckSettings.default_currency`, `CurrencySource.DEFAULT`
+
+**Example:** A receipt prints `TOTAL 45.500` and no marker. Its total is `45500 IDR`, with the source `default`.
+
+**Related:** [[Currency Marker]], [[Supported Currency]], [[Amount]]
+
+**Source / decision:** [ADR 6](adr/m1-decisions.md#default-currency), OpenSpec VAL-03
 
 ### Delivery Attempt
 
@@ -417,7 +435,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** type, tag, label, class, `drinks` and `food_and_drink` (not on the list)
 
-**Code name:** `ExpenseCategory` (enum, proposed), `Receipt.expense_category`
+**Code name:** `ExpenseCategory` (enum), `Receipt.expense_category`
 
 **Example:** A restaurant receipt with two dishes and two drinks gets `meals`: one category for the whole Receipt.
 
@@ -513,7 +531,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Human Review
 
-**Definition:** The activity in which a Reviewer looks at a Receipt that Needs Review, makes any Corrections, and then either confirms it (status `posted`) or rejects it (status `rejected`).
+**Definition:** The activity in which a Reviewer looks at a Receipt that Needs Review, makes any Corrections, and then either confirms it (status `posted`) or rejects it with a Rejection Reason (status `rejected`). It is possible only in the GUI.
 
 **Not to be confused with:** *Needs Review* — Needs Review is the receipt's status. Human Review is what the Reviewer does about it.
 
@@ -523,9 +541,9 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Example:** A Reviewer opens a receipt with review reason `arithmetic_failed`, corrects one line amount, and confirms it.
 
-**Related:** [[Needs Review]], [[Review Queue]], [[Reviewer]], [[Correction]]
+**Related:** [[Needs Review]], [[Review Queue]], [[Reviewer]], [[Correction]], [[Rejection Reason]]
 
-**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("human review")
+**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("human review"); only in the GUI: group decision of 2026-12-25 ([journal](journal.md))
 
 ### Ledger
 
@@ -629,19 +647,19 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Merchant
 
-**Definition:** The business that issued a Receipt. It is optional because CORD v2 removed store information from its published labels, and many receipts have no readable name.
+**Definition:** The business that issued a Receipt. We keep only its name, as printed, as an optional Field of the Receipt. It is optional because CORD v2 removed store information from its published labels, and many receipts have no readable name. Merchants are not matched, and expenses are not grouped by Merchant.
 
 **Not to be confused with:** *Expense Category* — see that entry.
 
 **Avoid:** store, shop, vendor, seller, supplier
 
-**Code name:** `Merchant` (proposed), `Receipt.merchant_id` (nullable)
+**Code name:** `merchant_name`
 
-**Example:** Receipts from "Kopi Kenangan" share one Merchant.
+**Example:** Two Receipts print "Kopi Kenangan". Each keeps the name in its own `merchant_name` Field, and nothing links them.
 
 **Related:** [[Receipt]], [[Expense Category]]
 
-**Source / decision:** [CORD README](https://github.com/clovaai/cord) (store_info removed from the published labels), domain-model.md §4
+**Source / decision:** [CORD README](https://github.com/clovaai/cord) (store_info removed from the published labels), domain-model.md §8 (matching and grouping out of scope: Shay, 2026-12-25, not confirmed by the group)
 
 ### Needs Review
 
@@ -651,22 +669,26 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 | --- | --- | --- |
 | `extraction_failed` | AP-1: the model returned no output (error or timeout) after the configured tries and Fallback | Posting Policy |
 | `schema_invalid` | AP-1: output does not pass schema validation | Posting Policy |
-| `missing_total` | AP-2: the total is Not Printed, Unreadable or Not Extracted | Posting Policy |
+| `missing_total` | AP-2: the total is Not Printed, Unreadable or Not Extracted. Not when the total is clearly read and only its currency is unknown *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
 | `arithmetic_failed` | AP-3: the Subtotal or Total Rule still gives `fail` when the Repair Limit is reached | Posting Policy |
-| `arithmetic_uncheckable` | AP-3: the Subtotal or Total Rule gives `uncheckable` | Posting Policy |
-| `unreadable_line_amount` | AP-3: a line amount is Unreadable or Not Extracted | Posting Policy |
+| `arithmetic_uncheckable` | AP-3: the Subtotal or Total Rule gives `uncheckable`. An Unreadable line amount gives it only through one of these two rules. Also when the currency cannot be read or normalised, which gets no reason of its own *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `arithmetic_not_applicable` | AP-3: the Total Rule gives `not_applicable`, because the receipt prints neither a subtotal nor Line Items. The same result of the Subtotal Rule or the Line Rule adds no reason *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `unreadable_line_amount` | AP-3: a line amount is Unreadable or Not Extracted, or the Line Items are Unreadable as a whole. Not for a Voided Line Item, and not when the Line Items are Not Extracted as a whole, as with the Baseline *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
 | `line_rule_failed` | AP-3: the Line Rule gives `fail` | Posting Policy |
 | `duplicate` | AP-4: set at upload. The Receipt is never processed. | Ingestion |
 | `no_category` | AP-5 | Posting Policy |
 | `currency_conflict` | AP-6: Amounts with different currencies | Posting Policy |
+| `unsupported_currency` | AP-6: a recognised Currency Marker of a currency that is not a Supported Currency. Never for a marker that cannot be recognised. The user is told that the printed currency is not supported *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
 | `inconsistent_separators` | AP-6: separators used with different meanings on one Receipt | Posting Policy |
 | `total_out_of_range` | AP-7 | Posting Policy |
 | `risky_repair` | AP-8: repair classified `risky` | Posting Policy |
 | `repaired_amount` | AP-8: repair classified `one_rule` or `several_fields` | Posting Policy |
 | `processing_failed` | None could be evaluated: every Delivery Attempt failed for a technical reason (stopped worker, storage error, Ledger writes that keep failing). The underlying error is stored with the Receipt. | Processing, after the last Delivery Attempt |
-| `missing_date` | No condition. Added only when the Receipt Needs Review for another reason, so the Reviewer adds the date. | Posting Policy |
+| `missing_date` | No condition. Added only when the Receipt Needs Review for another reason, so the Reviewer adds the date. Never after a failed Extraction *(Shay, 2026-12-25, not confirmed by the group)*. | Posting Policy |
 
 `extraction_failed` is only for a failure of the model. A technical failure of the processing itself is always `processing_failed`.
+
+After a failed Extraction the Receipt carries only `extraction_failed` or `schema_invalid`, and not `missing_total`, `no_category` or `missing_date`. After a repair that does not solve the problem it carries only the reasons that remain in the final result. The repair itself adds none. *(Shay, 2026-12-25, not confirmed by the group)*
 
 **Not to be confused with:** *Human Review* — see that entry.
 
@@ -678,7 +700,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Auto-posted]], [[Review Reason]], [[Review Queue]], [[Human Review]]
 
-**Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3). The reasons added for AP-3 and AP-6 to AP-8 come from OpenSpec POL-04, POL-05 and the change's design.md; the conditions that ADR 2 proposed for Provisionally Posted became Needs Review reasons by the group decision of 2026-12-05. Storing the reasons makes the routing decision auditable and lets evaluation count failures by cause.
+**Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3). The reasons added for AP-3 and AP-6 to AP-8 come from OpenSpec POL-04, POL-05 and the change's design.md; the conditions that ADR 2 proposed for Provisionally Posted became Needs Review reasons by the group decision of 2026-12-05. The group agreed on 2026-12-25 that a recognised currency we do not support Needs Review; Shay named the reason `unsupported_currency`, and added `arithmetic_not_applicable` on the same day. Storing the reasons makes the routing decision auditable and lets evaluation count failures by cause.
 
 ### Not Extracted
 
@@ -736,15 +758,15 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Plausible Range
 
-**Status:** Decided by the group on 2026-12-05 (ADR 6, AP-7).
+**Status:** Decided by the group on 2026-12-05 (ADR 6, AP-7). The bounds are Shay's decision of 2026-12-25, not confirmed by the group.
 
-**Definition:** The configured lowest and highest believable total for a currency. A Receipt whose total is outside it Needs Review, because arithmetic rules cannot see a scale error.
+**Definition:** The configured lowest and highest believable total for a currency. The initial settings are Rp 1,000 to 5,000,000 and ₪1 to ₪10,000. A Receipt whose total is outside it Needs Review, because arithmetic rules cannot see a scale error.
 
 **Not to be confused with:** *Tolerance* — a tolerance compares two numbers. A Plausible Range looks at one total.
 
 **Avoid:** amount cap, limit (alone)
 
-**Code name:** `PLAUSIBLE_RANGE` config value (proposed)
+**Code name:** `CheckSettings.plausible_ranges`
 
 **Example:** A total of Rp 25 is below the range for IDR, so the Receipt Needs Review.
 
@@ -778,7 +800,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Avoid:** gate, router, decision engine
 
-**Code name:** `decide_posting()` (proposed)
+**Code name:** `decide_posting()`, from a `CheckedReceipt` to a `PostingDecision`
 
 **Example:** A Receipt whose Subtotal and Total Rules pass but whose Line Rule fails Needs Review with `line_rule_failed`.
 
@@ -840,7 +862,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Proposed Correction
 
-**Status:** Proposed, pending team decision.
+**Status:** Term proposed. That an Agent can only propose, and only a Reviewer can apply, was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) stays Proposed. A proposed update is awaiting Tevel's review and is not in the ADR yet.
 
 **Definition:** A change to a Field suggested by an Agent or a Reviewer that has not been applied. It changes nothing until a Reviewer makes it a Correction.
 
@@ -918,6 +940,24 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Source / decision:** domain-model.md §3
 
+### Rejection Reason
+
+**Status:** Term proposed. That a rejection needs a reason was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) stays Proposed. A proposed update is awaiting Tevel's review and is not in the ADR yet.
+
+**Definition:** The reason a Reviewer gives when rejecting a Receipt. It is required, and it is kept in the Receipt's history.
+
+**Not to be confused with:** *Review Reason* — a Review Reason is a code that the system stores to say why a Receipt Needs Review. A Rejection Reason says why the Reviewer rejected it.
+
+**Avoid:** reject code, rejection note
+
+**Code name:** TBD
+
+**Example:** A Reviewer rejects a photo that shows no receipt and gives the reason "Not a receipt".
+
+**Related:** [[Human Review]], [[Reviewer]], [[Review Reason]], [[Receipt Status]]
+
+**Source / decision:** group decision of 2026-12-25 ([journal](journal.md)). OpenSpec REV-06 does not ask for the reason yet.
+
 ### Repair Attempt
 
 **Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. If the proposed rule REP-06 is adopted (still open, ADR 3), the prompt does not state the value that would make the rule pass.
@@ -944,7 +984,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Avoid:** repair confidence, repair quality
 
-**Code name:** TBD
+**Code name:** `RepairClassification` (enum)
 
 **Example:** A Repair Attempt changes only the subtotal, and then the Subtotal and Total Rules both pass: `two_rules`.
 
@@ -990,7 +1030,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Avoid:** repair type, repair method
 
-**Code name:** TBD
+**Code name:** `RepairSource` (enum)
 
 **Example:** Two Receipts get the same subtotal fix, one by a Repair Attempt and one by a Blind Extraction. Both are `two_rules`; only their Repair Source differs.
 
@@ -1016,13 +1056,13 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided (list in the Needs Review entry).
 
-**Definition:** A stored code that says why a Receipt Needs Review. Each code matches one failed Auto-posted condition, or is set outside the Posting Policy (`duplicate`, `processing_failed`). A Receipt carries every reason that applies.
+**Definition:** A stored code that says why a Receipt Needs Review. Each code matches one failed Auto-posted condition, or is set outside the Posting Policy (`duplicate`, `processing_failed`). The one exception is `missing_date`: it matches no condition, so it never sends a Receipt to Needs Review by itself and is only added to other reasons. A Receipt that Needs Review carries every reason that applies. After a failed Extraction that is only `extraction_failed` or `schema_invalid`.
 
 **Not to be confused with:** *Rule Result* — a Rule Result is the outcome of one arithmetic rule. A Review Reason is why the Receipt as a whole is not Auto-posted.
 
 **Avoid:** flag, error code, issue
 
-**Code name:** `Receipt.review_reasons` (proposed)
+**Code name:** `ReviewReason` (enum), `Receipt.review_reasons` (proposed)
 
 **Example:** A Receipt with a failing Total Rule and no category carries `arithmetic_failed` and `no_category`.
 
@@ -1032,7 +1072,11 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Reviewer
 
-**Definition:** The person who does Human Review. In M1 this is the only human role.
+**Status:** Decided by the group: individual accounts (date not recorded), and the permission and the GUI on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) stays Proposed. A proposed update is awaiting Tevel's review and is not in the ADR yet.
+
+**Definition:** A person who does Human Review, logged in to the GUI with their own user account that has Reviewer permission. There is no shared account. The application layer checks the permission on every request. It is the only human role, and all human users currently have it.
+
+**Not to be confused with:** *Agent* — an Agent is software. It can make a Proposed Correction, but only a Reviewer can confirm, reject or apply a Correction.
 
 **Avoid:** admin, operator, user (alone), auditor
 
@@ -1040,15 +1084,15 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Example:** A Reviewer opens receipt R-0042 from the Review Queue, corrects the total from Rp 54,500 to Rp 45,500, and confirms it as `posted`.
 
-**Related:** [[Human Review]], [[Correction]]
+**Related:** [[Human Review]], [[Correction]], [[Agent]]
 
-**Source / decision:** domain-model.md §8 (no user accounts in M1)
+**Source / decision:** group decisions on ADR 5 ([journal](journal.md)), OpenSpec REV-07
 
 ### Rule Result
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** The result of one arithmetic rule: `pass`, `fail`, `not_applicable` (the rule does not apply to this receipt, for example no subtotal or no unit price is printed; a Not Printed tax or discount counts as 0 instead) or `uncheckable` (a value it needs is Unreadable or Not Extracted, or depends on an earlier failure, or a subtotal is printed without Line Items).
+**Definition:** The result of one arithmetic rule: `pass`, `fail`, `not_applicable` (the rule does not apply to this receipt, for example no subtotal or no unit price is printed; a Not Printed tax or discount counts as 0 instead) or `uncheckable` (a value it needs is Unreadable or Not Extracted, or depends on an earlier failure). A printed subtotal without Line Items makes the Subtotal Rule `uncheckable`. The Total Rule is still calculated, and can give `pass` or `fail` independently.
 
 **Not to be confused with:** *Posting outcome* — a Rule Result concerns one rule. The Posting Policy combines them.
 
@@ -1095,6 +1139,24 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 **Related:** [[Arithmetic Contract]], [[Tax Treatment]], [[Total Rule]]
 
 **Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-11. The result without Line Items was decided by Shay on 2026-12-25.
+
+### Supported Currency
+
+**Status:** Term proposed by Shay. That any other recognised currency Needs Review was decided by the group on 2026-12-25 (ADR 6, AP-6).
+
+**Definition:** A currency in which ReceiptLens can store Amounts, because its number of decimal places is configured: IDR and ILS.
+
+**Not to be confused with:** *Currency Marker* — a marker can be recognised although its currency is not supported. `€` is recognised as EUR, but EUR is not a Supported Currency.
+
+**Avoid:** known currency, valid currency
+
+**Code name:** the keys of `DECIMAL_PLACES`
+
+**Example:** A receipt that prints `€ 45.50` Needs Review with `unsupported_currency`.
+
+**Related:** [[Currency Marker]], [[Amount]], [[Needs Review]]
+
+**Source / decision:** [ADR 6](adr/m1-decisions.md#markers-without-a-supported-currency), OpenSpec VAL-03
 
 ### Tax Treatment
 
@@ -1154,7 +1216,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** The arithmetic rule that subtotal - discount + service charge + other charge + printed rounding + tax (unless already included) equals the printed total. With no printed subtotal it uses the sum of line amounts and adds only what the line prices do not already include. Refines INV-2.
+**Definition:** The arithmetic rule that subtotal - discount + service charge + other charge + printed rounding + tax (unless already included) equals the printed total. With no printed subtotal it uses the sum of line amounts and adds only what the line prices do not already include. With neither a subtotal nor Line Items printed it gives `not_applicable`, and the Receipt Needs Review *(Shay, 2026-12-25, not confirmed by the group)*. Refines INV-2.
 
 **Not to be confused with:** *Subtotal Rule* — the Subtotal Rule compares Line Items with the subtotal.
 
@@ -1208,7 +1270,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** The state of a Field that is printed on the receipt but cannot be read or normalised. A rule that needs it is `uncheckable`. When the Baseline finds no value for one of its Declared Fields, that Field is Unreadable: the Baseline cannot tell a missing value from one it failed to read.
+**Definition:** The state of a Field that is printed on the receipt but cannot be read or normalised. A rule that needs it is `uncheckable`. An amount whose number is clear is not Unreadable only because the Receipt has no currency. It stays read but gives no Amount, and a rule that needs it is still `uncheckable` *(Shay, 2026-12-25, not confirmed by the group)*. When the Baseline finds no value for one of its Declared Fields, that Field is Unreadable: the Baseline cannot tell a missing value from one it failed to read.
 
 **Not to be confused with:** *Not Printed* and *Not Extracted* — see those entries.
 
@@ -1226,7 +1288,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** A Line Item that the receipt prints and then cancels. It is extracted and kept as evidence, but left out of the Subtotal Rule.
+**Definition:** A Line Item that the receipt prints and then cancels. It is extracted and kept as evidence, but left out of the Subtotal Rule. An Unreadable or Not Extracted amount on it does not send the Receipt to Needs Review *(Shay, 2026-12-25, not confirmed by the group)*.
 
 **Avoid:** void line, cancelled item, deleted line
 
