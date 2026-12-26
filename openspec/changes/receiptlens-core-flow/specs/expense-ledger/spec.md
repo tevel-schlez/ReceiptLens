@@ -115,8 +115,6 @@ When a Correction changes the total, currency, receipt date or Expense Category 
 
 **Type:** functional.
 
-**Open decision:** ADR 12. Reversal plus new posting is the proposed mechanism; amendment is the alternative.
-
 #### Scenario: Corrected total
 - **WHEN** a Reviewer corrects the total of a posted Receipt from 54.500 to 45.500
 - **THEN** a reversal of 54.500 and a posting of 45.500 are appended, and only the new posting is active
@@ -163,8 +161,6 @@ Monthly queries and exports SHALL include active postings by receipt date, leave
 
 **Type:** functional.
 
-**Open decision:** ADR 4 (conflict 7).
-
 #### Scenario: Undated posting
 - **WHEN** a March report is requested and one Undated posting of 20.000 exists
 - **THEN** the posting is not in the March total, and the report states one Undated posting with a total of 20.000
@@ -210,8 +206,6 @@ CSV exports SHALL NOT contain receipt text that a spreadsheet program would run 
 A Reviewer's Correction, confirmation or rejection that is sent again SHALL be applied at most once. An action made from an outdated view of the Receipt SHALL be refused with a structured error, and nothing from it SHALL be written. No combination of automatic posting and Reviewer actions SHALL leave a Receipt with more than one active posting (INV-7).
 
 **Type:** quality attribute (data integrity).
-
-**Open decision:** Event-Sourced Ledger ADR (Proposed).
 
 #### Scenario: Correction sent twice
 - **WHEN** the same Correction request of a Reviewer arrives twice, because the first reply was lost
