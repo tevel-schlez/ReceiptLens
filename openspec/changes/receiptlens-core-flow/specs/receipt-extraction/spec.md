@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Reads the Fields of a Receipt from its image through the shared Extractor interface, implemented by the VLM extractor and by the Baseline, and returns typed output that the rest of the system treats as untrusted. The interface, its raw and completed schemas, and how repair calls are counted are in the [Shared Extractor Interface ADR](../../../../../docs/adr/shared-extractor-interface.md) (Proposed).
+Reads the Fields of a Receipt from its image through the shared Extractor interface, implemented by the VLM extractor and by the Baseline, and returns typed output that the rest of the system treats as untrusted. The interface, its raw and completed schemas, and how repair calls are counted are in the [Shared Extractor Interface ADR](../../../../../docs/adr/shared-extractor-interface.md) (Accepted).
 
 ## ADDED Requirements
 
