@@ -118,6 +118,8 @@ After Claude explained the mistake in the third answer, Shay answered it again: 
 - Decision (group, confirmed by Shay): ADR 16 is approved. This replaces the lines above that keep it open. Only the Python part is decided: one uv workspace with `services/core/` and `services/ai/`. The web front end, the event store and the object store stay open. Who replied, and when, is not recorded here yet.
 - Decision (group, confirmed by Shay): all four members approved in the group chat. Every presented ADR except ADR 16 was approved by 13:05 on 2026-12-26, and ADR 16 by 14:56. These are the times when Shay reported the approvals, not the times of the replies. ADR 6 was already accepted on 2026-12-25. This adds what the two lines above leave open about who replied and when.
 - Decision (Roni and Shay): every Receipt keeps its own stored copy of the image, even when two uploads are identical. Deleting one Receipt's image (ING-10) then never removes the image of another Receipt. Duplicate detection by content hash does not change. This answers the open question above. Tevel's agreement is still open, and the asynchronous processing ADR and ING-10 are not changed yet.
+- Decision (Tevel, confirmed by Shay): Tevel agreed that every Receipt keeps its own stored copy of the image. This closes the line above that leaves Tevel's agreement open. Step 3 of the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md) still has to change, and Tevel owns that file.
+- Decision (Shay), made before the final count: for Shay's M1 commitment, "fewer" means the number of alignment-only PRs, not their share of all PRs. At the end, the total number of PRs is also written next to it. This answers what the entry of 2026-12-25 leaves open.
 
 #### Next
 
@@ -128,7 +130,7 @@ After Claude explained the mistake in the third answer, Shay answered it again: 
 | Open PR 2 | Shay Hahiashvili | Not set |
 | Hold the handoff with Roni: the review of the spec changes, the order of PR 1 and Roni's branch, and the glossary and domain model | Shay Hahiashvili | Not set |
 | Tell Aviel that the verification plan counts 16 Review Reasons and that there are 18 | Shay Hahiashvili | Not set |
-| Agree to the separate image copies, then update step 3 of the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md), which stores identical images once | Tevel Schlezinger | Not set |
+| Update step 3 of the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md), which stores identical images once | Tevel Schlezinger | Not set |
 | Add a sentence to ING-10: every Receipt has its own stored copy of the image | Roni Ostrovsky | Not set |
 | The coordination tasks in the entry of 2026-12-25 stay open | Shay Hahiashvili | See there |
 
