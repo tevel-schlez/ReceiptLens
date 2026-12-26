@@ -18,13 +18,13 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 | --- | --- | --- | --- |
 | [1](#adr-1-ledger-entries-and-category-allocations) | Ledger Entries and Category Allocations | **Not adopted** (2026-12-05) | |
 | [2](#adr-2-arithmetic-rules-and-posting-outcomes) | Arithmetic rules and posting outcomes | **Accepted** (2026-12-26): the rules were decided on 2026-12-05, and the group then approved the four additions | |
-| [3](#adr-3-repairing-a-failed-receipt) | Repairing a failed receipt | Proposed | |
-| [4](#adr-4-missing-or-invalid-dates) | Missing or invalid dates | Proposed | |
+| [3](#adr-3-repairing-a-failed-receipt) | Repairing a failed receipt | **Accepted** (2026-12-26) | |
+| [4](#adr-4-missing-or-invalid-dates) | Missing or invalid dates | **Accepted** (2026-12-26); its settings are Shay's individual decisions | |
 | [5](#adr-5-who-can-confirm-a-receipt) | Who can confirm a receipt | **Accepted** (2026-12-26) | |
 | [6](#adr-6-currency-and-amount-normalisation) | Currency and amount normalisation | **Accepted** (2026-12-25); its settings are Shay's individual decisions | |
-| [7](#adr-7-dataset-split-and-thresholds) | Dataset split and thresholds | Proposed ([standalone ADR](dataset-split-and-thresholds.md)) | **Yes** |
+| [7](#adr-7-dataset-split-and-thresholds) | Dataset split and thresholds | **Accepted** (2026-12-26, [standalone ADR](dataset-split-and-thresholds.md)); the thresholds stay drafts until they are frozen | **Yes** |
 | [8](#adr-8-expense-categories) | Expense Categories | **Decided** (2026-12-05; list fixed 2026-12-06) | |
-| [9-16](#adrs-9-16-pending) | Design-stage topics | Pending | **12: yes** |
+| [9-16](#adrs-9-16-pending) | Design-stage topics | Pending, except ADR 12 (**Accepted**, 2026-12-26), the queue part of ADR 11 (**Accepted**, 2026-12-04) and ADR 16 (Proposed) | **12: yes** |
 
 ### Posting outcomes
 
@@ -42,16 +42,16 @@ These compare the ADRs with [glossary.md](../glossary.md), [domain-model.md](../
 | # | Topic | Team documents | These ADRs | Preliminary specs use |
 | --- | --- | --- | --- | --- |
 | 1 | Outcomes | Auto-posted or Needs Review; the Review Queue holds only unposted receipts | Adds Provisionally Posted (ADR 2) | **Decided:** team documents |
-| 2 | Changing a posted receipt | Correction: reversal and new posting; updating an entry is banned | Amendment (leaning for ADR 12) | **Team documents** |
+| 2 | Changing a posted receipt | Correction: reversal and new posting; updating an entry is banned | Amendment (leaning for ADR 12) | **Decided:** team documents |
 | 3 | Category | One per Receipt | Per Line Item, as Category Allocations (ADR 1) | **Decided:** team documents |
 | 4 | Rules | INV-1 and INV-2; a rule that cannot be evaluated counts as violated | Adds the Line Rule and four Rule Results (ADR 2) | **Decided:** ADR |
 | 5 | Tolerance | 1 rupiah (Q2) | Zero (ADR 2) | **Decided:** ADR |
-| 6 | Repair | Re-prompt names the rule and shows the numbers | Re-prompt withholds the target; Blind Extractions as an extra, separately measured step; repairs classified by evidence (ADR 3) | ADR |
-| 7 | Missing date | Not an Auto-posted condition; export falls back to `posted_at` (Q5) | Not a condition either; the posting is Undated instead of using `posted_at` (ADR 4) | ADR |
+| 6 | Repair | Re-prompt names the rule and shows the numbers | Re-prompt withholds the target; Blind Extractions as an extra, separately measured step; repairs classified by evidence (ADR 3) | **Decided:** ADR |
+| 7 | Missing date | Not an Auto-posted condition; export falls back to `posted_at` (Q5) | Not a condition either; the posting is Undated instead of using `posted_at` (ADR 4) | **Decided:** ADR |
 | 8 | Reviewer | No user accounts; `posted_by` is system or reviewer | An individual user account for each Reviewer, and Reviewer actions only in the GUI (ADR 5) | **Decided:** ADR |
 | 9 | Amounts | Integers in the smallest unit | Previously exact decimals | **Decided:** team documents |
 
-Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../journal.md)). The glossary and domain model follow them ([PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)). Row 9 is part of ADR 6, accepted on 2026-12-25. Row 8 was decided with ADR 5, accepted on 2026-12-26.
+Rows 1, 3, 4 and 5 were decided by the group on 2026-12-05 ([journal.md](../journal.md)). The glossary and domain model follow them ([PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9)). Row 9 is part of ADR 6, accepted on 2026-12-25. Rows 2, 6, 7 and 8 were decided with ADR 12, ADR 3, ADR 4 and ADR 5, accepted on 2026-12-26.
 
 ### Evidence and its limits
 
@@ -249,7 +249,7 @@ Without Provisionally Posted, an ADR 3 repair classified `one_rule` or `several_
 
 ## ADR 3: Repairing a failed receipt
 
-**Status:** Proposed (conflict 6). How a Repair Classification affects posting is decided (group decision 2026-12-05): only `non_posted_field` and `two_rules` can be Auto-posted (AP-8).
+**Status:** **Accepted** (2026-12-26; conflict 6). The group approved this ADR, so Blind Extractions are adopted as an additional step that can be switched off. How a Repair Classification affects posting was already decided (group decision 2026-12-05): only `non_posted_field` and `two_rules` can be Auto-posted (AP-8).
 
 ### Context
 
@@ -261,7 +261,7 @@ The brief's Repair Loop is the **Repair Attempt** (step 3). Blind Extractions (s
 
 1. If configured, run **Blind Extractions**: extract the image again **without** telling the model what failed.
 2. Deterministic code looks for exactly one single-Field change, using Candidate Values seen in enough Extractions, that makes all rules needed for posting pass.
-3. If none is found, make a **Repair Attempt**: re-prompt with the violated rule, or the Unreadable Field. The prompt does not state the number that would make the rule pass. The request types, and which calls count against the Repair Limit, are in the [Shared Extractor Interface ADR](shared-extractor-interface.md) (Proposed).
+3. If none is found, make a **Repair Attempt**: re-prompt with the violated rule, or the Unreadable Field. The prompt does not state the number that would make the rule pass. The request types, and which calls count against the Repair Limit, are in the [Shared Extractor Interface ADR](shared-extractor-interface.md) (Accepted).
 4. If it is still unresolved at the Repair Limit, ADR 2 outcomes apply.
 
 A repair is classified by the **evidence** for what it changed, whichever step produced the new value. The step is recorded as the **repair source** (`blind_extraction` or `repair_attempt`) and does not change the outcome. This keeps the hook measurable: a Repair Attempt can lead to an Auto-posted Receipt, and its precision is reported per source.
@@ -323,7 +323,7 @@ A loop that only re-prompts switches Blind Extractions off. It is already measur
 
 ## ADR 4: Missing or invalid dates
 
-**Status:** Proposed (conflict 7). Two-digit years are decided (the group agreed in the group chat, 2026-12-25): the century is not inferred, and the date is Unreadable. The day and month order and the maximum receipt age are Shay's individual decisions, not group decisions.
+**Status:** **Accepted** (2026-12-26; conflict 7). The group approved this ADR. Two-digit years were already decided (the group agreed in the group chat, 2026-12-25): the century is not inferred, and the date is Unreadable. The day and month order and the maximum receipt age are Shay's individual decisions, not group decisions.
 
 ### Context
 
@@ -385,7 +385,7 @@ The limit is **365 days**. A date exactly 365 days before the upload is kept, an
 - **How far it goes:** for the upload days of 2025 to 2028, the misread date passes on 1,095 of 1,461 days. On the others a 29 February lies in between, or the misread date does not exist. The same misreading is always caught when the Receipt is uploaded one or more days after the purchase.
 - **Leap years:** 365 days is one year only without a 29 February in between. A Receipt of 1 March 2027 that is uploaded on 1 March 2028 is 366 days old, so it is Undated.
 
-The initial values of this setting and of the day and month order are in `INITIAL_SETTINGS` in [receipt_checks.py](../../services/core/src/receiptlens_core/receipt_checks.py), with those of ADR 6.
+The initial values of this setting and of the day and month order are in `INITIAL_SETTINGS` in `services/core/src/receiptlens_core/receipt_checks.py`, with those of ADR 6.
 
 ### Open points
 
@@ -624,7 +624,7 @@ The ranges were compared on the same receipts that were used to choose them, so 
 - **What a VLM run can show:** a run of the VLM with the rules does not exist yet. It may help evaluate how the range behaves on the available receipts, such as which misread totals it catches. It cannot establish the highest valid total for the entire target market.
 - **When to revise:** if new evidence shows that the bound is too restrictive, especially independent valid Indonesian receipts with higher totals.
 
-The default currency, the meanings of ambiguous markers and these ranges are in `INITIAL_SETTINGS` in [receipt_checks.py](../../services/core/src/receiptlens_core/receipt_checks.py).
+The default currency, the meanings of ambiguous markers and these ranges are in `INITIAL_SETTINGS` in `services/core/src/receiptlens_core/receipt_checks.py`.
 
 ### Markers without a supported currency
 
@@ -669,7 +669,7 @@ Conversion would need a rate source and date, and a change to what counts as a p
 
 ## ADR 7: Dataset split and thresholds
 
-**Status:** Proposed — standalone ADR drafted in [dataset-split-and-thresholds.md](dataset-split-and-thresholds.md) (2026-12-07, Aviel Pertsovsky). Left out of the OpenSpec specs until frozen in M2.
+**Status:** **Accepted** (2026-12-26) — standalone ADR in [dataset-split-and-thresholds.md](dataset-split-and-thresholds.md) (2026-12-07, Aviel Pertsovsky). The thresholds stay drafts until they are frozen in `eval/contract.yaml`. Left out of the OpenSpec specs until frozen in M2.
 
 > **Standalone ADR & M1 artifacts:** [docs/adr/dataset-split-and-thresholds.md](dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../data/fetch_cord.py), [data/README.md](../../data/README.md), and [eval/contract.yaml](../../eval/contract.yaml).
 
@@ -778,10 +778,10 @@ Changing the list affects the labelling rubric and evaluation only, as long as i
 
 | ADR | Question | Starting suggestion |
 | --- | --- | --- |
-| 9 | Provider, model and fallback | Choose on `dev` quality, cost and latency. The interface they implement is in the [Shared Extractor Interface ADR](shared-extractor-interface.md) (Proposed). |
+| 9 | Provider, model and fallback | Choose on `dev` quality, cost and latency. The interface they implement is in the [Shared Extractor Interface ADR](shared-extractor-interface.md) (Accepted). |
 | 10 | Repair Limit value, and when to switch from Blind Extractions to Repair Attempts | Compare values on `dev`, with token cost. The limit is shared by both steps ([async ADR](asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts)). |
 | 11 | Event store, queue and object store | Postgres for events and queue, if load allows. The queue and upload hand-off are covered by the standalone [asynchronous receipt processing ADR](asynchronous-receipt-processing.md). |
-| 12 | Changing a posted Receipt (**likely to change**) | See below |
+| 12 | Changing a posted Receipt (**likely to change**) | **Accepted** (2026-12-26): reversal plus replacement. See below |
 | 13 | Re-process old Receipts when the model changes? | No; store model and prompt version |
 | 14 | Image retention and third-party API privacy | None yet |
 | 15 | Same receipt photographed twice | Known limitation; consider a match warning later |
@@ -789,11 +789,11 @@ Changing the list affects the labelling rubric and evaluation only, as long as i
 
 ### ADR 12 position
 
-ADRs 2 and 4 rely on changing a posting after review, so this should be decided early.
+**Status:** **Accepted** (2026-12-26). The group approved the [Event-Sourced Ledger ADR](event-sourced-ledger.md), which uses reversal plus replacement. ADRs 2 and 4 rely on changing a posting after review.
 
 **Preliminary specs follow the team documents:** a Correction that changes a posted value (total, category or date) appends a `reversal` and a new `posting`. A Correction that changes only evidence, such as a quantity, appends no Ledger Entry. The glossary and domain model now say the same (they could earlier be read as requiring a reversal and posting for every Correction on a posted Receipt).
 
-**Standalone ADR:** the [Event-Sourced Ledger ADR](event-sourced-ledger.md) (Proposed) works this position out: what postings and reversals record, which writes commit together, how retries and concurrent Reviewer actions keep one active posting, and the comparison with amendment below. It proposes reversal plus replacement. The choice between the two stays a team decision.
+**Standalone ADR:** the [Event-Sourced Ledger ADR](event-sourced-ledger.md) (Accepted) works this position out: what postings and reversals record, which writes commit together, how retries and concurrent Reviewer actions keep one active posting, and the comparison with amendment below. It chooses reversal plus replacement.
 
 **Roni's leaning, kept as the alternative:**
 

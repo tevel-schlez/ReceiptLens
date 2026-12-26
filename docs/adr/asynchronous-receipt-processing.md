@@ -266,11 +266,11 @@ If the database itself is down, these writes fail too. The Receipt stays `receiv
 The Repair Limit is **one shared limit per Receipt** on Blind Extractions and Repair Attempts together:
 
 - The initial Extraction does not count.
-- Every Repair Attempt consumes one call from it. If Blind Extraction is adopted (ADR 3, still open), every Blind Extraction consumes one call from the same limit.
+- Every Repair Attempt consumes one call from it. Every Blind Extraction (ADR 3) also consumes one call from the same limit.
 - There is no separate limit for Blind Extractions.
 - The four evaluation arms switch steps on or off, under the same Repair Limit: Repair Limit 0 (repair off), Blind Extractions off (Repair Attempts only), Repair Attempts off (Blind Extractions only), and both on.
 
-If Blind Extraction is adopted and both steps are on, the rule for switching from Blind Extractions to Repair Attempts is an [open point](#open-points). Whatever that rule is, every call consumes the same shared limit.
+If both steps are on, the rule for switching from Blind Extractions to Repair Attempts is an [open point](#open-points). Whatever that rule is, every call consumes the same shared limit.
 
 **Persistence.** Each Blind Extraction and Repair Attempt is a row, stored per Receipt (REP-10). Before its model call, the worker **reserves** the row in a database transaction that:
 
@@ -355,7 +355,7 @@ None of these values is decided. Each is to be measured on `dev`.
 
 - **HTTP status code for a Duplicate upload.** The response carries the new `receipt_id` and status `needs_review`, and the upload is complete, so `202 Accepted` would be misleading. Candidates include `201 Created` and `200 OK`. Not decided.
 - **Duplicate of a rejected original.** If the original Receipt was rejected by a Reviewer, is a new upload of the same bytes still a Duplicate, or a new original? Not decided. The schema above treats it as a Duplicate, because the original keeps `duplicate_of IS NULL`.
-- **Blind Extraction and the switching rule.** Whether to adopt Blind Extraction at all (ADR 3), and if so, when the Repair Loop switches from Blind Extractions to Repair Attempts (ADR 10). The shared Repair Limit itself is decided.
+- **The switching rule.** When the Repair Loop switches from Blind Extractions to Repair Attempts (ADR 10). The shared Repair Limit itself is decided, and Blind Extraction is adopted (ADR 3, accepted 2026-12-26).
 - Final values of every [proposed default](#proposed-defaults), measured on `dev`.
 - ADR 11 still has to decide the event store and the object store product.
 - ADR 16 still has to decide the rest of the stack. This ADR requires PostgreSQL.
