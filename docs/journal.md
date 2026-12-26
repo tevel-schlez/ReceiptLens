@@ -52,6 +52,86 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-26 — PR 2: documentation commits and the shared harness (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-26 |
+| Start and end, first interval | 00:01–01:07 |
+| Start and end, second interval | 10:44–(open) |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Commit the remaining documents of PR 2 in small groups, with the journal last.
+- Bring the shared evaluation harness of PR 1 into PR 2.
+- Complete Shay's personal writing and prepare the coordination with the team.
+
+#### Achieved
+
+- [x] Committed the documents locally: the README and [ADR 16](adr/stack.md) (abf2640), the glossary and the domain model (c990d21), the session history of 2026-12-25 (3932811), E10, E11 and the first versions (6529c5d), the Baseline README (966a616) and the journal (d7da69e).
+- [x] Corrected three statements before these commits. The README and the glossary no longer say or imply that the new text of ADR 5 is in the ADR. The glossary entry [Voided Line Item](glossary.md#voided-line-item) now also names a Not Extracted amount, as POL-04 and the code do.
+- [x] Merged PR 1 (ee364fd) into PR 2 (3f33851). The merge had 23 conflict blocks, all in `eval/harness.py` and `eval/test_harness.py`.
+- [x] Took over the harness of PR 1 unchanged, and moved the M2 metrics of PR 2 to [eval/metrics.py](../eval/metrics.py) (5784574). One command still runs an extractor and calculates every metric. The Baseline lists the receipts it has seen in `SEEN`, so the harness needs no Baseline code.
+- [x] Checked the result: 957 tests pass, strict pyright reports 0 errors, and `openspec validate --strict` passes. For both saved Baseline runs, the old and the new code give the same Auto-post and overall coverage figures. No Baseline was run again, field-level F1 was not calculated again, and no sealed split was read.
+- [x] Fixed a bug in the M2 metrics, test first (6e6e5e0). The metrics of a saved run counted the age of a receipt from the day of the calculation, not from the day of the run ([improvement log, E12](improvement-log.md)). The Auto-post figures of both saved Baseline runs did not change. 958 tests pass.
+- [x] Added Shay's four additions to [ADR 2](adr/m1-decisions.md#additions-of-2026-12-25), marked as waiting for the group's validation, and the group's decisions on confirming a Receipt to [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) (3baf54c). The group approved those decisions, not the new text of ADR 5. The ADR index, the README and the glossary say the same.
+- [x] Added Shay's reasons for the settings in [ADR 4](adr/m1-decisions.md#maximum-receipt-age) and [ADR 6](adr/m1-decisions.md#default-currency) (4c2170c). No setting changed.
+- [x] Sent the request: the team was asked in the group chat to review and approve ADR 2, ADR 5 and ADR 16. This records only the request, not an approval.
+- [x] Wrote the [M2 reflection](reflections/m2-shay.md) and the two open answers to "What I believed that was wrong" in the entry of 2026-12-25. Shay gave the answers in Hebrew. Claude translated and edited them, and added facts from the records. Parts 1 and 6 of the reflection are updated at the end of M2.
+- [ ] PR 2 is not pushed or opened yet.
+- [x] The group approved ADR 2, with the four additions, and ADR 5 in the group chat. Both are now Accepted in the ADRs, the ADR index, the README, the glossary and the domain model.
+- [ ] The group's decision on [ADR 16](adr/stack.md) — still open, so ADR 16 stays Proposed.
+- [x] Marked the other approved ADRs as Accepted: ADR 3, ADR 4, ADR 7, ADR 12 and the Shared Extractor Interface ADR, in the ADRs, the ADR index, the README, the glossary, the domain model and the specs. Their own open questions stay open. Committed locally in PR 2 (00324bc, 436ee43, 35fcac6 and 68aaba5, together with ADR 2 and ADR 5).
+- [x] Moved `ExpenseCategory` to its own file (64a55a3), and added the missing test for a passing line beside an `uncheckable` one in the Line Rule (630f48a). PR 2: 959 tests pass, and strict pyright reports 0 errors.
+- [x] Brought PR 1 up to date with the approvals, the arithmetic fixes and the Expense Categories, in seven commits (86d4376, dea7557, 863db15, 6146176, 4c34df8, 3f48283 and ec3f4bc). The two spec commits (dea7557 and 3f48283) are marked as pending Roni's review. 227 tests pass. Shay approved the push, and [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21) now ends at `ec3f4bc`.
+- [x] Updated GitHub after Shay approved the exact texts: the description of PR #21, a [comment](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8092709093) to Tevel, Roni and Aviel that updates the three review requests, a note at the top of each old request, and the status lines of [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17). PR #21 is open, and nobody has reviewed it yet.
+- [x] Compared Roni's new branch `m1_feedback_fixes` (cfaac25) with PR 1. They conflict in 7 files: this journal, `design.md` and five specs. In a trial merge in a scratch copy, 22 conflict blocks were resolved, and `openspec validate --strict` passes. Nothing was merged, and Roni's branch was not changed.
+- [x] Exported the session in two files: [export 02](../history/2026-12-26-shay-m2-pr2-02.md) (10:44 to 11:08) and [export 03](../history/2026-12-26-shay-m2-pr2-03.md) (01:01 to 01:06, and 11:10 to 14:23). `/export` returned only the end of the session, so a script built export 03 from the local session log. Long tool output is shortened. Private details and some messages are left out, and the file marks each place. The work after 14:23 is not exported yet.
+- [x] The group approved [ADR 16](adr/stack.md) later the same day, and Shay confirmed it. ADR 16 is now Accepted in the ADR, the ADR index, the M1 register and the README. This closes the line above that calls it open, and the first task under Next. `design.md` and the asynchronous processing ADR keep their old wording about the stack, because they belong to Roni and Tevel.
+- [x] Committed the ADR 16 change in PR 1 (a4b446e) and PR 2 (5bceb98). Shay approved the push of PR 1, so PR #21 now ends at `a4b446e`. Its description, the comment of 26 December and #17 now say that ADR 16 is Accepted.
+
+#### Self-check on the M2 topics
+
+For the self-placement in the [M2 reflection](reflections/m2-shay.md#2-self-placement), Claude asked Shay one question on each topic. Shay answered in Hebrew, without documents. The answers are translated here. Claude reviewed them and suggested the levels, and Shay accepted the levels.
+
+| Topic | Shay's answer | What was wrong or missing | Level |
+| --- | --- | --- | --- |
+| AI component: the total does not match the lines | "It goes to a check according to our conditions." | Missing: the repair step before Needs Review, and that model output is not trusted until it passes the checks | 2, Understand |
+| Prompt program: a DSPy signature and an optimizer | "A regular prompt has no specific schema and checks like in DSPy. The optimizer gets examples of prompts and chooses some of them to optimize." | Wrong: an optimizer gets examples with correct answers, and a metric | 1, Remember |
+| Evaluation: does 50 against 48 correct totals prove that version 2 is better? | "Right, it is better, but we also need to look at the size of the improvement, and check the growth compared with the previous time." | Wrong: version 2 was written for these receipts, and a difference of two can be chance | See below |
+| Judge and agreement: 90% agreement when almost all receipts are `meals` | "The agreement looks good, but the large majority is of one kind. Cohen's kappa can show a much lower agreement, because one person could just guess `meals`." | Nothing important | 2, Understand |
+
+After Claude explained the mistake in the third answer, Shay answered it again: "If we checked on the same receipts, we improved our results on this set. That does not necessarily mean an improvement on a set we did not check. So both the old and the new rules have to run on a new set of receipts." This answer is right, and gives level 2, Understand.
+
+#### Blockers / Decisions
+
+- Decision (Shay): the new texts of ADR 2 and ADR 5 and the changes to the ADR index stay out of the commits, for Tevel. How they reach Tevel is open. Until then the committed ADR 5 still describes a typed secret for the CLI, while the glossary, the domain model and REV-07 follow the group's decision (GUI only, individual accounts).
+- Decision (Shay, later the same day): the whole team reviews ADR 2, ADR 5 and ADR 16 together in the group chat, and PR 2 does not ask for the same approvals again. The new texts of ADR 2 and ADR 5 are now committed in PR 2 (3baf54c). This replaces the decision above.
+- Decision (group, in the group chat): ADR 2, with Shay's four additions, and ADR 5 are approved. ADR 16 is not approved yet.
+- Decision (Shay): commits from this session on have no co-author line for Claude. They were still prepared with Claude Code, like the earlier ones.
+- Decision (group, confirmed by Shay): every ADR that was presented for approval is approved, except ADR 16. ADR 6 was accepted on 2026-12-25, and ADR 2, ADR 3, ADR 4, ADR 5, ADR 7, ADR 12 and the Shared Extractor Interface ADR on 2026-12-26. The replies are in the group chat. Who replied, and when, is not recorded here yet.
+- Decision (Shay): PR 2 is prepared but not opened until its order with PR 1 and Roni's branch is clear. The [verification plan](verifiability.md) stays with Aviel.
+- Blocker: Roni's branch and PR 1 change the same OpenSpec files, so one has to be merged before the other is adapted.
+- Open question for Roni and Tevel: Roni's branch deletes a Receipt's image after a retention period (ING-10, ADR 14), but the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md) stores identical images once. Deleting the original's image would also delete the image of a Duplicate that still Needs Review. The coding agent found this in the comparison.
+- Decision (group, confirmed by Shay): ADR 16 is approved. This replaces the lines above that keep it open. Only the Python part is decided: one uv workspace with `services/core/` and `services/ai/`. The web front end, the event store and the object store stay open. Who replied, and when, is not recorded here yet.
+- Decision (Roni and Shay): every Receipt keeps its own stored copy of the image, even when two uploads are identical. Deleting one Receipt's image (ING-10) then never removes the image of another Receipt. Duplicate detection by content hash does not change. This answers the open question above. Tevel's agreement is still open, and the asynchronous processing ADR and ING-10 are not changed yet.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Get the group's final decision on ADR 16, then update the ADR | Shay Hahiashvili | Not set |
+| Update parts 1 and 6 of the M2 reflection: PR 2, the review of Tevel's AI component, and the number of alignment-only PRs | Shay Hahiashvili | End of M2 |
+| Open PR 2 | Shay Hahiashvili | Not set |
+| Hold the handoff with Roni: the review of the spec changes, the order of PR 1 and Roni's branch, and the glossary and domain model | Shay Hahiashvili | Not set |
+| Tell Aviel that the verification plan counts 16 Review Reasons and that there are 18 | Shay Hahiashvili | Not set |
+| Add who approved the ADRs, and when, from the group chat | Shay Hahiashvili | Not set |
+| Agree to the separate image copies, then update step 3 of the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md), which stores identical images once | Tevel Schlezinger | Not set |
+| Add a sentence to ING-10: every Receipt has its own stored copy of the image | Roni Ostrovsky | Not set |
+| The coordination tasks in the entry of 2026-12-25 stay open | Shay Hahiashvili | See there |
+
 ### 2026-12-25 — M2 start: decisions, predictions and project setup (#17)
 
 | Field | Value |
@@ -151,7 +231,9 @@ Causes, counted from the saved outputs without looking at the photos: of the 13 
 - The difference is +2.0 percentage points (paired 95% interval 0.0 to 5.0), and the exact McNemar test gives p = 0.5 ([comparison](../eval/runs/baseline-v1-against-v2-field-f1-dev-2026-12-25.json)). It does not show an improvement on other receipts.
 - The run was made once and not repeated.
 
-**What I believed that was wrong:** to be written by Shay. No number of this prediction was wrong.
+**What I believed that was wrong:**
+
+> None of my numbers was wrong. I predicted exactly two more correct totals, because I had already seen the failures of version 1. The third cause, which the agent added, was mostly wrong: in 5 of its 6 receipts the OCR text was damaged or noisy, so the rules alone were not the problem.
 
 **Claude's prediction: field-level F1 of both Baseline versions** (written before the calculation, 2026-12-25, by Claude, the coding agent). This is not Shay's prediction. The calculation uses the saved outputs of both versions on `dev_validation`. Nothing is run again.
 
@@ -196,7 +278,9 @@ This is close to a calculation by hand, not a real forecast. Claude counted the 
 - F1 was calculated once for each version. The Baseline was not run again, and the saved run folders are unchanged.
 - Donut's published 84.1% and the reasons for the gap are in the [Baseline README](../eval/baseline/README.md#beside-the-published-numbers).
 
-**What I believed that was wrong:** to be written by Shay. No number of this prediction was wrong.
+**What I believed that was wrong:**
+
+> I can't say. I wrote my prediction after seeing Claude's counts, so its match with the result doesn't test what I believed before.
 
 **Prediction: alignment-only PRs in M2** (2026-12-25, Shay Hahiashvili). It will be compared with M1's count at the end of M2, to check Shay's M1 commitment: split the work so that members don't have to rework their parts after each other's changes.
 
@@ -611,21 +695,21 @@ Found while preparing this:
 - Shay chose IDR. It is the configurable default for receipts without a currency marker, "not a guarantee that every unmarked receipt is denominated in IDR".
 - Shay asked the agent for a recommendation. It recommended IDR, because the M2 evaluation receipts are Indonesian and most print no marker beside their amounts: in the `dev_train` labels, 50 of 2,999 printed amounts have `Rp`. It said that ILS would be the better choice if Israeli receipts became the main input.
 - The value went into the code together with the other four settings, after the last decision below.
-- My reason, given later the same day: I chose IDR because ReceiptLens targets Indonesia and its primary receipt dataset is Indonesian. I considered ILS as the alternative: if the application primarily targeted Israeli stores and receipts, I would choose ILS. My condition for switching is a change in the application's target market and primary receipt dataset to Israel.
+- My reason, given later the same day: I chose IDR because ReceiptLens targets Indonesia and its primary receipt dataset is Indonesian. I genuinely considered ILS as the alternative: if the application primarily targeted Israeli stores and receipts, I would choose ILS. My condition for switching is a change in the application's target market and primary receipt dataset to Israel.
 
 **Decision of 2026-12-25: ambiguous currency markers** (Shay). This is Shay's individual settings decision, not a group decision.
 
 - Ambiguous markers have no configured meaning. "An ambiguous marker such as $, Dollar, or Peso must not be silently mapped to a specific currency. It should be treated as Unreadable and require review."
 - This stays separate from a recognised currency that is not supported, which gives `unsupported_currency`.
 - Shay asked the agent for a recommendation. It gave three options and recommended this one: no label of the 600 open receipts has `$`, but Tesseract's saved text has it for 10 of the 100 `dev_validation` receipts, so in our data it looks like a reading error. It said that `$` as USD would be better if real dollar receipts were expected, because the Reviewer would see `unsupported_currency` instead of `arithmetic_uncheckable`.
-- My reason, given later the same day: I consider `$` ambiguous because it can represent multiple currencies. It should not be relied on by itself to identify a currency for the Indonesian target market. My intended dataset focuses on Indonesian receipts using IDR, so this is not a central case.
+- My reason, given later the same day: I consider `$` ambiguous because it can represent multiple currencies. It should not be relied on by itself to identify a currency for ReceiptLens's Indonesian target market. My intended dataset focuses on Indonesian receipts using IDR, so this is not a central case.
 
 **Decision of 2026-12-25: the Plausible Ranges** (Shay). This is Shay's individual settings decision, not a group decision.
 
 - IDR: Rp 1,000 to 5,000,000. ILS: ₪1 to ₪10,000. Both are initial settings that can be configured.
 - The IDR range was selected with the open labelled data. The ILS range is a provisional judgement, because we have no ILS evaluation data.
 - Shay asked the agent for a recommendation. It compared three ranges for IDR and recommended this one: no correct total is outside it, and it catches 574 of 576 totals read 1,000 times too large. It said that a highest total of Rp 10,000,000 would be better if totals above Rp 5,000,000 were expected. The numbers are in [ADR 6](adr/m1-decisions.md#plausible-range-bounds).
-- My reason, given later the same day: Rp 5,000,000 was my initial estimate of a plausible upper bound, not a claim that this is a universally correct limit. I would revise it if future evidence, especially independent valid Indonesian receipts with higher totals, shows that it is too restrictive.
+- My reason, given later the same day: My initial choice was an estimate of a plausible upper bound, not a claim that this is a universally correct limit. The bound may be revised if future evidence, especially independent valid Indonesian receipts with higher totals, shows that it is too restrictive.
 - All 576 readable totals of the open receipts are within the range. This is an observation from the existing labelled data, not proof of the correct upper bound for all Indonesian receipts. The agent measured these totals before I chose the range, and counted them again later the same day with the same result. A run of the VLM with the rules does not exist yet. It may help evaluate how the range behaves on the available receipts, such as which misread totals it catches, but it cannot establish the highest valid total for the entire target market.
 
 **Decision of 2026-12-25: day first for ambiguous dates** (Shay). This is Shay's individual configurable setting, not a group decision.
