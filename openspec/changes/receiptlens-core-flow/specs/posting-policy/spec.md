@@ -60,7 +60,7 @@ A Receipt SHALL Need Review when the Total Rule does not give `pass`, the Subtot
 
 **Type:** functional.
 
-**Open decision:** line amounts, `arithmetic_not_applicable` (Shay, 2026-12-25).
+**Open decision:** Line Items as a whole (Shay, 2026-12-25).
 
 #### Scenario: Subtotal Rule fails
 - **WHEN** the Subtotal Rule gives `fail` and the Total Rule gives `pass`

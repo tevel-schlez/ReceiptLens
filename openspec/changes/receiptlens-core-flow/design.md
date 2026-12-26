@@ -6,13 +6,13 @@ See [proposal.md](proposal.md) for motivation. There is no application code yet:
 
 - The brief requires separate deployable units, an event-sourced Ledger, typed model boundaries, and no LLM SDK import in the domain core.
 - [domain-model.md](../../../docs/domain-model.md) defines two bounded contexts, Extraction (untrusted) and Ledger (deterministic), with an anti-corruption layer between them.
-- The decisions below follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). ADR 2 (two posting outcomes, exact comparison) and ADR 8 (one Expense Category per Receipt) were decided by the group on 2026-12-05, and ADR 1 was not adopted. The other ADRs are `Proposed`.
+- The decisions below follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). ADR 2 (two posting outcomes, exact comparison) and ADR 8 (one Expense Category per Receipt) were decided by the group on 2026-12-05, and ADR 1 was not adopted. ADR 6 was accepted on 2026-12-25, and ADR 5 and the four additions to ADR 2 on 2026-12-26. ADR 3, ADR 4 and ADR 12 are still `Proposed`.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - Keep every posting decision reproducible from stored data.
-- Keep the decisions most likely to change (ADR 5 and ADR 12) each behind one boundary.
+- Keep the decision most likely to change (ADR 12) and the authorization of Reviewer actions (ADR 5, accepted) each behind one boundary.
 - Make repair measurable and possible to switch off.
 
 **Non-Goals:**
@@ -99,11 +99,11 @@ Arithmetic Validation tries the four treatments in a fixed order and records the
 
 ### A subtotal without Line Items
 
-When the receipt prints a subtotal but no Line Items, the Subtotal Rule gives `uncheckable`, so the Receipt Needs Review (VAL-11). This is Shay's decision of 2026-12-25, not confirmed by the group. **Alternative:** `not_applicable`, as for other values that the receipt does not print (VAL-07). Rejected because the Receipt could then be Auto-posted only because its subtotal and total agree.
+When the receipt prints a subtotal but no Line Items, the Subtotal Rule gives `uncheckable`, so the Receipt Needs Review (VAL-11). This is Shay's decision of 2026-12-25, approved by the group on 2026-12-26. **Alternative:** `not_applicable`, as for other values that the receipt does not print (VAL-07). Rejected because the Receipt could then be Auto-posted only because its subtotal and total agree.
 
 ### Neither a subtotal nor Line Items
 
-When the receipt prints neither, the Total Rule has nothing to compare the total with. It gives `not_applicable`, and the Receipt Needs Review with `arithmetic_not_applicable` (VAL-12, POL-04). Repair does not start for it (REP-01). This is Shay's decision of 2026-12-25, not confirmed by the group. **Alternative:** `uncheckable`, which needs no new review reason. Rejected because the general wording of VAL-07 gives `not_applicable` when the receipt does not print what a rule needs.
+When the receipt prints neither, the Total Rule has nothing to compare the total with. It gives `not_applicable`, and the Receipt Needs Review with `arithmetic_not_applicable` (VAL-12, POL-04). Repair does not start for it (REP-01). This is Shay's decision of 2026-12-25, approved by the group on 2026-12-26. **Alternative:** `uncheckable`, which needs no new review reason. Rejected because the general wording of VAL-07 gives `not_applicable` when the receipt does not print what a rule needs.
 
 ### Repair order and evidence
 
@@ -124,7 +124,7 @@ The full list is in the glossary's Needs Review entry, one reason for each faile
 
 On 2026-12-25 the group agreed that a recognised currency we do not support Needs Review (ADR 6). Shay added one reason to the list for it, `unsupported_currency` (AP-6). Shay also decided that it is not only an internal code: the user is told that the printed currency is not supported (REV-02, POL-05). The group has not confirmed that part.
 
-On the same day Shay added `arithmetic_not_applicable` (AP-3), so that a Receipt cannot be Auto-posted without a Total Rule that gives `pass`. The group has not confirmed it.
+On the same day Shay added `arithmetic_not_applicable` (AP-3), so that a Receipt cannot be Auto-posted without a Total Rule that gives `pass`. The group approved it on 2026-12-26.
 
 `missing_date` never changes the decision. Every decision record says whether a valid date was found. `missing_date` is a review reason only when the Receipt is in the Review Queue for another reason.
 
@@ -152,7 +152,7 @@ Follows the team documents: a reversal and a new posting, only when the Correcti
 
 ### Who can decide (ADR 5)
 
-A Reviewer confirms, rejects and applies a Correction only in the GUI, logged in with their own user account. The CLI and MCP do not offer these actions. The application layer receives an authenticated actor with a role and checks it on every confirm, reject and Correction, because the GUI alone is not the protection (REV-07). The login is enough: the password is not asked again for each action. The group approved this, and ADR 5 stays Proposed until Tevel reviews its text. **Alternatives** are in ADR 5.
+A Reviewer confirms, rejects and applies a Correction only in the GUI, logged in with their own user account. The CLI and MCP do not offer these actions. The application layer receives an authenticated actor with a role and checks it on every confirm, reject and Correction, because the GUI alone is not the protection (REV-07). The login is enough: the password is not asked again for each action. The group approved this with ADR 5, accepted on 2026-12-26. **Alternatives** are in ADR 5.
 
 ### Amounts
 

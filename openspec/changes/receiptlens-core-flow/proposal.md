@@ -4,7 +4,7 @@
 
 ReceiptLens must turn receipt photos into an auditable Ledger in which every posted number either satisfies the receipt's own arithmetic or was confirmed by a human. M1 needs this stated as testable requirements, including a measurable definition of Auto-posted, before implementation starts. The project brief is the [P1 ReceiptLens topic](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) in the course repository.
 
-**Status: preliminary.** The requirements follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). The group decided on 2026-12-05: ADR 2 is decided (two posting outcomes, exact comparison), ADR 1 is not adopted, and ADR 8 gives each Receipt one Expense Category from a closed list. The other ADRs are `Proposed`, not yet accepted by the team.
+**Status: preliminary.** The requirements follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). The group decided on 2026-12-05: ADR 2 is decided (two posting outcomes, exact comparison), ADR 1 is not adopted, and ADR 8 gives each Receipt one Expense Category from a closed list. ADR 6 was accepted on 2026-12-25, and ADR 5 and the four additions to ADR 2 on 2026-12-26. ADR 3, ADR 4 and ADR 12 are still `Proposed`.
 
 ## What Changes
 
@@ -50,7 +50,7 @@ Every requirement also has a type:
 
 ### Decisions still open
 
-Requirements marked **Open decision** may change. The ADRs they cite are `Proposed` or `Pending` and wait for a team decision. ADR 2 (conflicts 1, 4 and 5), ADR 1 (conflict 3, not adopted) and ADR 8 were decided by the group on 2026-12-05, so the requirements that follow them carry no marker. ADR 6 was accepted on 2026-12-25, but the VAL-03, POL-05 and REV-02 points below are not confirmed by the group.
+Requirements marked **Open decision** may change. The ADRs they cite are `Proposed` or `Pending` and wait for a team decision. ADR 2 (conflicts 1, 4 and 5), ADR 1 (conflict 3, not adopted) and ADR 8 were decided by the group on 2026-12-05, so the requirements that follow them carry no marker. The same holds for ADR 5 and the four additions to ADR 2, approved on 2026-12-26. ADR 6 was accepted on 2026-12-25, but the VAL-03, POL-05 and REV-02 points below are not confirmed by the group.
 
 **Pending Roni Ostrovsky's review:** the changes of 2026-12-25 for [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17) to VAL-03, VAL-06, VAL-12, POL-03, POL-04, POL-05, POL-07, REV-02, REV-07, [design.md](design.md) and this file.
 
@@ -58,13 +58,11 @@ Requirements marked **Open decision** may change. The ADRs they cite are `Propos
 | --- | --- |
 | Conflict 6: Blind Extractions and a Repair Attempt that withholds the target (ADR 3) | REP-02 (Blind Extractions only; the shared Repair Limit is decided), REP-03 to REP-06, REP-08, REP-09 |
 | Conflict 7: Undated postings instead of the posting time (ADR 4) | LED-11 |
-| Conflict 8: Reviewer authentication (ADR 5) | REV-07, REV-09, LED-10 |
 | Changing a posted Receipt: reversal plus new posting, or amendment (ADR 12) | LED-09 |
 | Repeated and concurrent Reviewer actions ([Event-Sourced Ledger ADR](../../../docs/adr/event-sourced-ledger.md), Proposed) | LED-16 |
 | Unreadable and Not Extracted currency markers (ADR 6, Shay's decision of 2026-12-25, not confirmed by the group) | VAL-03 |
 | The user is told that the printed currency is not supported (ADR 6, Shay's decision of 2026-12-25, not confirmed by the group) | POL-05, REV-02 |
-| The Total Rule and its review reason when the receipt prints neither a subtotal nor Line Items (Shay's decision of 2026-12-25, not confirmed by the group) | VAL-12, POL-04 |
-| Review reasons for Unreadable, Not Extracted and Voided Line Items, after a failed Extraction and after an unsuccessful repair (Shay's decisions of 2026-12-25, not confirmed by the group) | POL-04, POL-07 |
+| Review reasons for Line Items that are Unreadable or Not Extracted as a whole, after a failed Extraction and after an unsuccessful repair (Shay's decisions of 2026-12-25, not confirmed by the group) | POL-04, POL-07 |
 | Outcome of a failed repair call ([Shared Extractor Interface ADR](../../../docs/adr/shared-extractor-interface.md), open question 2) | REP-12 |
 
 The glossary and domain model were aligned with the 2026-12-05 decisions in [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) (task 1.3).

@@ -122,6 +122,10 @@ The system SHALL assign one supported currency to a Receipt from its printed mar
 - **WHEN** an amount is printed as `Dollar 5.00` and no meaning is configured for `Dollar`
 - **THEN** the marker is Unreadable, the Receipt has no currency, and the default is not used
 
+#### Scenario: Ambiguous marker beside a clear one
+- **WHEN** the currency marker is read as `Rp $` and no meaning is configured for `$`
+- **THEN** the marker is Unreadable, the Receipt has no currency, and the default is not used
+
 #### Scenario: Ordinary text beside an amount
 - **WHEN** a unit price is printed as `TOTAL 5.000`, `TAX 5.000`, `ROUND 5.000`, `ROTI 5.000` or `5.000 T`, and no currency marker is printed
 - **THEN** that text is not a currency marker, and the currency is the configured default
@@ -245,6 +249,10 @@ For each Line Item with a printed quantity, unit price and line amount, the syst
 - **WHEN** a line on an IDR receipt prints quantity `0,250` and unit price `10.050`, which gives 2512.5
 - **THEN** a line amount of `2.513` gives `pass`, and `2.512` gives `fail`
 
+#### Scenario: Negative amount exactly halfway
+- **WHEN** a line on an IDR receipt prints quantity `0,250` and unit price `-10.050`, which gives -2512.5
+- **THEN** a line amount of `-2.513` gives `pass`, and `-2.512` gives `fail`
+
 #### Scenario: Weighed item in a currency with decimal places
 - **WHEN** a line on an ILS receipt prints quantity `0.335` and unit price `10.05`, which gives 3.36675
 - **THEN** a line amount of `3.37` gives `pass`, and `3.36` gives `fail`
@@ -278,8 +286,6 @@ The system SHALL check that line amounts, including priced sub-items and excludi
 The system SHALL check that subtotal - discount + service charge + other charge + printed rounding, plus tax when tax is not already included, equals the printed total. When no subtotal is printed, it SHALL use the sum of line amounts and add only what the line prices do not already include. With neither subtotal nor Line Items printed, it SHALL give `not_applicable`, unless VAL-08 makes it `uncheckable`.
 
 **Type:** functional.
-
-**Open decision:** the `not_applicable` case (Shay, 2026-12-25).
 
 #### Scenario: Tax added
 - **WHEN** the subtotal is 24.000, tax is 2.400 and the total is 26.400

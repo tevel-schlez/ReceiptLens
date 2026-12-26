@@ -91,8 +91,6 @@ A Reviewer SHALL confirm, reject and apply a Correction only in the GUI, logged 
 
 **Type:** quality attribute (security).
 
-**Open decision:** ADR 5 (conflict 8). The group approved these points. The ADR stays Proposed until Tevel reviews its text.
-
 #### Scenario: Agent tries to confirm
 - **WHEN** an Agent asks to confirm a Receipt
 - **THEN** the system returns a permission error and the Receipt is unchanged
@@ -122,8 +120,6 @@ The system SHALL accept a confirmation for one Receipt at a time.
 An Agent or Reviewer SHALL be able to make a Proposed Correction, and to preview its effect on Rule Results without storing it. A Proposed Correction SHALL NOT change the Receipt or its outcome until a Reviewer applies it.
 
 **Type:** functional.
-
-**Open decision:** ADR 5 (conflict 8).
 
 #### Scenario: Proposal that passes every rule
 - **WHEN** an Agent makes a Proposed Correction that would make every rule pass
