@@ -69,7 +69,7 @@ Missing Line Items do not always make the Total Rule `uncheckable`. When a recei
 
 Such a Receipt also Needs Review in both cases (POL-04), so none can be Auto-posted.
 
-The harness assumes an Expense Category and uses the five settings that Shay chose on 2026-12-25 (`INITIAL_SETTINGS` in [receipt_checks.py](../../services/core/src/receiptlens_core/receipt_checks.py)). The group has not confirmed them. Neither can change this result.
+[metrics.py](../metrics.py) assumes an Expense Category and uses the five settings that Shay chose on 2026-12-25 (`INITIAL_SETTINGS` in [receipt_checks.py](../../services/core/src/receiptlens_core/receipt_checks.py)). The group has not confirmed them. Neither can change this result.
 
 **Slices** of the [verification plan, §6.2](../../docs/verifiability.md):
 
@@ -248,7 +248,7 @@ The same 20 photos cannot check version 2. It needs new ones.
 
 ## Photos used
 
-[development_images.json](development_images.json) lists every receipt seen during development. The harness reports its result for all receipts and again without these (`held_out`), for every extractor.
+[development_images.json](development_images.json) lists every receipt seen during development. [extractor.py](extractor.py) gives them to the harness as `SEEN`, so the result is reported for all receipts and again without these (`held_out`).
 
 - **`dev_train`, 62 receipts:** 40 for tuning, 20 for the check, `dev_train/0`, which was only looked at, and `dev_train/58`, which is the same photo as `dev_train/109` in the check. The other 438 are unseen by the Baseline, and 421 of them have a labelled total.
 - **`dev_validation`, all 100:** `dev_validation/0` was opened before version 1 ran. The others were added before version 2 ran, for the reason [above](#comparison-with-version-1). The saved run of version 1 still lists only `dev_validation/0`, which was right at that time.

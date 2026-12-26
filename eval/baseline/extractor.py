@@ -10,6 +10,7 @@ import subprocess
 import time
 from collections.abc import Callable, Sequence
 from functools import partial
+from pathlib import Path
 from typing import Literal
 
 from receiptlens_core.extraction import (
@@ -26,6 +27,9 @@ from receiptlens_core.extraction import (
 from baseline.fields import DateMatch, TotalMatch, find_date, find_total
 
 Ocr = Callable[[bytes, Sequence[str]], str]
+
+_LISTED = json.loads(Path(__file__).with_name("development_images.json").read_text(encoding="utf-8"))
+SEEN: frozenset[str] = frozenset([*_LISTED["tuning"], *_LISTED["check"], *_LISTED["seen_only"]])  # used by the harness
 
 REGEX_VERSION = 2  # raise it with every change to fields.py or PASSES
 TIMEOUT_SECONDS = 60

@@ -52,6 +52,8 @@ uv run python eval/harness.py --split dev_validation --extractor receiptlens_ai.
 
 Put it in its own file, not in `harness.py`. `saved_outputs(run_folder)` loads the outputs of a run without the extractor and without labels. `gold_labels(raw_dir, split)` gives the labels of an open split.
 
+[metrics.py](metrics.py) works this way. It takes the same options as `harness.py`, runs it, and saves overall coverage, field-level F1 and the Auto-post figures as `metrics.json` in the run folder.
+
 ## Sealed splits
 
 `test_official` and `test_extended` are refused by every function of the harness that reads the dataset. Read the dataset only through these functions, never by opening its files yourself.

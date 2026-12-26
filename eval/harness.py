@@ -1,9 +1,16 @@
 """Run one extractor on an open CORD split and score its totals against the labels.
 
-    uv run python eval/harness.py --split dev_validation --extractor baseline --out eval/runs/<name>
+    uv run python eval/harness.py --split dev_validation --extractor <module> --out eval/runs/<name>-dev-<date>
 
-The extractor gets image bytes only. Every prediction is saved before the first label is opened. The core
-amount parser is used here, on both the prediction and the label, so every extractor is scored alike.
+Adding an extractor needs no change here: see eval/README.md.
+
+The extractor gets image bytes only. Each JSONL row holds the image path and the label, so reading the images
+also loads the label text. Its ground_truth value is not parsed into label values or used for scoring until
+every prediction has been saved. The core amount
+parser is used here, on both the prediction and the label, so every extractor is scored alike.
+
+`all` covers every receipt of the split. `held_out` leaves out those that were seen while the extractor was built. It
+is null when the extractor does not say which ones it has seen.
 """
 
 import argparse
@@ -15,62 +22,75 @@ import statistics
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from datetime import UTC, date, datetime
+from collections.abc import Iterator, Sequence
+from datetime import UTC, datetime
+from importlib import import_module
 from pathlib import Path
-from typing import Any, NamedTuple, cast
+from typing import Any, cast
 
 from receiptlens_core.amounts import parse_amount
 from receiptlens_core.extraction import (
     Extracted,
     ExtractionRequest,
     Extractor,
-    ExtractorDescriptor,
     ExtractorFailure,
     ExtractorOutput,
-    FieldName,
     RawState,
     complete,
 )
-from receiptlens_core.posting_policy import (
-    DecisionRecord,
-    ExpenseCategory,
-    PostingOutcome,
-    Repair,
-    check_receipt,
-    decide_posting,
-    record_decision,
-)
-from receiptlens_core.receipt_checks import INITIAL_SETTINGS, ReviewReason
-
-from baseline import extractor as baseline
-from field_f1 import Counts, f1, field_level_f1
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data/raw/cord-v2"
 MANIFEST: dict[str, Any] = json.loads((ROOT / "data/manifests/cord_v2_splits.json").read_text(encoding="utf-8"))
-DEVELOPMENT: dict[str, Any] = json.loads((ROOT / "eval/baseline/development_images.json").read_text(encoding="utf-8"))
-CURRENCY = "IDR"  # CORD is Indonesian; the Baseline does not read the currency marker
-
-EXTRACTORS: Mapping[str, Callable[[], Extractor]] = {"baseline": baseline.create}  # the VLM extractor is added here
+CURRENCY = "IDR"  # CORD is Indonesian
 
 
-def rows(raw_dir: Path, split: str) -> Iterator[dict[str, Any]]:
+def open_split(split: str) -> dict[str, Any]:
+    """The manifest entry of a split that may be read. A sealed split and any name outside the manifest are refused."""
+    if split not in MANIFEST["splits"]:
+        raise ValueError(f"{split!r} is not a split of the manifest")
+    if MANIFEST["splits"][split]["sealed"]:
+        raise ValueError(f"{split} is sealed")
+    return MANIFEST["splits"][split]
+
+
+def rows(raw_dir: Path, split: str) -> Iterator[tuple[str, dict[str, Any]]]:
+    """(receipt, row). Every read of the dataset goes through here, so none can open a sealed split or its rows."""
+    spec = open_split(split)
     with (raw_dir / f"{split}.jsonl").open(encoding="utf-8") as lines:
-        yield from map(json.loads, lines)
+        for row in map(json.loads, lines):
+            if row["hf_split"] != spec["hf_split"] or row["row_idx"] not in spec["indices"]:
+                raise ValueError(f"{row['hf_split']} row {row['row_idx']} is not a receipt of {split}")
+            yield f"{split}/{row['row_idx']}", row
 
 
 def images(raw_dir: Path, split: str) -> Iterator[tuple[str, bytes]]:
     """(receipt, image bytes). The label in the same row is not passed on."""
-    for row in rows(raw_dir, split):
-        receipt, image = f"{split}/{row['row_idx']}", (raw_dir / row["image"]).read_bytes()
+    for receipt, row in rows(raw_dir, split):
+        image = (raw_dir / row["image"]).read_bytes()
         if hashlib.sha256(image).hexdigest() != row["image_sha256"]:
             raise ValueError(f"the image of {receipt} differs from the fetched one")
         yield receipt, image
 
 
+def _identities(row: dict[str, Any]) -> set[str]:
+    """Two rows are the same receipt when they have the same photo or are the same row of CORD."""
+    return {row["image_sha256"], f"{row['hf_split']}/{row['row_idx']}"}
+
+
+def seen_receipts(raw_dir: Path, split: str, seen: frozenset[str]) -> list[str]:
+    """The receipts of `split` that are in `seen`, also when `seen` has the same receipt under another ID."""
+    known: dict[str, set[str]] = {}
+    for name in sorted({receipt.split("/")[0] for receipt in seen}):
+        known |= {receipt: _identities(row) for receipt, row in rows(raw_dir, name) if receipt in seen}
+    if missing := seen - known.keys():
+        raise ValueError(f"SEEN has receipts that are not in the dataset: {sorted(missing)}")
+    identities = set[str]().union(*known.values())
+    return [receipt for receipt, row in rows(raw_dir, split) if _identities(row) & identities]
+
+
 def gold_labels(raw_dir: Path, split: str) -> dict[str, dict[str, Any]]:
-    return {f"{split}/{row['row_idx']}": json.loads(row["ground_truth"])["gt_parse"] for row in rows(raw_dir, split)}
+    return {receipt: json.loads(row["ground_truth"])["gt_parse"] for receipt, row in rows(raw_dir, split)}
 
 
 def gold_totals(raw_dir: Path, split: str) -> dict[str, str | None]:
@@ -110,19 +130,11 @@ def outcome(output: ExtractorOutput, label: str | None) -> str:
     return "correct" if same_total(total.text or "", label) else "wrong"
 
 
-def _wilson(correct: int, n: int, z: float) -> tuple[float, float]:
-    p = correct / n
+def wilson95(correct: int, n: int) -> tuple[float, float]:
+    z, p = 1.96, correct / n
     centre, half = p + z * z / (2 * n), z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
     scale = 1 + z * z / n
     return (centre - half) / scale, (centre + half) / scale
-
-
-def wilson95(correct: int, n: int) -> tuple[float, float]:
-    return _wilson(correct, n, 1.96)
-
-
-def wilson95_lower_one_sided(correct: int, n: int) -> float:
-    return _wilson(correct, n, 1.645)[0]
 
 
 def summary(outcomes: Sequence[str]) -> dict[str, Any]:
@@ -138,131 +150,26 @@ def summary(outcomes: Sequence[str]) -> dict[str, Any]:
     }
 
 
-def overall_coverage(outcomes: Sequence[str]) -> dict[str, Any]:
-    """The headline figure: totals read correctly, out of every receipt. One without a labelled total is not correct."""
-    n, correct = len(outcomes), outcomes.count("correct")
-    return {"receipts": n, "correct": correct, "share": correct / n, "wilson95": wilson95(correct, n)}
-
-
-def decision_records(
-    outputs: Sequence[ExtractorOutput],
-    descriptor: ExtractorDescriptor,
-    categories: Sequence[ExpenseCategory | None] | None = None,
-    repairs: Sequence[Repair | None] | None = None,
-) -> list[DecisionRecord] | None:
-    """The Decision Record of every output, or None when the inputs do not allow a decision.
-
-    `categories` and `repairs` have one entry per output, which is None for a Receipt without a category or a repair.
-    An extractor that reads Line Items needs both: a guess could make a Receipt eligible. Without Line Items, as with the
-    Baseline, no Receipt is eligible whatever they are (POL-04), so `other` and no repair are assumed.
-    shortcut: `run` does not pass them yet; add that with the categorizer and the Repair Loop.
-    """
-    if FieldName.LINE_ITEMS in descriptor.declared_fields and (categories is None or repairs is None):
-        return None
-
-    def decide(output: ExtractorOutput, category: ExpenseCategory | None, repair: Repair | None) -> DecisionRecord:
-        if isinstance(output, ExtractorFailure):
-            return record_decision(output, decide_posting(output))
-        result = complete(output.raw, descriptor)
-        receipt = check_receipt(result, date.today(), INITIAL_SETTINGS, category, repair)
-        return record_decision(receipt, decide_posting(receipt))
-
-    if categories is None:
-        categories = [ExpenseCategory.OTHER] * len(outputs)
-    if repairs is None:
-        repairs = [None] * len(outputs)
-    return [decide(*inputs) for inputs in zip(outputs, categories, repairs, strict=True)]
-
-
-class Scored(NamedTuple):
-    record: DecisionRecord
-    total: str  # the outcome of the total
-    category: ExpenseCategory | None = None
-    category_label: ExpenseCategory | None = None  # None where the team did not label it
-
-
-def _auto_post_figures(receipts: Sequence[Scored]) -> dict[str, Any]:
-    posted = [r for r in receipts if r.record.decision.outcome is PostingOutcome.ELIGIBLE]
-    n, k = len(receipts), len(posted)
-    right_total = [r for r in posted if r.total == "correct"]
-    correct = sum(r.category_label in (None, r.category) for r in right_total)
-    return {
-        "receipts": n,
-        "auto_posted": k,
-        "coverage": k / n,
-        "coverage_wilson95": wilson95(k, n),
-        "precision": correct / k if k else None,
-        "precision_wilson95": wilson95(correct, k) if k else None,
-        "precision_wilson95_lower_one_sided": wilson95_lower_one_sided(correct, k) if k else None,
-        "precision_total_only": len(right_total) / k if k else None,
-        "auto_posted_with_category_label": sum(r.category_label is not None for r in posted),
-    }
-
-
-def _category_f1(receipts: Sequence[Scored], category: ExpenseCategory) -> dict[str, Any]:
-    """Over the Receipts whose category the team labelled. A Receipt without a category is a miss, never left out."""
-    labelled = [r for r in receipts if r.category_label]
-    matched = sum(r.category is category and r.category_label is category for r in labelled)
-    counts = Counts(matched, sum(r.category is category for r in labelled), sum(r.category_label is category for r in labelled))
-    return counts._asdict() | {"f1": f1([counts])}
-
-
-def auto_post(
-    records: Sequence[DecisionRecord],
-    outcomes: Sequence[str],
-    categories: Sequence[tuple[ExpenseCategory | None, ExpenseCategory | None]] | None = None,
-) -> dict[str, Any]:
-    """Auto-post Coverage and Precision with their breakdowns (POL-09; docs/verifiability.md, section 6.2).
-
-    `categories` holds the Expense Category of every Receipt and the team's label, which is None where there is none.
-    Precision then looks at the total only. An Auto-posted Receipt without a labelled total counts as not correct.
-    A Receipt that a Reviewer confirmed has a record that Needs Review, so Precision never counts it.
-    `no_repair` includes a repair that did not make the needed rules pass, because it has no classification (REP-08).
-    A Receipt counts under each of its Review Reasons, so those groups overlap; `none` is the Auto-posted Receipts.
-    """
-    pairs = categories or [(None, None)] * len(records)
-    receipts = [Scored(r, total, *pair) for r, total, pair in zip(records, outcomes, pairs, strict=True)]
-    reasons = Counter(reason for record in records for reason in record.decision.review_reasons)
-
-    def breakdown(names: Callable[[Scored], Sequence[str]]) -> dict[str, Any]:
-        groups: dict[str, list[Scored]] = {}
-        for receipt in receipts:
-            for name in names(receipt):
-                groups.setdefault(name, []).append(receipt)
-        return {name: _auto_post_figures(group) | {"totals": summary([r.total for r in group])} for name, group in groups.items()}
-
-    return {
-        **_auto_post_figures(receipts),
-        "review_reasons": {reason.value: reasons[reason] for reason in ReviewReason},
-        "by_tax_treatment": breakdown(lambda r: [(r.record.arithmetic and r.record.arithmetic.tax_treatment) or "none"]),
-        "by_repair_source": breakdown(lambda r: [r.record.repair.source if r.record.repair else "no_repair"]),
-        "by_repair_classification": breakdown(lambda r: [r.record.repair.classification if r.record.repair else "no_repair"]),
-        "by_review_reason": breakdown(lambda r: r.record.decision.review_reasons or ["none"]),
-        "by_expense_category": breakdown(lambda r: [r.category_label or "not_labelled"]),
-        "expense_category_f1": {category.value: _category_f1(receipts, category) for category in ExpenseCategory},
-    }
-
-
-def more_metrics(
-    outputs: Mapping[str, ExtractorOutput], outcomes: Mapping[str, str], descriptor: ExtractorDescriptor, raw_dir: Path, split: str
-) -> dict[str, Any]:
-    """The metrics that need only the outputs of a run and the labels, for a new run and for a saved one."""
-    records = decision_records(list(outputs.values()), descriptor)
-    in_order = [outcomes[receipt] for receipt in outputs]
-    return {
-        "overall_coverage": overall_coverage(in_order),
-        "auto_post": auto_post(records, in_order) if records else None,
-        "field_level_f1": field_level_f1(outputs, gold_labels(raw_dir, split)),
-    }
+def all_known(values: Sequence[float | None]) -> list[float] | None:
+    """The values, or None when one of them is unknown: an unknown value is not 0 (`Provenance`)."""
+    known = [value for value in values if value is not None]
+    return known if len(known) == len(values) else None
 
 
 def git(*arguments: str) -> str:
     return subprocess.run(["git", *arguments], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozenset[str]) -> None:
-    if MANIFEST["splits"][split]["sealed"]:
-        raise ValueError(f"{split} is sealed")
+def load_extractor(module_name: str) -> tuple[Extractor, frozenset[str] | None]:
+    """What the module's `create()` returns, and its `SEEN` receipts. None means that the module has no list."""
+    module = import_module(module_name)
+    seen = getattr(module, "SEEN", None)
+    return module.create(), None if seen is None else frozenset(seen)
+
+
+def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozenset[str] | None = None) -> None:
+    open_split(split)
+    seen_here = None if seen is None else seen_receipts(raw_dir, split, seen)
     out.mkdir(parents=True)  # fails when the run exists: a finished run is never overwritten
     started = datetime.now(UTC).isoformat(timespec="seconds")
     outputs: dict[str, ExtractorOutput] = {}
@@ -270,9 +177,11 @@ def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozen
         for receipt, image in images(raw_dir, split):
             request = ExtractionRequest(image=image, media_type="image/jpeg")
             sent = {"image_sha256": hashlib.sha256(image).hexdigest(), "media_type": request.media_type}
-            outputs[receipt] = extractor.extract(request)
-            record = {"receipt": receipt, "input": sent, "output": outputs[receipt].model_dump(mode="json")}
+            output = outputs[receipt] = extractor.extract(request)
+            record = {"receipt": receipt, "input": sent, "output": output.model_dump(mode="json")}
             file.write(json.dumps(record, ensure_ascii=False) + "\n")
+            if isinstance(output, Extracted):
+                complete(output.raw, extractor.descriptor)  # raises when the output breaks the Declared Fields
 
     labels = gold_totals(raw_dir, split)
     outcomes = {receipt: outcome(output, labels[receipt]) for receipt, output in outputs.items()}
@@ -282,7 +191,8 @@ def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozen
             score = {"receipt": receipt, "outcome": outcomes[receipt], "predicted": predicted, "label": labels[receipt]}
             file.write(json.dumps(score, ensure_ascii=False) + "\n")
 
-    latencies = sorted(output.provenance.latency_seconds or 0.0 for output in outputs.values())
+    latencies = all_known([output.provenance.latency_seconds for output in outputs.values()])
+    costs = all_known([output.provenance.cost_usd for output in outputs.values()])
     result = {
         "started": started,
         "split": split,
@@ -294,15 +204,14 @@ def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozen
         "python": platform.python_version(),
         "platform": platform.platform(),
         "all": summary(list(outcomes.values())),
-        "held_out": summary([o for receipt, o in outcomes.items() if receipt not in seen]),
-        "seen_during_development": sorted(seen & outcomes.keys()),
-        **more_metrics(outputs, outcomes, extractor.descriptor, raw_dir, split),
+        "held_out": None if seen_here is None else summary([o for receipt, o in outcomes.items() if receipt not in seen_here]),
+        "seen_during_development": seen_here,
         "unparseable_labels": [r for r, label in labels.items() if label and parse_amount(label, CURRENCY) is None],
-        "latency_seconds": {
+        "latency_seconds": None if latencies is None else {
             "p50": statistics.median(latencies),
-            "p95": latencies[math.ceil(0.95 * len(latencies)) - 1],
+            "p95": sorted(latencies)[math.ceil(0.95 * len(latencies)) - 1],
         },
-        "cost_usd": sum(output.provenance.cost_usd or 0.0 for output in outputs.values()),
+        "cost_usd": None if costs is None else sum(costs),
     }
     (out / "run.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
@@ -310,11 +219,11 @@ def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozen
 def main(arguments: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Run one extractor on an open CORD split and score its totals.")
     parser.add_argument("--split", required=True, choices=[n for n, s in MANIFEST["splits"].items() if not s["sealed"]])
-    parser.add_argument("--extractor", required=True, choices=list(EXTRACTORS))
-    parser.add_argument("--out", required=True, type=Path, help="a new folder, such as eval/runs/baseline-dev-<date>")
+    parser.add_argument("--extractor", required=True, help="a module with create(), such as receiptlens_ai.my_extractor")
+    parser.add_argument("--out", required=True, type=Path, help="a new folder, such as eval/runs/<name>-dev-<date>")
     options = parser.parse_args(arguments)
-    seen = frozenset([*DEVELOPMENT["tuning"], *DEVELOPMENT["check"], *DEVELOPMENT["seen_only"]])
-    run(EXTRACTORS[options.extractor](), options.split, RAW_DIR, options.out, seen)
+    extractor, seen = load_extractor(options.extractor)
+    run(extractor, options.split, RAW_DIR, options.out, seen)
     print((options.out / "run.json").read_text(encoding="utf-8"))
 
 

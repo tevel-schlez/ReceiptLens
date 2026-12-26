@@ -139,7 +139,8 @@ With perfect Extraction, the upper bound on Auto-post Coverage is 90% on the 100
 | [eval/contract.yaml](eval/contract.yaml) | Draft evaluation contract (metrics, thresholds, budgets) |
 | [eval/datasheet.md](eval/datasheet.md) | Datasheet of the evaluation data: sources, splits, known leakage and the reported slices |
 | [eval/baseline/](eval/baseline/README.md) | The Tesseract + regex Baseline: settings, rules and known limits |
-| [eval/harness.py](eval/harness.py) | Runs an extractor on an open split, and calculates Total Exact Match, field-level F1 and the Auto-post figures |
+| [eval/harness.py](eval/harness.py) | Runs an extractor on an open split and calculates Total Exact Match. The [guide](eval/README.md) explains how to add an extractor |
+| [eval/metrics.py](eval/metrics.py) | Runs the harness, then calculates overall coverage, field-level F1 and the Auto-post figures |
 | [eval/field_f1.py](eval/field_f1.py) | Calculates field-level F1 |
 | [eval/compare.py](eval/compare.py) | Compares two saved runs receipt by receipt |
 | [eval/runs/](eval/runs/) | The saved evaluation runs |
@@ -190,6 +191,10 @@ python data/fetch_cord.py --split test_official --i-confirm-unseal-test-for-m2
 ### Run an extractor on an open split
 
 The harness runs one extractor and saves every output, the settings and the metrics in a new run folder. It refuses a sealed split and a folder that already exists. Fetch the images first, and write a prediction in the [journal](docs/journal.md) before each run.
+
+```bash
+uv run python eval/metrics.py --split dev_validation --extractor baseline.extractor --out eval/runs/<name>
+```
 
 **Limitation:** the command does not report the Auto-post figures yet for an extractor that reads Line Items. They need the Expense Category and the repair of every Receipt, so they wait for the categorizer and the Repair Loop.
 

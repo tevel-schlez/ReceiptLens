@@ -15,10 +15,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from receiptlens_core.extraction import ExtractorDescriptor
-
 import harness
 from field_f1 import bootstrap95
+from metrics import more_metrics
 
 RAW_DIR = harness.RAW_DIR
 
@@ -62,11 +61,9 @@ def compare(old: Path, new: Path, raw_dir: Path) -> dict[str, Any]:
         raise ValueError("the two runs are not on the same receipts")
 
     def summary(name: str) -> dict[str, Any]:
-        record, outcomes = records[name], {receipt: score["outcome"] for receipt, score in scores[name].items()}
+        record = records[name]
         kept = ("extractor", "git_sha", "all", "latency_seconds", "cost_usd")
-        descriptor = ExtractorDescriptor.model_validate(record["extractor"])
-        more = harness.more_metrics(harness.saved_outputs(folders[name]), outcomes, descriptor, raw_dir, record["split"])
-        return {"run": folders[name].name, **{key: record[key] for key in kept}, **more}
+        return {"run": folders[name].name, **{key: record[key] for key in kept}, **more_metrics(folders[name], raw_dir)}
 
     pairs = [(scores["old"][receipt], scores["new"][receipt]) for receipt in scores["old"]]
     return {

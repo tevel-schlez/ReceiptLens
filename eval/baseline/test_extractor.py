@@ -19,7 +19,10 @@ from receiptlens_core.extraction import (
     complete,
 )
 
-from baseline.extractor import PASSES, TesseractRegexExtractor, create
+import harness
+from baseline import extractor as baseline_module
+from baseline.extractor import PASSES, SEEN, TesseractRegexExtractor, create
+from test_harness import dataset
 
 HERE = Path(__file__).parent
 REQUEST = ExtractionRequest(image=b"image", media_type="image/jpeg")
@@ -110,6 +113,25 @@ def test_baseline_uses_no_core_rules_and_no_amount_parser():
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else []
             names += [node.module or ""] if isinstance(node, ast.ImportFrom) else []
             assert all(n == "receiptlens_core.extraction" for n in names if n.startswith("receiptlens")), path
+
+
+def test_seen_lists_every_receipt_of_the_development_file():
+    listed = json.loads((HERE / "development_images.json").read_text(encoding="utf-8"))
+    assert SEEN == {*listed["tuning"], *listed["check"], *listed["seen_only"]}
+    assert (len(SEEN), len({receipt for receipt in SEEN if receipt.startswith("dev_train/")})) == (162, 62)
+
+
+def test_the_harness_runs_the_baseline_by_name_and_finds_its_seen_receipts_in_a_slice(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """All of `dev_validation` was seen, so nothing of `ci_slice` is held out, although its receipts have other IDs."""
+    raw = tmp_path / "raw"
+    for split in ("dev_validation", "dev_train", "ci_slice"):
+        dataset(raw, [(f"{split} TOTAL {n}.500", "1.500") for n in harness.MANIFEST["splits"][split]["indices"]], split)
+    monkeypatch.setattr(harness, "RAW_DIR", raw)
+    monkeypatch.setattr(baseline_module, "create", lambda: TesseractRegexExtractor(lambda image, _: image.decode(), "5.4.0"))
+    harness.main(["--split", "ci_slice", "--extractor", "baseline.extractor", "--out", str(tmp_path / "out")])
+    result = json.loads((tmp_path / "out/run.json").read_text(encoding="utf-8"))
+    assert result["extractor"]["extractor_id"] == "baseline:tesseract-regex"
+    assert (result["all"]["receipts"], result["held_out"]["receipts"], len(result["seen_during_development"])) == (30, 0, 30)
 
 
 def test_missing_tesseract_is_a_clear_error(monkeypatch: pytest.MonkeyPatch):
