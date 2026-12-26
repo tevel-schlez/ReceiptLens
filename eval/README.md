@@ -1,0 +1,57 @@
+# Evaluation harness
+
+[harness.py](harness.py) runs one extractor on an open [Dataset Split](../docs/glossary.md#dataset-split), saves everything the extractor returned, and calculates [Total Exact Match](../docs/glossary.md#total-exact-match). It works for every extractor behind the [shared interface](../docs/adr/shared-extractor-interface.md).
+
+## Add an extractor
+
+Write a module in your own folder. `harness.py` does not change. The module needs `create()`, and it can have `SEEN`:
+
+```python
+from receiptlens_core.extraction import (
+    Extracted, ExtractionRequest, Extractor, ExtractorDescriptor, ExtractorOutput, FieldName, Provenance, validate_raw,
+)
+
+SEEN = frozenset({"dev_validation/0"})  # the receipts you looked at while you built the extractor
+
+
+class MyExtractor:
+    descriptor = ExtractorDescriptor(
+        extractor_id="my-extractor", version="1", declared_fields=frozenset({FieldName.TOTAL}), supports_repair_attempts=False
+    )
+
+    def extract(self, request: ExtractionRequest) -> ExtractorOutput:
+        raw = validate_raw({"total": {"state": "unreadable"}}, self.descriptor)  # read request.image here
+        return Extracted(raw=raw, provenance=Provenance(extractor_id="my-extractor", version="1"))
+
+
+def create() -> Extractor:
+    return MyExtractor()
+```
+
+- **[Declared Fields](../docs/glossary.md#declared-fields):** return exactly these. The run stops at the first output that has another Field or misses one.
+- **Failures:** return an `ExtractorFailure` for a timeout, an error or invalid model output. An exception stops the run.
+- **Cost and latency:** the extractor reports them in `Provenance`. Leave an unknown value out, and never write 0 for it. If one value is unknown, the figure of the whole run is `null`.
+- **`SEEN`:** receipts used for prompts, examples, rules or settings, as `<split>/<row>`. The same receipt under another ID is found too, for example in `ci_slice`. Fetch every split that the list names. Without `SEEN`, the held-out result is `null`, which means unknown. An empty list means that you saw nothing.
+
+## Run it
+
+```powershell
+python data/fetch_cord.py --split dev
+uv run python eval/harness.py --split dev_validation --extractor receiptlens_ai.my_extractor --out eval/runs/my-extractor-dev-<date>
+```
+
+`--extractor` is the import name of the module: a file in `eval/`, or a module of an installed package such as `receiptlens_ai`.
+
+| File in the run folder | Content |
+| --- | --- |
+| `predictions.jsonl` | The image hash and the full output for every receipt. Written before any label value is used |
+| `scores.jsonl` | The total of every receipt beside its label |
+| `run.json` | Total Exact Match for all receipts and for the held-out ones, the settings, the Git SHA, the dataset hashes, cost and latency. A folder without it is an unfinished run |
+
+## Add a metric
+
+Put it in its own file, not in `harness.py`. `saved_outputs(run_folder)` loads the outputs of a run without the extractor and without labels. `gold_labels(raw_dir, split)` gives the labels of an open split.
+
+## Sealed splits
+
+`test_official` and `test_extended` are refused by every function of the harness that reads the dataset. Read the dataset only through these functions, never by opening its files yourself.
