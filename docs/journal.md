@@ -58,7 +58,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-26 |
 | Start and end, first interval | 00:01–01:07 |
-| Start and end, second interval | 10:44–(open) |
+| Start and end, second interval | 10:44–17:15 |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | individual work session with Claude Code |
 
@@ -80,7 +80,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] Added Shay's reasons for the settings in [ADR 4](adr/m1-decisions.md#maximum-receipt-age) and [ADR 6](adr/m1-decisions.md#default-currency) (4c2170c). No setting changed.
 - [x] Sent the request: the team was asked in the group chat to review and approve ADR 2, ADR 5 and ADR 16. This records only the request, not an approval.
 - [x] Wrote the [M2 reflection](reflections/m2-shay.md) and the two open answers to "What I believed that was wrong" in the entry of 2026-12-25. Shay gave the answers in Hebrew. Claude translated and edited them, and added facts from the records. Parts 1 and 6 of the reflection are updated at the end of M2.
-- [ ] PR 2 is not pushed or opened yet.
+- [ ] PR 2: the branch is now on GitHub (8ba8264). No PR is open for it yet. It opens after PR 1 is merged into `main`.
 - [x] The group approved ADR 2, with the four additions, and ADR 5 in the group chat. Both are now Accepted in the ADRs, the ADR index, the README, the glossary and the domain model.
 - [ ] The group's decision on [ADR 16](adr/stack.md) — still open, so ADR 16 stays Proposed.
 - [x] Marked the other approved ADRs as Accepted: ADR 3, ADR 4, ADR 7, ADR 12 and the Shared Extractor Interface ADR, in the ADRs, the ADR index, the README, the glossary, the domain model and the specs. Their own open questions stay open. Committed locally in PR 2 (00324bc, 436ee43, 35fcac6 and 68aaba5, together with ADR 2 and ADR 5).
@@ -88,9 +88,10 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] Brought PR 1 up to date with the approvals, the arithmetic fixes and the Expense Categories, in seven commits (86d4376, dea7557, 863db15, 6146176, 4c34df8, 3f48283 and ec3f4bc). The two spec commits (dea7557 and 3f48283) are marked as pending Roni's review. 227 tests pass. Shay approved the push, and [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21) now ends at `ec3f4bc`.
 - [x] Updated GitHub after Shay approved the exact texts: the description of PR #21, a [comment](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8092709093) to Tevel, Roni and Aviel that updates the three review requests, a note at the top of each old request, and the status lines of [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17). PR #21 is open, and nobody has reviewed it yet.
 - [x] Compared Roni's new branch `m1_feedback_fixes` (cfaac25) with PR 1. They conflict in 7 files: this journal, `design.md` and five specs. In a trial merge in a scratch copy, 22 conflict blocks were resolved, and `openspec validate --strict` passes. Nothing was merged, and Roni's branch was not changed.
-- [x] Exported the session in two files: [export 02](../history/2026-12-26-shay-m2-pr2-02.md) (10:44 to 11:08) and [export 03](../history/2026-12-26-shay-m2-pr2-03.md) (01:01 to 01:06, and 11:10 to 14:23). `/export` returned only the end of the session, so a script built export 03 from the local session log. Long tool output is shortened. Private details and some messages are left out, and the file marks each place. The work after 14:23 is not exported yet.
-- [x] The group approved [ADR 16](adr/stack.md) later the same day, and Shay confirmed it. ADR 16 is now Accepted in the ADR, the ADR index, the M1 register and the README. This closes the line above that calls it open, and the first task under Next. `design.md` and the asynchronous processing ADR keep their old wording about the stack, because they belong to Roni and Tevel.
+- [x] Exported the session in three files: [export 02](../history/2026-12-26-shay-m2-pr2-02.md) (10:44 to 11:08), [export 03](../history/2026-12-26-shay-m2-pr2-03.md) (01:01 to 01:06, and 11:10 to 14:23) and [export 04](../history/2026-12-26-shay-m2-pr2-04.md) (14:30 to 16:59). `/export` returned only the end of the session, so a script built exports 03 and 04 from the local session log. Long tool output is shortened. Private details and some messages are left out, and the files mark each place. Only the closing step of the session comes after export 04.
+- [x] The group approved [ADR 16](adr/stack.md) later the same day, and Shay confirmed it. ADR 16 is now Accepted in the ADR, the ADR index, the M1 register and the README. This closes the line above that calls it open. `design.md` and the asynchronous processing ADR keep their old wording about the stack, because they belong to Roni and Tevel.
 - [x] Committed the ADR 16 change in PR 1 (a4b446e) and PR 2 (5bceb98). Shay approved the push of PR 1, so PR #21 now ends at `a4b446e`. Its description, the comment of 26 December and #17 now say that ADR 16 is Accepted.
+- [x] Sent the request: Shay asked the team in the group chat to review PR 1 ([#21](https://github.com/tevel-schlez/ReceiptLens/pull/21)). This records only the request. Nobody has reviewed it yet.
 
 #### Self-check on the M2 topics
 
@@ -125,9 +126,10 @@ After Claude explained the mistake in the third answer, Shay answered it again: 
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Get the group's final decision on ADR 16, then update the ADR | Shay Hahiashvili | Not set |
 | Update parts 1 and 6 of the M2 reflection: PR 2, the review of Tevel's AI component, and the number of alignment-only PRs | Shay Hahiashvili | End of M2 |
+| Merge PR 1 into `main` with a merge commit, after the reviews | Shay Hahiashvili | Not set |
 | Open PR 2 | Shay Hahiashvili | Not set |
+| Decide who builds the majority-class and keyword baselines for the Expense Category | The team | Not set |
 | Hold the handoff with Roni: the review of the spec changes, the order of PR 1 and Roni's branch, and the glossary and domain model | Shay Hahiashvili | Not set |
 | Tell Aviel that the verification plan counts 16 Review Reasons and that there are 18 | Shay Hahiashvili | Not set |
 | Update step 3 of the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md), which stores identical images once | Tevel Schlezinger | Not set |
