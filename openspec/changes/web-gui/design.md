@@ -5,7 +5,7 @@
 See [proposal.md](proposal.md) for why, and its Decisions table for what Roni decided on 2026-12-28. Current state:
 
 - [ADR 16](../../../docs/adr/0016-technology-stack.md) accepted Python for the core and the AI component; the web front end is an open point. The repository has an empty pnpm workspace (`package.json`, `pnpm-workspace.yaml`) and no front end code. `build/compose.yaml` has no services.
-- [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) decides individual Reviewer accounts, Reviewer actions only in the GUI, a login session being enough, and the check of the Reviewer in the application layer on every request. It lists three limits: an Agent with a Reviewer's login, with database access, or controlling a browser where a Reviewer is logged in.
+- [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) decides individual Reviewer accounts, Reviewer actions only in the GUI, a login session being enough, and the check of the Reviewer in the application layer on every request. It lists four limits: an Agent with a Reviewer's login, with database access, controlling a browser where a Reviewer is logged in, or able to read a Reviewer's Personal CLI Token.
 - The [cli](../cli/proposal.md) change lets Agents and Reviewers use the CLI, each recorded as themselves, without any Reviewer action. The GUI offers every function of the CLI.
 - The Extractor interface ([ADR 17](../../../docs/adr/0017-shared-extractor-interface.md)) returns Fields with their printed text and state, but no position in the image.
 - REV-09 already gives a preview of a Proposed Correction without storing it. The GUI uses the same preview for a Reviewer's own changes.
@@ -34,6 +34,7 @@ The GUI offers each function of the CLI, so that a Reviewer can use the CLI but 
 | `receipts ingest <files>` | `cli` | Upload of several images (GUI-14) |
 | `receipts ingest <folder>` | `cli` | Upload of a folder (GUI-14) |
 | `existing` outcome (hash lookup) | `cli` | "Already uploaded as R-…" (GUI-14) |
+| `receipts ingest --dry-run` | `cli` | The list of files shown before the upload, which the Reviewer can cancel (GUI-14) |
 | `receipts ingest --wait` | `cli` | Notifications of decisions, in the GUI and optionally by email (GUI-18) |
 | `receipts review list` | `cli` | Review Queue screen (GUI-03) |
 | `receipts review list --reason` | `cli` | Filter by review reason (GUI-03) |
@@ -44,7 +45,7 @@ The GUI offers each function of the CLI, so that a Reviewer can use the CLI but 
 | `query_ledger` | `agent-tools` | Monthly Dashboard and its Undated list (GUI-12). Any query beyond monthly totals needs a GUI equivalent in `agent-tools` |
 | `post_to_ledger` | `agent-tools` | The Posting Policy runs after upload without anyone asking; a Reviewer posts a Receipt that Needs Review by confirming it (GUI-07) |
 
-The `agent-tools` rows follow the scope in the core-flow proposal. When Tevel writes that change, each of its commands is checked against this table.
+The `agent-tools` rows follow the scope in the core-flow proposal. When Tevel writes that change, each of its commands is checked against this table, with its `--dry-run` if it changes something (CLI-16).
 
 **Condition for switching:** if a CLI function has no GUI equivalent and cannot get one, the decision that nobody needs the CLI is reopened (proposal of `cli`).
 
@@ -58,7 +59,7 @@ The browser loads the GUI and sends every API request to the same origin: the GU
 
 Login goes to the application API, which creates a server-side session and sets a cookie that is `HttpOnly`, `Secure` and `SameSite=Strict`. Each session also has an anti-forgery token, which the GUI sends in a header with every Reviewer action. The application API refuses a Reviewer action with a missing or wrong token, or with an `Origin` header that is not the GUI's (GUI-02). Logout deletes the session on the server (GUI-01). How long an idle session lasts is a setting of `application-api`.
 
-GUI-02 is about other sites in the same browser. It does not protect against ADR 5's three limits, and does not try to: an Agent that controls the Reviewer's browser sends requests from the GUI's own pages.
+GUI-02 is about other sites in the same browser. It does not protect against ADR 5's four limits, and does not try to: an Agent that controls the Reviewer's browser sends requests from the GUI's own pages.
 
 **Alternative:** a bearer token kept in browser storage. Rejected: any script on the page can read it, so one injected script would take the session. **Alternative:** the cookie alone with `SameSite=Strict`. Rejected as the only protection: it depends on browser behaviour, so the anti-forgery token is a second, server-checked layer. **Alternative for the idle time:** a fixed 30 minutes or 8 hours in the specs. Rejected by Roni: it is a setting, not a behaviour.
 
@@ -98,7 +99,7 @@ A Proposed Correction stays on the review screen until the Receipt is confirmed 
 
 ### Upload and notifications
 
-The upload screen accepts several files or one folder. As in the CLI, it takes only `.jpg`, `.jpeg` and `.png` files directly in the folder, shows other files as skipped, computes the SHA-256 of each image in the browser and asks the API for an existing Receipt with that hash before uploading (GUI-14).
+The upload screen accepts several files or one folder. As in the CLI, it takes only `.jpg`, `.jpeg` and `.png` files directly in the folder, shows other files as skipped, computes the SHA-256 of each image in the browser and asks the API for an existing Receipt with that hash before uploading. It then lists the files to upload, those already uploaded and those skipped, and uploads only after the Reviewer agrees. This is the equivalent of `receipts ingest --dry-run` (GUI-14).
 
 After the upload, the Reviewer can leave the screen. The application API records a notification for the Reviewer when each Receipt they uploaded leaves `received`. The GUI asks for new notifications every few seconds on any screen and shows them grouped by upload; the upload screen lists every Receipt of the Reviewer's recent uploads with its Receipt Status (GUI-18). In their account settings, a Reviewer can turn on email: one email per upload, sent when its last Receipt leaves `received`, with the count per Receipt Status and a link to the GUI. Email is off until the Reviewer turns it on. The email holds no receipt text, because that text is untrusted and can hold personal data.
 

@@ -74,6 +74,14 @@ This needs one endpoint from `application-api`: a lookup of a Receipt by image h
 
 **Alternative:** always upload and let the server make Duplicates. Rejected: running a batch again would put one Duplicate per file in the Review Queue. **Alternative:** skip only with a `--skip-existing` option. Rejected: the default would not be idempotent, as the brief asks. **Alternative:** walk subfolders. Rejected by Roni: it could pick up unrelated images, and a person can name each subfolder.
 
+### `--dry-run`
+
+`receipts ingest --dry-run` builds the same list of files and makes the same hash lookup, but sends no image. A file that a real run would upload is reported as `would_create`. A file with the same bytes as an earlier file of the same run is reported as `existing`, with the name of that file instead of a `receipt_id`. There is nothing to wait for, so `--wait` has no effect.
+
+Because no image is sent, a dry run does not run the server's checks: a file reported as `would_create` can still be rejected in the real run (ING-02), or become a Duplicate if someone else uploads the same bytes first (ING-09).
+
+**Alternative:** send the image and let the server check it without storing it. Rejected: it needs a second upload path in `application-api`, and the dry run would take as long as the upload.
+
 ### `--wait`
 
 After the uploads, the CLI asks the API for the status of all its Receipts every 2 seconds, until none is `received` or `--timeout` seconds (default 300) have passed. Files reported as `existing` or as a Duplicate are not waited for. Processing on the server does not depend on the CLI: stopping the CLI or reaching the limit stops only the waiting (CLI-13, ING-08).
@@ -99,7 +107,7 @@ The CLI writes the bytes that the API's export endpoint returns, to `--output` o
 - **A CLI function is added without a GUI equivalent** → CLI-14 forbids it, and the CLI's command list test compares the commands with the parity table.
 - **The hash lookup and the upload are two requests** → A file uploaded by someone else in between becomes a Duplicate (ING-09), which CLI-08 reports. Nothing is lost.
 - **`schema_version` changes break Agent scripts** → Fields are only added within a version. A breaking change raises the version and is noted in the README.
-- **Receipt text in the output can carry a prompt injection to an Agent** → CLI-07 keeps it in string values and escapes control characters, but an Agent can still read the words. The Agent cannot act on them through the CLI (CLI-02), and ADR 14 is to record what an Agent reads as a risk (core-flow proposal, US-A1).
+- **Receipt text in the output can carry a prompt injection to an Agent** → CLI-07 keeps it in string values and escapes control characters, but an Agent can still read the words. The Agent cannot act on them through the CLI (CLI-02), and [ADR 14](../../../docs/adr/0014-image-retention-and-privacy.md#open-points) records what an Agent reads as a risk (core-flow proposal, US-A1).
 - **The CLI's language is not decided** → The tasks after group 1 wait for ADR 16. The requirements do not depend on the language.
 
 ## Migration Plan

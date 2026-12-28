@@ -17,7 +17,7 @@ The system SHALL accept one JPEG or PNG image per Receipt, store its bytes uncha
 
 #### Scenario: Valid image
 - **GIVEN** no earlier Receipt has the same image bytes
-- **WHEN** a user uploads a JPEG or PNG image within the configured size limit
+- **WHEN** a Reviewer or an Agent uploads a JPEG or PNG image within the configured size limit
 - **THEN** the system stores the image and returns a new receipt identifier with status `received`
 
 #### Scenario: Original image is kept
@@ -32,11 +32,11 @@ The system SHALL reject an upload that is not a decodable JPEG or PNG image, or 
 **Priority:** Must.
 
 #### Scenario: Unsupported file
-- **WHEN** a user uploads a PDF
+- **WHEN** a Reviewer or an Agent uploads a PDF
 - **THEN** the system returns an unsupported-format error and no Receipt exists for it
 
 #### Scenario: File too large
-- **WHEN** a user uploads an image larger than the configured limit
+- **WHEN** a Reviewer or an Agent uploads an image larger than the configured limit
 - **THEN** the system returns a size-limit error and no Receipt exists for it
 
 ### Requirement: ING-03 Upload hand-off
@@ -48,7 +48,7 @@ Exact-byte Duplicates skip background processing (ING-05). For every other Recei
 
 #### Scenario: Successful hand-off
 - **GIVEN** no earlier Receipt has the same image bytes, and no worker has claimed any ProcessingJob yet
-- **WHEN** a user uploads a valid image
+- **WHEN** a Reviewer or an Agent uploads a valid image
 - **THEN** the system returns `202 Accepted` with a new `receipt_id` and status `received`
 - **AND** the Receipt is saved with status `received` and an image reference whose bytes equal the uploaded bytes
 - **AND** exactly one ProcessingJob refers to that `receipt_id`
@@ -56,7 +56,7 @@ Exact-byte Duplicates skip background processing (ING-05). For every other Recei
 
 #### Scenario: Exact Duplicate is not handed off
 - **GIVEN** a Receipt exists for the same image bytes
-- **WHEN** a user uploads those bytes again
+- **WHEN** a Reviewer or an Agent uploads those bytes again
 - **THEN** the response contains the new `receipt_id` and its actual status, `needs_review`, and the status is never `received`
 - **AND** no ProcessingJob refers to the new Receipt
 
@@ -69,14 +69,14 @@ If storing the image fails, the system SHALL return a structured error before an
 
 #### Scenario: Database transaction fails
 - **GIVEN** the image can be stored, but the database transaction that saves the Receipt and its ProcessingJob fails
-- **WHEN** a user uploads a valid image that is not a Duplicate
+- **WHEN** a Reviewer or an Agent uploads a valid image that is not a Duplicate
 - **THEN** the system returns a structured error and no `receipt_id`
 - **AND** no Receipt and no ProcessingJob exist for the upload
 - **AND** uploading the same file again, once the database is available, is acknowledged with `202 Accepted` and is not a Duplicate
 
 #### Scenario: Image storage fails
 - **GIVEN** the object store rejects the write
-- **WHEN** a user uploads a valid image
+- **WHEN** a Reviewer or an Agent uploads a valid image
 - **THEN** the system returns a structured error, and no Receipt and no ProcessingJob exist for the upload
 
 ### Requirement: ING-08 Accepted Receipts are processed
@@ -93,13 +93,13 @@ For a Receipt that requires background processing and was acknowledged with `202
 
 #### Scenario: Duplicate is not processed
 - **GIVEN** a worker is running, and a Receipt exists for some image bytes
-- **WHEN** a user uploads those bytes again
+- **WHEN** a Reviewer or an Agent uploads those bytes again
 - **THEN** the new Receipt stays `needs_review` with reason `duplicate`
 - **AND** no ProcessingJob refers to it, and no Extraction is ever stored for it
 
 #### Scenario: Status query
 - **GIVEN** a Receipt that requires background processing is still being processed
-- **WHEN** a user requests it
+- **WHEN** a Reviewer or an Agent requests it
 - **THEN** the system returns status `received`
 
 ### Requirement: ING-04 Processing is safe to repeat
@@ -132,7 +132,7 @@ The system SHALL compute a SHA-256 hash of the uploaded image bytes. When an ear
 
 #### Scenario: Same file uploaded twice
 - **GIVEN** a Receipt exists for the image bytes of `IMG_0042.jpg`
-- **WHEN** a user uploads `IMG_0042.jpg` again
+- **WHEN** a Reviewer or an Agent uploads `IMG_0042.jpg` again
 - **THEN** the response contains a new `receipt_id` with status `needs_review`
 - **AND** the new Receipt refers to the first one and carries the review reason `duplicate`
 - **AND** no Extraction is ever stored for it
@@ -188,7 +188,7 @@ A technical failure (a stopped worker, a storage error, or used-up Ledger write 
 - **THEN** the Receipt has status `needs_review` with reason `processing_failed`, and the recorded error says that processing was interrupted
 
 ### Requirement: ING-10 Image retention
-The system SHALL delete the stored image of a Receipt once the configured image retention period (90 days, ADR 14) has passed since the Receipt first reached `auto_posted`, `posted` or `rejected`. A Receipt that Needs Review SHALL keep its image. Deleting it SHALL keep every other record of the Receipt, including its content hash, and SHALL be recorded with its time.
+The system SHALL delete the stored image of a Receipt when the image retention period (90 days, ADR 14) has passed since it first reached `auto_posted`, `posted` or `rejected`. A Receipt that Needs Review SHALL keep its image. Every Receipt, including a Duplicate, SHALL have its own stored copy. A deletion SHALL affect no other copy, SHALL keep every other record, including the content hash, and SHALL be recorded with its time.
 
 **Type:** quality attribute (privacy).
 
@@ -205,9 +205,14 @@ The system SHALL delete the stored image of a Receipt once the configured image 
 - **WHEN** its image is requested
 - **THEN** its bytes are identical to the uploaded bytes
 
+#### Scenario: A Duplicate keeps its own copy
+- **GIVEN** the image retention period is 90 days, an original became `posted` 91 days ago, and its Duplicate still Needs Review
+- **WHEN** the image of the original is deleted
+- **THEN** the image of the Duplicate can still be retrieved, and its bytes are identical to the uploaded bytes
+
 #### Scenario: Duplicate after deletion
 - **GIVEN** the image of a Receipt was deleted under ING-10
-- **WHEN** a user uploads the same image bytes again
+- **WHEN** a Reviewer or an Agent uploads the same image bytes again
 - **THEN** the new Receipt is a Duplicate that refers to the original (ING-05)
 
 ### Requirement: ING-11 Processing latency

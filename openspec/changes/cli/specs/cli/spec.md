@@ -270,6 +270,28 @@ With `--wait`, `receipts ingest` SHALL return only when every uploaded Receipt h
 - **WHEN** `--wait` is used and a file is reported as `existing`
 - **THEN** its current Receipt Status is reported without waiting
 
+### Requirement: CLI-16 Dry-run
+Every CLI command that changes ReceiptLens, including the Agent commands of `agent-tools`, SHALL accept `--dry-run`. With it, the command SHALL change nothing in ReceiptLens and SHALL report what it would do. With `--json`, the document SHALL contain `dry_run: true`.
+
+**Type:** functional.
+
+**Priority:** Must.
+
+#### Scenario: Upload previewed
+- **GIVEN** `a.jpg` was uploaded before, and `b.jpg` was not
+- **WHEN** someone runs `receipts ingest a.jpg b.jpg --dry-run --json`
+- **THEN** `a.jpg` is reported as `existing` with its `receipt_id`, `b.jpg` is reported as `would_create` without a `receipt_id`, and the command exits with code 0
+- **AND** no image is sent, and no Receipt or ProcessingJob is created
+
+#### Scenario: Folder previewed
+- **GIVEN** the folder `march/` holds a new image `a.jpg` and `notes.txt`
+- **WHEN** someone runs `receipts ingest march/ --dry-run`
+- **THEN** `a.jpg` is reported as `would_create` and `notes.txt` as `skipped`
+
+#### Scenario: New command that changes something
+- **WHEN** a change adds a CLI command that changes ReceiptLens
+- **THEN** the command accepts `--dry-run`
+
 ### Requirement: CLI-14 Nothing only in the CLI
 Every CLI command that reads or changes ReceiptLens, including the Agent commands of `agent-tools`, SHALL have an equivalent in the GUI (GUI-17). Output options such as `--json` need none. A command without a GUI equivalent SHALL NOT be added.
 

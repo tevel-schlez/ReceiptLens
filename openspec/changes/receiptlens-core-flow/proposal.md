@@ -4,7 +4,7 @@
 
 ReceiptLens must turn receipt photos into an auditable Ledger in which every posted number either satisfies the receipt's own arithmetic or was confirmed by a human. M1 needs this stated as testable requirements, including a measurable definition of Auto-posted, before implementation starts. The project brief is the [P1 ReceiptLens topic](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) in the course repository.
 
-**Status: preliminary.** The requirements follow the ADRs in the [ADR index](../../../docs/adr/README.md). The group decided on 2026-12-05: ADR 2 is decided (two posting outcomes, exact comparison), ADR 1 is not adopted, and ADR 8 gives each Receipt one Expense Category from a closed list. ADR 6 was accepted on 2026-12-25, and ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2 on 2026-12-26. ADR 14 and ADR 15 were accepted by the group and recorded on 2026-12-28.
+**Status: preliminary.** The requirements follow the ADRs in the [ADR index](../../../docs/adr/README.md). The group decided on 2026-12-05: ADR 2 is decided (two posting outcomes, exact comparison), ADR 1 is not adopted, and ADR 8 gives each Receipt one Expense Category from a closed list. ADR 6 was accepted on 2026-12-25, and ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2 on 2026-12-26. ADR 14 and ADR 15 were accepted by the group on 2026-12-26 and recorded on 2026-12-28.
 
 ## What Changes
 
@@ -86,7 +86,7 @@ The glossary and domain model were aligned with the 2026-12-05 decisions in [PR 
 
 Stories say who needs a behaviour and why; the requirements say what the system does. Each acceptance criterion cites the requirement that states it, so the scenarios in the specs stay the only place where behaviour is defined. A story's priority is the highest priority (MoSCoW) among the requirements its criteria cite. Story IDs, like requirement IDs, are never reused: `US-R` for the Reviewer, `US-A` for the Agent and `US-M` for misuse cases.
 
-The Agent stories and US-M1 depend on ADR 5, which decides how an Agent is told apart from a Reviewer (Shay, #17, due 2026-12-30), as REV-07 and REV-09 do.
+The Agent stories and US-M1 depend on [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) (accepted 2026-12-26), which decides how an Agent is told apart from a Reviewer, as REV-07 and REV-09 do.
 
 ### Reviewer
 
@@ -125,7 +125,7 @@ As a Reviewer, I want to confirm or reject a Receipt that Needs Review, so that 
 - Confirming posts the Receipt with me recorded, sets `posted` in the same atomic write, and removes it from the queue (REV-05, LED-03).
 - A Receipt without a total or an Expense Category cannot be confirmed (REV-05, LED-07).
 - Confirming a Receipt whose rules still fail stores the failed rules with the confirmation (REV-05).
-- Rejecting sets `rejected`, appends no Ledger Entry, and removes the Receipt from the queue (REV-06).
+- Rejecting needs a Rejection Reason, sets `rejected`, appends no Ledger Entry, and removes the Receipt from the queue (REV-06).
 - I confirm one Receipt at a time (REV-08).
 - A confirmation or rejection that is sent twice is applied once (LED-16).
 
@@ -173,7 +173,7 @@ As an Agent, I want to read the Review Queue and the review information of a Rec
 - I can read a Receipt's image, Fields, Rule Results, review reasons, repair changes and Proposed Corrections (requirement in `agent-tools`).
 - I never receive the identity of a Reviewer, including the Reviewer of a Correction (requirement in `agent-tools`).
 
-**Gap:** no requirement in this change gives an Agent read access, because REV-01 and REV-02 name only a Reviewer. The requirement belongs to the `agent-tools` change (Tevel, not yet written), which defines the Agent's MCP tools and its Agent commands in the CLI. The shared CLI shell and `receipts review list` are in the [cli](../cli/proposal.md) change, so CLI-10 covers the CLI half of the first criterion. The agreed scope for it is everything a Reviewer sees except people. What an Agent reads goes to the Agent's own model provider, which EXT-08 and EXT-09 do not cover; ADR 14 is to record this as a risk.
+**Gap:** no requirement in this change gives an Agent read access, because REV-01 and REV-02 name only a Reviewer. The requirement belongs to the `agent-tools` change (Tevel, not yet written), which defines the Agent's MCP tools and its Agent commands in the CLI. The shared CLI shell and `receipts review list` are in the [cli](../cli/proposal.md) change, so CLI-10 covers the CLI half of the first criterion. The agreed scope for it is everything a Reviewer sees except people. What an Agent reads goes to the Agent's own model provider, which EXT-08 and EXT-09 do not cover; [ADR 14](../../../docs/adr/0014-image-retention-and-privacy.md#open-points) records this as a risk.
 
 #### US-A2 Propose a Correction and preview it (Should)
 
@@ -223,6 +223,6 @@ An Agent, or a request that only claims to come from a person, tries to confirm,
 
 - **Team documents:** these requirements conflict with parts of `docs/glossary.md` and `docs/domain-model.md`. The conflicts and the position used here are listed in [m1-shared-context.md](../../../docs/adr/m1-shared-context.md#conflicts-with-the-team-documents). Conflicts 1 (outcomes), 3 (categories), 4 (rules) and 5 (tolerance) were decided by the group on 2026-12-05, and the glossary and domain model follow them.
 - **Glossary:** this change first proposed 23 entries, including Not Extracted. [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8) merged them into the glossary with a status each (Decided, Proposed or Not adopted).
-- **Code:** none exists yet. New backend domain core, extraction worker, object store, queue and Ledger persistence.
+- **Code:** the deterministic core, the Extractor interface and the evaluation harness exist ([PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21)). Still to write: application layer, extraction worker, object store, queue and Ledger persistence.
 - **External:** a VLM and an LLM provider, not chosen yet (ADR 9).
 - **Dataset split & draft thresholds (ADR 7):** delivered in [docs/adr/0007-dataset-split-and-thresholds.md](../../../docs/adr/0007-dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../../data/fetch_cord.py), and [eval/contract.yaml](../../../eval/contract.yaml).

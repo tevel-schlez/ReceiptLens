@@ -93,15 +93,23 @@ A Receipt that Needs Review SHALL become `posted` only when a Reviewer confirms 
 - **THEN** the system returns a structured error and posts nothing (LED-07)
 
 ### Requirement: REV-06 Rejection
-A Reviewer SHALL be able to reject a Receipt that Needs Review. A rejected Receipt SHALL have status `rejected` and no posting, and SHALL leave the Review Queue. Rejecting SHALL append no Ledger Entry.
+A Reviewer SHALL be able to reject a Receipt that Needs Review. A rejected Receipt SHALL have status `rejected` and no posting, and SHALL leave the Review Queue. Rejecting SHALL append no Ledger Entry. A rejection SHALL carry a Rejection Reason: `not_a_receipt`, `unreadable_image`, `same_receipt_twice` or `other`, with optional text that `other` requires. The code and the text SHALL be kept in the Receipt's history.
 
 **Type:** functional.
 
 **Priority:** Must.
 
 #### Scenario: Reject a Receipt that Needs Review
-- **WHEN** a Reviewer rejects it
-- **THEN** its status is `rejected`, no Ledger Entry is appended, and it leaves the queue
+- **WHEN** a Reviewer rejects it with the Rejection Reason `not_a_receipt`
+- **THEN** its status is `rejected`, no Ledger Entry is appended, it leaves the queue, and its history shows the Rejection Reason
+
+#### Scenario: No Rejection Reason
+- **WHEN** a rejection is sent without a Rejection Reason, or with a code that is not in the list
+- **THEN** the system returns a structured error and the Receipt is unchanged
+
+#### Scenario: Other without text
+- **WHEN** a rejection is sent with `other` and no text
+- **THEN** the system returns a structured error and the Receipt is unchanged
 
 ### Requirement: REV-07 Only a Reviewer can decide
 A Reviewer SHALL confirm, reject and apply a Correction only in the GUI, logged in with their own user account. The CLI and MCP SHALL NOT offer these actions. The system SHALL refuse these actions, regardless of the interface used, when the request does not carry a Reviewer's GUI login session. An Agent Token or a Personal CLI Token SHALL NOT be enough.

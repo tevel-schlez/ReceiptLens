@@ -52,6 +52,42 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-28 — Fixes from Shay's review of PR #23 (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 22:15 (approximate) |
+| End | 22:26 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Fix the points of [Shay's review of PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23).
+
+#### Achieved
+
+- [x] Own image copy: ING-10 and [ADR 14](adr/0014-image-retention-and-privacy.md) say that every Receipt, including a Duplicate, has its own stored copy of the image.
+- [x] `--dry-run`: new requirement CLI-16 for every CLI command that changes something, and a row in the parity table. Its GUI equivalent is a list of the files before the upload (GUI-14).
+- [x] Small fixes: "a user" replaced in the core-flow specs, outdated text in the core-flow proposal and design, ADR 14's risk, and the four limits of ADR 5.
+- [x] REV-06 requires a Rejection Reason. Glossary: Monthly Dashboard and the Rejection Reason codes (tasks 1.2 and 1.3 of `web-gui`).
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [x] ADR 14 and ADR 15 say that the whole team approved them in the group chat on 2026-12-26, as Roni reported.
+- [x] Session export: [history/2026-12-28-roni-m1-small fixes.md](../history/2026-12-28-roni-m1-small%20fixes.md)
+
+#### Blockers / Decisions
+
+- Decision (Roni, Tevel and Shay, 2026-12-26, as Shay reports in the review): every Receipt keeps its own stored copy of the image.
+- The agent chose three details that Roni did not decide: the outcome name `would_create`, that a dry run sends no image and so does not run the server's checks, and the list before the upload as the GUI equivalent.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Change step 3 of [ADR 11](adr/0011-asynchronous-receipt-processing.md) to one stored image per Receipt | Tevel Schlezinger | TODO (Tevel) |
+| Update the REV-06 claim and add one for CLI-16 in [verifiability.md](verifiability.md) | Aviel Pertsovsky | TODO (Aviel) |
+
 ### 2026-12-28 — Reviewers use the CLI in their own name (#20)
 
 | Field | Value |

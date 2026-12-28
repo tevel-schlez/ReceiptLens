@@ -249,7 +249,7 @@ The Monthly Dashboard SHALL let a Reviewer download the month's CSV export and S
 - **WHEN** a Reviewer downloads the January 2027 export at Ledger Position 1204
 - **THEN** the file is byte-for-byte the same as the first export
 ### Requirement: GUI-14 Upload
-A Reviewer SHALL be able to upload several images, or the `.jpg`, `.jpeg` and `.png` files directly in a folder, from the GUI. An image whose hash matches an uploaded Receipt SHALL NOT be uploaded again. For each image the GUI SHALL show its `receipt_id` and Receipt Status, or the structured error (ING-01, ING-02, ING-05).
+A Reviewer SHALL be able to upload several images, or the `.jpg`, `.jpeg` and `.png` files directly in a folder. Before uploading, the GUI SHALL list the files to upload, those already uploaded (same image hash) and those it skips, and SHALL wait until the Reviewer agrees. It SHALL NOT upload an image again. For each image it SHALL then show its `receipt_id` and Receipt Status, or the structured error (ING-01, ING-02, ING-05).
 
 **Type:** functional.
 
@@ -257,8 +257,13 @@ A Reviewer SHALL be able to upload several images, or the `.jpg`, `.jpeg` and `.
 
 #### Scenario: Folder
 - **GIVEN** a folder holds `a.jpg`, `b.png`, `notes.txt` and a subfolder
-- **WHEN** a Reviewer uploads the folder
+- **WHEN** a Reviewer uploads the folder and agrees to the list
 - **THEN** `a.jpg` and `b.png` are uploaded, `notes.txt` is shown as skipped, and nothing in the subfolder is read
+
+#### Scenario: List before the upload
+- **GIVEN** a Reviewer chose one new image and one that was uploaded before
+- **WHEN** the GUI shows the list and the Reviewer cancels
+- **THEN** the list showed which image is new and which is already uploaded, and no image was sent and no Receipt was created
 
 #### Scenario: Already uploaded
 - **WHEN** a Reviewer uploads an image whose bytes were uploaded before as R-0042

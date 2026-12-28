@@ -27,7 +27,7 @@ Roni Ostrovsky decided these on 2026-12-28 for F3 (#20). The [design](design.md)
 | When a rule gives `fail` or `uncheckable`, or the Total Rule does not give `pass`, the Reviewer confirms by entering the total. The confirmation is sent only when it equals the Receipt's total | GUI-07 |
 | A Rejection Reason is one of `not_a_receipt`, `unreadable_image`, `same_receipt_twice` and `other`, with text; `other` requires the text | GUI-08 |
 | A Proposed Correction cannot be dismissed. It stays listed until the Receipt is confirmed or rejected | GUI-09 |
-| Upload, like `receipts ingest`, takes several images or the JPEG and PNG files directly in a folder, and skips an image that is already uploaded | GUI-14 |
+| Upload, like `receipts ingest`, takes several images or the JPEG and PNG files directly in a folder, and skips an image that is already uploaded. The GUI lists the files first, as `receipts ingest --dry-run` does | GUI-14 |
 | The equivalent of `receipts ingest --wait`: processing runs in the background and the Reviewer gets a notification for each decision. Each Reviewer chooses whether to also get it by email | GUI-18 |
 | The Monthly Dashboard is Should, as LED-11 and LED-12 are | GUI-12 |
 | The front end stack is left to the owner of ADR 16. The session's idle time is a setting of `application-api` | (design) |
@@ -41,7 +41,7 @@ Roni Ostrovsky decided these on 2026-12-28 for F3 (#20). The [design](design.md)
 
 ### Modified Capabilities
 
-None. `openspec/specs/` is still empty: the core-flow change is not archived. The requirements here cite core-flow IDs (REV, LED, ING) and do not change them. REV-06 in the core-flow change does not yet require a Rejection Reason, which ADR 5 point 6 decided; Roni owns that change and adds it there (task 1.2).
+None. `openspec/specs/` is still empty: the core-flow change is not archived. The requirements here cite core-flow IDs (REV, LED, ING) and do not change them. REV-06 in the core-flow change requires the Rejection Reason that ADR 5 point 6 decided (task 1.2).
 
 ### Requirement IDs, types and priorities
 
@@ -66,10 +66,10 @@ GUI-14, GUI-17 and GUI-18 follow from the CLI decisions rather than from a story
 
 ## Glossary
 
-Roni owns the glossary and makes these changes in the PR of this change:
+Changed in the PR of this change:
 
 - **Monthly Dashboard** (new): the GUI screen with one month's totals per currency and its Undated postings. The brief names it.
-- **Rejection Reason** (change): its code name becomes the closed list `not_a_receipt`, `unreadable_image`, `same_receipt_twice`, `other`, and the note that REV-06 does not ask for it is removed once task 1.2 is done.
+- **Rejection Reason** (change): its code name becomes the closed list `not_a_receipt`, `unreadable_image`, `same_receipt_twice`, `other`.
 
 ## Out of scope
 

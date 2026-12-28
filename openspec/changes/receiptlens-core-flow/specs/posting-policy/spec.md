@@ -128,7 +128,7 @@ A Receipt SHALL Need Review when any of `extraction_failed`, `schema_invalid`, `
 #### Scenario: Unsupported currency
 - **WHEN** `unsupported_currency` is reported (VAL-03)
 - **THEN** the Receipt Needs Review and carries `unsupported_currency`
-- **AND** the response to a user who requests its status says that the printed currency is not supported
+- **AND** the response to a Reviewer or an Agent who requests its status says that the printed currency is not supported
 
 ### Requirement: POL-06 Line Rule, repair, separator and category conditions for Needs Review
 A Receipt SHALL Need Review when the Line Rule gives `fail` (`line_rule_failed`), its repair is classified `one_rule` or `several_fields` (`repaired_amount`), its amounts use separators inconsistently (`inconsistent_separators`, VAL-04), or it has no valid Expense Category (`no_category`, CAT-05). This holds also when the Subtotal Rule and Total Rule give `pass`. A Receipt that Needs Review SHALL have no posting until a Reviewer confirms it.
@@ -194,7 +194,7 @@ The system SHALL store, for every decision, the decision, review reasons, Rule R
 **Priority:** Must.
 
 #### Scenario: Explain a posting
-- **WHEN** a user asks why a Receipt was Auto-posted
+- **WHEN** a Reviewer asks why a Receipt was Auto-posted
 - **THEN** the stored record shows each condition and its result
 
 ### Requirement: POL-09 Measurable outcomes

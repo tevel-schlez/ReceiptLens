@@ -5,8 +5,8 @@ Draft. Group 2 and later need the front end stack (task 1.1) and the `applicatio
 ## 1. Decisions and documents
 
 - [ ] 1.1 Ask the owner of ADR 16 to decide the web front end and the CLI's language, with alternatives and a condition for switching; verify ADR 16 records them as Accepted and its open point is closed
-- [ ] 1.2 Add the Rejection Reason to REV-06 in the core-flow change: required, one of `not_a_receipt`, `unreadable_image`, `same_receipt_twice` and `other`, with text that `other` requires (ADR 5 point 6); verify `openspec validate receiptlens-core-flow --strict` passes and REV-06 has scenarios for a missing reason and for `other` without text
-- [ ] 1.3 Add the glossary entry Monthly Dashboard, and give the Rejection Reason entry its code list; verify both have a status, a code name and a source, and the note that REV-06 does not ask for the reason is gone
+- [x] 1.2 Add the Rejection Reason to REV-06 in the core-flow change: required, one of `not_a_receipt`, `unreadable_image`, `same_receipt_twice` and `other`, with text that `other` requires (ADR 5 point 6); verify `openspec validate receiptlens-core-flow --strict` passes and REV-06 has scenarios for a missing reason and for `other` without text
+- [x] 1.3 Add the glossary entry Monthly Dashboard, and give the Rejection Reason entry its code list; verify both have a status, a code name and a source, and the note that REV-06 does not ask for the reason is gone
 - [ ] 1.4 List what the GUI needs in the `application-api` change: Reviewer login, logout and session with an anti-forgery token, the `Origin` check, the session idle time as a setting, the Review Queue with a reason filter, a Receipt with the Fields each Rule Result uses, preview of a change with its Ledger effect, Correction, confirm, reject with a Rejection Reason, Proposed Corrections, monthly totals, export at a Ledger Position, upload, lookup by image hash, notifications per Reviewer and the email setting per account; verify each is a requirement there with an ID
 - [ ] 1.5 Ask Aviel to add claims for GUI-01 to GUI-18 to `docs/verifiability.md`; verify each ID appears there with a verification method
 
@@ -36,7 +36,7 @@ Draft. Group 2 and later need the front end stack (task 1.1) and the `applicatio
 
 - [ ] 5.1 Implement the Monthly Dashboard; verify tests for separate IDR and ILS totals and for the Undated count, total and list, with a link that opens each Receipt (GUI-12)
 - [ ] 5.2 Implement the export download with its Ledger Position, and the export at an earlier Ledger Position; verify the downloaded file equals the system's export for the month, and the export at position 1204 is byte-for-byte the same after a later Correction (GUI-13)
-- [ ] 5.3 Implement upload of several files and of a folder, with the hash lookup in the browser; verify tests for a folder with a text file and a subfolder, an image already uploaded (nothing created), a Duplicate made by the server, and a PDF that shows the system's error (GUI-14)
+- [ ] 5.3 Implement upload of several files and of a folder, with the hash lookup in the browser; verify tests for a folder with a text file and a subfolder, an image already uploaded (nothing created), the list cancelled before the upload (nothing sent), a Duplicate made by the server, and a PDF that shows the system's error (GUI-14)
 - [ ] 5.4 Implement notifications of decisions and the email setting; verify tests for a notification on another screen, notifications shown after logging in again, one email per upload with counts and no receipt text when email is on, and no email when it is off (GUI-18)
 - [ ] 5.5 Document how to start the GUI, create a Reviewer account, log in and turn on email, in the README; verify the steps work as written on a fresh `docker compose up`
 

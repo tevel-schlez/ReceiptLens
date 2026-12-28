@@ -697,6 +697,24 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** [CORD README](https://github.com/clovaai/cord) (store_info removed from the published labels), domain-model.md §8 (matching and grouping out of scope: Shay, 2026-12-25, not confirmed by the group)
 
+### Monthly Dashboard
+
+**Status:** Proposed by Roni on 2026-12-28 (#20).
+
+**Definition:** The GUI screen that shows, for one month, the total of Active Postings for each currency separately, and the number and total of Undated postings with a list of them. A Reviewer downloads the month's Ledger Export from it.
+
+**Not to be confused with:** *Ledger Export* — the export is a file made at one Ledger Position. The Monthly Dashboard is a screen that shows the current state.
+
+**Avoid:** report page, summary screen, statistics
+
+**Code name:** TBD
+
+**Example:** The Monthly Dashboard for January 2027 shows one total for IDR, one for ILS, and "2 Undated postings".
+
+**Related:** [[Active Posting]], [[Ledger Export]], [[Undated]]
+
+**Source / decision:** course brief (P1: "monthly dashboard"), OpenSpec GUI-12, GUI-13
+
 ### Needs Review
 
 **Definition:** The status of a Receipt where at least one Auto-posted condition (AP-1 to AP-8) is false, or could not be evaluated because processing failed. The Receipt waits in the Review Queue, and every reason that applies is stored as a Review Reason.
@@ -998,19 +1016,19 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Term proposed. That a rejection needs a reason was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
-**Definition:** The reason a Reviewer gives when rejecting a Receipt. It is required, and it is kept in the Receipt's history.
+**Definition:** The reason a Reviewer gives when rejecting a Receipt. It is required, and it is kept in the Receipt's history. It is one code from a closed list, with optional text that `other` requires.
 
 **Not to be confused with:** *Review Reason* — a Review Reason is a code that the system stores to say why a Receipt Needs Review. A Rejection Reason says why the Reviewer rejected it.
 
 **Avoid:** reject code, rejection note
 
-**Code name:** TBD
+**Code name:** `not_a_receipt`, `unreadable_image`, `same_receipt_twice`, `other` (values; decided by Roni on 2026-12-28)
 
-**Example:** A Reviewer rejects a photo that shows no receipt and gives the reason "Not a receipt".
+**Example:** A Reviewer rejects a photo that shows no receipt and gives the reason `not_a_receipt`.
 
 **Related:** [[Human Review]], [[Reviewer]], [[Review Reason]], [[Receipt Status]]
 
-**Source / decision:** group decision of 2026-12-25 ([journal](journal.md)). OpenSpec REV-06 does not ask for the reason yet.
+**Source / decision:** group decision of 2026-12-25 ([journal](journal.md)). OpenSpec REV-06, GUI-08
 
 ### Repair Attempt
 

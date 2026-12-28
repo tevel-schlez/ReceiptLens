@@ -123,7 +123,7 @@ Every change to the Ledger SHALL keep its full history and SHALL be possible to 
 **Priority:** Must.
 
 #### Scenario: View history
-- **WHEN** a user requests the history of a Receipt
+- **WHEN** a Reviewer requests the history of a Receipt
 - **THEN** every posting, reversal, Correction, confirmation and rejection is returned in order with its actor, interface, time and source proposal, if any
 
 ### Requirement: LED-09 Changing a posted Receipt

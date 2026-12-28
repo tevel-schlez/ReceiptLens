@@ -12,6 +12,7 @@ The course brief asks for a CLI (`receipts ingest ./photos/*.jpg --json`, `recei
 - Define the shared CLI shell that every command follows, including the Agent commands of the `agent-tools` change: authentication with an Agent Token or a Personal CLI Token, `--json` output, exit codes, structured errors, and safe printing of receipt text.
 - Define the three commands of the brief: `receipts ingest` (files and folders, with `--wait`), `receipts review list` (with `--reason`) and `ledger export`.
 - Make `receipts ingest` idempotent: running it again on the same files creates no new Receipts.
+- Require `--dry-run` on every command that changes something.
 - State that the CLI offers no Reviewer action, and reaches the system only through the application API.
 
 ## Decisions
@@ -26,6 +27,7 @@ Roni Ostrovsky decided these on 2026-12-28 for F3 (#20). The [design](design.md)
 | `receipts ingest` always looks up the image hash first, and skips a file that is already uploaded | CLI-09 |
 | `receipts ingest` accepts a folder: the JPEG and PNG files directly in it, without subfolders | CLI-08 |
 | `receipts ingest --wait` waits for each decision up to a time limit; a Receipt still `received` makes the command exit with code 4 | CLI-13 |
+| Every CLI command that changes something accepts `--dry-run`, as the brief asks (§1.4). Added after Shay's review of [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) | CLI-16 |
 | `receipts review list --reason` filters by review reason. A filter by month is out of scope | CLI-10 |
 | Exit codes 0 to 5, a `schema_version` in every JSON result, and the tokens only from the environment or the configuration file | CLI-01, CLI-03, CLI-04 |
 | The CLI's language and folder are left to the owner of ADR 16 | (design) |
@@ -36,8 +38,8 @@ Roni Ostrovsky decided these on 2026-12-28 for F3 (#20). The [design](design.md)
 
 | Change | Owner | CLI part |
 | --- | --- | --- |
-| `cli` (this change) | Roni Ostrovsky | The shell (CLI-01 to CLI-07, CLI-12, CLI-14, CLI-15) and the brief's three commands (CLI-08 to CLI-11, CLI-13) |
-| `agent-tools` | Tevel Schlezinger | The Agent commands in MCP and in the CLI: reading a Receipt, making a Proposed Correction with preview, `post_to_ledger` and `query_ledger`. Their CLI form follows the shell of this change, and each needs a GUI equivalent (CLI-14) |
+| `cli` (this change) | Roni Ostrovsky | The shell (CLI-01 to CLI-07, CLI-12, CLI-14 to CLI-16) and the brief's three commands (CLI-08 to CLI-11, CLI-13) |
+| `agent-tools` | Tevel Schlezinger | The Agent commands in MCP and in the CLI: reading a Receipt, making a Proposed Correction with preview, `post_to_ledger` and `query_ledger`. Their CLI form follows the shell of this change, each needs a GUI equivalent (CLI-14), and each that changes something needs `--dry-run` (CLI-16) |
 
 **Open decision** (Tevel, #18, due 2026-12-30): what the CLI form of the Agent commands does with a Personal CLI Token, for example whether a Reviewer can make a Proposed Correction or run `post_to_ledger` from the CLI, and which actor is recorded.
 
@@ -85,5 +87,5 @@ The CLI is for Agents and for Reviewers. The system records every CLI action wit
 - **Code:** a new CLI package that calls the application API over HTTP. It imports neither `services/core` internals nor an LLM library. Its language and folder wait for ADR 16.
 - **Depends on:** `application-api` (endpoints, the check of both kinds of token, OpenAPI contract), including a lookup of a Receipt by image hash (CLI-09) and the status of several Receipts (CLI-13).
 - **Core-flow change:** REV-07 requires a GUI login session and refuses a Personal CLI Token.
-- **Documents:** the glossary entries Agent Token and Personal CLI Token; the limits of ADR 5; claims for CLI-01 to CLI-15 in `docs/verifiability.md` (Aviel); the core-flow proposal's "Left for later changes" and the US-A1 gap point here.
+- **Documents:** the glossary entries Agent Token and Personal CLI Token; the limits of ADR 5; claims for CLI-01 to CLI-16 in `docs/verifiability.md` (Aviel); the core-flow proposal's "Left for later changes" and the US-A1 gap point here.
 - **Feedback:** F3 of M1 (#20).

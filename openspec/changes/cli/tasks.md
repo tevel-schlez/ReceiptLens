@@ -8,7 +8,7 @@ Draft. Group 2 and later need the CLI's language from ADR 16 (task 1.2) and the 
 - [ ] 1.2 Ask the owner of ADR 16 to choose the CLI's language and folder together with the web front end; verify ADR 16 records the choice as Accepted
 - [x] 1.3 Add the glossary entries Agent Token and Personal CLI Token; verify each has a status, a code name and a source, and the Agent and Reviewer entries link to them
 - [ ] 1.4 List the endpoints the CLI needs in the `application-api` change: check of Agent Tokens and Personal CLI Tokens, creating and revoking them, upload, lookup by image hash, status of several Receipts, Review Queue with a reason filter, monthly export with a Ledger Position; verify each is a requirement there with an ID
-- [ ] 1.5 Ask Aviel to add claims for CLI-01 to CLI-15 to `docs/verifiability.md`, and to add a Personal CLI Token to the refused callers in the REV-07 claim; verify each ID appears there with a verification method
+- [ ] 1.5 Ask Aviel to add claims for CLI-01 to CLI-16 to `docs/verifiability.md`, and to add a Personal CLI Token to the refused callers in the REV-07 claim; verify each ID appears there with a verification method
 
 ## 2. Shell
 
@@ -16,7 +16,7 @@ Draft. Group 2 and later need the CLI's language from ADR 16 (task 1.2) and the 
 - [ ] 2.2 Read the Agent Token, the Personal CLI Token and the API address from the environment or the configuration file, with no `--token` option; verify tests for no token (exit 3, no request sent), a refused token (exit 3), `--token` (exit 2) and both tokens configured (the Agent Token is sent) (CLI-01)
 - [ ] 2.3 Implement the result types with JSON Schemas, `--json` on every command, diagnostics on standard error, the exit codes and structured errors; verify a test runs every command with `--json` against the fake API and validates standard output against its schema, and a table test covers exit codes 0 to 5 (CLI-03, CLI-04, CLI-05)
 - [ ] 2.4 Implement the escaping of receipt text in human-readable output; verify tests with an ANSI escape sequence and with JSON-like text in a Merchant name (CLI-07)
-- [ ] 2.5 Add a test that lists every command and option of the CLI, fails if one confirms, rejects, applies a Correction or reverses, and fails if one that reads or changes ReceiptLens is missing from the parity table of the `web-gui` design; verify it fails when a `receipts confirm` command, or a command not in the table, is added on purpose (CLI-02, CLI-14)
+- [ ] 2.5 Add a test that lists every command and option of the CLI, fails if one confirms, rejects, applies a Correction or reverses, and fails if one that reads or changes ReceiptLens is missing from the parity table of the `web-gui` design; verify it fails when a `receipts confirm` command, or a command not in the table, is added on purpose (CLI-02, CLI-14). Let the same test fail if a command that changes ReceiptLens has no `--dry-run` (CLI-16)
 
 ## 3. Commands
 
@@ -25,6 +25,7 @@ Draft. Group 2 and later need the CLI's language from ADR 16 (task 1.2) and the 
 - [ ] 3.3 Implement `receipts review list` with `--reason`; verify tests for oldest-first order, all review reasons, the filter, an unknown reason (exit 2) and that no Reviewer identity is printed even when the API response is given one by mistake (CLI-10)
 - [ ] 3.4 Implement `ledger export` with `--month`, `--format csv`, `--position` and `--output`; verify the CSV bytes are written as received, the Ledger Position is reported, `--format xlsx` exits 2, and two runs at the same position give the same bytes (CLI-06, CLI-11)
 - [ ] 3.5 Document the commands, the setup of both tokens (an Agent gets its own Agent Token, never a Personal CLI Token) and the exit codes in the README; verify each documented example runs against the fake API as written
+- [ ] 3.6 Implement `--dry-run` for `receipts ingest`; verify the fake API receives only hash lookups and no upload, and tests for a new file (`would_create`), an uploaded file (`existing`), a text file in a folder (`skipped`) and two files with the same bytes (CLI-16)
 
 ## 4. Integration
 

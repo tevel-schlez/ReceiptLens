@@ -3,10 +3,10 @@
 | Field | Value |
 | --- | --- |
 | Status | Accepted |
-| Date | 2026-12-28 (recorded) |
+| Date | 2026-12-26 (recorded 2026-12-28) |
 | Author | Roni Ostrovsky ([#20](https://github.com/tevel-schlez/ReceiptLens/issues/20), M1 feedback F6) |
 | Deciders | Roni Ostrovsky proposed it on 2026-12-26 in the core-flow [design.md](../../openspec/changes/receiptlens-core-flow/design.md#same-receipt-photographed-twice-adr-15), and the group agreed |
-| Approval | Approved by the group. Roni recorded it on 2026-12-28. The date of the group agreement and who was present are not recorded |
+| Approval | Approved by the whole team (Roni Ostrovsky, Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky) in the group chat on 2026-12-26. Roni recorded it on 2026-12-28 |
 | Related | [ADR 11](0011-asynchronous-receipt-processing.md#deferred), [ADR 14](0014-image-retention-and-privacy.md), [domain-model.md §9](../domain-model.md#9-open-questions) Q4, OpenSpec ING-05, ING-09 |
 
 Terms follow [glossary.md](../glossary.md). *This ADR started in the M1 decision register, dated 2026-12-02 (proposed by Roni; deciders: whole team), with the starting suggestion "Known limitation; consider a match warning later".*

@@ -17,7 +17,7 @@ The earlier text of this ADR let a Reviewer confirm from the CLI with a secret t
 3. **A login is enough.** The Reviewer logs in to the GUI. An authenticated Reviewer session is sufficient, without entering the password again for each action.
 4. **Checked in the application layer.** The application layer checks the Reviewer on every request. The GUI alone is not the protection.
 5. **Corrections.** A Reviewer can apply their own Corrections. An Agent can only make a Proposed Correction. It cannot apply or approve one.
-6. **Rejection.** A rejected Receipt gets the status `rejected`. The reason for the rejection is required and is kept in the Receipt's history. **Not in the requirements yet:** the current REV-06 does not require this reason.
+6. **Rejection.** A rejected Receipt gets the status `rejected`. The reason for the rejection is required and is kept in the Receipt's history. REV-06 requires it since 2026-12-28.
 7. **Confirmation.** A confirmed Receipt is recorded as the existing requirements say (REV-05, LED-03).
 
 | Action | Agent (CLI or MCP) | Reviewer |
