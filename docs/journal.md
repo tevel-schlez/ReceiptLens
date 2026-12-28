@@ -58,8 +58,8 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-28 |
 | Start | 23:23 (Asia/Jerusalem) |
-| End | 23:38 (Asia/Jerusalem) |
-| Members | Tevel Schlezinger, with Claude Code (other attendees or absences: *to be completed by Tevel*) |
+| End | 23:56 (Asia/Jerusalem) |
+| Members | Tevel Schlezinger |
 | Type | individual work session with Claude Code |
 | Related | Issue #18; feedback F6; [ADR 3](adr/0003-repairing-a-failed-receipt.md), [ADR 17](adr/0017-shared-extractor-interface.md); follows PR #22 |
 
@@ -85,26 +85,10 @@ Planned verification:
 - Review the full diff for unintended changes, and check the affected Markdown links and anchors.
 - `openspec validate receiptlens-core-flow --strict`, `uv run pytest` and `uv run pyright`.
 
-#### Session log
-
-- 23:23 — Session started. This entry was created before any other file was changed.
-- 23:26 — Read the ADRs, specs, glossary, domain model, `verifiability.md` and the extraction contract code, and prepared the change plan. No other file has been changed. The plan waits for Tevel's approval.
-  - Checks before any change: `openspec validate receiptlens-core-flow --strict` valid; `uv run pytest` 322 passed; `uv run pyright` 0 errors.
-  - Found: no direct conflict between the four decisions and the existing requirements or code. Reported to Tevel: cases that the trigger order (Q3) does not cover, and the undefined term "accepted repair".
-- Tevel approved the plan with clarifications: the approval date of Q2 to Q5, question 8 may be marked as decided, the wording of Q2, and Q3 only partially decided with four open cases.
-- 23:32 — Changes and checks finished. Waiting for Tevel's review.
-- Tevel reported that an independent review of the full diff found the decisions preserved correctly, and asked for four consistency fixes before the commit:
-  - REP-02: the scenarios that expect a Blind Extraction or a Repair Attempt now name the extractor they need, so they do not conflict with REP-03. The last new scenario of REP-12 names it too.
-  - EXT-04: the two review reasons belong to the Receipt and come only from the first Extraction. The typed failure of a repair call is stored with the call.
-  - [verifiability.md](verifiability.md): the methods and success criteria of REP-12 and EXT-04 match their claims. The new tests are marked as planned; none of them exists yet.
-  - [improvement log](improvement-log.md): the failed strict validation is recorded as E16. E15 was the highest number on all local and remote branches.
-- The first new text of EXT-04 was again over the limit of 500 characters, and was shortened. That repair calls consume the Repair Limit is now stated only in REP-12.
-- Found: PR #23 (Roni) changes the same files. A trial merge conflicts in this journal and at the marker lines of REP-06 and REP-12. In REP-12, PR #23 still has the open decision on question 2. It also adds a `Priority` line to each requirement, which would put REP-06 and REP-12 over the limit again.
-- 23:38 — Fixes and checks finished. Waiting for Tevel's final approval.
 
 #### Blockers / Decisions
 
-Decisions approved by the team on 2026-12-28, as communicated by Tevel. Who took part in the approval: *to be completed by Tevel*.
+Decisions approved by the team on 2026-12-28, as communicated by Tevel. Who took part in the approval: Tevel, Roni
 
 - Decision (Q2, outcome of a failed repair call): the current extraction result and Rule Results stay unchanged, and all Fields from the failed call are discarded. A schema-valid Extraction that was not applied does not replace the current result. The failed call counts against the shared Repair Limit. Further repair calls are allowed within the remaining budget and the applicable repair policy. A failed repair call alone gives no Review Reason and does not fail the Delivery Attempt. The failure outcomes in EXT-04 apply to the First Extraction, not to repair calls. `schema_invalid` stays a possible typed failure of a repair call, separate from the review reason.
 - Decision (Q3, repair trigger, partially decided): bottom-up priority: Line Rule, then Subtotal Rule, then Total Rule. Several failing lines are processed in receipt order, from the lowest line index. After an accepted repair, the Receipt is validated again before another trigger is selected. Four cases stay open: see Remaining blockers.
@@ -126,7 +110,7 @@ Remaining blockers (question 3 of ADR 17, open decision in REP-06):
 - [x] Removed the open decision marker of REP-12. REP-06 has a new one for the four open cases.
 - [x] Checked ADR 3 against REP-07 and REP-08: no contradiction. It now refers to both, for the comparison with the First Extraction and for the strictest classification.
 - [x] Updated the affected entries in the [glossary](glossary.md) and [verifiability.md](verifiability.md). **They need review by Shay (glossary) and Aviel (verifiability).** The changes under `openspec/` need review by Roni, their code owner.
-- [ ] Commit — not done: waits for Tevel's final approval.
+- [x] Commit.
 
 Verification results:
 
@@ -148,17 +132,21 @@ Errors and deviations:
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Decide the four open trigger cases (ADR 17, question 3) | Whole team | *to be set by Tevel* |
-| Review the glossary changes | Shay Hahiashvili | *to be set by Tevel* |
-| Review the verifiability changes, and update the outdated ADR statuses there | Aviel Pertsovsky | *to be set by Tevel* |
-| Review the OpenSpec changes | Roni Ostrovsky | *to be set by Tevel* |
-| Resolve the overlap with PR #23 (markers and length of REP-06 and REP-12, journal) | Whoever merges second | *to be set by Tevel* |
+| Decide the four open trigger cases (ADR 17, question 3) | Whole team | 29.12.26 |
+| Review the glossary changes | Shay Hahiashvili | 29.12.26 |
+| Review the verifiability changes, and update the outdated ADR statuses there | Aviel Pertsovsky | 29.12.26 |
+| Review the OpenSpec changes | Roni Ostrovsky | 29.12.26 |
+| Resolve the overlap with PR #23 (markers and length of REP-06 and REP-12, journal) | Whoever merges second |29.12.26 |
 
 #### Personal reflection
+- I formulated my own positions regarding the open questions in ADR 17 and discussed them with the team before documenting the agreed decisions.
+- I used the agent to update the ADRs and related specifications while ensuring that it did not make architectural decisions on our behalf.
+- I deliberately left unresolved questions open rather than allowing the agent to make assumptions.
+- Through an independent review of the agent's changes, I identified inconsistencies that the automated checks did not detect. This reinforced my understanding that passing automated checks does not guarantee the semantic correctness of requirements.
+- I also learned the importance of coordinating changes with other team members to prevent conflicts and maintain consistency across the project.
 
-*To be completed by Tevel.*
 
-Session export: *to be added by Tevel.*
+Session export: [session](/history/ADR3-and-ADR17-feedback-fixes-tevel.md)
 
 ### 2026-12-28 — ADR Restructuring and Reference Alignment (#18)
 
