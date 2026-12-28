@@ -161,7 +161,7 @@ Verification results:
 
 Commit: [PR #22](https://github.com/tevel-schlez/ReceiptLens/pull/22) (merged).
 
-Session export: [feedback fixes](/history/tevel-feedback-fixes.md).
+Session export: [feedback fixes](/history/tevel-feedback-F5-fixes.md).
 
 #### Reflection
 
