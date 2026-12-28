@@ -24,6 +24,7 @@ from receiptlens_core.extraction import (
 import harness
 
 
+INDICES = {name: spec["indices"] for name, spec in harness.MANIFEST["splits"].items()}  # of the real splits
 JPEG, PNG = b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n"  # how the files start
 
 
@@ -54,12 +55,14 @@ class Fake:
 def dataset(folder: Path, receipts: Sequence[tuple[str | bytes, str | None]], split: str = "dev_validation") -> Path:
     """Write (what the image says, the labelled total) as the first receipts of a split, in the layout of data/fetch_cord.py.
 
+    These receipts become the whole split, in the copy of the manifest that conftest.py gives every test.
     A text becomes a JPEG. Bytes are written as they are, also into a file named .jpg.
     """
     spec = harness.MANIFEST["splits"][split]
     (folder / "images" / split).mkdir(parents=True)
     rows: list[str] = []
-    for n, (content, label) in zip(spec["indices"], receipts, strict=False):
+    spec["indices"] = INDICES[split][: len(receipts)]
+    for n, (content, label) in zip(spec["indices"], receipts, strict=True):
         image = content if isinstance(content, bytes) else JPEG + content.encode()
         file = f"images/{split}/{n}.jpg"
         (folder / file).write_bytes(image)
@@ -242,6 +245,48 @@ def test_a_finished_run_is_never_overwritten(tmp_path: Path):
         harness.run(Fake(), "dev_validation", tmp_path / "raw", tmp_path / "out")
 
 
+def write_rows(raw: Path, chosen: list[int]) -> None:
+    """Replace the rows of the split with the chosen ones."""
+    path = raw / "dev_validation.jsonl"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(lines[n] for n in chosen), encoding="utf-8")
+
+
+INCOMPLETE: list[tuple[list[int], str]] = [  # the rows in the file, for a split of the rows 0, 1 and 2
+    ([0, 1], r"missing rows \[2\], repeated rows \[\]"),
+    ([0, 1, 2, 1], r"missing rows \[\], repeated rows \[1\]"),
+    ([0, 0, 2], r"missing rows \[1\], repeated rows \[0\]"),
+    ([], r"missing rows \[0, 1, 2\], repeated rows \[\]"),
+]
+
+
+class NeverCalled(Fake):
+    def extract(self, request: ExtractionRequest) -> ExtractorOutput:
+        raise AssertionError("the extractor was called")
+
+
+@pytest.mark.parametrize("seen", [None, frozenset[str](), frozenset({"dev_validation/0"})])
+@pytest.mark.parametrize(("in_the_file", "message"), INCOMPLETE)
+def test_a_split_with_missing_or_repeated_receipts_stops_the_run_before_it_starts(
+    in_the_file: list[int], message: str, seen: frozenset[str] | None, tmp_path: Path
+):
+    raw = dataset(tmp_path / "raw", [("1.000", "1.000"), ("2.000", "2.000"), ("3.000", "3.000")])
+    write_rows(raw, in_the_file)
+    with pytest.raises(ValueError, match=f"dev_validation is not complete: {message}"):
+        harness.run(NeverCalled(), "dev_validation", raw, tmp_path / "out", seen)
+    assert not (tmp_path / "out").exists()
+
+
+def test_one_receipt_twice_is_not_the_whole_dev_validation(tmp_path: Path):
+    """The case of the review of PR 1, against the 100 receipts of the real split."""
+    raw = dataset(tmp_path / "raw", [("1.000", "1.000")])
+    harness.MANIFEST["splits"]["dev_validation"]["indices"] = INDICES["dev_validation"]
+    write_rows(raw, [0, 0])
+    with pytest.raises(ValueError, match=r"missing rows \[1, 2, .*, 99\], repeated rows \[0\]"):
+        harness.run(NeverCalled(), "dev_validation", raw, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
 def test_a_changed_image_stops_the_run(tmp_path: Path):
     raw = dataset(tmp_path / "raw", [("1.000", "1.000")])
     (raw / "images/dev_validation/0.jpg").write_bytes(b"9.999")
@@ -298,6 +343,17 @@ READERS: list[Callable[[Path, str], object]] = [
     lambda raw, split: harness.seen_receipts(raw, split, frozenset()),
     lambda raw, split: harness.seen_receipts(raw, "dev_validation", frozenset({f"{split}/0"})),
 ]
+
+
+@pytest.mark.parametrize(("in_the_file", "message"), INCOMPLETE)
+@pytest.mark.parametrize("read", READERS[:5])
+def test_no_function_that_reads_the_dataset_accepts_an_incomplete_split(
+    read: Callable[[Path, str], object], in_the_file: list[int], message: str, tmp_path: Path
+):
+    raw = dataset(tmp_path / "raw", [("1.000", "1.000"), ("2.000", "2.000"), ("3.000", "3.000")])
+    write_rows(raw, in_the_file)
+    with pytest.raises(ValueError, match=message):
+        read(raw, "dev_validation")
 
 
 @pytest.mark.parametrize("split", SEALED)

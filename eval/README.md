@@ -43,6 +43,8 @@ uv run python eval/harness.py --split dev_validation --extractor receiptlens_ai.
 
 `--extractor` is the import name of the module: a file in `eval/`, or a module of an installed package such as `receiptlens_ai`.
 
+The fetched split must hold every receipt that the [manifest](../data/manifests/cord_v2_splits.json) lists for it, each one once. Otherwise the run stops before it creates the folder or calls the extractor.
+
 | File in the run folder | Content |
 | --- | --- |
 | `predictions.jsonl` | The image hash, the media type and the full output for every receipt. Written before any label value is used |

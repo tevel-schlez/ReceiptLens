@@ -54,14 +54,25 @@ def open_split(split: str) -> dict[str, Any]:
     return MANIFEST["splits"][split]
 
 
-def rows(raw_dir: Path, split: str) -> Iterator[tuple[str, dict[str, Any]]]:
-    """(receipt, row). Every read of the dataset goes through here, so none can open a sealed split or its rows."""
+def rows(raw_dir: Path, split: str) -> list[tuple[str, dict[str, Any]]]:
+    """(receipt, row) for every receipt of the split.
+
+    Every read of the dataset goes through here, so none can open a sealed split or its rows, and none can use a split
+    with missing or repeated receipts. The same photo under two IDs is allowed, and it occurs in CORD.
+    """
     spec = open_split(split)
+    found: list[tuple[str, dict[str, Any]]] = []
     with (raw_dir / f"{split}.jsonl").open(encoding="utf-8") as lines:
         for row in map(json.loads, lines):
             if row["hf_split"] != spec["hf_split"] or row["row_idx"] not in spec["indices"]:
                 raise ValueError(f"{row['hf_split']} row {row['row_idx']} is not a receipt of {split}")
-            yield f"{split}/{row['row_idx']}", row
+            found.append((f"{split}/{row['row_idx']}", row))
+    counts = Counter(row["row_idx"] for _, row in found)
+    missing = [n for n in spec["indices"] if n not in counts]
+    repeated = [n for n in spec["indices"] if counts[n] > 1]
+    if missing or repeated:
+        raise ValueError(f"{split} is not complete: missing rows {missing}, repeated rows {repeated}")
+    return found
 
 
 def images(raw_dir: Path, split: str) -> Iterator[tuple[str, bytes]]:
@@ -177,7 +188,7 @@ def load_extractor(module_name: str) -> tuple[Extractor, frozenset[str] | None]:
 
 
 def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozenset[str] | None = None) -> None:
-    open_split(split)
+    rows(raw_dir, split)  # refuses a sealed or an incomplete split before a folder is made or a receipt is sent
     seen_here = None if seen is None else seen_receipts(raw_dir, split, seen)
     out.mkdir(parents=True)  # fails when the run exists: a finished run is never overwritten
     started = datetime.now(UTC).isoformat(timespec="seconds")
