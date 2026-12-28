@@ -52,6 +52,70 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-28 — Tevel's review of PR 1, its four fixes, and the review of PR #22 (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 13:41 |
+| End | 15:28 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | review follow-up and PR review, with Claude Code |
+
+#### Planned
+
+- Fix the four findings of Tevel's review on the PR 1 branch, test first, with one commit per finding.
+- Bring the fixes into PR 2 and draft a reply to Tevel.
+- Added later the same day: review Tevel's PR #22 and check its effect on PR 2.
+
+#### Achieved
+
+- [x] On 27 December, Shay reminded Tevel, Roni and Aviel to review PR 1, and sent Roni a one-page handoff for the glossary and the domain model. Roni will create `docs/m2-ownership.md` after the talk, with the questions and answers. The talk had not taken place by then.
+- [x] Tevel reviewed [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21) at `a4b446e` and [requested changes](https://github.com/tevel-schlez/ReceiptLens/pull/21#pullrequestreview-6529760350): three high findings and one medium. All four were reproduced on that commit.
+- [x] Finding 1, REP-06 (57857d6): a repair request accepted free text such as `total=45000` as a Field path. It now accepts only real Field paths, and the line index must fit the violated rule.
+- [x] Finding 2, media type (4640e50): the harness sent every image as JPEG. It now detects JPEG or PNG from the image bytes, and another format stops the run.
+- [x] Finding 3, dataset (b1a6caa): a split with missing or repeated receipts was scored without a warning. Every function of the harness that reads the dataset now refuses it, before a run folder is created or a receipt is sent. The same photo under two different IDs stays allowed, as before.
+- [x] Finding 4, raw output (34097a0): blank text in the state `read` is now rejected, and the code says what `null` means.
+- [x] Updated the [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) only where the fixes made its text incomplete. Tevel owns this file.
+- [x] Checked the open data with the new code: all 600 receipts are JPEG, and `dev_validation` and `dev_train` are complete without repeated receipts. Both saved Baseline runs still load, and they hold no blank text. No Baseline and no gold-label run was repeated, and no sealed split was read.
+- [x] Merged PR 1 into PR 2 locally (2c15ded). Three test files of PR 2 needed a small change, because the made-up images now start like a real JPEG.
+- [x] Results: PR 1 has 322 passing tests and PR 2 has 1054. Strict pyright reports 0 errors and `openspec validate --strict` passes on both.
+- [x] After Shay approved the texts: pushed both branches without a force push (PR 1 ends at `34097a0`, PR 2 at `2c15ded`), [replied to Tevel](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8149750199), updated the description of PR #21 where the fixes made it outdated, and asked Tevel for a new review.
+- [x] Tevel confirmed that all four findings are resolved ([follow-up review](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8149863306)) and approved PR 1. Tevel repeated targeted checks, not the entire test suite.
+- [x] PR 1 is merged into `main` with a merge commit (7c3cf33). Tevel merged it. Roni and Aviel did not review it.
+- [ ] PR 2 is not opened yet. It waits until Tevel's VLM extractor is ready, or until the evening of 29 December. Its branch is on GitHub.
+- [x] Reviewed Tevel's [PR #22](https://github.com/tevel-schlez/ReceiptLens/pull/22) at `4691ea0` (feedback F5: one file per ADR). Claude Code ran the checks. No blocker was found in the files:
+  - No ADR text, status or decision was lost or changed, and every changed link points to the matching ADR.
+  - The glossary, the domain model, OpenSpec, the contract and the code changed only in references. The split manifest and its pinned hash are unchanged.
+  - 322 tests pass, strict pyright reports 0 errors and `openspec validate --strict` passes.
+- [x] Checked the effect of PR #22 on PR 2 with a trial merge in a separate clone. Nothing changed on the PR 2 branch:
+  - Two files conflict: this journal and the [improvement log](improvement-log.md). Both sides added entries at the top, so both are kept.
+  - 31 links in our files would break, and git does not report them: 26 in this journal (one of them in this entry), 3 in the improvement log, 1 in the [reflection](reflections/m2-shay.md) and 1 in the [datasheet](../eval/datasheet.md). Each has a known new target.
+  - No text of ours calls the Extractor interface "ADR 9". It becomes ADR 17.
+  - The merged code passes all 1054 tests, and strict pyright reports 0 errors.
+- [x] After Shay approved the text: posted the [approving review](https://github.com/tevel-schlez/ReceiptLens/pull/22#pullrequestreview-6531032297) of PR #22.
+- [x] PR #22 is merged into `main` with a merge commit (f449e5f). Shay merged it. Roni and Aviel did not review it.
+- [x] The merge closed issue #18, because the issue was linked to the PR. It was reopened right away, since most of its tasks are still open.
+
+#### Blockers / Decisions
+
+- Decision (Shay): `null` in raw output means that the Field is absent, as the interface ADR already says. An undeclared Field with `null` is accepted and becomes Not Extracted. A declared Field with `null` is still rejected.
+- Decision (Shay): the harness has no switch that turns the check for missing and repeated receipts off.
+- Decision (Shay, 28 December): PR 2 waits for Tevel's VLM extractor. If there is no working version by the evening of 29 December, PR 2 is merged without it and says openly that the integration check is missing.
+- Open: the spec changes of PR 1 that are marked as pending Roni's review (dea7557 and 3f48283) are now in `main` without that review. It is part of the handoff with Roni.
+- Choice of the coding agent: a request about the Line Rule may name only Fields of its own line, so `total` is refused there too.
+- Known limit: a repair request does not know how many lines a receipt has, so it cannot refuse the index of a line that does not exist. The Repair Loop has to take the index from the Extraction.
+- Found in the review of PR #22, and older than that PR: the pinned `manifest_sha256` in [eval/contract.yaml](../eval/contract.yaml) fits the split manifest only with Windows line endings. With the line endings stored in git, the hash is different. No code compares the two today, and `splits_sha256` is not affected. Aviel owns both files.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Check whether Tevel's VLM extractor has a working version, and finish PR 2 as decided above | Shay Hahiashvili | 2026-12-29 |
+| Merge `main`, which now has PR #22, into the PR 2 branch, resolve the two conflicts and update the 31 links | Shay Hahiashvili | Not set |
+| Tell Aviel about the line endings behind the pinned manifest hash, before the contract is frozen | Shay Hahiashvili | Not set |
+| The open tasks in the entry of 2026-12-26 stay open, except the merge of PR 1, which is done | See there | See there |
+
 ### 2026-12-26 — PR 2: documentation commits and the shared harness (#17)
 
 | Field | Value |
