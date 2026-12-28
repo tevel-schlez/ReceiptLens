@@ -49,6 +49,8 @@ class RawValue(_Model):
     def _text_only_when_read(self) -> Self:
         if (self.text is not None) != (self.state is RawState.READ):
             raise ValueError("text must be present if and only if the state is read")
+        if self.text is not None and not self.text.strip():
+            raise ValueError("text must not be blank: a Field without text was not read")
         return self
 
 
@@ -74,7 +76,11 @@ class RawLineItems(_Model):
 
 
 class RawExtraction(_Model):
-    """What an extractor returns. None means the Field is absent from the output."""
+    """What an extractor returns. None means the Field is absent from the output.
+
+    A null that the extractor writes means the same. It is accepted for an undeclared Field, which `complete` marks Not
+    Extracted. For a declared Field it is rejected, because the Field is missing (EXT-03, checked by `validate_raw`).
+    """
 
     merchant_name: RawValue | None = None
     receipt_date: RawValue | None = None

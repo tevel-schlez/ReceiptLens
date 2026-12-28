@@ -86,7 +86,7 @@ class RawState(StrEnum):
 
 class RawValue(BaseModel):
     state: RawState
-    text: str | None                    # as printed (EXT-02); present if and only if state == READ
+    text: str | None                    # as printed (EXT-02); present, and not blank, if and only if state == READ
 
 class RawLineItem(BaseModel):           # description, quantity, unit_price, line_discount, line_amount: RawValue
     ...                                 # is_sub_item, is_voided: bool
@@ -135,7 +135,7 @@ class ExtractionResult(BaseModel):      # every FieldName is required
 - the output parses as `RawExtraction`, with no unknown keys;
 - the set of Fields present is exactly `declared_fields`: no declared Field is missing, and no undeclared Field is present;
 - no state is `not_extracted` (the raw state type has no such value);
-- `text` is present for `read` and only for `read`, and `items` is non-empty for `read` and only for `read`.
+- `text` is present and not blank for `read`, and absent for every other state, and `items` is non-empty for `read` and only for `read`.
 
 If any check fails, the adapter returns `ExtractorFailure(kind="schema_invalid")` (§3). This is the model boundary of EXT-04.
 

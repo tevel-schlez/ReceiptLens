@@ -37,6 +37,13 @@ def test_undeclared_fields_become_not_extracted():
         assert getattr(result, name).state is FieldState.NOT_EXTRACTED
 
 
+def test_an_undeclared_field_with_null_is_absent():
+    raw = validate_raw({"total": TOTAL, "receipt_date": DATE, "subtotal": None, "line_items": None}, BASELINE)
+    assert raw == validate_raw({"total": TOTAL, "receipt_date": DATE}, BASELINE)
+    result = complete(raw, BASELINE)
+    assert (result.subtotal.state, result.line_items.state) == (FieldState.NOT_EXTRACTED, FieldState.NOT_EXTRACTED)
+
+
 def test_missed_field_stays_unreadable():
     raw = validate_raw({"total": {"state": "unreadable"}, "receipt_date": DATE}, BASELINE)
     assert complete(raw, BASELINE).total.state is FieldState.UNREADABLE
@@ -47,10 +54,11 @@ def test_missed_field_stays_unreadable():
     [
         {"total": TOTAL, "receipt_date": DATE, "subtotal": TOTAL},  # undeclared Field
         {"total": TOTAL},  # declared Field missing
-        {"total": TOTAL, "receipt_date": None},
+        {"total": TOTAL, "receipt_date": None},  # null is absent, so this declared Field is missing
         {"total": {"state": "not_extracted"}, "receipt_date": DATE},
         {"total": {"state": "read"}, "receipt_date": DATE},  # read without text
         {"total": {"state": "not_printed", "text": "0"}, "receipt_date": DATE},
+        {"total": {"state": "not_printed", "text": ""}, "receipt_date": DATE},
         {"total": TOTAL, "receipt_date": DATE, "confidence": 0.9},  # unknown key
         "Rp 49.500",
     ],
@@ -58,6 +66,21 @@ def test_missed_field_stays_unreadable():
 def test_output_that_breaks_the_contract_is_rejected(raw: object):
     with pytest.raises(ValueError):
         validate_raw(raw, BASELINE)
+
+
+@pytest.mark.parametrize("blank", ["", " ", "\t\r\n", "\u00a0\u3000"])
+def test_text_that_was_read_is_never_blank(blank: str):
+    with pytest.raises(ValidationError, match="blank"):
+        validate_raw({"total": {"state": "read", "text": blank}, "receipt_date": DATE}, BASELINE)
+    item: dict[str, object] = {"is_sub_item": False, "is_voided": False, "description": {"state": "read", "text": blank}}
+    item |= {name: {"state": "not_printed"} for name in ("quantity", "unit_price", "line_discount", "line_amount")}
+    with pytest.raises(ValidationError, match="blank"):
+        validate_raw({"line_items": {"state": "read", "items": [item]}}, LINES)
+
+
+def test_text_is_kept_as_printed():
+    raw = validate_raw({"total": {"state": "read", "text": " Rp 49.500 "}, "receipt_date": DATE}, BASELINE)
+    assert complete(raw, BASELINE).total.text == " Rp 49.500 "
 
 
 def test_line_items_are_never_an_empty_list():
