@@ -4,7 +4,7 @@
 
 Accepts receipt images, stores them unchanged, detects Duplicates and starts processing, so that every Receipt can be traced to its source image until the image retention period ends (ING-10), and to its content hash after that, and every accepted Receipt is either processed or already in the Review Queue.
 
-The database design (the PostgreSQL-backed ProcessingJob queue, claims and leases) is in the [asynchronous receipt processing ADR](../../../../../docs/adr/asynchronous-receipt-processing.md). These requirements state what can be observed. Upload idempotency keys are out of scope. Only exact-byte copies are Duplicates: different photos of the same paper receipt are not matched, and no warning is given when their Fields match ([ADR 15](../../../../../docs/adr/m1-decisions.md#adrs-9-16-pending)).
+The database design (the PostgreSQL-backed ProcessingJob queue, claims and leases) is in the [asynchronous receipt processing ADR](../../../../../docs/adr/0011-asynchronous-receipt-processing.md). These requirements state what can be observed. Upload idempotency keys are out of scope. Only exact-byte copies are Duplicates: different photos of the same paper receipt are not matched, and no warning is given when their Fields match ([ADR 15](../../../../../docs/adr/0015-duplicate-receipts.md)).
 
 ## ADDED Requirements
 
@@ -144,7 +144,7 @@ The system SHALL compute a SHA-256 hash of the uploaded image bytes. When an ear
 #### Scenario: Same values in a different image
 - **GIVEN** a Receipt with Merchant `Kopi Kenangan`, total `Rp 45.500` and a date
 - **WHEN** a different image whose Fields have the same Merchant, total and date is processed
-- **THEN** it is not a Duplicate, no review reason or warning is added for the match, and only an exact hash match makes a Duplicate ([ADR 15](../../../../../docs/adr/m1-decisions.md#adrs-9-16-pending))
+- **THEN** it is not a Duplicate, no review reason or warning is added for the match, and only an exact hash match makes a Duplicate ([ADR 15](../../../../../docs/adr/0015-duplicate-receipts.md))
 
 ### Requirement: ING-09 One original per image
 Of several uploads with the same image bytes, exactly one SHALL become the original and get a ProcessingJob, also when they arrive at the same time. Every other upload of those bytes SHALL be a Duplicate that refers to the original.

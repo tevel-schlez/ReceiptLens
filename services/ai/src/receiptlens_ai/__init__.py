@@ -1,0 +1,1 @@
+"""ReceiptLens AI component."""

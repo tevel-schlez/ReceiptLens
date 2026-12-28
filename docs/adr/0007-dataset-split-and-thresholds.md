@@ -1,13 +1,14 @@
-# ADR: Dataset Split and Draft Evaluation Thresholds (ADR 7)
+# ADR 7: Dataset Split and Draft Evaluation Thresholds
 
 | Field | Value |
 | --- | --- |
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-12-07 |
 | Author | Aviel Pertsovsky |
 | Deciders | Whole team |
-| Decides | [ADR 7](m1-decisions.md#adr-7-dataset-split-and-thresholds) (dataset split, sealing discipline, and draft M1 thresholds), once accepted |
-| Depends on | [verifiability.md](../verifiability.md) (§6–§8), [domain-model.md](../domain-model.md) (§10 CORD v2 evidence), [m1-decisions.md](m1-decisions.md) (`ADR 2`, `ADR 8` decided) |
+| Approval | Approved by the group on 2026-12-26. The thresholds stay drafts until `eval/contract.yaml` is frozen, and the [open points](#open-points) stay open. |
+| Decides | [ADR 7](m1-shared-context.md#adr-7-draft-notes-superseded) (dataset split, sealing discipline, and draft M1 thresholds) |
+| Depends on | [verifiability.md](../verifiability.md) (§6–§8), [domain-model.md](../domain-model.md) (§10 CORD v2 evidence), [ADR 2](0002-arithmetic-rules-and-posting-outcomes.md) and [ADR 8](0008-expense-categories.md) (decided) |
 | Related | [data/README.md](../../data/README.md), [data/manifests/cord_v2_splits.json](../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../data/fetch_cord.py), [eval/contract.yaml](../../eval/contract.yaml), OpenSpec change [receiptlens-core-flow](../../openspec/changes/receiptlens-core-flow/proposal.md) (`EXT-01`, `EXT-03`, `EXT-06`, `POL-09`, `REP-02`, `REP-10`) |
 
 Terms follow [glossary.md](../glossary.md). All thresholds below are **Milestone 1 draft contracts** to be calibrated on `dev` and frozen in [eval/contract.yaml](../../eval/contract.yaml) **before** Milestone 2 implementation is finished and **before** any sealed `test` split is scored.
@@ -18,7 +19,7 @@ Terms follow [glossary.md](../glossary.md). All thresholds below are **Milestone
 
 ### What the course brief requires
 
-The [P1 ReceiptLens brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (§1.2 and §1.6) requires two Milestone 1 deliverables that were left pending in [m1-decisions.md](m1-decisions.md#adr-7-dataset-split-and-thresholds):
+The [P1 ReceiptLens brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (§1.2 and §1.6) requires two Milestone 1 deliverables that were left pending in the [M1 register](m1-shared-context.md#adr-7-draft-notes-superseded):
 
 1. **A fixed, reproducible `dev` / `test` split** over CORD v2 (`CC BY 4.0`, 1,000 annotated receipts: 800 `train` / 100 `validation` / 100 `test`), delivered via a repo snapshot or checksummed fetch script, with **`test` kept sealed** until one-shot scoring in Milestone 2.
 2. **Draft acceptance thresholds** for quality, cost per `Receipt`, and latency, stated in Milestone 1 and frozen before Milestone 2 evaluation runs.
@@ -108,7 +109,7 @@ All thresholds follow the Planguage contract structure in [verifiability.md §8]
 
 ## Open Points
 
-1. **Course-staff confirmation of `test_extended`:** Confirm whether sealing 300 unused CORD `train` receipts as a secondary held-out set alongside `test_official` is acceptable ([m1-decisions.md — Questions for course staff](m1-decisions.md#questions-for-course-staff)).
+1. **Course-staff confirmation of `test_extended`:** Confirm whether sealing 300 unused CORD `train` receipts as a secondary held-out set alongside `test_official` is acceptable ([Questions for course staff](m1-shared-context.md#questions-for-course-staff)).
 2. **Pinning `payload_sha256` checksums:** Run `python data/fetch_cord.py --split dev --record-checksums` and `--split ci_slice --record-checksums` at the start of Milestone 2 (never touching `test`).
 3. **Freezing thresholds before Milestone 2 completion:** Calibrate draft numeric values on `dev`, move `eval/contract.yaml` from `0.1-draft` to `1.0.0`, and protect it in `.github/CODEOWNERS` before unsealing `test`.
 4. **Failing `Tax Treatment` slice policy:** Disabling a failing `Repair Source` is already supported by `REP-02`, whereas routing a `Tax Treatment` to `Needs Review` has no OpenSpec requirement in `AP-1`–`AP-8` / `POL-03`–`POL-06` (raised by Tevel in PR #11 approval). Until an OpenSpec change is proposed, a failing `Tax Treatment` slice with `n >= 25` simply blocks release.
@@ -118,7 +119,7 @@ All thresholds follow the Planguage contract structure in [verifiability.md §8]
 ## References
 
 - [P1 ReceiptLens project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (§1.2, §1.6, P1)
-- [m1-decisions.md — ADR 7](m1-decisions.md#adr-7-dataset-split-and-thresholds)
+- [M1 register, ADR 7 draft notes](m1-shared-context.md#adr-7-draft-notes-superseded)
 - [verifiability.md](../verifiability.md) (§6 CORD v2 evaluation, §7 hook experiment, §8 draft threshold contracts)
 - [domain-model.md](../domain-model.md) (§10 CORD v2 `dev_validation` evidence)
 - [data/README.md](../../data/README.md), [data/manifests/cord_v2_splits.json](../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../data/fetch_cord.py), [eval/contract.yaml](../../eval/contract.yaml)

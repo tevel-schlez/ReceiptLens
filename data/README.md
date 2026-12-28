@@ -1,6 +1,6 @@
 # ReceiptLens Dataset Datasheet & Split Manifest (`CORD v2`)
 
-This directory defines the reproducible dataset splits, checksummed fetch script, and sealing rules for ReceiptLens ([ADR 7](../docs/adr/dataset-split-and-thresholds.md)). Raw downloaded receipt images and JSONL files live under `data/raw/` (gitignored) and are never committed to the repository.
+This directory defines the reproducible dataset splits, checksummed fetch script, and sealing rules for ReceiptLens ([ADR 7](../docs/adr/0007-dataset-split-and-thresholds.md)). Raw downloaded receipt images and JSONL files live under `data/raw/` (gitignored) and are never committed to the repository.
 
 Terms follow [docs/glossary.md](../docs/glossary.md).
 
@@ -28,7 +28,7 @@ Terms follow [docs/glossary.md](../docs/glossary.md).
 | `dev_train` | `train` (500 seeded indices, `seed = 202701`) | 500 | No | Part of `dev`; combined with `dev_validation` for a **600-receipt `dev` pool** for prompt engineering, model choice (`ADR 9`), `Repair Limit` sweep (`ADR 10`), and `Plausible Range` calibration (`ADR 6`) |
 | `ci_slice` | `validation` (30 seeded indices ⊂ `dev_validation`) | 30 | No | Fast L3 CI regression gate and nightly drift watch |
 | `test_official` | `test` (`0..99`) | 100 | **Yes (Sealed)** | Official one-shot Milestone 2 evaluation; **never inspected during development** |
-| `test_extended` | `train` (remaining 300 indices disjoint from `dev_train`) | 300 | **Yes (Sealed)** | Combined 400-receipt sealed pool with `test_official` for the `Auto-post Precision` safety gate (pending course-staff approval; see [ADR 7](../docs/adr/dataset-split-and-thresholds.md)) |
+| `test_extended` | `train` (remaining 300 indices disjoint from `dev_train`) | 300 | **Yes (Sealed)** | Combined 400-receipt sealed pool with `test_official` for the `Auto-post Precision` safety gate (pending course-staff approval; see [ADR 7](../docs/adr/0007-dataset-split-and-thresholds.md)) |
 
 ---
 

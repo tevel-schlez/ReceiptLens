@@ -133,8 +133,6 @@ When a Correction changes the total, currency, receipt date or Expense Category 
 
 **Priority:** Must.
 
-**Open decision:** ADR 12, alternative: amendment (Tevel, #18, due 2026-12-30).
-
 #### Scenario: Corrected total
 - **WHEN** a Reviewer corrects the total of a posted Receipt from 54.500 to 45.500
 - **THEN** a reversal of 54.500 and a posting of 45.500 are appended, and only the new posting is active
@@ -170,8 +168,6 @@ A reversal SHALL cancel exactly one posting, with the same total, currency and E
 
 **Priority:** Must.
 
-**Open decision:** ADR 5, conflict 8 (Shay, #17, due 2026-12-30).
-
 #### Scenario: Reversal in a Correction
 - **WHEN** a Correction replaces a posting of 110 under `groceries`
 - **THEN** the reversal has the total 110 and the Expense Category `groceries`
@@ -186,8 +182,6 @@ Monthly queries and exports SHALL include active postings by receipt date, leave
 **Type:** functional.
 
 **Priority:** Should.
-
-**Open decision:** ADR 4, conflict 7 (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Undated posting
 - **WHEN** a March report is requested and one Undated posting of 20.000 exists
@@ -242,8 +236,6 @@ A Reviewer's Correction, confirmation or rejection that is sent again SHALL be a
 **Type:** quality attribute (data integrity).
 
 **Priority:** Must.
-
-**Open decision:** Event-Sourced Ledger ADR (Tevel, #18, due 2026-12-30).
 
 #### Scenario: Correction sent twice
 - **WHEN** the same Correction request of a Reviewer arrives twice, because the first reply was lost

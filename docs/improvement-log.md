@@ -33,6 +33,18 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E15 — Five in-page links redirected to the wrong ADR
+
+- **Date**: 2026-12-28
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: While splitting `m1-decisions.md` into one file per ADR, the agent's migration script changed five in-page links in ADRs 7, 11 and 16. Four pointed to `#open-points` and one to `#alternatives`. The script had one table from old anchors to new files, built from the headings of the register. ADR 1 comes first there and has headings with the same names, so the script sent all five links to ADR 1. It also applied the table to the renamed standalone files, whose in-page links should not have changed.
+- **Class**: `bug` — a defect in the script: it treated heading names as unique across files, and they are not.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-28 (#18). The wrong links were never committed.
+- **Why the link check missed it**: it only tests that the target file and heading exist. `0001-ledger-entries-and-category-allocations.md#open-points` exists, so the check reported no broken link although the meaning was wrong.
+- **How it was found**: the agent read the diff of the renamed files. Lines such as the Approval row of ADR 7 had changed, although only titles and links to moved files should have.
+- **What we did about it**: restored the five links, and compared every in-page link of the five renamed files with commit `7c3cf33`. Also checked where every in-page link of the extracted ADRs points now.
+- **Did it work?**: yes. The in-page links of the renamed files are identical to the originals. Lesson: after moving text between files, compare the links with the original as well, because a link check cannot see a link that works but points to the wrong place.
+
 ### E4 — Requirement IDs and a group rationale written from memory
 
 - **Date**: 2026-12-05

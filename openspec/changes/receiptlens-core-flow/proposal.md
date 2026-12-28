@@ -4,7 +4,7 @@
 
 ReceiptLens must turn receipt photos into an auditable Ledger in which every posted number either satisfies the receipt's own arithmetic or was confirmed by a human. M1 needs this stated as testable requirements, including a measurable definition of Auto-posted, before implementation starts. The project brief is the [P1 ReceiptLens topic](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) in the course repository.
 
-**Status: preliminary.** The requirements follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). The group decided on 2026-12-05: ADR 2 is decided (two posting outcomes, exact comparison), ADR 1 is not adopted, and ADR 8 gives each Receipt one Expense Category from a closed list. The other ADRs are `Proposed`, not yet accepted by the team.
+**Status: preliminary.** The requirements follow the ADRs in the [ADR index](../../../docs/adr/README.md). The group decided on 2026-12-05: ADR 2 is decided (two posting outcomes, exact comparison), ADR 1 is not adopted, and ADR 8 gives each Receipt one Expense Category from a closed list. ADR 6 was accepted on 2026-12-25, and ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2 on 2026-12-26.
 
 ## What Changes
 
@@ -17,7 +17,7 @@ ReceiptLens must turn receipt photos into an auditable Ledger in which every pos
 - Define who can confirm a Receipt and how posted Receipts are changed.
 - Write every Receipt Status change and its Ledger Entry in one atomic write (INV-9).
 
-Numeric targets for quality, cost and latency are kept out of the behavioral specs and defined as draft contracts in [ADR 7](../../../docs/adr/dataset-split-and-thresholds.md) and [eval/contract.yaml](../../../eval/contract.yaml).
+Numeric targets for quality, cost and latency are kept out of the behavioral specs and defined as draft contracts in [ADR 7](../../../docs/adr/0007-dataset-split-and-thresholds.md) and [eval/contract.yaml](../../../eval/contract.yaml).
 
 ## Capabilities
 
@@ -50,17 +50,16 @@ Every requirement also has a type:
 
 ### Decisions still open
 
-Requirements marked **Open decision** may change. The ADRs they cite are `Proposed` or `Pending` and wait for a team decision. ADR 2 (conflicts 1, 4 and 5), ADR 1 (conflict 3, not adopted) and ADR 8 were decided by the group on 2026-12-05, so the requirements that follow them carry no marker.
+Requirements marked **Open decision** may change. They follow individual decisions that the group has not confirmed, or an open question of an accepted ADR. ADR 2 (conflicts 1, 4 and 5), ADR 1 (conflict 3, not adopted) and ADR 8 were decided by the group on 2026-12-05, so the requirements that follow them carry no marker. The same holds for ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2, approved on 2026-12-26. ADR 6 was accepted on 2026-12-25, but the VAL-03, POL-05 and REV-02 points below are not confirmed by the group.
+
+**Pending Roni Ostrovsky's review:** the changes of 2026-12-25 for [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17) to VAL-03, VAL-06, VAL-12, POL-03, POL-04, POL-05, POL-07, REV-02, REV-07, [design.md](design.md) and this file, and the status changes of 2026-12-26 for the accepted ADRs.
 
 | Decision | Requirements |
 | --- | --- |
-| Conflict 6: Blind Extractions and a Repair Attempt that withholds the target (ADR 3) | REP-02 (Blind Extractions only; the shared Repair Limit is decided), REP-03 to REP-06, REP-08, REP-09 |
-| Conflict 7: Undated postings instead of the posting time (ADR 4) | LED-11 |
-| Conflict 8: Reviewer authentication (ADR 5) | REV-07, REV-09, LED-10 |
-| Decimal places for IDR (ADR 6) | VAL-02 |
-| Changing a posted Receipt: reversal plus new posting, or amendment (ADR 12) | LED-09 |
-| Repeated and concurrent Reviewer actions ([Event-Sourced Ledger ADR](../../../docs/adr/event-sourced-ledger.md), Proposed) | LED-16 |
-| Outcome of a failed repair call ([Shared Extractor Interface ADR](../../../docs/adr/shared-extractor-interface.md), open question 2) | REP-12 |
+| Unreadable and Not Extracted currency markers (ADR 6, Shay's decision of 2026-12-25, not confirmed by the group) | VAL-03 |
+| The user is told that the printed currency is not supported (ADR 6, Shay's decision of 2026-12-25, not confirmed by the group) | POL-05, REV-02 |
+| Review reasons for Line Items that are Unreadable or Not Extracted as a whole, after a failed Extraction and after an unsuccessful repair (Shay's decisions of 2026-12-25, not confirmed by the group) | POL-04, POL-07 |
+| Outcome of a failed repair call ([Shared Extractor Interface ADR](../../../docs/adr/0017-shared-extractor-interface.md), open question 2) | REP-12 |
 
 The glossary and domain model were aligned with the 2026-12-05 decisions in [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) (task 1.3).
 
@@ -69,13 +68,15 @@ The glossary and domain model were aligned with the 2026-12-05 decisions in [PR 
 | Capability | AI? | Out of scope |
 | --- | --- | --- |
 | `receipt-ingestion` | No | Email or bank import, PDF, several receipts in one photo, matching two photos of one receipt, upload idempotency keys |
-| `receipt-extraction` | **Yes** (VLM) | Inferring missing values, fine-tuning, handwriting |
+| `receipt-extraction` | **Yes** (VLM) | Inferring missing values, fine-tuning, handwriting, matching Merchants (see below) |
 | `receipt-validation` | No | Currency conversion, tax-law checks, fraud detection, currencies with three decimal places |
 | `extraction-repair` | **Only** the model calls; triggers, limits, choice of change and outcome are deterministic | Applying a calculated value, unbounded attempts, sources outside the image |
 | `expense-categorization` | **Yes** (LLM); validation and fallback are deterministic | User-made categories, learning per user, any effect on Amounts |
 | `posting-policy` | No | LLM judge or model confidence in the decision |
 | `human-review` | No | Multi-step approval, assignment, AI-suggested Corrections, bulk confirm |
-| `expense-ledger` | No | Double-entry accounting, reimbursement, tax filing, accounting-tool sync, several ledgers |
+| `expense-ledger` | No | Double-entry accounting, reimbursement, tax filing, accounting-tool sync, several ledgers, expenses grouped by Merchant (see below) |
+
+**Merchant matching and grouping are out of scope** (Shay, 2026-12-25, not confirmed by the group). The Merchant name stays a Field that is extracted (EXT-01) and can appear in the CSV export (LED-15). It can still help to choose the Expense Category (CAT-03). The system does not decide whether two names are the same Merchant, stores no Merchant ID, and reports no expenses per Merchant. Reasons: it is not one of our requirements, Merchants are not evaluated or handled as a separate concept, and CORD v2 has no Merchant labels, so matching could not be measured on it.
 
 ### Left for later changes
 
@@ -220,8 +221,8 @@ An Agent, or a request that only claims to come from a person, tries to confirm,
 
 ## Impact
 
-- **Team documents:** these requirements conflict with parts of `docs/glossary.md` and `docs/domain-model.md`. The conflicts and the position used here are listed in [m1-decisions.md](../../../docs/adr/m1-decisions.md#conflicts-with-the-team-documents). Conflicts 1 (outcomes), 3 (categories), 4 (rules) and 5 (tolerance) were decided by the group on 2026-12-05, and the glossary and domain model follow them.
+- **Team documents:** these requirements conflict with parts of `docs/glossary.md` and `docs/domain-model.md`. The conflicts and the position used here are listed in [m1-shared-context.md](../../../docs/adr/m1-shared-context.md#conflicts-with-the-team-documents). Conflicts 1 (outcomes), 3 (categories), 4 (rules) and 5 (tolerance) were decided by the group on 2026-12-05, and the glossary and domain model follow them.
 - **Glossary:** this change first proposed 23 entries, including Not Extracted. [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8) merged them into the glossary with a status each (Decided, Proposed or Not adopted).
 - **Code:** none exists yet. New backend domain core, extraction worker, object store, queue and Ledger persistence.
 - **External:** a VLM and an LLM provider, not chosen yet (ADR 9).
-- **Dataset split & draft thresholds (ADR 7):** delivered in [docs/adr/dataset-split-and-thresholds.md](../../../docs/adr/dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../../data/fetch_cord.py), and [eval/contract.yaml](../../../eval/contract.yaml).
+- **Dataset split & draft thresholds (ADR 7):** delivered in [docs/adr/0007-dataset-split-and-thresholds.md](../../../docs/adr/0007-dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../../data/fetch_cord.py), and [eval/contract.yaml](../../../eval/contract.yaml).
