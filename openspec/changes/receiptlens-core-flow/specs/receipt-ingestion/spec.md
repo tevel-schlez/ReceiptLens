@@ -4,7 +4,7 @@
 
 Accepts receipt images, stores them unchanged, detects Duplicates and starts processing, so that every Receipt can be traced to its source image and every accepted Receipt is either processed or already in the Review Queue.
 
-The database design (the PostgreSQL-backed ProcessingJob queue, claims and leases) is in the [asynchronous receipt processing ADR](../../../../../docs/adr/asynchronous-receipt-processing.md). These requirements state what can be observed. Upload idempotency keys and matching different photos of the same paper receipt are out of scope.
+The database design (the PostgreSQL-backed ProcessingJob queue, claims and leases) is in the [asynchronous receipt processing ADR](../../../../../docs/adr/0011-asynchronous-receipt-processing.md). These requirements state what can be observed. Upload idempotency keys and matching different photos of the same paper receipt are out of scope.
 
 ## ADDED Requirements
 

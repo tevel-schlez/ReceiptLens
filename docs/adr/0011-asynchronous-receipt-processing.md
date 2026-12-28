@@ -1,4 +1,4 @@
-# ADR: Asynchronous Receipt Processing
+# ADR 11: Asynchronous Receipt Processing
 
 | Field | Value |
 | --- | --- |
@@ -7,7 +7,7 @@
 | Author | Tevel Schlezinger ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)) |
 | Deciders | Whole team |
 | Approval | Approved by the whole team as a final decision on 2026-12-04, including the shared Repair Limit (§6). Numeric values stay [proposed defaults](#proposed-defaults). |
-| Refines | The queue and upload hand-off part of ADR 11 in [m1-decisions.md](m1-decisions.md#adrs-9-16-pending). The event store and the object store are not decided here. |
+| Refines | The queue and upload hand-off part of ADR 11 in the [M1 register](m1-shared-context.md#register-rows-of-adrs-11-12-and-16). The event store and the object store are not decided here. |
 | Constrains | ADR 16 (stack): the database must be PostgreSQL. |
 | Related | [domain-model.md](../domain-model.md) (§3, INV-7, INV-9), [glossary.md](../glossary.md), OpenSpec change [receiptlens-core-flow](../../openspec/changes/receiptlens-core-flow/) (ING-01 to ING-09, REP-02, REP-11, LED-04, POL-01, POL-05) |
 

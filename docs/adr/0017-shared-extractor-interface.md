@@ -1,4 +1,4 @@
-# ADR: Shared Extractor Interface
+# ADR 17: Shared Extractor Interface
 
 | Field | Value |
 | --- | --- |
@@ -7,8 +7,8 @@
 | Author | Tevel Schlezinger ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)) |
 | Deciders | Whole team |
 | Approval | Approved by the group on 2026-12-26. The [open questions](#open-questions) that are not marked as decided stay open. |
-| Depends on | [Asynchronous receipt processing ADR](asynchronous-receipt-processing.md) (Accepted): the worker, Delivery Attempts, the shared Repair Limit and its reservation rows |
-| Related | OpenSpec change [receiptlens-core-flow](../../openspec/changes/receiptlens-core-flow/): EXT-01 to EXT-07, VAL-07, VAL-08, VAL-12, POL-04, REP-01 to REP-03, REP-06, REP-10 to REP-12, ING-06. ADR 2, ADR 3, ADR 4, ADR 9 and ADR 10 in [m1-decisions.md](m1-decisions.md). |
+| Depends on | [Asynchronous receipt processing ADR](0011-asynchronous-receipt-processing.md) (Accepted): the worker, Delivery Attempts, the shared Repair Limit and its reservation rows |
+| Related | OpenSpec change [receiptlens-core-flow](../../openspec/changes/receiptlens-core-flow/): EXT-01 to EXT-07, VAL-07, VAL-08, VAL-12, POL-04, REP-01 to REP-03, REP-06, REP-10 to REP-12, ING-06. [ADR 2](0002-arithmetic-rules-and-posting-outcomes.md), [ADR 3](0003-repairing-a-failed-receipt.md), [ADR 4](0004-missing-or-invalid-dates.md), [ADR 9](0009-provider-and-model.md) and [ADR 10](0010-repair-limit.md). |
 
 Terms follow [glossary.md](../glossary.md).
 
@@ -353,7 +353,7 @@ A failed repair call is stored with its failure and provenance (REP-10), and no 
 ## References
 
 - [P1 ReceiptLens project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm)
-- [Asynchronous receipt processing ADR](asynchronous-receipt-processing.md) (Accepted): [§1](asynchronous-receipt-processing.md#1-units-and-responsibilities), [§5](asynchronous-receipt-processing.md#5-failed-delivery-attempts), [§6](asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts)
-- [m1-decisions.md](m1-decisions.md): [ADR 2](m1-decisions.md#adr-2-arithmetic-rules-and-posting-outcomes), [ADR 3](m1-decisions.md#adr-3-repairing-a-failed-receipt), [ADR 4](m1-decisions.md#adr-4-missing-or-invalid-dates), [ADRs 9 and 10](m1-decisions.md#adrs-9-16-pending)
+- [Asynchronous receipt processing ADR](0011-asynchronous-receipt-processing.md) (Accepted): [§1](0011-asynchronous-receipt-processing.md#1-units-and-responsibilities), [§5](0011-asynchronous-receipt-processing.md#5-failed-delivery-attempts), [§6](0011-asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts)
+- [ADR index](README.md): [ADR 2](0002-arithmetic-rules-and-posting-outcomes.md), [ADR 3](0003-repairing-a-failed-receipt.md), [ADR 4](0004-missing-or-invalid-dates.md), [ADR 9](0009-provider-and-model.md), [ADR 10](0010-repair-limit.md)
 - OpenSpec: [receipt-extraction](../../openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md), [receipt-validation](../../openspec/changes/receiptlens-core-flow/specs/receipt-validation/spec.md), [extraction-repair](../../openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md), [posting-policy](../../openspec/changes/receiptlens-core-flow/specs/posting-policy/spec.md), [receipt-ingestion](../../openspec/changes/receiptlens-core-flow/specs/receipt-ingestion/spec.md), [design.md](../../openspec/changes/receiptlens-core-flow/design.md)
 - [domain-model.md](../domain-model.md) §6 and §7; [glossary.md](../glossary.md): Extraction, Field, Not Printed, Unreadable, Not Extracted, Baseline, Blind Extraction, Repair Attempt, Repair Limit

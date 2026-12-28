@@ -3,7 +3,7 @@
 # Changes to this file require review by the evaluation owner once CODEOWNERS is populated.
 
 version: "0.1-draft"
-adr: "docs/adr/dataset-split-and-thresholds.md"
+adr: "docs/adr/0007-dataset-split-and-thresholds.md"
 
 dataset:
   manifest: "data/manifests/cord_v2_splits.json"

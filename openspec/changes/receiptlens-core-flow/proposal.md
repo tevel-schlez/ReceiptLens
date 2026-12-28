@@ -4,7 +4,7 @@
 
 ReceiptLens must turn receipt photos into an auditable Ledger in which every posted number either satisfies the receipt's own arithmetic or was confirmed by a human. M1 needs this stated as testable requirements, including a measurable definition of Auto-posted, before implementation starts. The project brief is the [P1 ReceiptLens topic](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) in the course repository.
 
-**Status: preliminary.** The requirements follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). The group decided on 2026-12-05: ADR 2 is decided (two posting outcomes, exact comparison), ADR 1 is not adopted, and ADR 8 gives each Receipt one Expense Category from a closed list. ADR 6 was accepted on 2026-12-25, and ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2 on 2026-12-26.
+**Status: preliminary.** The requirements follow the ADRs in the [ADR index](../../../docs/adr/README.md). The group decided on 2026-12-05: ADR 2 is decided (two posting outcomes, exact comparison), ADR 1 is not adopted, and ADR 8 gives each Receipt one Expense Category from a closed list. ADR 6 was accepted on 2026-12-25, and ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2 on 2026-12-26.
 
 ## What Changes
 
@@ -17,7 +17,7 @@ ReceiptLens must turn receipt photos into an auditable Ledger in which every pos
 - Define who can confirm a Receipt and how posted Receipts are changed.
 - Write every Receipt Status change and its Ledger Entry in one atomic write (INV-9).
 
-Numeric targets for quality, cost and latency are kept out of the behavioral specs and defined as draft contracts in [ADR 7](../../../docs/adr/dataset-split-and-thresholds.md) and [eval/contract.yaml](../../../eval/contract.yaml).
+Numeric targets for quality, cost and latency are kept out of the behavioral specs and defined as draft contracts in [ADR 7](../../../docs/adr/0007-dataset-split-and-thresholds.md) and [eval/contract.yaml](../../../eval/contract.yaml).
 
 ## Capabilities
 
@@ -59,7 +59,7 @@ Requirements marked **Open decision** may change. They follow individual decisio
 | Unreadable and Not Extracted currency markers (ADR 6, Shay's decision of 2026-12-25, not confirmed by the group) | VAL-03 |
 | The user is told that the printed currency is not supported (ADR 6, Shay's decision of 2026-12-25, not confirmed by the group) | POL-05, REV-02 |
 | Review reasons for Line Items that are Unreadable or Not Extracted as a whole, after a failed Extraction and after an unsuccessful repair (Shay's decisions of 2026-12-25, not confirmed by the group) | POL-04, POL-07 |
-| Outcome of a failed repair call ([Shared Extractor Interface ADR](../../../docs/adr/shared-extractor-interface.md), open question 2) | REP-12 |
+| Outcome of a failed repair call ([Shared Extractor Interface ADR](../../../docs/adr/0017-shared-extractor-interface.md), open question 2) | REP-12 |
 
 The glossary and domain model were aligned with the 2026-12-05 decisions in [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9) (task 1.3).
 
@@ -91,8 +91,8 @@ The glossary and domain model were aligned with the 2026-12-05 decisions in [PR 
 
 ## Impact
 
-- **Team documents:** these requirements conflict with parts of `docs/glossary.md` and `docs/domain-model.md`. The conflicts and the position used here are listed in [m1-decisions.md](../../../docs/adr/m1-decisions.md#conflicts-with-the-team-documents). Conflicts 1 (outcomes), 3 (categories), 4 (rules) and 5 (tolerance) were decided by the group on 2026-12-05, and the glossary and domain model follow them.
+- **Team documents:** these requirements conflict with parts of `docs/glossary.md` and `docs/domain-model.md`. The conflicts and the position used here are listed in [m1-shared-context.md](../../../docs/adr/m1-shared-context.md#conflicts-with-the-team-documents). Conflicts 1 (outcomes), 3 (categories), 4 (rules) and 5 (tolerance) were decided by the group on 2026-12-05, and the glossary and domain model follow them.
 - **Glossary:** this change first proposed 23 entries, including Not Extracted. [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8) merged them into the glossary with a status each (Decided, Proposed or Not adopted).
 - **Code:** none exists yet. New backend domain core, extraction worker, object store, queue and Ledger persistence.
 - **External:** a VLM and an LLM provider, not chosen yet (ADR 9).
-- **Dataset split & draft thresholds (ADR 7):** delivered in [docs/adr/dataset-split-and-thresholds.md](../../../docs/adr/dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../../data/fetch_cord.py), and [eval/contract.yaml](../../../eval/contract.yaml).
+- **Dataset split & draft thresholds (ADR 7):** delivered in [docs/adr/0007-dataset-split-and-thresholds.md](../../../docs/adr/0007-dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../../data/fetch_cord.py), and [eval/contract.yaml](../../../eval/contract.yaml).
