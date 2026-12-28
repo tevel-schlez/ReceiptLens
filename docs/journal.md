@@ -52,6 +52,64 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-28 — M1 feedback F3: the `cli` and `web-gui` OpenSpec changes, and main merged into `m1_feedback_fixes` (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 18:00 |
+| End | 21:00 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Read [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20) and plan F3: "Write the CLI and GUI changes as separate OpenSpec changes, and validate them."
+- Check the merged M2 pull requests and bring main into `m1_feedback_fixes` if they touch this work.
+
+#### Achieved
+
+- [x] Merged main ([#21](https://github.com/tevel-schlez/ReceiptLens/pull/21), [#22](https://github.com/tevel-schlez/ReceiptLens/pull/22)) into `m1_feedback_fixes` (commit `d28da03`). Conflicts in 8 files: the Priority lines of this branch stay; the Open decision markers of ADRs 3, 4, 5, 12 and the Event-Sourced Ledger are removed, as main removed them for the accepted ADRs (F6); Shay's new markers stay; REV-02 keeps both new scenarios; ING-08 and design.md link to the numbered ADR files of #22.
+- [x] New OpenSpec change [cli](../openspec/changes/cli/proposal.md): 14 requirements (CLI-01 to CLI-14).
+- [x] New OpenSpec change [web-gui](../openspec/changes/web-gui/proposal.md): 18 requirements (GUI-01 to GUI-18).
+- [x] The core-flow [proposal](../openspec/changes/receiptlens-core-flow/proposal.md) and [tasks](../openspec/changes/receiptlens-core-flow/tasks.md) point to the two changes; US-A1 cites CLI-10.
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`; no relative Markdown link outside `history/` is broken.
+- [ ] Glossary entries Agent Token and Monthly Dashboard, the Rejection Reason code list, and the Rejection Reason in REV-06 — not done: tasks 1.3 of `cli` and 1.2 and 1.3 of `web-gui`.
+- [x] Closed [ADR 14](adr/0014-image-retention-and-privacy.md) and [ADR 15](adr/0015-duplicate-receipts.md) as Accepted, from the positions in the core-flow [design.md](../openspec/changes/receiptlens-core-flow/design.md) that the group agreed to. Each file has its decision, *Alternatives considered* and *When to switch* (F6). Updated the [ADR index](adr/README.md), the README, ADR 11's Deferred list and `m1-shared-context.md`; removed the ING-10 Open decision marker (period: 90 days) and narrowed the EXT-09 marker to ADR 9.
+- [ ] Commit, PR and the request to Tevel — not done: waits for Roni.
+
+#### Blockers / Decisions
+
+Decisions by Roni, recorded in the two proposals with their alternatives in the designs:
+
+- Decision: the CLI is an Agent interface only, authenticated with an Agent Token. Condition: every function of the CLI is also possible in the GUI (CLI-14, GUI-17); if that fails, the decision is reopened.
+- Decision: `receipts ingest` always looks up the image hash and skips an uploaded image; it takes a folder (JPEG and PNG files directly in it, no subfolders) and `--wait` (exit code 4 for a Receipt still `received` at the time limit). `receipts review list --reason` is in; a month filter is out.
+- Decision: exit codes 0 to 5, a `schema_version` in every JSON result, and the Agent Token only from the environment or the configuration file.
+- Decision: the GUI shows the image side by side with the Fields, without regions on the image ([ADR 17](adr/0017-shared-extractor-interface.md) has no Field positions).
+- Decision: when the arithmetic does not back the total, the Reviewer confirms by entering the total.
+- Decision: a Rejection Reason is one of `not_a_receipt`, `unreadable_image`, `same_receipt_twice` and `other`, with text that `other` requires.
+- Decision: a Proposed Correction cannot be dismissed. The GUI upload skips uploaded images like the CLI. Each Reviewer chooses whether notifications of decisions also come by email.
+- Decision: the Monthly Dashboard is Should. The front end stack and the CLI's language are left to the owner of [ADR 16](adr/0016-technology-stack.md); the session idle time is a setting of `application-api`.
+- Decision (group; Roni recorded it on 2026-12-28): ADR 14 and ADR 15 are Accepted as written in the core-flow design.md of 2026-12-26: no metadata and no redaction in model requests, only providers with recorded terms, images deleted 90 days after the Receipt is decided; only an exact SHA-256 match is a Duplicate, with no warning for two photos of one receipt. The date of the group agreement, who was present, the arguments and any dissent are not recorded yet (F2).
+- Open decision for Tevel (due 2026-12-30): Roni's position on the CLI split is that `cli` owns the CLI shell and `receipts ingest`, `receipts review list` and `ledger export`, and `agent-tools` owns the Agent commands in MCP and in the CLI, each with a GUI equivalent. Tevel, please answer in the PR of this change.
+- The agent proposed that `cli` own every CLI command; Roni chose to split the CLI by owner with `agent-tools`.
+- The agent proposed a second click to confirm a Receipt whose rules do not pass; Roni chose entering the total, because the total is the value that must be confirmed.
+- The agent proposed Python in `clients/cli` and Next.js in `clients/web`; Roni left both to the owner of ADR 16.
+- The agent proposed Must for the Monthly Dashboard because the brief names it; Roni chose Should, as LED-11 and LED-12 are.
+- The agent chose two details that Roni did not decide: email notifications are off until a Reviewer turns them on, and an email holds counts and a link but no receipt text.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Commit the two changes, open the PR, and ask Tevel to answer on the CLI split | Roni Ostrovsky | 2026-12-29 |
+| Answer on the CLI split in the PR | Tevel Schlezinger | 2026-12-30 |
+| Add Agent Token, Monthly Dashboard and the Rejection Reason codes to the glossary, and the Rejection Reason to REV-06 | Roni Ostrovsky | 2026-12-30 |
+| Decide the web front end and the CLI's language in ADR 16 | Owner of ADR 16 | TODO (Roni) |
+| Review the spec changes of #21 that are marked "pending Roni's review" | Roni Ostrovsky | TODO (Roni) |
+| Record in the journal when the group agreed to ADR 14 and ADR 15, who was present, the arguments and any dissent (F2) | Roni Ostrovsky | 2026-12-30 |
+| Add the provider and model of ADR 9 to the table of recorded providers in ADR 14 | Tevel Schlezinger | with ADR 9 |
+
 ### 2026-12-28 — ADR Restructuring and Reference Alignment (#18)
 
 | Field | Value |

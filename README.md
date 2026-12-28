@@ -96,7 +96,8 @@ The full records are in [docs/adr/](docs/adr/README.md), one file per ADR. The s
 | **ADR 12**: Event-sourced Ledger ([file](docs/adr/0012-event-sourced-ledger.md), accepted 2026-12-26) | Reversal plus replacement posting for a Correction that changes what a posting records, written in one transaction, with row locking so a Receipt never has two active postings. Amendment events are kept as the alternative. | A report needs only the postings that are active at a position, and the choice matches the existing invariants. |
 | **ADR 16**: Stack ([file](docs/adr/0016-technology-stack.md), accepted 2026-12-26) | One uv workspace with two Python packages: `services/core/` (deterministic, no LLM library) and `services/ai/` (DSPy). The web front end, the event store and the object store are still open. | It separates the AI part from the deterministic part. |
 | **ADR 17**: Shared Extractor interface ([file](docs/adr/0017-shared-extractor-interface.md), accepted 2026-12-26) | One `Extractor` protocol for the VLM and the Baseline. Each declares the Fields it extracts, and every other Field is **Not Extracted**. Repair Attempts are an optional `RepairCapableExtractor` operation. | The Baseline must not look like a VLM that found nothing, and a Field that was never inspected must never count as 0. |
-| **Duplicate detection** | SHA-256 of the image bytes. A Duplicate goes straight to `needs_review` and is never processed. | Exact and free. Matching two different photos of one receipt is deferred. |
+| **ADR 14**: Image retention and third-party API privacy ([file](docs/adr/0014-image-retention-and-privacy.md), accepted, recorded 2026-12-28) | A model request carries only the image without its metadata, the versioned prompt, and the rule and Field names or the categorizer input. Printed content is not redacted. Only a provider whose recorded terms exclude training on inputs may be used. The image is deleted 90 days after the Receipt is decided; a Receipt in the Review Queue keeps it. | A receipt photo can show personal data, and the Ledger does not need the photo once the Receipt is decided. Redaction could hide a Field and is hard to verify. |
+| **ADR 15**: Same receipt photographed twice ([file](docs/adr/0015-duplicate-receipts.md), accepted, recorded 2026-12-28) | Duplicate detection uses the SHA-256 of the image bytes only. A Duplicate goes straight to `needs_review` and is never processed. Two photos of one paper receipt are two Receipts; a Reviewer rejects one. | Exact and free. A similar-image or same-Fields match would hide real repeated purchases. |
 | **Amounts** | Integers in the smallest currency unit. Currencies are never converted. | Exact comparison needs no floating-point rounding. |
 | **Repair posting rule** (AP-8, part of ADR 3) | Only a repair classified `non_posted_field` or `two_rules` can be Auto-posted. | A repaired value is trusted only if independent evidence confirms it. |
 
@@ -104,7 +105,7 @@ The full records are in [docs/adr/](docs/adr/README.md), one file per ADR. The s
 
 | ADR | Proposal |
 | --- | --- |
-| **ADRs 9, 10, 13–15** | Pending: provider and model, the Repair Limit value (proposed default 4), re-processing, image retention. |
+| **ADRs 9, 10, 13** | Pending: provider and model, the Repair Limit value (proposed default 4), re-processing. |
 
 ### Evaluation targets (draft, ADR 7)
 

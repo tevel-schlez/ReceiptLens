@@ -349,7 +349,7 @@ None of these values is decided. Each is to be measured on `dev`.
 ## Deferred
 
 - Upload idempotency keys.
-- Matching different photos of the same paper receipt (ADR 15).
+- Matching different photos of the same paper receipt. [ADR 15](0015-duplicate-receipts.md) (accepted) decided not to match them.
 
 ## Open points
 

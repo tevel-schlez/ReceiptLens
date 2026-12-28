@@ -4,7 +4,7 @@
 
 ReceiptLens must turn receipt photos into an auditable Ledger in which every posted number either satisfies the receipt's own arithmetic or was confirmed by a human. M1 needs this stated as testable requirements, including a measurable definition of Auto-posted, before implementation starts. The project brief is the [P1 ReceiptLens topic](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) in the course repository.
 
-**Status: preliminary.** The requirements follow the ADRs in the [ADR index](../../../docs/adr/README.md). The group decided on 2026-12-05: ADR 2 is decided (two posting outcomes, exact comparison), ADR 1 is not adopted, and ADR 8 gives each Receipt one Expense Category from a closed list. ADR 6 was accepted on 2026-12-25, and ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2 on 2026-12-26.
+**Status: preliminary.** The requirements follow the ADRs in the [ADR index](../../../docs/adr/README.md). The group decided on 2026-12-05: ADR 2 is decided (two posting outcomes, exact comparison), ADR 1 is not adopted, and ADR 8 gives each Receipt one Expense Category from a closed list. ADR 6 was accepted on 2026-12-25, and ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2 on 2026-12-26. ADR 14 and ADR 15 were accepted by the group and recorded on 2026-12-28.
 
 ## What Changes
 
@@ -80,7 +80,7 @@ The glossary and domain model were aligned with the 2026-12-05 decisions in [PR 
 
 ### Left for later changes
 
-`model-gateway`, `application-api`, `cli`, `web-gui`, `agent-tools` and `extraction-evaluation`.
+`model-gateway`, `application-api`, `agent-tools` and `extraction-evaluation`. The CLI and the GUI have their own changes, [cli](../cli/proposal.md) and [web-gui](../web-gui/proposal.md) (M1 feedback F3).
 
 ## User stories
 
@@ -169,11 +169,11 @@ As a Reviewer, I want my Corrections, confirmations and rejections kept with wha
 
 As an Agent, I want to read the Review Queue and the review information of a Receipt, so that I can find values worth a Proposed Correction.
 
-- I can list the Review Queue with each Receipt's review reasons (requirement in `agent-tools`).
+- I can list the Review Queue with each Receipt's review reasons (CLI-10 in the [cli](../cli/proposal.md) change; the MCP tool in `agent-tools`).
 - I can read a Receipt's image, Fields, Rule Results, review reasons, repair changes and Proposed Corrections (requirement in `agent-tools`).
 - I never receive the identity of a Reviewer, including the Reviewer of a Correction (requirement in `agent-tools`).
 
-**Gap:** no requirement in this change gives an Agent read access, because REV-01 and REV-02 name only a Reviewer. The requirement belongs to the `agent-tools` change (Tevel, not yet written), which also defines the MCP and CLI tools. The agreed scope for it is everything a Reviewer sees except people. What an Agent reads goes to the Agent's own model provider, which EXT-08 and EXT-09 do not cover; ADR 14 is to record this as a risk.
+**Gap:** no requirement in this change gives an Agent read access, because REV-01 and REV-02 name only a Reviewer. The requirement belongs to the `agent-tools` change (Tevel, not yet written), which defines the Agent's MCP tools and its Agent commands in the CLI. The shared CLI shell and `receipts review list` are in the [cli](../cli/proposal.md) change, so CLI-10 covers the CLI half of the first criterion. The agreed scope for it is everything a Reviewer sees except people. What an Agent reads goes to the Agent's own model provider, which EXT-08 and EXT-09 do not cover; ADR 14 is to record this as a risk.
 
 #### US-A2 Propose a Correction and preview it (Should)
 
@@ -206,7 +206,7 @@ An Agent, or a request that only claims to come from a person, tries to confirm,
 | US-R6 | Must (from LED-15) | LED-11, LED-12, LED-14, LED-15 |
 | US-R7 | Should | REV-09 |
 | US-R8 | Should | REV-10 |
-| US-A1 | Set by `agent-tools` | None yet (gap, see US-A1) |
+| US-A1 | Set by `agent-tools` | CLI-10 (`cli` change); the rest is a gap, see US-A1 |
 | US-A2 | Should | REV-09 |
 | US-M1 | Must | REV-07, REV-08, LED-10 |
 

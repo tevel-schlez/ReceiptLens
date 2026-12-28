@@ -116,7 +116,7 @@ The 100 test receipts alone cannot support a strong precision claim. With 60 Aut
 
 ## Register rows of ADRs 11, 12 and 16
 
-*Note: the rows of the pending ADRs 9, 10, 13, 14 and 15 are in their own files.*
+*Note: the rows of the pending ADRs 9, 10 and 13, and of ADRs 14 and 15 (accepted, recorded 2026-12-28), are in their own files.*
 
 | ADR | Question | Starting suggestion |
 | --- | --- | --- |

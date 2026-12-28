@@ -145,7 +145,7 @@ The system SHALL send Receipt data only to a model provider and model that ADR 1
 
 **Priority:** Must.
 
-**Open decision:** provider and model, ADR 9 (Tevel, #18); their recorded terms, ADR 14 (Roni, #20); both due 2026-12-30.
+**Open decision:** provider and model, ADR 9 (Tevel, #18, due 2026-12-30). ADR 9 then records their terms in ADR 14.
 
 #### Scenario: Unlisted provider
 - **GIVEN** the configuration names a provider or model that ADR 14 does not list

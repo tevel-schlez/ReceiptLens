@@ -66,6 +66,6 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 
 ## Workflow follow-up
 
-- Write the remaining capabilities as separate changes: `model-gateway`, `application-api`, `cli`, `web-gui`, `agent-tools` and `extraction-evaluation`.
+- Write the remaining capabilities as separate changes: `model-gateway`, `application-api`, `agent-tools` and `extraction-evaluation`. The `cli` and `web-gui` changes are written (M1 feedback F3).
 - Dataset split and draft thresholds (ADR 7) delivered for M1 in `docs/adr/0007-dataset-split-and-thresholds.md`, `data/`, and `eval/contract.yaml` (PR #13); freeze to `1.0.0` in M2 before unsealing `test`.
 - Archive this change after the team accepts it and implementation is complete.

@@ -188,13 +188,11 @@ A technical failure (a stopped worker, a storage error, or used-up Ledger write 
 - **THEN** the Receipt has status `needs_review` with reason `processing_failed`, and the recorded error says that processing was interrupted
 
 ### Requirement: ING-10 Image retention
-The system SHALL delete the stored image of a Receipt once the configured image retention period has passed since the Receipt first reached `auto_posted`, `posted` or `rejected`. A Receipt that Needs Review SHALL keep its image. Deleting it SHALL keep every other record of the Receipt, including its content hash, and SHALL be recorded with its time.
+The system SHALL delete the stored image of a Receipt once the configured image retention period (90 days, ADR 14) has passed since the Receipt first reached `auto_posted`, `posted` or `rejected`. A Receipt that Needs Review SHALL keep its image. Deleting it SHALL keep every other record of the Receipt, including its content hash, and SHALL be recorded with its time.
 
 **Type:** quality attribute (privacy).
 
 **Priority:** Must.
-
-**Open decision:** retention period, ADR 14 (Roni, #20, due 2026-12-30).
 
 #### Scenario: Image deleted after the period
 - **GIVEN** the image retention period is 90 days, and a Receipt became `posted` 91 days ago
