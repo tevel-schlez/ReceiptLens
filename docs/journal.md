@@ -52,6 +52,46 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-28 — Review of PR #23 and the cost of a run (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 21:58 |
+| End | 22:14 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | PR review and individual work session, with Claude Code |
+
+#### Planned
+
+- Review Roni's PR #23 and check it against the code of PR 2.
+- While PR #23 is open: report the cost of a run as EXT-10 in PR #23 asks.
+
+#### Achieved
+
+- [x] Reviewed Roni's [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) at `5a42e3f` (feedback F3, F4, F6, F11 and F14). Claude Code ran the checks:
+  - The strict OpenSpec validation passes for `receiptlens-core-flow`, `cli` and `web-gui`, and no new link is broken.
+  - A trial merge with PR 2 in a separate clone conflicts only in this journal, and all tests pass on the merged code.
+- [x] After Shay approved the text: posted the [review](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6535797580) as "Request changes". It asks for two text fixes before the merge:
+  - A `--dry-run` for every CLI command that changes something. The course brief asks for it, and `receipts ingest` has none.
+  - ING-10 and ADR 14 have to say what the entry of 2026-12-26 records about stored images.
+- [x] The review also approves the changes to the glossary and ADR 5, which Shay owns.
+- [x] Changed the cost in [harness.py](../eval/harness.py), test first. `run.json` now also has the mean cost per Receipt, and the number of Receipts whose cost is unknown. An unknown cost is left out of the mean and is never counted as 0. The total cost keeps its meaning: it is `null` when one cost is unknown.
+- [x] All 1057 tests pass, and strict pyright reports 0 errors. The saved runs are unchanged and still load.
+
+#### Blockers / Decisions
+
+- Decision (Roni and Shay): a person can use the CLI in their own name. Confirming, rejecting and applying a Correction stay only in the GUI, as [ADR 5](adr/0005-reviewer-authorization.md) says. The requirements for this are in PR #23, which is not merged yet.
+- Known limit: EXT-10 counts the model calls with an unknown cost. The harness counts Receipts, because an extractor reports one cost for each Receipt.
+- Not covered yet: the harness does not compare the cost or the latency with the budget in [contract.yaml](../eval/contract.yaml). It also measures only the extractor, while EXT-10 and ING-11 include repair and categorization.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Check the new commits of PR #23 after Roni's fixes | Shay Hahiashvili | Not set |
+| After PR #23 is merged: merge `main` into the PR 2 branch and update the description of PR 2 | Shay Hahiashvili | Not set |
+
 ### 2026-12-28 — Tevel's review of PR 1, its four fixes, and the review of PR #22 (#17)
 
 | Field | Value |
