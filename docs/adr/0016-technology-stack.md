@@ -1,4 +1,4 @@
-# ADR: Stack for the Core and the AI Component (ADR 16)
+# ADR 16: Stack for the Core and the AI Component
 
 | Field | Value |
 | --- | --- |
@@ -7,7 +7,7 @@
 | Author | Shay Hahiashvili ([#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)) |
 | Deciders | Shay Hahiashvili chose it, and the group approved it |
 | Approval | Approved by the group on 2026-12-26, for the Python part only. The [open points](#open-points) stay open. |
-| Related | [Shared Extractor Interface ADR](shared-extractor-interface.md), [asynchronous receipt processing ADR](asynchronous-receipt-processing.md) |
+| Related | [Shared Extractor Interface ADR](0017-shared-extractor-interface.md), [asynchronous receipt processing ADR](0011-asynchronous-receipt-processing.md) |
 
 Terms follow [glossary.md](../glossary.md).
 

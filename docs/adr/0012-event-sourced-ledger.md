@@ -1,4 +1,4 @@
-# ADR: Event-Sourced Ledger
+# ADR 12: Event-Sourced Ledger
 
 | Field | Value |
 | --- | --- |
@@ -7,9 +7,9 @@
 | Author | Tevel Schlezinger ([#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)) |
 | Deciders | Whole team |
 | Approval | Approved by the group on 2026-12-26: reversal plus replacement. The [open questions](#open-questions) that are not marked as decided or answered stay open. |
-| Decides | [ADR 12](m1-decisions.md#adr-12-position) (changing a posted Receipt) |
-| Depends on | [Asynchronous receipt processing ADR](asynchronous-receipt-processing.md) (Accepted): the final write and its claim guard |
-| Related | [domain-model.md](../domain-model.md) INV-4 to INV-7 and INV-9; OpenSpec change [receiptlens-core-flow](../../openspec/changes/receiptlens-core-flow/): LED-03 to LED-11, LED-14, LED-16, REV-03 to REV-07; ADR 1, ADR 2, ADR 4 and ADR 5 in [m1-decisions.md](m1-decisions.md) |
+| Decides | [ADR 12](m1-shared-context.md#adr-12-position) (changing a posted Receipt) |
+| Depends on | [Asynchronous receipt processing ADR](0011-asynchronous-receipt-processing.md) (Accepted): the final write and its claim guard |
+| Related | [domain-model.md](../domain-model.md) INV-4 to INV-7 and INV-9; OpenSpec change [receiptlens-core-flow](../../openspec/changes/receiptlens-core-flow/): LED-03 to LED-11, LED-14, LED-16, REV-03 to REV-07; [ADR 1](0001-ledger-entries-and-category-allocations.md), [ADR 2](0002-arithmetic-rules-and-posting-outcomes.md), [ADR 4](0004-missing-or-invalid-dates.md) and [ADR 5](0005-reviewer-authorization.md) |
 
 Terms follow [glossary.md](../glossary.md). "Database transaction" always means a PostgreSQL transaction, never a Ledger Entry.
 
@@ -274,15 +274,15 @@ The stable entry ID that amendment offers is available here through `receipt_id`
 3. **Several Corrections in one command** give one reversal and one replacement (§4). Confirm, and confirm that the GUI and CLI send them as one command.
 4. **Rule Results after a Correction on a posted Receipt.** LED-09 keeps the status even if the new values fail a rule. Should such a Receipt return to the Review Queue?
 5. **Fields outside the posting in exports.** If an export shows the Merchant name, reproducing it at a position (LED-14) needs the Merchant name as of that position: either replay Corrections up to the position, or copy the Merchant name into the posting.
-6. **Reviewer identity.** [ADR 5](m1-decisions.md#adr-5-who-can-confirm-a-receipt) (accepted 2026-12-26) gives each Reviewer their own user account and does not use a typed secret. Still open: what identifies the Reviewer on a Correction and a posting?
-7. **Measuring Auto-post Precision. Answered (Proposed in #4):** defined in [verifiability.md §6.2](../verifiability.md#62-exact-metric-definitions-failure-accounting--error-bars) and [glossary.md](../glossary.md#production-replacement-rate). Labelled `Auto-post Precision` is measured strictly against ground-truth labels (with the safety gate in [ADR 7](dataset-split-and-thresholds.md)); production replacements are reported separately as **Production Replacement Rate** for L5 drift monitoring and never conflated with labelled precision.
+6. **Reviewer identity.** [ADR 5](0005-reviewer-authorization.md) (accepted 2026-12-26) gives each Reviewer their own user account and does not use a typed secret. Still open: what identifies the Reviewer on a Correction and a posting?
+7. **Measuring Auto-post Precision. Answered (Proposed in #4):** defined in [verifiability.md §6.2](../verifiability.md#62-exact-metric-definitions-failure-accounting--error-bars) and [glossary.md](../glossary.md#production-replacement-rate). Labelled `Auto-post Precision` is measured strictly against ground-truth labels (with the safety gate in [ADR 7](0007-dataset-split-and-thresholds.md)); production replacements are reported separately as **Production Replacement Rate** for L5 drift monitoring and never conflated with labelled precision.
 8. **Event store (ADR 11).** This ADR assumes PostgreSQL tables, as the Async ADR does.
 
 ## References
 
 - [P1 ReceiptLens project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm)
 - [AGENTS.md](../../AGENTS.md), hard rules
-- [Asynchronous receipt processing ADR](asynchronous-receipt-processing.md) (Accepted), [§4 Claim ownership](asynchronous-receipt-processing.md#4-claim-ownership)
-- [m1-decisions.md](m1-decisions.md): [ADR 1](m1-decisions.md#adr-1-ledger-entries-and-category-allocations), [ADR 2](m1-decisions.md#adr-2-arithmetic-rules-and-posting-outcomes), [ADR 4](m1-decisions.md#adr-4-missing-or-invalid-dates), [ADR 5](m1-decisions.md#adr-5-who-can-confirm-a-receipt), [ADR 12](m1-decisions.md#adr-12-position)
+- [Asynchronous receipt processing ADR](0011-asynchronous-receipt-processing.md) (Accepted), [§4 Claim ownership](0011-asynchronous-receipt-processing.md#4-claim-ownership)
+- [ADR index](README.md): [ADR 1](0001-ledger-entries-and-category-allocations.md), [ADR 2](0002-arithmetic-rules-and-posting-outcomes.md), [ADR 4](0004-missing-or-invalid-dates.md), [ADR 5](0005-reviewer-authorization.md), [ADR 12](m1-shared-context.md#adr-12-position)
 - OpenSpec: [expense-ledger](../../openspec/changes/receiptlens-core-flow/specs/expense-ledger/spec.md), [human-review](../../openspec/changes/receiptlens-core-flow/specs/human-review/spec.md), [posting-policy](../../openspec/changes/receiptlens-core-flow/specs/posting-policy/spec.md), [design.md](../../openspec/changes/receiptlens-core-flow/design.md), [tasks.md](../../openspec/changes/receiptlens-core-flow/tasks.md)
 - [domain-model.md](../domain-model.md) §2, §3, §5; [glossary.md](../glossary.md): Auto-post Precision, Correction, Ledger, Ledger Entry, Posting, Production Replacement Rate, Receipt Status

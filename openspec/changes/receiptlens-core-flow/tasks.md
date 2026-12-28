@@ -5,10 +5,10 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 ## 1. Team decisions
 
 - [x] 1.1 Extend `docs/analysis/cord_contract_check.py` with the Line Rule, Subtotal Rule, Total Rule and Tax Treatments of ADR 2; verify it reports pass, fail and uncheckable counts for the CORD validation labels with zero tolerance and with a tolerance of 1, and record them in `domain-model.md` §10 before task 1.2 (done: §10, 90 of 100 pass exactly and 92 with a tolerance of 1)
-- [ ] 1.2 Decide ADRs 3-6 and 12, conflicts 2 and 6-8, and the decimal places for IDR (ADR 2, ADR 1 and ADR 8, with conflicts 1, 3, 4 and 5, were decided on 2026-12-05); verify each ADR in `docs/adr/m1-decisions.md` is `Accepted` or `Rejected` with a date
+- [ ] 1.2 Decide ADRs 3-6 and 12, conflicts 2 and 6-8, and the decimal places for IDR (ADR 2, ADR 1 and ADR 8, with conflicts 1, 3, 4 and 5, were decided on 2026-12-05); verify each ADR in `docs/adr/` is `Accepted` or `Rejected` with a date
 - [x] 1.3 In the follow-up PR on the glossary and domain model, align with the decisions: the Receipt Status, Needs Review and Review Queue entries, the lifecycle in §3, INV-9, the class diagram, and the proposed entries; verify no entry is still marked as conflicting (done: [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8), merged through [PR #9](https://github.com/tevel-schlez/ReceiptLens/pull/9))
 - [ ] 1.4 Update these specs to match the decisions and remove the resolved **Open decision** lines; verify `openspec validate receiptlens-core-flow --strict` passes
-- [ ] 1.5 Ask course staff the questions listed in `m1-decisions.md`; verify each answer is recorded there
+- [ ] 1.5 Ask course staff the questions listed in `docs/adr/m1-shared-context.md`; verify each answer is recorded there
 - [ ] 1.6 Decide the stack and storage (ADRs 11 and 16); verify both are recorded as `Accepted`
 - [ ] 1.7 Move each decided ADR from `m1-decisions.md` into Tevel's ADR files for #2 (ownership agreed 2026-12-04); verify every link to an ADR in the specs, glossary and journal still resolves
 
@@ -67,5 +67,5 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 ## Workflow follow-up
 
 - Write the remaining capabilities as separate changes: `model-gateway`, `application-api`, `cli`, `web-gui`, `agent-tools` and `extraction-evaluation`.
-- Dataset split and draft thresholds (ADR 7) delivered for M1 in `docs/adr/dataset-split-and-thresholds.md`, `data/`, and `eval/contract.yaml` (PR #13); freeze to `1.0.0` in M2 before unsealing `test`.
+- Dataset split and draft thresholds (ADR 7) delivered for M1 in `docs/adr/0007-dataset-split-and-thresholds.md`, `data/`, and `eval/contract.yaml` (PR #13); freeze to `1.0.0` in M2 before unsealing `test`.
 - Archive this change after the team accepts it and implementation is complete.
