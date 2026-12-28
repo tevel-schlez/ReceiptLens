@@ -4,7 +4,7 @@ import hashlib
 import json
 import shutil
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -24,6 +24,14 @@ from receiptlens_core.extraction import (
 import harness
 
 
+JPEG, PNG = b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n"  # how the files start
+
+
+def printed(image: bytes) -> str:
+    """The text of a made-up image, which follows the signature of its format."""
+    return image.removeprefix(JPEG).removeprefix(PNG).decode()
+
+
 class Fake:
     """Reads the total from the image bytes; `timeout` and `` stand for a failure and a miss."""
 
@@ -36,29 +44,33 @@ class Fake:
         self.provenance = Provenance.model_validate(known | provenance)
 
     def extract(self, request: ExtractionRequest) -> ExtractorOutput:
-        text = request.image.decode()
+        text = printed(request.image)
         if text == "timeout":
             return ExtractorFailure(kind="timeout", detail="", provenance=self.provenance)
         total = {"state": "read", "text": text} if text else {"state": "unreadable"}
         return Extracted(raw=RawExtraction.model_validate({"total": total}), provenance=self.provenance)
 
 
-def dataset(folder: Path, receipts: list[tuple[str, str | None]], split: str = "dev_validation") -> Path:
-    """Write (what the image says, the labelled total) as the first receipts of a split, in the layout of data/fetch_cord.py."""
+def dataset(folder: Path, receipts: Sequence[tuple[str | bytes, str | None]], split: str = "dev_validation") -> Path:
+    """Write (what the image says, the labelled total) as the first receipts of a split, in the layout of data/fetch_cord.py.
+
+    A text becomes a JPEG. Bytes are written as they are, also into a file named .jpg.
+    """
     spec = harness.MANIFEST["splits"][split]
     (folder / "images" / split).mkdir(parents=True)
     rows: list[str] = []
-    for n, (image, label) in zip(spec["indices"], receipts, strict=False):
+    for n, (content, label) in zip(spec["indices"], receipts, strict=False):
+        image = content if isinstance(content, bytes) else JPEG + content.encode()
         file = f"images/{split}/{n}.jpg"
-        (folder / file).write_bytes(image.encode())
+        (folder / file).write_bytes(image)
         parse = {"total": {} if label is None else {"total_price": label}}
-        row = {"hf_split": spec["hf_split"], "row_idx": n, "image": file, "image_sha256": hashlib.sha256(image.encode()).hexdigest()}
+        row = {"hf_split": spec["hf_split"], "row_idx": n, "image": file, "image_sha256": hashlib.sha256(image).hexdigest()}
         rows.append(json.dumps(row | {"ground_truth": json.dumps({"gt_parse": parse})}))
     (folder / f"{split}.jsonl").write_text("\n".join(rows), encoding="utf-8")
     return folder
 
 
-def run(tmp_path: Path, receipts: list[tuple[str, str | None]], **provenance: Any) -> dict[str, Any]:
+def run(tmp_path: Path, receipts: Sequence[tuple[str | bytes, str | None]], **provenance: Any) -> dict[str, Any]:
     harness.run(Fake(**provenance), "dev_validation", dataset(tmp_path / "raw", receipts), tmp_path / "out")
     return json.loads((tmp_path / "out/run.json").read_text(encoding="utf-8"))
 
@@ -158,10 +170,33 @@ def test_run_is_reproducible_from_its_record(tmp_path: Path):
 def test_the_input_is_saved_beside_the_output_also_when_the_extraction_fails(tmp_path: Path):
     run(tmp_path, [("45.500", "45.500"), ("timeout", "45.500")])
     read, failed = predictions(tmp_path)
-    for logged, image in ((read, b"45.500"), (failed, b"timeout")):
+    for logged, image in ((read, JPEG + b"45.500"), (failed, JPEG + b"timeout")):
         assert logged["input"] == {"image_sha256": hashlib.sha256(image).hexdigest(), "media_type": "image/jpeg"}
     assert read["output"]["raw"]["total"]["text"] == "45.500"
     assert failed["output"]["kind"] == "timeout"
+
+
+def test_the_media_type_comes_from_the_image_bytes_and_not_from_the_file_name(tmp_path: Path):
+    received: list[str] = []
+
+    class Recorder(Fake):
+        def extract(self, request: ExtractionRequest) -> ExtractorOutput:
+            received.append(request.media_type)
+            return super().extract(request)
+
+    raw = dataset(tmp_path / "raw", [(JPEG + b"1.000", None), (PNG + b"2.000", None)])  # both files are named .jpg
+    harness.run(Recorder(), "dev_validation", raw, tmp_path / "out")
+    assert received == ["image/jpeg", "image/png"]
+    assert [prediction["input"]["media_type"] for prediction in predictions(tmp_path)] == received
+
+
+@pytest.mark.parametrize("image", [b"GIF89a", b"RIFF\x00\x00\x00\x00WEBP", b"%PDF-1.7", PNG[:4], b"1.000", b""])
+def test_an_image_of_another_format_stops_the_run_and_is_named(image: bytes, tmp_path: Path):
+    raw = dataset(tmp_path / "raw", [("1.000", None), (image, None), ("3.000", None)])
+    with pytest.raises(ValueError, match="dev_validation/1 is neither JPEG nor PNG"):
+        harness.run(Fake(), "dev_validation", raw, tmp_path / "out")
+    assert [prediction["receipt"] for prediction in predictions(tmp_path)] == ["dev_validation/0"]
+    assert not (tmp_path / "out/run.json").exists()
 
 
 def test_latency_and_cost_of_a_run(tmp_path: Path):

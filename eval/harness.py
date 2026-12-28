@@ -26,7 +26,7 @@ from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from importlib import import_module
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from receiptlens_core.amounts import parse_amount
 from receiptlens_core.extraction import (
@@ -71,6 +71,15 @@ def images(raw_dir: Path, split: str) -> Iterator[tuple[str, bytes]]:
         if hashlib.sha256(image).hexdigest() != row["image_sha256"]:
             raise ValueError(f"the image of {receipt} differs from the fetched one")
         yield receipt, image
+
+
+def media_type(receipt: str, image: bytes) -> Literal["image/jpeg", "image/png"]:
+    """The format that the first bytes show. A file name can be wrong."""
+    if image.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if image.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    raise ValueError(f"the image of {receipt} is neither JPEG nor PNG")
 
 
 def _identities(row: dict[str, Any]) -> set[str]:
@@ -175,7 +184,7 @@ def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozen
     outputs: dict[str, ExtractorOutput] = {}
     with (out / "predictions.jsonl").open("w", encoding="utf-8", newline="\n") as file:
         for receipt, image in images(raw_dir, split):
-            request = ExtractionRequest(image=image, media_type="image/jpeg")
+            request = ExtractionRequest(image=image, media_type=media_type(receipt, image))
             sent = {"image_sha256": hashlib.sha256(image).hexdigest(), "media_type": request.media_type}
             output = outputs[receipt] = extractor.extract(request)
             record = {"receipt": receipt, "input": sent, "output": output.model_dump(mode="json")}
