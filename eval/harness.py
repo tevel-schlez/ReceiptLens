@@ -26,7 +26,7 @@ from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from importlib import import_module
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from receiptlens_core.amounts import parse_amount
 from receiptlens_core.extraction import (
@@ -54,14 +54,25 @@ def open_split(split: str) -> dict[str, Any]:
     return MANIFEST["splits"][split]
 
 
-def rows(raw_dir: Path, split: str) -> Iterator[tuple[str, dict[str, Any]]]:
-    """(receipt, row). Every read of the dataset goes through here, so none can open a sealed split or its rows."""
+def rows(raw_dir: Path, split: str) -> list[tuple[str, dict[str, Any]]]:
+    """(receipt, row) for every receipt of the split.
+
+    Every read of the dataset goes through here, so none can open a sealed split or its rows, and none can use a split
+    with missing or repeated receipts. The same photo under two IDs is allowed, and it occurs in CORD.
+    """
     spec = open_split(split)
+    found: list[tuple[str, dict[str, Any]]] = []
     with (raw_dir / f"{split}.jsonl").open(encoding="utf-8") as lines:
         for row in map(json.loads, lines):
             if row["hf_split"] != spec["hf_split"] or row["row_idx"] not in spec["indices"]:
                 raise ValueError(f"{row['hf_split']} row {row['row_idx']} is not a receipt of {split}")
-            yield f"{split}/{row['row_idx']}", row
+            found.append((f"{split}/{row['row_idx']}", row))
+    counts = Counter(row["row_idx"] for _, row in found)
+    missing = [n for n in spec["indices"] if n not in counts]
+    repeated = [n for n in spec["indices"] if counts[n] > 1]
+    if missing or repeated:
+        raise ValueError(f"{split} is not complete: missing rows {missing}, repeated rows {repeated}")
+    return found
 
 
 def images(raw_dir: Path, split: str) -> Iterator[tuple[str, bytes]]:
@@ -71,6 +82,15 @@ def images(raw_dir: Path, split: str) -> Iterator[tuple[str, bytes]]:
         if hashlib.sha256(image).hexdigest() != row["image_sha256"]:
             raise ValueError(f"the image of {receipt} differs from the fetched one")
         yield receipt, image
+
+
+def media_type(receipt: str, image: bytes) -> Literal["image/jpeg", "image/png"]:
+    """The format that the first bytes show. A file name can be wrong."""
+    if image.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if image.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    raise ValueError(f"the image of {receipt} is neither JPEG nor PNG")
 
 
 def _identities(row: dict[str, Any]) -> set[str]:
@@ -168,14 +188,14 @@ def load_extractor(module_name: str) -> tuple[Extractor, frozenset[str] | None]:
 
 
 def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozenset[str] | None = None) -> None:
-    open_split(split)
+    rows(raw_dir, split)  # refuses a sealed or an incomplete split before a folder is made or a receipt is sent
     seen_here = None if seen is None else seen_receipts(raw_dir, split, seen)
     out.mkdir(parents=True)  # fails when the run exists: a finished run is never overwritten
     started = datetime.now(UTC).isoformat(timespec="seconds")
     outputs: dict[str, ExtractorOutput] = {}
     with (out / "predictions.jsonl").open("w", encoding="utf-8", newline="\n") as file:
         for receipt, image in images(raw_dir, split):
-            request = ExtractionRequest(image=image, media_type="image/jpeg")
+            request = ExtractionRequest(image=image, media_type=media_type(receipt, image))
             sent = {"image_sha256": hashlib.sha256(image).hexdigest(), "media_type": request.media_type}
             output = outputs[receipt] = extractor.extract(request)
             record = {"receipt": receipt, "input": sent, "output": output.model_dump(mode="json")}

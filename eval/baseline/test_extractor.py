@@ -22,7 +22,7 @@ from receiptlens_core.extraction import (
 import harness
 from baseline import extractor as baseline_module
 from baseline.extractor import PASSES, SEEN, TesseractRegexExtractor, create
-from test_harness import dataset
+from test_harness import dataset, printed
 
 HERE = Path(__file__).parent
 REQUEST = ExtractionRequest(image=b"image", media_type="image/jpeg")
@@ -127,7 +127,7 @@ def test_the_harness_runs_the_baseline_by_name_and_finds_its_seen_receipts_in_a_
     for split in ("dev_validation", "dev_train", "ci_slice"):
         dataset(raw, [(f"{split} TOTAL {n}.500", "1.500") for n in harness.MANIFEST["splits"][split]["indices"]], split)
     monkeypatch.setattr(harness, "RAW_DIR", raw)
-    monkeypatch.setattr(baseline_module, "create", lambda: TesseractRegexExtractor(lambda image, _: image.decode(), "5.4.0"))
+    monkeypatch.setattr(baseline_module, "create", lambda: TesseractRegexExtractor(lambda image, _: printed(image), "5.4.0"))
     harness.main(["--split", "ci_slice", "--extractor", "baseline.extractor", "--out", str(tmp_path / "out")])
     result = json.loads((tmp_path / "out/run.json").read_text(encoding="utf-8"))
     assert result["extractor"]["extractor_id"] == "baseline:tesseract-regex"

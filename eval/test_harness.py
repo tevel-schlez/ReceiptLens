@@ -4,7 +4,7 @@ import hashlib
 import json
 import shutil
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -24,6 +24,15 @@ from receiptlens_core.extraction import (
 import harness
 
 
+INDICES = {name: spec["indices"] for name, spec in harness.MANIFEST["splits"].items()}  # of the real splits
+JPEG, PNG = b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n"  # how the files start
+
+
+def printed(image: bytes) -> str:
+    """The text of a made-up image, which follows the signature of its format."""
+    return image.removeprefix(JPEG).removeprefix(PNG).decode()
+
+
 class Fake:
     """Reads the total from the image bytes; `timeout` and `` stand for a failure and a miss."""
 
@@ -36,29 +45,35 @@ class Fake:
         self.provenance = Provenance.model_validate(known | provenance)
 
     def extract(self, request: ExtractionRequest) -> ExtractorOutput:
-        text = request.image.decode()
+        text = printed(request.image)
         if text == "timeout":
             return ExtractorFailure(kind="timeout", detail="", provenance=self.provenance)
         total = {"state": "read", "text": text} if text else {"state": "unreadable"}
         return Extracted(raw=RawExtraction.model_validate({"total": total}), provenance=self.provenance)
 
 
-def dataset(folder: Path, receipts: list[tuple[str, str | None]], split: str = "dev_validation") -> Path:
-    """Write (what the image says, the labelled total) as the first receipts of a split, in the layout of data/fetch_cord.py."""
+def dataset(folder: Path, receipts: Sequence[tuple[str | bytes, str | None]], split: str = "dev_validation") -> Path:
+    """Write (what the image says, the labelled total) as the first receipts of a split, in the layout of data/fetch_cord.py.
+
+    These receipts become the whole split, in the copy of the manifest that conftest.py gives every test.
+    A text becomes a JPEG. Bytes are written as they are, also into a file named .jpg.
+    """
     spec = harness.MANIFEST["splits"][split]
     (folder / "images" / split).mkdir(parents=True)
     rows: list[str] = []
-    for n, (image, label) in zip(spec["indices"], receipts, strict=False):
+    spec["indices"] = INDICES[split][: len(receipts)]
+    for n, (content, label) in zip(spec["indices"], receipts, strict=True):
+        image = content if isinstance(content, bytes) else JPEG + content.encode()
         file = f"images/{split}/{n}.jpg"
-        (folder / file).write_bytes(image.encode())
+        (folder / file).write_bytes(image)
         parse = {"total": {} if label is None else {"total_price": label}}
-        row = {"hf_split": spec["hf_split"], "row_idx": n, "image": file, "image_sha256": hashlib.sha256(image.encode()).hexdigest()}
+        row = {"hf_split": spec["hf_split"], "row_idx": n, "image": file, "image_sha256": hashlib.sha256(image).hexdigest()}
         rows.append(json.dumps(row | {"ground_truth": json.dumps({"gt_parse": parse})}))
     (folder / f"{split}.jsonl").write_text("\n".join(rows), encoding="utf-8")
     return folder
 
 
-def run(tmp_path: Path, receipts: list[tuple[str, str | None]], **provenance: Any) -> dict[str, Any]:
+def run(tmp_path: Path, receipts: Sequence[tuple[str | bytes, str | None]], **provenance: Any) -> dict[str, Any]:
     harness.run(Fake(**provenance), "dev_validation", dataset(tmp_path / "raw", receipts), tmp_path / "out")
     return json.loads((tmp_path / "out/run.json").read_text(encoding="utf-8"))
 
@@ -158,10 +173,33 @@ def test_run_is_reproducible_from_its_record(tmp_path: Path):
 def test_the_input_is_saved_beside_the_output_also_when_the_extraction_fails(tmp_path: Path):
     run(tmp_path, [("45.500", "45.500"), ("timeout", "45.500")])
     read, failed = predictions(tmp_path)
-    for logged, image in ((read, b"45.500"), (failed, b"timeout")):
+    for logged, image in ((read, JPEG + b"45.500"), (failed, JPEG + b"timeout")):
         assert logged["input"] == {"image_sha256": hashlib.sha256(image).hexdigest(), "media_type": "image/jpeg"}
     assert read["output"]["raw"]["total"]["text"] == "45.500"
     assert failed["output"]["kind"] == "timeout"
+
+
+def test_the_media_type_comes_from_the_image_bytes_and_not_from_the_file_name(tmp_path: Path):
+    received: list[str] = []
+
+    class Recorder(Fake):
+        def extract(self, request: ExtractionRequest) -> ExtractorOutput:
+            received.append(request.media_type)
+            return super().extract(request)
+
+    raw = dataset(tmp_path / "raw", [(JPEG + b"1.000", None), (PNG + b"2.000", None)])  # both files are named .jpg
+    harness.run(Recorder(), "dev_validation", raw, tmp_path / "out")
+    assert received == ["image/jpeg", "image/png"]
+    assert [prediction["input"]["media_type"] for prediction in predictions(tmp_path)] == received
+
+
+@pytest.mark.parametrize("image", [b"GIF89a", b"RIFF\x00\x00\x00\x00WEBP", b"%PDF-1.7", PNG[:4], b"1.000", b""])
+def test_an_image_of_another_format_stops_the_run_and_is_named(image: bytes, tmp_path: Path):
+    raw = dataset(tmp_path / "raw", [("1.000", None), (image, None), ("3.000", None)])
+    with pytest.raises(ValueError, match="dev_validation/1 is neither JPEG nor PNG"):
+        harness.run(Fake(), "dev_validation", raw, tmp_path / "out")
+    assert [prediction["receipt"] for prediction in predictions(tmp_path)] == ["dev_validation/0"]
+    assert not (tmp_path / "out/run.json").exists()
 
 
 def test_latency_and_cost_of_a_run(tmp_path: Path):
@@ -205,6 +243,48 @@ def test_a_finished_run_is_never_overwritten(tmp_path: Path):
     run(tmp_path, [("1.000", "1.000")])
     with pytest.raises(FileExistsError):
         harness.run(Fake(), "dev_validation", tmp_path / "raw", tmp_path / "out")
+
+
+def write_rows(raw: Path, chosen: list[int]) -> None:
+    """Replace the rows of the split with the chosen ones."""
+    path = raw / "dev_validation.jsonl"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(lines[n] for n in chosen), encoding="utf-8")
+
+
+INCOMPLETE: list[tuple[list[int], str]] = [  # the rows in the file, for a split of the rows 0, 1 and 2
+    ([0, 1], r"missing rows \[2\], repeated rows \[\]"),
+    ([0, 1, 2, 1], r"missing rows \[\], repeated rows \[1\]"),
+    ([0, 0, 2], r"missing rows \[1\], repeated rows \[0\]"),
+    ([], r"missing rows \[0, 1, 2\], repeated rows \[\]"),
+]
+
+
+class NeverCalled(Fake):
+    def extract(self, request: ExtractionRequest) -> ExtractorOutput:
+        raise AssertionError("the extractor was called")
+
+
+@pytest.mark.parametrize("seen", [None, frozenset[str](), frozenset({"dev_validation/0"})])
+@pytest.mark.parametrize(("in_the_file", "message"), INCOMPLETE)
+def test_a_split_with_missing_or_repeated_receipts_stops_the_run_before_it_starts(
+    in_the_file: list[int], message: str, seen: frozenset[str] | None, tmp_path: Path
+):
+    raw = dataset(tmp_path / "raw", [("1.000", "1.000"), ("2.000", "2.000"), ("3.000", "3.000")])
+    write_rows(raw, in_the_file)
+    with pytest.raises(ValueError, match=f"dev_validation is not complete: {message}"):
+        harness.run(NeverCalled(), "dev_validation", raw, tmp_path / "out", seen)
+    assert not (tmp_path / "out").exists()
+
+
+def test_one_receipt_twice_is_not_the_whole_dev_validation(tmp_path: Path):
+    """The case of the review of PR 1, against the 100 receipts of the real split."""
+    raw = dataset(tmp_path / "raw", [("1.000", "1.000")])
+    harness.MANIFEST["splits"]["dev_validation"]["indices"] = INDICES["dev_validation"]
+    write_rows(raw, [0, 0])
+    with pytest.raises(ValueError, match=r"missing rows \[1, 2, .*, 99\], repeated rows \[0\]"):
+        harness.run(NeverCalled(), "dev_validation", raw, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
 
 
 def test_a_changed_image_stops_the_run(tmp_path: Path):
@@ -263,6 +343,17 @@ READERS: list[Callable[[Path, str], object]] = [
     lambda raw, split: harness.seen_receipts(raw, split, frozenset()),
     lambda raw, split: harness.seen_receipts(raw, "dev_validation", frozenset({f"{split}/0"})),
 ]
+
+
+@pytest.mark.parametrize(("in_the_file", "message"), INCOMPLETE)
+@pytest.mark.parametrize("read", READERS[:5])
+def test_no_function_that_reads_the_dataset_accepts_an_incomplete_split(
+    read: Callable[[Path, str], object], in_the_file: list[int], message: str, tmp_path: Path
+):
+    raw = dataset(tmp_path / "raw", [("1.000", "1.000"), ("2.000", "2.000"), ("3.000", "3.000")])
+    write_rows(raw, in_the_file)
+    with pytest.raises(ValueError, match=message):
+        read(raw, "dev_validation")
 
 
 @pytest.mark.parametrize("split", SEALED)

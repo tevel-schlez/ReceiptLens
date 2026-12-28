@@ -28,6 +28,7 @@ def create() -> Extractor:
     return MyExtractor()
 ```
 
+- **Images:** JPEG or PNG. The harness detects the format from the bytes and passes it as `request.media_type`. An image of another format stops the run.
 - **[Declared Fields](../docs/glossary.md#declared-fields):** return exactly these. The run stops at the first output that has another Field or misses one.
 - **Failures:** return an `ExtractorFailure` for a timeout, an error or invalid model output. An exception stops the run.
 - **Cost and latency:** the extractor reports them in `Provenance`. Leave an unknown value out, and never write 0 for it. If one value is unknown, the figure of the whole run is `null`.
@@ -42,9 +43,11 @@ uv run python eval/harness.py --split dev_validation --extractor receiptlens_ai.
 
 `--extractor` is the import name of the module: a file in `eval/`, or a module of an installed package such as `receiptlens_ai`.
 
+The fetched split must hold every receipt that the [manifest](../data/manifests/cord_v2_splits.json) lists for it, each one once. Otherwise the run stops before it creates the folder or calls the extractor.
+
 | File in the run folder | Content |
 | --- | --- |
-| `predictions.jsonl` | The image hash and the full output for every receipt. Written before any label value is used |
+| `predictions.jsonl` | The image hash, the media type and the full output for every receipt. Written before any label value is used |
 | `scores.jsonl` | The total of every receipt beside its label |
 | `run.json` | Total Exact Match for all receipts and for the held-out ones, the settings, the Git SHA, the dataset hashes, cost and latency. A folder without it is an unfinished run |
 

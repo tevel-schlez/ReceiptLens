@@ -9,16 +9,17 @@ from receiptlens_core.extraction import ExtractionRequest, ExtractorOutput
 import compare
 import field_f1
 import harness
-from test_harness import Fake, dataset
+from test_harness import Fake, dataset, printed
 
 
 class Changed(Fake):
     """Reads some totals differently from `Fake`."""
 
-    changes = {b"?1.000": b"1.000", b"2.000": b"2.001", b"": b"9.999"}
+    changes = {"?1.000": "1.000", "2.000": "2.001", "": "9.999"}
 
     def extract(self, request: ExtractionRequest) -> ExtractorOutput:
-        return super().extract(request.model_copy(update={"image": self.changes.get(request.image, request.image)}))
+        text = printed(request.image)
+        return super().extract(request.model_copy(update={"image": self.changes.get(text, text).encode()}))
 
 
 RECEIPTS: list[tuple[str, str | None]] = [

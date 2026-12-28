@@ -23,7 +23,7 @@ from receiptlens_core.receipt_checks import ReviewReason
 
 import harness
 import metrics
-from test_harness import Fake, dataset, predictions
+from test_harness import Fake, dataset, predictions, printed
 
 
 class FakeWithLineItems(Fake):
@@ -36,7 +36,7 @@ class FakeWithLineItems(Fake):
         if isinstance(output, ExtractorFailure):
             return output
         not_printed = {"state": "not_printed"}
-        quantity, unit_price, line_amount, total = ({"state": "read", "text": t} for t in request.image.decode().split())
+        quantity, unit_price, line_amount, total = ({"state": "read", "text": t} for t in printed(request.image).split())
         line = {
             "description": not_printed, "quantity": quantity, "unit_price": unit_price, "line_discount": not_printed,
             "line_amount": line_amount, "is_sub_item": False, "is_voided": False,
@@ -286,7 +286,7 @@ class FakeWithDate(Fake):
     descriptor = Fake.descriptor.model_copy(update={"declared_fields": frozenset({FieldName.TOTAL, FieldName.RECEIPT_DATE})})
 
     def extract(self, request: ExtractionRequest) -> ExtractorOutput:
-        fields = {"total": {"state": "read", "text": "1.000"}, "receipt_date": {"state": "read", "text": request.image.decode()}}
+        fields = {"total": {"state": "read", "text": "1.000"}, "receipt_date": {"state": "read", "text": printed(request.image)}}
         return Extracted(raw=RawExtraction.model_validate(fields), provenance=self.provenance)
 
 
