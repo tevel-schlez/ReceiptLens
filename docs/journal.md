@@ -159,11 +159,15 @@ Verification results:
 | Update the old ADR links in `m1_feedback_fixes` | Roni Ostrovsky | TODO (Tevel) |
 | Update the ADR path in the split manifest together with the pinned hash | Aviel Pertsovsky | TODO (Tevel) |
 
-Commit: TODO, after the final approval.
+Commit: [PR #22](https://github.com/tevel-schlez/ReceiptLens/pull/22) (merged).
 
-Session export: TODO (Tevel).
+Session export: [feedback fixes](/history/tevel-feedback-fixes.md).
 
-Personal observations and reflections: TODO (Tevel).
+#### Reflection
+
+- I decided to give the task of splitting the ADRs to the agent since this task simply requires following instructions and not making any decisions yourself.
+- I supervised the agent's actions so that it wouldn't change any decision the team made, and so that it wouldn't change the ADRs' statuses.
+- The automated checks only checked the structure of the links and not their semantic accuracy.
 
 ### 2026-12-25 — M2 start: decisions, predictions and project setup (#17)
 
