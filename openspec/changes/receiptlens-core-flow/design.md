@@ -6,7 +6,7 @@ See [proposal.md](proposal.md) for motivation. There is no application code yet:
 
 - The brief requires separate deployable units, an event-sourced Ledger, typed model boundaries, and no LLM SDK import in the domain core.
 - [domain-model.md](../../../docs/domain-model.md) defines two bounded contexts, Extraction (untrusted) and Ledger (deterministic), with an anti-corruption layer between them.
-- The decisions below follow [m1-decisions.md](../../../docs/adr/m1-decisions.md). ADR 2 (two posting outcomes, exact comparison) and ADR 8 (one Expense Category per Receipt) were decided by the group on 2026-12-05, and ADR 1 was not adopted. ADR 6 was accepted on 2026-12-25, and ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2 on 2026-12-26.
+- The decisions below follow the ADRs in the [ADR index](../../../docs/adr/README.md). ADR 2 (two posting outcomes, exact comparison) and ADR 8 (one Expense Category per Receipt) were decided by the group on 2026-12-05, and ADR 1 was not adopted. ADR 6 was accepted on 2026-12-25, and ADR 3, ADR 4, ADR 5, ADR 12 and the four additions to ADR 2 on 2026-12-26.
 
 ## Goals / Non-Goals
 
@@ -66,7 +66,7 @@ upload --> validate --> SHA-256 --> store image (fails: error, no Receipt)
 
 The upload request waits only for the image to be stored and for the Receipt and its ProcessingJob to commit together, not for the model (ING-03). An exact-byte Duplicate gets no ProcessingJob and is never processed (ING-05). The worker is a separate deployable unit. It runs the model calls and the deterministic validation in its own process, and hands the results to the application layer, which runs the Posting Policy and writes the outcome. **Alternative:** let the worker post directly. Rejected because untrusted output would reach the Ledger without the anti-corruption layer.
 
-The PostgreSQL-backed queue, claim ownership, Delivery Attempts and how the Repair Limit survives redelivery are decided in the [asynchronous receipt processing ADR](../../../docs/adr/asynchronous-receipt-processing.md).
+The PostgreSQL-backed queue, claim ownership, Delivery Attempts and how the Repair Limit survives redelivery are decided in the [asynchronous receipt processing ADR](../../../docs/adr/0011-asynchronous-receipt-processing.md).
 
 ### Decision and status are separate
 
@@ -78,7 +78,7 @@ Normalisation, Arithmetic Validation, choice of change, repair classification an
 
 ### Model calls behind two interfaces
 
-An Extractor and a categorizer interface hide providers. Categorization is a separate LLM call behind the categorizer interface, not part of the Extractor. The VLM extractor and the Baseline implement the same Extractor, and each declares the Fields it extracts. Its raw output holds exactly the declared Fields and is validated at the boundary; deterministic code then completes it with Not Extracted for every other Field. Blind Extraction reuses the normal extraction request, which carries only the image, so it cannot leak a Rule Result. A Repair Attempt uses a separate, optional operation whose request names the violated rule or the Unreadable Field and has no field for any value. The Baseline does not support Repair Attempts. Details are in the [Shared Extractor Interface ADR](../../../docs/adr/shared-extractor-interface.md) (Accepted).
+An Extractor and a categorizer interface hide providers. Categorization is a separate LLM call behind the categorizer interface, not part of the Extractor. The VLM extractor and the Baseline implement the same Extractor, and each declares the Fields it extracts. Its raw output holds exactly the declared Fields and is validated at the boundary; deterministic code then completes it with Not Extracted for every other Field. Blind Extraction reuses the normal extraction request, which carries only the image, so it cannot leak a Rule Result. A Repair Attempt uses a separate, optional operation whose request names the violated rule or the Unreadable Field and has no field for any value. The Baseline does not support Repair Attempts. Details are in the [Shared Extractor Interface ADR](../../../docs/adr/0017-shared-extractor-interface.md) (Accepted).
 
 ### Fields carry a state
 
@@ -148,7 +148,7 @@ A posting holds the single `expense_category` of its Receipt and the category li
 
 ### Changing a posted Receipt (ADR 12)
 
-Follows the team documents: a reversal and a new posting, only when the Correction changes what the active posting records (LED-09). The Correction, the corrected Receipt Fields, the reversal and the new posting are written in one database transaction. Every Ledger write for a Receipt (automatic posting, confirmation, Correction, rejection) locks that Receipt's row and checks its expected status, active posting and version, so a repeated or concurrent action cannot create a second active posting (LED-16). Only the Ledger module knows this. Other modules ask it to apply a Correction, so switching to amendments changes one module and the two matching requirements in `expense-ledger`. Details, including the 100 ILS to 110 ILS example, are in the [Event-Sourced Ledger ADR](../../../docs/adr/event-sourced-ledger.md) (Accepted).
+Follows the team documents: a reversal and a new posting, only when the Correction changes what the active posting records (LED-09). The Correction, the corrected Receipt Fields, the reversal and the new posting are written in one database transaction. Every Ledger write for a Receipt (automatic posting, confirmation, Correction, rejection) locks that Receipt's row and checks its expected status, active posting and version, so a repeated or concurrent action cannot create a second active posting (LED-16). Only the Ledger module knows this. Other modules ask it to apply a Correction, so switching to amendments changes one module and the two matching requirements in `expense-ledger`. Details, including the 100 ILS to 110 ILS example, are in the [Event-Sourced Ledger ADR](../../../docs/adr/0012-event-sourced-ledger.md) (Accepted).
 
 ### Who can decide (ADR 5)
 

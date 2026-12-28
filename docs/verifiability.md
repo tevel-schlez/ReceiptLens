@@ -6,7 +6,7 @@
 | Date | 2026-12-06 |
 | Owner | Aviel Pertsovsky ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)) |
 | Reviewers | Shay Hahiashvili, Roni Ostrovsky, Tevel Schlezinger |
-| Related | [AGENTS.md](../AGENTS.md), [glossary.md](glossary.md), [domain-model.md](domain-model.md), [m1-decisions.md](adr/m1-decisions.md), [asynchronous-receipt-processing.md](adr/asynchronous-receipt-processing.md), [shared-extractor-interface.md](adr/shared-extractor-interface.md), [event-sourced-ledger.md](adr/event-sourced-ledger.md), OpenSpec change [receiptlens-core-flow](../openspec/changes/receiptlens-core-flow/proposal.md) |
+| Related | [AGENTS.md](../AGENTS.md), [glossary.md](glossary.md), [domain-model.md](domain-model.md), [ADR index](adr/README.md), [0011-asynchronous-receipt-processing.md](adr/0011-asynchronous-receipt-processing.md), [0017-shared-extractor-interface.md](adr/0017-shared-extractor-interface.md), [0012-event-sourced-ledger.md](adr/0012-event-sourced-ledger.md), OpenSpec change [receiptlens-core-flow](../openspec/changes/receiptlens-core-flow/proposal.md) |
 
 Terms follow [glossary.md](glossary.md). Every requirement ID (`ING`, `EXT`, `VAL`, `REP`, `CAT`, `POL`, `REV`, `LED`) refers to the aligned OpenSpec change [receiptlens-core-flow](../openspec/changes/receiptlens-core-flow/proposal.md) (82 requirements across 8 capabilities, following the 2026-12-05/06 group decisions: two posting outcomes only, one `Expense Category` per `Receipt`, exact comparison in the `Arithmetic Contract`, and `AP-1` to `AP-8`). Requirements that depend on still-open ADRs (`ADR 3`, `ADR 4`, `ADR 5`, `ADR 6`, `ADR 7`, `ADR 12`, Shared Extractor Interface ADR Q2, and the Event-Sourced Ledger ADR) are explicitly marked **Open decision** so the verification plan stays honest until the group finalizes them.
 
@@ -37,7 +37,7 @@ Every engineering claim ReceiptLens makes—both in M1 verification placement an
 | Deterministic verification design for the `Arithmetic Contract` and bounded `Repair Loop` | **M1** | Defined in §5 |
 | CORD v2 evaluation protocol, `Baseline` comparison rules, team-labelled rubric plan, and 4-arm hook experiment design | **M1** | Defined in §6–§7 |
 | Draft Planguage threshold contracts & `eval/contract.yaml` blueprint (input to `ADR 7`) | **M1** | Defined in §8 |
-| Dataset snapshot / checksummed fetch script with sealed `test` split | **M1 (`ADR 7`)** | Delivered in [ADR 7](adr/dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../data/fetch_cord.py), [data/README.md](../data/README.md), and [eval/contract.yaml](../eval/contract.yaml) |
+| Dataset snapshot / checksummed fetch script with sealed `test` split | **M1 (`ADR 7`)** | Delivered in [ADR 7](adr/0007-dataset-split-and-thresholds.md), [data/manifests/cord_v2_splits.json](../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../data/fetch_cord.py), [data/README.md](../data/README.md), and [eval/contract.yaml](../eval/contract.yaml) |
 | Live VLM + Tesseract `Baseline` implementation, executable `tests/` & `eval/` harness, `dev` + one-shot `test` numbers, and Cohen's κ calibration | **M2** | Implementation blueprint in §9.1 |
 
 ---
@@ -105,7 +105,7 @@ Every one of the **82 requirements** in [receiptlens-core-flow](../openspec/chan
 
 ### 3.1 `receipt-ingestion` (`ING-01`–`ING-09`, 9 requirements)
 
-Source: [specs/receipt-ingestion/spec.md](../openspec/changes/receiptlens-core-flow/specs/receipt-ingestion/spec.md) and [Asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) (Accepted).
+Source: [specs/receipt-ingestion/spec.md](../openspec/changes/receiptlens-core-flow/specs/receipt-ingestion/spec.md) and [Asynchronous receipt processing ADR](adr/0011-asynchronous-receipt-processing.md) (Accepted).
 
 | ID | Type | Testable Claim | Verification Level & Method | Where It Runs | Success Criterion | Open Decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -121,7 +121,7 @@ Source: [specs/receipt-ingestion/spec.md](../openspec/changes/receiptlens-core-f
 
 ### 3.2 `receipt-extraction` (`EXT-01`–`EXT-07`, 7 requirements)
 
-Source: [specs/receipt-extraction/spec.md](../openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md) and [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed).
+Source: [specs/receipt-extraction/spec.md](../openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md) and [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md) (Proposed).
 
 | ID | Type | Testable Claim | Verification Level & Method | Where It Runs | Success Criterion | Open Decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ Source: [specs/receipt-extraction/spec.md](../openspec/changes/receiptlens-core-
 
 ### 3.3 `receipt-validation` (`VAL-01`–`VAL-13`, 13 requirements)
 
-Source: [specs/receipt-validation/spec.md](../openspec/changes/receiptlens-core-flow/specs/receipt-validation/spec.md) and [ADR 2 / ADR 6](adr/m1-decisions.md).
+Source: [specs/receipt-validation/spec.md](../openspec/changes/receiptlens-core-flow/specs/receipt-validation/spec.md) and [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md) / [ADR 6](adr/0006-currency-and-amount-normalisation.md).
 
 | ID | Type | Testable Claim | Verification Level & Method | Where It Runs | Success Criterion | Open Decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ Source: [specs/receipt-validation/spec.md](../openspec/changes/receiptlens-core-
 
 ### 3.4 `extraction-repair` (`REP-01`–`REP-12`, 12 requirements)
 
-Source: [specs/extraction-repair/spec.md](../openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md), [ADR 3](adr/m1-decisions.md#adr-3-repairing-a-failed-receipt), [Async ADR §6](adr/asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts), and [Shared Extractor Interface ADR §6–§7](adr/shared-extractor-interface.md#6-repair-is-a-separate-capability).
+Source: [specs/extraction-repair/spec.md](../openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md), [ADR 3](adr/0003-repairing-a-failed-receipt.md), [Async ADR §6](adr/0011-asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts), and [Shared Extractor Interface ADR §6–§7](adr/0017-shared-extractor-interface.md#6-repair-is-a-separate-capability).
 
 | ID | Type | Testable Claim | Verification Level & Method | Where It Runs | Success Criterion | Open Decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -174,7 +174,7 @@ Source: [specs/extraction-repair/spec.md](../openspec/changes/receiptlens-core-f
 
 ### 3.5 `expense-categorization` (`CAT-01`–`CAT-07`, 7 requirements)
 
-Source: [specs/expense-categorization/spec.md](../openspec/changes/receiptlens-core-flow/specs/expense-categorization/spec.md) and [ADR 8](adr/m1-decisions.md#adr-8-expense-categories) (Decided).
+Source: [specs/expense-categorization/spec.md](../openspec/changes/receiptlens-core-flow/specs/expense-categorization/spec.md) and [ADR 8](adr/0008-expense-categories.md) (Decided).
 
 | ID | Type | Testable Claim | Verification Level & Method | Where It Runs | Success Criterion | Open Decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -204,7 +204,7 @@ Source: [specs/posting-policy/spec.md](../openspec/changes/receiptlens-core-flow
 
 ### 3.7 `human-review` (`REV-01`–`REV-10`, 10 requirements)
 
-Source: [specs/human-review/spec.md](../openspec/changes/receiptlens-core-flow/specs/human-review/spec.md) and [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt).
+Source: [specs/human-review/spec.md](../openspec/changes/receiptlens-core-flow/specs/human-review/spec.md) and [ADR 5](adr/0005-reviewer-authorization.md).
 
 | ID | Type | Testable Claim | Verification Level & Method | Where It Runs | Success Criterion | Open Decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -221,7 +221,7 @@ Source: [specs/human-review/spec.md](../openspec/changes/receiptlens-core-flow/s
 
 ### 3.8 `expense-ledger` (`LED-01`–`LED-16`, 15 requirements; `LED-13` removed)
 
-Source: [specs/expense-ledger/spec.md](../openspec/changes/receiptlens-core-flow/specs/expense-ledger/spec.md) and [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Proposed).
+Source: [specs/expense-ledger/spec.md](../openspec/changes/receiptlens-core-flow/specs/expense-ledger/spec.md) and [Event-Sourced Ledger ADR](adr/0012-event-sourced-ledger.md) (Proposed).
 
 | ID | Type | Testable Claim | Verification Level & Method | Where It Runs | Success Criterion | Open Decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -347,7 +347,7 @@ flowchart TD
    - **L0 type check:** `ExtractionRequest` contains only `(image, media_type)` and `RepairRequest` contains only `(image, media_type, trigger)` where `trigger` carries `FieldPath`s and rule names—no `Amount`, no numeric difference, and no earlier extracted text.
    - **L1 payload inspection:** A recording stub extractor captures every serialized prompt/request sent during `Blind Extraction` and `Repair Attempt` runs and asserts that neither the expected sum, nor the difference, nor prior extracted numbers appear in the request.
    - **Unsupported extractor check (`REP-06`):** Running the pipeline with the `Baseline` (`supports_repair_attempts = False`) asserts 0 `repair()` invocations and clean fallthrough to `Posting Policy`.
-3. **Three separate limits tested independently ([Async ADR §7](adr/asynchronous-receipt-processing.md#7-three-separate-limits)):**
+3. **Three separate limits tested independently ([Async ADR §7](adr/0011-asynchronous-receipt-processing.md#7-three-separate-limits)):**
 
    | Limit | Scope | What L2 Tests Assert |
    | --- | --- | --- |
@@ -405,7 +405,7 @@ Every metric follows the five-part validated claim structure (§1.1). **Hard rul
 
 ### 6.3 `Baseline` Comparison Protocol (`EXT-06`)
 
-Per the P1 brief and [Shared Extractor Interface ADR](adr/shared-extractor-interface.md):
+Per the P1 brief and [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md):
 
 - **`Baseline` definition:** Tesseract OCR + regular expressions implementing the exact same `Extractor` protocol with `declared_fields = {total, receipt_date}` and `supports_repair_attempts = False`.
 - **Behaviour through the pipeline:** Deterministic completion marks all undeclared `Field`s (`line_items`, `subtotal`, `tax`, `service_charge`, `discount`, `other_charge`, `printed_rounding`, `merchant_name`, `currency_marker`) as `Not Extracted`. Unmatched `total` or `receipt_date` is reported as `Unreadable` (`EXT-03`, group decision 2026-12-05).
@@ -496,7 +496,7 @@ Every extractor call emits an OpenTelemetry span carrying:
 
 ## 8. Draft Threshold Contracts & CI Gating Policy (Input to `ADR 7`)
 
-Because `ADR 7` (*Dataset split and thresholds*) is currently `Pending`, the tables below formalize the draft thresholds from [m1-decisions.md — ADR 7](adr/m1-decisions.md#adr-7-dataset-split-and-thresholds) into **Planguage threshold contracts** (Evaluation I §3.2). All numbers are **draft M1 proposals** to be calibrated on `dev` and frozen in `eval/contract.yaml` **before** M2 implementation completes and **before** `test` is scored.
+Because `ADR 7` (*Dataset split and thresholds*) is currently `Pending`, the tables below formalize the draft thresholds from [the ADR 7 draft notes of the M1 register](adr/m1-shared-context.md#adr-7-draft-notes-superseded) into **Planguage threshold contracts** (Evaluation I §3.2). All numbers are **draft M1 proposals** to be calibrated on `dev` and frozen in `eval/contract.yaml` **before** M2 implementation completes and **before** `test` is scored.
 
 ### 8.1 Planguage Threshold Contracts (Draft)
 
@@ -532,12 +532,12 @@ A naive point-estimate gate on a small CI slice (~30 receipts) is a flaky test (
 
 ### 8.3 Thresholds-as-Code Contract ([eval/contract.yaml](../eval/contract.yaml))
 
-The draft M1 evaluation contract is committed in [eval/contract.yaml](../eval/contract.yaml) (referencing [data/manifests/cord_v2_splits.json](../data/manifests/cord_v2_splits.json), `manifest_sha256 = ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062`, `splits_sha256 = 1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f`) and will be frozen to `1.0.0` under `CODEOWNERS` before M2 one-shot `test` scoring. See [ADR 7](adr/dataset-split-and-thresholds.md) for the full rationale.
+The draft M1 evaluation contract is committed in [eval/contract.yaml](../eval/contract.yaml) (referencing [data/manifests/cord_v2_splits.json](../data/manifests/cord_v2_splits.json), `manifest_sha256 = ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062`, `splits_sha256 = 1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f`) and will be frozen to `1.0.0` under `CODEOWNERS` before M2 one-shot `test` scoring. See [ADR 7](adr/0007-dataset-split-and-thresholds.md) for the full rationale.
 
 ```yaml
 # Excerpt from eval/contract.yaml (see full file in repository root)
 version: "0.1-draft"
-adr: "docs/adr/dataset-split-and-thresholds.md"
+adr: "docs/adr/0007-dataset-split-and-thresholds.md"
 dataset:
   manifest: "data/manifests/cord_v2_splits.json"
   manifest_sha256: "ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062"
@@ -581,7 +581,7 @@ metrics:
 
 | Item | Status | Impact on Verification | Owner / Needed Action |
 | --- | --- | --- | --- |
-| **`ADR 7` (Dataset split manifest, checksummed fetch script & draft thresholds)** | Proposed ([dataset-split-and-thresholds.md](adr/dataset-split-and-thresholds.md)) | Offline split manifest & `eval/contract.yaml` committed; awaiting team acceptance, course-staff confirmation of `test_extended`, and M2 online `payload_sha256` pinning | Whole team review; M2 online `dev` fetch |
+| **`ADR 7` (Dataset split manifest, checksummed fetch script & draft thresholds)** | Proposed ([0007-dataset-split-and-thresholds.md](adr/0007-dataset-split-and-thresholds.md)) | Offline split manifest & `eval/contract.yaml` committed; awaiting team acceptance, course-staff confirmation of `test_extended`, and M2 online `payload_sha256` pinning | Whole team review; M2 online `dev` fetch |
 | **`ADR 3` (`Blind Extraction` & `REP-06` target withholding)** | Proposed | Determines whether Arms 2 & 3 exist in §7 and whether `REP-03`–`REP-05` acceptance tests are active | Whole team |
 | **`ADR 4` (`Undated` postings vs. `posted_at`)** | Proposed | Determines `LED-11` test assertions (separate `Undated` count vs. `posted_at` fallback) | Whole team |
 | **`ADR 5` (`Reviewer` authentication mechanism)** | Proposed (likely to change) | Determines concrete auth fixture in `REV-07`, `REV-09`, `LED-10` conformance tests | Whole team |
@@ -600,10 +600,10 @@ metrics:
 - [docs/glossary.md](glossary.md) — Ubiquitous language (`AP-1`–`AP-8`, 16 `Review Reason`s, Avoid lists)
 - [docs/domain-model.md](domain-model.md) — Entities, lifecycle, `INV-1`–`INV-9`, §10 CORD v2 `dev` evidence
 - [docs/analysis/cord_contract_check.py](analysis/cord_contract_check.py) — Deterministic ADR 2 upper-bound verification script (90/100 exact pass on CORD `dev`)
-- [docs/adr/m1-decisions.md](adr/m1-decisions.md) — ADRs 1–16
-- [docs/adr/asynchronous-receipt-processing.md](adr/asynchronous-receipt-processing.md) — Accepted queue, claim guards & shared `Repair Limit`
-- [docs/adr/shared-extractor-interface.md](adr/shared-extractor-interface.md) — Proposed `Extractor` & `RepairCapableExtractor` contracts
-- [docs/adr/event-sourced-ledger.md](adr/event-sourced-ledger.md) — Proposed append-only `Ledger`, locking & `Ledger Position` exports
-- [docs/adr/dataset-split-and-thresholds.md](adr/dataset-split-and-thresholds.md) — Proposed CORD v2 split manifest, sealing policy & draft thresholds (`ADR 7`), with [data/README.md](../data/README.md), [data/fetch_cord.py](../data/fetch_cord.py), and [eval/contract.yaml](../eval/contract.yaml)
+- [docs/adr/README.md](adr/README.md) — Index of ADRs 1–17
+- [docs/adr/0011-asynchronous-receipt-processing.md](adr/0011-asynchronous-receipt-processing.md) — Accepted queue, claim guards & shared `Repair Limit`
+- [docs/adr/0017-shared-extractor-interface.md](adr/0017-shared-extractor-interface.md) — Proposed `Extractor` & `RepairCapableExtractor` contracts
+- [docs/adr/0012-event-sourced-ledger.md](adr/0012-event-sourced-ledger.md) — Proposed append-only `Ledger`, locking & `Ledger Position` exports
+- [docs/adr/0007-dataset-split-and-thresholds.md](adr/0007-dataset-split-and-thresholds.md) — Proposed CORD v2 split manifest, sealing policy & draft thresholds (`ADR 7`), with [data/README.md](../data/README.md), [data/fetch_cord.py](../data/fetch_cord.py), and [eval/contract.yaml](../eval/contract.yaml)
 - OpenSpec change [receiptlens-core-flow](../openspec/changes/receiptlens-core-flow/proposal.md): [design.md](../openspec/changes/receiptlens-core-flow/design.md), [tasks.md](../openspec/changes/receiptlens-core-flow/tasks.md), and all 8 capability specs (`ING`, `EXT`, `VAL`, `REP`, `CAT`, `POL`, `REV`, `LED`)
 - Course notes (referenced in local study copy): Evaluation I (5-part claims, datasheets, Planguage threshold contracts, layered CI `L0`–`L5`, Wilson/bootstrap/McNemar statistics), Evaluation II (PBT, MBT, TDD, mutation & differential testing, protected acceptance suites), and LLM Verification (verification techniques & AI trustworthiness)

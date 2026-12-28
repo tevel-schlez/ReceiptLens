@@ -58,7 +58,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-28 |
 | Start | 13:41 |
-| End | 15:28 |
+| End | 15:32 |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | review follow-up and PR review, with Claude Code |
 
@@ -76,7 +76,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] Finding 2, media type (4640e50): the harness sent every image as JPEG. It now detects JPEG or PNG from the image bytes, and another format stops the run.
 - [x] Finding 3, dataset (b1a6caa): a split with missing or repeated receipts was scored without a warning. Every function of the harness that reads the dataset now refuses it, before a run folder is created or a receipt is sent. The same photo under two different IDs stays allowed, as before.
 - [x] Finding 4, raw output (34097a0): blank text in the state `read` is now rejected, and the code says what `null` means.
-- [x] Updated the [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) only where the fixes made its text incomplete. Tevel owns this file.
+- [x] Updated the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md) only where the fixes made its text incomplete. Tevel owns this file.
 - [x] Checked the open data with the new code: all 600 receipts are JPEG, and `dev_validation` and `dev_train` are complete without repeated receipts. Both saved Baseline runs still load, and they hold no blank text. No Baseline and no gold-label run was repeated, and no sealed split was read.
 - [x] Merged PR 1 into PR 2 locally (2c15ded). Three test files of PR 2 needed a small change, because the made-up images now start like a real JPEG.
 - [x] Results: PR 1 has 322 passing tests and PR 2 has 1054. Strict pyright reports 0 errors and `openspec validate --strict` passes on both.
@@ -96,6 +96,10 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] After Shay approved the text: posted the [approving review](https://github.com/tevel-schlez/ReceiptLens/pull/22#pullrequestreview-6531032297) of PR #22.
 - [x] PR #22 is merged into `main` with a merge commit (f449e5f). Shay merged it. Roni and Aviel did not review it.
 - [x] The merge closed issue #18, because the issue was linked to the PR. It was reopened right away, since most of its tasks are still open.
+- [x] Merged `main` (f449e5f) into the PR 2 branch. This journal and the improvement log conflicted, and the entries of both sides were kept.
+- [x] Updated the 31 links to the new ADR files. Each one was checked against the ADR and the section that its sentence is about. In older entries only the link targets changed.
+- [x] Checks on the merged branch: all 1054 tests pass, strict pyright reports 0 errors and `openspec validate --strict` passes. No relative link outside `history/` broke because of the merge. The diff of PR 2 against `main` contains no file of another owner.
+- [x] Updated the draft description of PR 2 for the merged PRs, the new ADR names and the test count. It is not published, because PR 2 is not opened yet.
 
 #### Blockers / Decisions
 
@@ -112,9 +116,121 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Task | Owner | Target date |
 | --- | --- | --- |
 | Check whether Tevel's VLM extractor has a working version, and finish PR 2 as decided above | Shay Hahiashvili | 2026-12-29 |
-| Merge `main`, which now has PR #22, into the PR 2 branch, resolve the two conflicts and update the 31 links | Shay Hahiashvili | Not set |
 | Tell Aviel about the line endings behind the pinned manifest hash, before the contract is frozen | Shay Hahiashvili | Not set |
 | The open tasks in the entry of 2026-12-26 stay open, except the merge of PR 1, which is done | See there | See there |
+
+### 2026-12-28 — ADR Restructuring and Reference Alignment (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 14:18 (Asia/Jerusalem) |
+| End | 14:40 (Asia/Jerusalem) |
+| Members | Tevel Schlezinger (absent: Roni Ostrovsky, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+| Related | Issue #18; M1 grader feedback F5 (ADR structure) and F1 (journal) |
+
+#### Planned
+
+Objectives, recorded before the work started:
+
+- Split the combined ADR document into individual standalone ADRs.
+- Resolve duplicate ADR numbering.
+- Update the ADR index.
+- Repair affected repository references.
+- Preserve all existing decisions, statuses, alternatives, open questions and evidence.
+- Preserve the architectural updates introduced by PR #21.
+
+Initial repository state:
+
+- Branch `18-m2-build-the-ai-extraction-component-and-decide-the-open-adrs`, commit `7c3cf33de380cd0ac08d20f029fa4e1945557857` (the merge of PR #21), clean working tree.
+
+Constraints given by Tevel in the task prompt:
+
+- Documentation restructuring only. No new or changed architectural decisions, statuses, thresholds, requirements or implementation; no provider, model, Repair Limit or switching-policy choice.
+- The only authorised identifier change is ADR 17 for the Shared Extractor Interface, which resolves its collision with ADR 9.
+- Contradictions, unclear owners or statuses, and ambiguous links are reported to Tevel, not resolved by the agent.
+- No invented dates, authors, agreements, evidence or personal reflections.
+- Previous journal entries, raw session exports and committed evaluation evidence stay unchanged.
+- The restructuring plan needs Tevel's approval before any file is moved. No commit, push, pull request, merge or branch change without explicit approval.
+
+Initial verification plan:
+
+- Structure: one file per ADR, unique numbers, `NNNN-kebab-title.md` names, and an index that matches the files.
+- Content: compare the original ADR text with the restructured files, including statuses, alternatives, open questions and measurements.
+- References: check relative Markdown links and heading anchors, and search for the old filenames and the old ADR 9 references.
+- Commands: `git status`, `git diff --check`, `git diff --stat`, `openspec validate receiptlens-core-flow --strict`, and, where practical, `uv run pytest` and `uv run pyright`.
+
+#### Session log
+
+- 14:18 — Session started. This entry was created before the ADR files were read or changed.
+- 14:22 — Read the repository, issue #18 and PR #21, and prepared the restructuring plan. No ADR file has been changed yet.
+  - PR #21 is present: `HEAD` is its merge commit.
+  - Checks before any restructuring: 514 relative Markdown links outside `history/` checked, none broken; `openspec validate receiptlens-core-flow --strict` valid; `uv run pytest` 322 passed; `uv run pyright` 0 errors.
+  - Found: `data/manifests/cord_v2_splits.json` names the old ADR 7 path, but [eval/contract.yaml](../eval/contract.yaml) pins the hash of that file, so changing the path would invalidate the pinned value.
+  - Found: earlier journal entries contain 27 links to ADR files that will move, and this session may not modify earlier entries.
+  - Integration risks: Shay's branch for the second PR of #17 and Roni's branch `m1_feedback_fixes` (#20) both contain links to the old ADR filenames.
+- Tevel approved the plan with clarifications:
+  - Approved: the 17-file mapping, the title format, ADR 17 for the Shared Extractor Interface, `m1-shared-context.md` as a supporting document, and the proposed reference targets.
+  - Earlier journal entries: link targets may change, nothing else.
+  - `cord_v2_splits.json` and its pinned hash stay unchanged, as a known exception for Aviel. The path in `eval/contract.yaml` may change.
+  - Owners: `Not documented` for ADRs 1, 2 and 8, and the owners in the M2 issues for the others. The agent had offered to list Tevel for these three, or to write `Not documented`.
+  - Contradictions stay unresolved and are reported.
+- Deviation from the original constraints, approved by Tevel: 27 link targets in earlier entries were updated as part of this migration. A comparison with commit `7c3cf33` shows that the rest of their text is identical.
+- Problem found and fixed: the migration script redirected 5 in-page links (`#open-points`, `#alternatives`) in ADRs 7, 11 and 16 to sections of the same name in ADR 1. The link check did not notice, because the targets existed. The review of the diff did. All in-page links of the five renamed files were then compared with the originals and are identical.
+- 14:38 — Restructuring and checks finished. Waiting for Tevel's review.
+- Tevel reviewed the report and asked for final checks before the commit: stage all changes, check the complete staged diff, and record the wrong in-page links in the improvement log.
+- The wrong links are recorded as [E15](improvement-log.md). The number continues after E14, because Shay's unmerged branch already uses E5 to E14.
+- 14:40 — Final checks finished and all changes staged. The commit waits for Tevel's final approval.
+
+#### Achieved
+
+- [x] Every ADR has its own file and a unique number (ADRs 1 to 17). ADR 17 is the Shared Extractor Interface, and ADR 9 is only the provider and model.
+  - Renamed: ADRs 7, 11, 12, 16 and 17.
+  - Extracted from `m1-decisions.md`: ADRs 1 to 6 and 8, and the pending ADRs 9, 10, 13, 14 and 15.
+- [x] Created [m1-shared-context.md](adr/m1-shared-context.md) for the shared and historical content, and removed `m1-decisions.md` after checking that each of its 566 non-empty lines has a new place.
+- [x] Rebuilt the [ADR index](adr/README.md) with the existing statuses.
+- [x] Repaired 178 links and 8 plain-text paths in 21 files, not counting the index and the text extracted from the register. They include [CODEOWNERS](../.github/CODEOWNERS), the `adr` path in [eval/contract.yaml](../eval/contract.yaml) and two docstrings.
+- [x] Recorded the wrong in-page links and their correction in the [improvement log](improvement-log.md) (E15).
+- [ ] Commit — not done: waits for Tevel's final approval.
+
+Verification results:
+
+| Check | Result |
+| --- | --- |
+| Relative Markdown links and anchors outside `history/` | None broken |
+| `openspec validate receiptlens-core-flow --strict` | Valid |
+| `uv run pytest` | 322 passed |
+| `uv run pyright` | 0 errors |
+| `python data/fetch_cord.py --verify-manifest` | OK, manifest unchanged |
+| `git diff --cached --check`, with the 13 new files staged | Clean |
+
+#### Blockers / Decisions
+
+- No architectural decision, status, threshold or requirement was changed.
+- Known exception: the `adr` field of `data/manifests/cord_v2_splits.json` still has the old path. It has to change together with the pinned hash, under Aviel's review.
+- Contradictions found and left as they are:
+  - [verifiability.md](verifiability.md) calls ADRs 3 to 7, ADR 12 and the Shared Extractor Interface ADR Proposed or Pending, but they are Accepted (Aviel).
+  - `design.md` says that no stack is chosen (Roni), and ADR 11 says that ADR 16 still has to decide the rest of the stack (Tevel), but ADR 16 is Accepted for the Python part.
+  - "Dev" is 100 receipts in the glossary and 600 in ADR 7 (Aviel and Roni).
+  - ADRs 14 and 15 are Pending here, but the unmerged branch `m1_feedback_fixes` records positions on them (Roni).
+- Integration risk: the branches of Shay (second PR of #17) and Roni (#20) add links to the old filenames. Git does not report these as conflicts. In a trial merge in a separate clone, 30 links break with Shay's branch and 4 with Roni's. The improvement log will also need a manual merge with Shay's branch, because both add entries at the top.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Approve the staged changes and this entry, then commit | Tevel Schlezinger | TODO (Tevel) |
+| Export the session to `history/` and link it here | Tevel Schlezinger | TODO (Tevel) |
+| Update the old ADR links in the branch of the second PR | Shay Hahiashvili | TODO (Tevel) |
+| Update the old ADR links in `m1_feedback_fixes` | Roni Ostrovsky | TODO (Tevel) |
+| Update the ADR path in the split manifest together with the pinned hash | Aviel Pertsovsky | TODO (Tevel) |
+
+Commit: TODO, after the final approval.
+
+Session export: TODO (Tevel).
+
+Personal observations and reflections: TODO (Tevel).
 
 ### 2026-12-26 — PR 2: documentation commits and the shared harness (#17)
 
@@ -134,26 +250,26 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 #### Achieved
 
-- [x] Committed the documents locally: the README and [ADR 16](adr/stack.md) (abf2640), the glossary and the domain model (c990d21), the session history of 2026-12-25 (3932811), E10, E11 and the first versions (6529c5d), the Baseline README (966a616) and the journal (d7da69e).
+- [x] Committed the documents locally: the README and [ADR 16](adr/0016-technology-stack.md) (abf2640), the glossary and the domain model (c990d21), the session history of 2026-12-25 (3932811), E10, E11 and the first versions (6529c5d), the Baseline README (966a616) and the journal (d7da69e).
 - [x] Corrected three statements before these commits. The README and the glossary no longer say or imply that the new text of ADR 5 is in the ADR. The glossary entry [Voided Line Item](glossary.md#voided-line-item) now also names a Not Extracted amount, as POL-04 and the code do.
 - [x] Merged PR 1 (ee364fd) into PR 2 (3f33851). The merge had 23 conflict blocks, all in `eval/harness.py` and `eval/test_harness.py`.
 - [x] Took over the harness of PR 1 unchanged, and moved the M2 metrics of PR 2 to [eval/metrics.py](../eval/metrics.py) (5784574). One command still runs an extractor and calculates every metric. The Baseline lists the receipts it has seen in `SEEN`, so the harness needs no Baseline code.
 - [x] Checked the result: 957 tests pass, strict pyright reports 0 errors, and `openspec validate --strict` passes. For both saved Baseline runs, the old and the new code give the same Auto-post and overall coverage figures. No Baseline was run again, field-level F1 was not calculated again, and no sealed split was read.
 - [x] Fixed a bug in the M2 metrics, test first (6e6e5e0). The metrics of a saved run counted the age of a receipt from the day of the calculation, not from the day of the run ([improvement log, E12](improvement-log.md)). The Auto-post figures of both saved Baseline runs did not change. 958 tests pass.
-- [x] Added Shay's four additions to [ADR 2](adr/m1-decisions.md#additions-of-2026-12-25), marked as waiting for the group's validation, and the group's decisions on confirming a Receipt to [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) (3baf54c). The group approved those decisions, not the new text of ADR 5. The ADR index, the README and the glossary say the same.
-- [x] Added Shay's reasons for the settings in [ADR 4](adr/m1-decisions.md#maximum-receipt-age) and [ADR 6](adr/m1-decisions.md#default-currency) (4c2170c). No setting changed.
+- [x] Added Shay's four additions to [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md#additions-of-2026-12-25), marked as waiting for the group's validation, and the group's decisions on confirming a Receipt to [ADR 5](adr/0005-reviewer-authorization.md) (3baf54c). The group approved those decisions, not the new text of ADR 5. The ADR index, the README and the glossary say the same.
+- [x] Added Shay's reasons for the settings in [ADR 4](adr/0004-missing-or-invalid-dates.md#maximum-receipt-age) and [ADR 6](adr/0006-currency-and-amount-normalisation.md#default-currency) (4c2170c). No setting changed.
 - [x] Sent the request: the team was asked in the group chat to review and approve ADR 2, ADR 5 and ADR 16. This records only the request, not an approval.
 - [x] Wrote the [M2 reflection](reflections/m2-shay.md) and the two open answers to "What I believed that was wrong" in the entry of 2026-12-25. Shay gave the answers in Hebrew. Claude translated and edited them, and added facts from the records. Parts 1 and 6 of the reflection are updated at the end of M2.
 - [ ] PR 2: the branch is now on GitHub (8ba8264). No PR is open for it yet. It opens after PR 1 is merged into `main`.
 - [x] The group approved ADR 2, with the four additions, and ADR 5 in the group chat. Both are now Accepted in the ADRs, the ADR index, the README, the glossary and the domain model.
-- [ ] The group's decision on [ADR 16](adr/stack.md) — still open, so ADR 16 stays Proposed.
+- [ ] The group's decision on [ADR 16](adr/0016-technology-stack.md) — still open, so ADR 16 stays Proposed.
 - [x] Marked the other approved ADRs as Accepted: ADR 3, ADR 4, ADR 7, ADR 12 and the Shared Extractor Interface ADR, in the ADRs, the ADR index, the README, the glossary, the domain model and the specs. Their own open questions stay open. Committed locally in PR 2 (00324bc, 436ee43, 35fcac6 and 68aaba5, together with ADR 2 and ADR 5).
 - [x] Moved `ExpenseCategory` to its own file (64a55a3), and added the missing test for a passing line beside an `uncheckable` one in the Line Rule (630f48a). PR 2: 959 tests pass, and strict pyright reports 0 errors.
 - [x] Brought PR 1 up to date with the approvals, the arithmetic fixes and the Expense Categories, in seven commits (86d4376, dea7557, 863db15, 6146176, 4c34df8, 3f48283 and ec3f4bc). The two spec commits (dea7557 and 3f48283) are marked as pending Roni's review. 227 tests pass. Shay approved the push, and [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21) now ends at `ec3f4bc`.
 - [x] Updated GitHub after Shay approved the exact texts: the description of PR #21, a [comment](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8092709093) to Tevel, Roni and Aviel that updates the three review requests, a note at the top of each old request, and the status lines of [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17). PR #21 is open, and nobody has reviewed it yet.
 - [x] Compared Roni's new branch `m1_feedback_fixes` (cfaac25) with PR 1. They conflict in 7 files: this journal, `design.md` and five specs. In a trial merge in a scratch copy, 22 conflict blocks were resolved, and `openspec validate --strict` passes. Nothing was merged, and Roni's branch was not changed.
 - [x] Exported the session in three files: [export 02](../history/2026-12-26-shay-m2-pr2-02.md) (10:44 to 11:08), [export 03](../history/2026-12-26-shay-m2-pr2-03.md) (01:01 to 01:06, and 11:10 to 14:23) and [export 04](../history/2026-12-26-shay-m2-pr2-04.md) (14:30 to 16:59). `/export` returned only the end of the session, so a script built exports 03 and 04 from the local session log. Long tool output is shortened. Private details and some messages are left out, and the files mark each place. Only the closing step of the session comes after export 04.
-- [x] The group approved [ADR 16](adr/stack.md) later the same day, and Shay confirmed it. ADR 16 is now Accepted in the ADR, the ADR index, the M1 register and the README. This closes the line above that calls it open. `design.md` and the asynchronous processing ADR keep their old wording about the stack, because they belong to Roni and Tevel.
+- [x] The group approved [ADR 16](adr/0016-technology-stack.md) later the same day, and Shay confirmed it. ADR 16 is now Accepted in the ADR, the ADR index, the M1 register and the README. This closes the line above that calls it open. `design.md` and the asynchronous processing ADR keep their old wording about the stack, because they belong to Roni and Tevel.
 - [x] Committed the ADR 16 change in PR 1 (a4b446e) and PR 2 (5bceb98). Shay approved the push of PR 1, so PR #21 now ends at `a4b446e`. Its description, the comment of 26 December and #17 now say that ADR 16 is Accepted.
 - [x] Sent the request: Shay asked the team in the group chat to review PR 1 ([#21](https://github.com/tevel-schlez/ReceiptLens/pull/21)). This records only the request. Nobody has reviewed it yet.
 
@@ -179,11 +295,11 @@ After Claude explained the mistake in the third answer, Shay answered it again: 
 - Decision (group, confirmed by Shay): every ADR that was presented for approval is approved, except ADR 16. ADR 6 was accepted on 2026-12-25, and ADR 2, ADR 3, ADR 4, ADR 5, ADR 7, ADR 12 and the Shared Extractor Interface ADR on 2026-12-26. The replies are in the group chat. Who replied, and when, is not recorded here yet.
 - Decision (Shay): PR 2 is prepared but not opened until its order with PR 1 and Roni's branch is clear. The [verification plan](verifiability.md) stays with Aviel.
 - Blocker: Roni's branch and PR 1 change the same OpenSpec files, so one has to be merged before the other is adapted.
-- Open question for Roni and Tevel: Roni's branch deletes a Receipt's image after a retention period (ING-10, ADR 14), but the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md) stores identical images once. Deleting the original's image would also delete the image of a Duplicate that still Needs Review. The coding agent found this in the comparison.
+- Open question for Roni and Tevel: Roni's branch deletes a Receipt's image after a retention period (ING-10, ADR 14), but the [asynchronous processing ADR](adr/0011-asynchronous-receipt-processing.md) stores identical images once. Deleting the original's image would also delete the image of a Duplicate that still Needs Review. The coding agent found this in the comparison.
 - Decision (group, confirmed by Shay): ADR 16 is approved. This replaces the lines above that keep it open. Only the Python part is decided: one uv workspace with `services/core/` and `services/ai/`. The web front end, the event store and the object store stay open. Who replied, and when, is not recorded here yet.
 - Decision (group, confirmed by Shay): all four members approved in the group chat. Every presented ADR except ADR 16 was approved by 13:05 on 2026-12-26, and ADR 16 by 14:56. These are the times when Shay reported the approvals, not the times of the replies. ADR 6 was already accepted on 2026-12-25. This adds what the two lines above leave open about who replied and when.
 - Decision (Roni and Shay): every Receipt keeps its own stored copy of the image, even when two uploads are identical. Deleting one Receipt's image (ING-10) then never removes the image of another Receipt. Duplicate detection by content hash does not change. This answers the open question above. Tevel's agreement is still open, and the asynchronous processing ADR and ING-10 are not changed yet.
-- Decision (Tevel, confirmed by Shay): Tevel agreed that every Receipt keeps its own stored copy of the image. This closes the line above that leaves Tevel's agreement open. Step 3 of the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md) still has to change, and Tevel owns that file.
+- Decision (Tevel, confirmed by Shay): Tevel agreed that every Receipt keeps its own stored copy of the image. This closes the line above that leaves Tevel's agreement open. Step 3 of the [asynchronous processing ADR](adr/0011-asynchronous-receipt-processing.md) still has to change, and Tevel owns that file.
 - Decision (Shay), made before the final count: for Shay's M1 commitment, "fewer" means the number of alignment-only PRs, not their share of all PRs. At the end, the total number of PRs is also written next to it. This answers what the entry of 2026-12-25 leaves open.
 
 #### Next
@@ -196,7 +312,7 @@ After Claude explained the mistake in the third answer, Shay answered it again: 
 | Decide who builds the majority-class and keyword baselines for the Expense Category | The team | Not set |
 | Hold the handoff with Roni: the review of the spec changes, the order of PR 1 and Roni's branch, and the glossary and domain model | Shay Hahiashvili | Not set |
 | Tell Aviel that the verification plan counts 16 Review Reasons and that there are 18 | Shay Hahiashvili | Not set |
-| Update step 3 of the [asynchronous processing ADR](adr/asynchronous-receipt-processing.md), which stores identical images once | Tevel Schlezinger | Not set |
+| Update step 3 of the [asynchronous processing ADR](adr/0011-asynchronous-receipt-processing.md), which stores identical images once | Tevel Schlezinger | Not set |
 | Add a sentence to ING-10: every Receipt has its own stored copy of the image | Roni Ostrovsky | Not set |
 | The coordination tasks in the entry of 2026-12-25 stay open | Shay Hahiashvili | See there |
 
@@ -376,7 +492,7 @@ The M1 count is judged by PR titles. Left open by Shay: whether "fewer" means th
   - One check on 20 other `dev_train` photos after everything was fixed: 10 correct, 5 wrong, 5 not found. Most of the failures are OCR errors. The rules were not changed afterwards.
 - [x] Built the harness for Total Exact Match (c580676), tested only on made-up receipts: [eval/harness.py](../eval/harness.py). It saves every prediction before it opens a label, and it refuses sealed splits.
 - [x] Ran the frozen Baseline once on `dev_validation`, after committing Shay's prediction (f01e161): 48 of 100 receipts covered (48%); Total Exact Match 48 of 98 (49.0%). The run was not repeated.
-- [x] Closed [ADR 6](adr/m1-decisions.md#adr-6-currency-and-amount-normalisation) locally: it is now Accepted, and the ADR index, the README and the verification plan say so. Committed locally (e50daa7), except the verification plan. The committed files are part of PR 2, not PR 1. The verification plan is in neither, because Aviel owns it.
+- [x] Closed [ADR 6](adr/0006-currency-and-amount-normalisation.md) locally: it is now Accepted, and the ADR index, the README and the verification plan say so. Committed locally (e50daa7), except the verification plan. The committed files are part of PR 2, not PR 1. The verification plan is in neither, because Aviel owns it.
 - [x] Fixed the rounding of negative halves in the Line Rule (VAL-10, details below). Seven regression cases were added first: 4 failed on the old code. After the fix all 128 Core tests pass, and strict pyright reports 0 errors. Committed locally (d762f34).
 - [x] Implemented VAL-03 to VAL-06 in the Core, tests first: [receipt_checks.py](../services/core/src/receiptlens_core/receipt_checks.py). Every value that is not decided is a setting without a default. The currency and date decisions below are included. The test results are below. Committed locally (d762f34).
 - [x] Wrote the matching changes to the OpenSpec change, ADR 4, ADR 6, the README, the glossary and the verification plan. The two rules the group agreed on are recorded as decided. Shay's other rules are marked as not confirmed by the group. The reviews by Tevel, Roni and Aviel are still open. ADR 4, ADR 6 and the README are committed locally (e50daa7), and so is the OpenSpec change (942276e). The glossary is committed locally (c990d21). The verification plan is not part of PR 2, because Aviel owns it.
@@ -404,18 +520,18 @@ The M1 count is judged by PR titles. Left open by Shay: whether "fewer" means th
 - [x] Updated the [glossary](glossary.md#reviewer), the [domain model](domain-model.md) and the README for the decisions of ADR 5 that the group approved, and proposed the term [Rejection Reason](glossary.md#rejection-reason). ADR 5 stays Proposed, and REV-06 is not changed. The glossary and the domain model are committed locally (c990d21). On 2026-12-26 the ADR 5 row of the README went back to the committed ADR text, because the new text of ADR 5 is not committed.
 - [x] Added the five breakdowns of POL-09 and [§6.2 of the verification plan](verifiability.md) to the harness, tests first: Auto-post Coverage, Auto-post Precision and Total Exact Match by Tax Treatment, Repair Source, Repair Classification, Review Reason and Expense Category, and the F1 of every Expense Category. The first version had only three of them. Shay asked for all five to be checked, and the last two were added before the commit. Precision now also checks the Expense Category where it is labelled, as the [glossary](glossary.md#auto-post-precision) defines it. The Baseline's saved Auto-post figures stay the same (`ce7bed4`).
 - [x] The harness now also saves the hash of every input image, and what a model was sent, with its sampling parameters. For the second part `Provenance` has a new optional field, `context`. The Baseline sends nothing to a model, so it leaves the field empty. The saved runs are not changed. Committed locally (3861955).
-- [x] Documented the default currency in [ADR 6](adr/m1-decisions.md#default-currency) and its summaries, and proposed the term [Default Currency](glossary.md#default-currency). ADR 6 is committed locally (e50daa7), and so is the glossary term (c990d21).
-- [x] Documented that ambiguous markers have no configured meaning ([ADR 6](adr/m1-decisions.md#meanings-of-ambiguous-markers)), and fixed one case where the code did not follow this, tests first ([improvement log, E8](improvement-log.md)). The fix is committed locally (f17d5bf), and so is the text of ADR 6 (e50daa7).
-- [x] Measured the labelled totals of the 600 open receipts, and documented the Plausible Ranges in [ADR 6](adr/m1-decisions.md#plausible-range-bounds). Committed locally (e50daa7).
-- [x] Documented the day and month order in [ADR 4](adr/m1-decisions.md#day-and-month-order). The Core and VAL-06 already work this way, so neither is changed. Committed locally (e50daa7).
-- [x] Compared a maximum receipt age of 364 and 365 days with the date function of the Core, and documented the decision and its limitation in [ADR 4](adr/m1-decisions.md#maximum-receipt-age). Committed locally (e50daa7).
+- [x] Documented the default currency in [ADR 6](adr/0006-currency-and-amount-normalisation.md#default-currency) and its summaries, and proposed the term [Default Currency](glossary.md#default-currency). ADR 6 is committed locally (e50daa7), and so is the glossary term (c990d21).
+- [x] Documented that ambiguous markers have no configured meaning ([ADR 6](adr/0006-currency-and-amount-normalisation.md#meanings-of-ambiguous-markers)), and fixed one case where the code did not follow this, tests first ([improvement log, E8](improvement-log.md)). The fix is committed locally (f17d5bf), and so is the text of ADR 6 (e50daa7).
+- [x] Measured the labelled totals of the 600 open receipts, and documented the Plausible Ranges in [ADR 6](adr/0006-currency-and-amount-normalisation.md#plausible-range-bounds). Committed locally (e50daa7).
+- [x] Documented the day and month order in [ADR 4](adr/0004-missing-or-invalid-dates.md#day-and-month-order). The Core and VAL-06 already work this way, so neither is changed. Committed locally (e50daa7).
+- [x] Compared a maximum receipt age of 364 and 365 days with the date function of the Core, and documented the decision and its limitation in [ADR 4](adr/0004-missing-or-invalid-dates.md#maximum-receipt-age). Committed locally (e50daa7).
 - [x] Implemented the five settings together, tests first, as `INITIAL_SETTINGS` in [receipt_checks.py](../services/core/src/receiptlens_core/receipt_checks.py). The harness now uses them instead of made-up values, and the Baseline's saved Auto-post figures stay the same. Committed locally (6433bc3).
 - [x] Added two entries to the [improvement log](improvement-log.md) (E6 and E7), and a section on who wrote the Baseline's patterns to [m2-first-versions.md](m2-first-versions.md). Committed locally (ebe4f26).
 - [x] Implemented field-level F1 as the verification plan (§6.2) defines it, tests first and on made-up receipts only: [field_f1.py](../eval/field_f1.py). Proposed a [glossary entry](glossary.md#field-level-f1). Aviel's review is open. The code is committed locally (f78ee28). The glossary entry is committed locally (2ab5d9f).
 - [x] Calculated field-level F1 once for both Baseline versions from the saved outputs, after committing Claude's and Shay's predictions (09b5530): 9.6% and 10.0%. It is reported beside Donut's published 84.1% (F8) in the [Baseline README](../eval/baseline/README.md#field-level-f1). Committed locally (ebe4f26).
 - [x] Searched the saved OCR text of both Baseline runs for personal data, before any push. No name, address, email or card number was found. One Merchant's phone number and one voucher number are in the text, and both can be seen in the public CORD photos. Details are in the [datasheet](../eval/datasheet.md#2-composition).
 - [ ] First version of the Baseline regex written by Shay without an agent, as [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17) asks — met only in part. Shay formulated the rules of version 1 with ChatGPT's help, and the coding agent wrote its patterns and tests. Shay later reviewed the failures with the agent and wrote the new label pattern of version 2 ([m2-first-versions.md](m2-first-versions.md)).
-- [x] Corrected the "8 tax-inclusive" claim in the [improvement log](improvement-log.md) (E9, and a note in E1) and in [m1-decisions.md](adr/m1-decisions.md#evidence-and-its-limits). Tax-inclusive line prices explain 2 receipts, not 8. The numbers come from the saved gold-label run and the labels. The M1 script was not run again, because Shay did not approve that. Committed locally (f935fdc).
+- [x] Corrected the "8 tax-inclusive" claim in the [improvement log](improvement-log.md) (E9, and a note in E1) and in [m1-decisions.md](adr/m1-shared-context.md#evidence-and-its-limits). Tax-inclusive line prices explain 2 receipts, not 8. The numbers come from the saved gold-label run and the labels. The M1 script was not run again, because Shay did not approve that. Committed locally (f935fdc).
 - [x] Corrected the explanation of the two receipts that miss by 1 rupiah in ADR 2, the [domain model](domain-model.md#10-evidence-from-cord-v2-dev-labels) and E9. Only one of them has a tax-inclusive line price. Committed locally (8032a61).
 - [x] Shay found three wrong attributions while reviewing the ADR texts: one in ADR 4, one in ADR 6 and one in the draft of ADR 5. All three were corrected, those in ADR 4 and ADR 6 before their commit ([improvement log, E10](improvement-log.md)).
 - [x] Removed the `policy` marks from the [Posting Policy tests](../services/core/tests/test_posting_policy.py). All 93 marked tests pass as normal tests, and no test case was removed. Committed locally (e740893).
@@ -424,12 +540,12 @@ The M1 count is judged by PR titles. Left open by Shay: whether "fewer" means th
 - [x] Updated REV-07 for the decisions of ADR 5 that the group approved: these actions are only in the GUI, with an individual user account. Shay owns this change ([#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)). `openspec validate receiptlens-core-flow --strict` passes. Committed locally (942276e).
 - [x] Updated the [README](../README.md) for Milestone 2: the status, ADR 16, the layout, which scripts need the core package, how to run the harness, and the areas of the members. Committed locally (abf2640), without the example command for the harness, because the integration of PR 1 changes it.
 - [x] Implemented Shay's decision on the Total Rule for a receipt that prints neither a subtotal nor Line Items, tests first (decision below; [improvement log, E11](improvement-log.md)). It changes VAL-12, POL-04, ADR 2, `design.md`, `proposal.md`, the glossary and the domain model. There are now 18 Review Reasons. The OpenSpec change (942276e) and the code (dfbac54) are committed locally. So are the glossary and the domain model (c990d21) and E11 (6529c5d). The new text of ADR 2 is not committed.
-- [x] Narrowed the changes in Roni's and Tevel's files to what #17 needs. The proposed exception for a lost date is no longer in ADR 3 and REP-08, and stays only in this entry. The new text of [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) is now in the ADR file, and the separate draft was removed. ADR 5 and ADR 16 stay Proposed. Both owners' reviews are open. The OpenSpec part is committed locally (942276e). The ADR part is not committed: on 2026-12-26 Shay left the changes to ADR 2, ADR 5 and the ADR index out of the commits, for Tevel.
+- [x] Narrowed the changes in Roni's and Tevel's files to what #17 needs. The proposed exception for a lost date is no longer in ADR 3 and REP-08, and stays only in this entry. The new text of [ADR 5](adr/0005-reviewer-authorization.md) is now in the ADR file, and the separate draft was removed. ADR 5 and ADR 16 stay Proposed. Both owners' reviews are open. The OpenSpec part is committed locally (942276e). The ADR part is not committed: on 2026-12-26 Shay left the changes to ADR 2, ADR 5 and the ADR index out of the commits, for Tevel.
 - [x] Opened [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21) (PR 1) from commit d976560, where it was frozen at first, after Shay approved its description and the review requests to Roni, Tevel and Aviel.
 - [x] Added the shared evaluation harness to PR 1, after Shay approved its scope and the reviewed diff (ee364fd). The commit contains `eval/harness.py`, `eval/test_harness.py`, the guide `eval/README.md`, the glossary entry Held-out Set and the test settings in `pyproject.toml`. An extractor is added as its own module, without a change in `harness.py`. Verified at this commit: 199 tests pass and strict pyright is clean in a fresh clone, and `openspec validate receiptlens-core-flow --strict` passes. PR 1's version of the harness was tested only on made-up receipts. The Baseline runs on real receipts in this entry used the separate version of `eval/harness.py` in PR 2.
 - [x] Pushed PR 1 and updated the title and description of PR #21. The published HEAD is `ee364fd7e98da770a1884c73a7a038980f1180b7`. The PR is open and not merged. No new reviews were requested, and nobody has reviewed it yet. At the end of this session PR 2 was at `dfbac545b520fdcc5bb052676ae7289d8b0cc929`, not pushed.
 - [x] Prepared the questions of the [M2 reflection](reflections/m2-shay.md). Shay writes the answers. Not committed yet.
-- [x] Wrote [ADR 16 (stack)](adr/stack.md) and linked it from the ADR index and the M1 register. It stays Proposed, because the group has not explicitly approved it. The web front end stays open. The ADR is committed locally (abf2640). The two links are not, because they are in Tevel's files.
+- [x] Wrote [ADR 16 (stack)](adr/0016-technology-stack.md) and linked it from the ADR index and the M1 register. It stays Proposed, because the group has not explicitly approved it. The web front end stays open. The ADR is committed locally (abf2640). The two links are not, because they are in Tevel's files.
 - [x] Exported this session to [history/2026-12-25-shay-m2-core-00-index.md](../history/2026-12-25-shay-m2-core-00-index.md) and its three parts. A script generated them from the local session log, because `/export` returned only the end of the session. All messages from Shay and all texts from Claude are there. Two of Shay's messages have one redaction each: the path of a private file in U001 and the name of an unrelated project in U022. The same path is redacted in the 24 tool calls that read the file, and the file's text is omitted from their results. Long tool input and output is shortened. Every redaction and omission is marked, including the others in tool calls. Most of Claude's internal reasoning is missing, because the log does not record it. These files replace an earlier partial export.
 
 #### Blockers / Decisions
@@ -462,7 +578,7 @@ The M1 count is judged by PR titles. Left open by Shay: whether "fewer" means th
 
 > Baseline scope: only the total and the receipt date. My reason: it matches the decisions we already made in M1. If it doesn't work out, we will update the documents accordingly.
 
-This keeps the Declared Fields in the [glossary](glossary.md#baseline) and the [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) as they are. CORD has no date labels, so only the total can be scored on it. Left open by Shay: which result would lead to adding the subtotal, tax and service charge.
+This keeps the Declared Fields in the [glossary](glossary.md#baseline) and the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md) as they are. CORD has no date labels, so only the total can be scored on it. Left open by Shay: which result would lead to adding the subtotal, tax and service charge.
 
 **Decisions of 2026-12-25: how the Baseline is built** (Shay).
 
@@ -499,7 +615,7 @@ The agent added three weak labels that are not in Shay's list, `TL`, `DUE` and `
 
 **Decision of 2026-12-25: rounding, temporary** (Shay). IDR has 0 decimal places, and a fractional amount is rounded to the nearest whole rupiah, half up: `Rp 5272.73` becomes 5273. The rounding rule is a temporary working default, and ADR 6 remains open until Shay reviews the measurement results and makes the final decision.
 
-**Decision of 2026-12-25: 0 decimal places for IDR, final** (Shay, after the measurement). It replaces the temporary rule above; the rounding stays the same. Reason: only 5 of 600 receipts contained meaningful fractional amounts, and 2 decimal places produced no improvement in the validation results. The number of decimal places stays a per-currency setting (VAL-02). The agent gave both options without a recommendation. Recorded in [ADR 6](adr/m1-decisions.md#adr-6-currency-and-amount-normalisation), whose other open points (default currency, symbol meanings, Plausible Range) remain.
+**Decision of 2026-12-25: 0 decimal places for IDR, final** (Shay, after the measurement). It replaces the temporary rule above; the rounding stays the same. Reason: only 5 of 600 receipts contained meaningful fractional amounts, and 2 decimal places produced no improvement in the validation results. The number of decimal places stays a per-currency setting (VAL-02). The agent gave both options without a recommendation. Recorded in [ADR 6](adr/0006-currency-and-amount-normalisation.md), whose other open points (default currency, symbol meanings, Plausible Range) remain.
 
 **Decisions of 2026-12-25: arithmetic rules and amounts** (Shay).
 
@@ -562,7 +678,7 @@ To follow the same decision, the coding agent also made one letter directly befo
 
 > A date containing a two-digit year (for example, 25/5/23) is considered unreadable. Do not infer the century; return missing_date.
 
-They are recorded in [ADR 6](adr/m1-decisions.md#adr-6-currency-and-amount-normalisation) and [ADR 4](adr/m1-decisions.md#adr-4-missing-or-invalid-dates). ADR 4 stays Proposed, because its rule for Undated postings is not decided. The reason name `unsupported_currency` is Shay's. It is the 17th Review Reason.
+They are recorded in [ADR 6](adr/0006-currency-and-amount-normalisation.md) and [ADR 4](adr/0004-missing-or-invalid-dates.md). ADR 4 stays Proposed, because its rule for Undated postings is not decided. The reason name `unsupported_currency` is Shay's. It is the 17th Review Reason.
 
 **Check of the recognised currency names** (coding agent, asked for by Shay). The names were compared with the official ISO 4217 list of 2026-09-17: 155 currencies, without funds, metals and test codes.
 
@@ -713,7 +829,7 @@ Rejecting a Receipt and applying a Correction:
 
 **ADR 5 stays Proposed.** Before it can be marked Accepted:
 
-1. Tevel reviews the new text of [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt). It is prepared in `m1-decisions.md` but not committed. How it reaches Tevel is still open.
+1. Tevel reviews the new text of [ADR 5](adr/0005-reviewer-authorization.md). It is prepared in `m1-decisions.md` but not committed. How it reaches Tevel is still open.
 2. After the review, its status is changed in `m1-decisions.md` and in the ADR index.
 
 The updates of the requirements, the verification plan, the Event-Sourced Ledger ADR, the glossary, the domain model and the README follow from ADR 5. They do not block its status.
@@ -776,7 +892,7 @@ Found while preparing this:
 
 - IDR: Rp 1,000 to 5,000,000. ILS: ₪1 to ₪10,000. Both are initial settings that can be configured.
 - The IDR range was selected with the open labelled data. The ILS range is a provisional judgement, because we have no ILS evaluation data.
-- Shay asked the agent for a recommendation. It compared three ranges for IDR and recommended this one: no correct total is outside it, and it catches 574 of 576 totals read 1,000 times too large. It said that a highest total of Rp 10,000,000 would be better if totals above Rp 5,000,000 were expected. The numbers are in [ADR 6](adr/m1-decisions.md#plausible-range-bounds).
+- Shay asked the agent for a recommendation. It compared three ranges for IDR and recommended this one: no correct total is outside it, and it catches 574 of 576 totals read 1,000 times too large. It said that a highest total of Rp 10,000,000 would be better if totals above Rp 5,000,000 were expected. The numbers are in [ADR 6](adr/0006-currency-and-amount-normalisation.md#plausible-range-bounds).
 - My reason, given later the same day: My initial choice was an estimate of a plausible upper bound, not a claim that this is a universally correct limit. The bound may be revised if future evidence, especially independent valid Indonesian receipts with higher totals, shows that it is too restrictive.
 - All 576 readable totals of the open receipts are within the range. This is an observation from the existing labelled data, not proof of the correct upper bound for all Indonesian receipts. The agent measured these totals before I chose the range, and counted them again later the same day with the same result. A run of the VLM with the rules does not exist yet. It may help evaluate how the range behaves on the available receipts, such as which misread totals it catches, but it cannot establish the highest valid total for the entire target market.
 
@@ -912,7 +1028,7 @@ Session export: [history/2026-12-07-tevel-readme.md](../history/2026-12-07-tevel
 
 - [x] Reviewed Shay's stacked [PR #14](https://github.com/tevel-schlez/ReceiptLens/pull/14) aligning `docs/glossary.md` and `docs/domain-model.md` with ADR 7; caught two minor defects (a literal `{ADR7}` placeholder in `Total Exact Match` and the glossary Avoid word `"flag"` in `Dataset Split`). After Shay fixed both in [2060708](https://github.com/tevel-schlez/ReceiptLens/commit/2060708), merged PR #14 into `m1-adr7-dataset-split-and-thresholds` and merged [PR #13](https://github.com/tevel-schlez/ReceiptLens/pull/13) into `main` (`809e7f9`).
 - [x] Completed an exhaustive Milestone 1 compliance audit across all repository documents, OpenSpec specs, ADRs, glossary, verifiability matrix, data artefacts, journal, and `history/` exports against the `llm-se-2027` course rules and Moodle M1 requirements.
-- [x] Fixed `M1` & `P5` in [docs/adr/event-sourced-ledger.md](adr/event-sourced-ledger.md): updated §2 and Open Question 7 to link [docs/verifiability.md §6.2](verifiability.md#62-exact-metric-definitions-failure-accounting--error-bars) and [docs/glossary.md#production-replacement-rate](glossary.md#production-replacement-rate), and replaced the stale `Provisionally Posted` reference with `Production Replacement Rate`.
+- [x] Fixed `M1` & `P5` in [docs/adr/event-sourced-ledger.md](adr/0012-event-sourced-ledger.md): updated §2 and Open Question 7 to link [docs/verifiability.md §6.2](verifiability.md#62-exact-metric-definitions-failure-accounting--error-bars) and [docs/glossary.md#production-replacement-rate](glossary.md#production-replacement-rate), and replaced the stale `Provisionally Posted` reference with `Production Replacement Rate`.
 - [x] Fixed `M4` in [openspec/changes/receiptlens-core-flow/proposal.md](../openspec/changes/receiptlens-core-flow/proposal.md) and [openspec/changes/receiptlens-core-flow/tasks.md](../openspec/changes/receiptlens-core-flow/tasks.md): replaced stale `(ADR 7, pending)` / `M1 gap` markers with links to the delivered ADR 7 artefacts (`docs/adr/dataset-split-and-thresholds.md`, `data/`, `eval/contract.yaml`) and noted that all 82 requirements are now mapped in `docs/verifiability.md` (PR #11).
 - [x] Fixed `M3` & `P2` in [docs/glossary.md](glossary.md): added the missing `**Example:**` field under `Reviewer` and collapsed the starter entry template and example into a `<details>` block.
 - [x] Fixed `P4` & `P6`: created the ADR index [docs/adr/README.md](adr/README.md) (mapping all 4 standalone ADRs and ADRs 1–16 in `m1-decisions.md` without breaking existing links) and populated [.github/CODEOWNERS](../.github/CODEOWNERS) with real team ownership mappings.
@@ -992,8 +1108,8 @@ Session export: [history/2026-12-07-shay-adr7-alignment.md](../history/2026-12-0
 
 - Take over the remaining Milestone 1 `ADR 7` deliverable (approved by Shay Hahiashvili) on a dedicated branch off updated `main` (`9922557`, after PR #11 and PR #12 merged).
 - Create the deterministic offline CORD v2 split manifest (`data/manifests/cord_v2_splits.json`), stdlib-only checksummed fetch script with mechanical sealing guards (`data/fetch_cord.py`), and dataset datasheet (`data/README.md`).
-- Write standalone [docs/adr/dataset-split-and-thresholds.md](adr/dataset-split-and-thresholds.md) and commit the draft thresholds-as-code contract in [eval/contract.yaml](../eval/contract.yaml).
-- Align [docs/adr/m1-decisions.md](adr/m1-decisions.md), [docs/verifiability.md](verifiability.md) (including Tevel's optional PR #11 note on `Tax Treatment` slices), [docs/domain-model.md](domain-model.md) §10, and `.gitignore`.
+- Write standalone [docs/adr/dataset-split-and-thresholds.md](adr/0007-dataset-split-and-thresholds.md) and commit the draft thresholds-as-code contract in [eval/contract.yaml](../eval/contract.yaml).
+- Align [docs/adr/m1-decisions.md](adr/README.md), [docs/verifiability.md](verifiability.md) (including Tevel's optional PR #11 note on `Tax Treatment` slices), [docs/domain-model.md](domain-model.md) §10, and `.gitignore`.
 - Run offline verification checks (manifest integrity, sealing guard, SHA-256 parity, 148 relative links/anchors, and glossary Avoid-word scan).
 
 #### Achieved
@@ -1001,8 +1117,8 @@ Session export: [history/2026-12-07-shay-adr7-alignment.md](../history/2026-12-0
 - [x] Created deterministic CORD v2 split manifest [data/manifests/cord_v2_splits.json](../data/manifests/cord_v2_splits.json) (`seed = 202701`, `splits_sha256 = 1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f`, `manifest_sha256 = ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062`): `dev_validation` (100) + `dev_train` (500) = 600 `dev`, `ci_slice` (30 ⊂ `dev_validation`), sealed `test_official` (100), and sealed `test_extended` (300 disjoint from `dev_train`).
 - [x] Wrote stdlib-only [data/fetch_cord.py](../data/fetch_cord.py) with offline `--verify-manifest`, SHA-256 verification/pinning (`--record-checksums`), and a mechanical sealing guard that refuses `test_official` / `test_extended` (exit code 2) without `--i-confirm-unseal-test-for-m2`.
 - [x] Wrote dataset datasheet [data/README.md](../data/README.md) (source, CC BY 4.0 licence, sampling, known limitations, label provenance, usage, and errata policy) and added `data/raw/` to `.gitignore`.
-- [x] Authored standalone [docs/adr/dataset-split-and-thresholds.md](adr/dataset-split-and-thresholds.md) (`Proposed`) and committed draft [eval/contract.yaml](../eval/contract.yaml) (`0.1-draft`) with one-sided 95% Wilson lower bound (`wilson95_lower_one_sided`, $z = 1.645$, `min_auto_posted: 52`), `slice_floor` (`min_auto_posted: 25`, `below_min_status: insufficient_evidence`), and `on_fail_tax_treatment: block_release` (incorporating Tevel's PR #11 approval note).
-- [x] Aligned [docs/adr/m1-decisions.md](adr/m1-decisions.md) (ADR 7 summary & links), [docs/verifiability.md](verifiability.md) (§1.2, §8.1, §8.3, §9.2, References), and [docs/domain-model.md](domain-model.md) (§10 clarifying `dev_validation` inside the 600-receipt `dev` pool).
+- [x] Authored standalone [docs/adr/dataset-split-and-thresholds.md](adr/0007-dataset-split-and-thresholds.md) (`Proposed`) and committed draft [eval/contract.yaml](../eval/contract.yaml) (`0.1-draft`) with one-sided 95% Wilson lower bound (`wilson95_lower_one_sided`, $z = 1.645$, `min_auto_posted: 52`), `slice_floor` (`min_auto_posted: 25`, `below_min_status: insufficient_evidence`), and `on_fail_tax_treatment: block_release` (incorporating Tevel's PR #11 approval note).
+- [x] Aligned [docs/adr/m1-decisions.md](adr/README.md) (ADR 7 summary & links), [docs/verifiability.md](verifiability.md) (§1.2, §8.1, §8.3, §9.2, References), and [docs/domain-model.md](domain-model.md) (§10 clarifying `dev_validation` inside the 600-receipt `dev` pool).
 - [x] Verified offline: `--verify-manifest` passes, sealing guards exit `2` on both `test_official` and `test_extended`, SHA-256 parity passes across `eval/contract.yaml`, `data/README.md`, and `docs/verifiability.md`, 148/148 relative links and anchors resolve across all 5 Markdown files (0 broken), and 0 glossary Avoid-word hits in the new files.
 - [x] Exported this session to [history/2026-12-07-aviel-adr7.md](../history/2026-12-07-aviel-adr7.md).
 
@@ -1048,8 +1164,8 @@ Session export: [history/2026-12-07-aviel-adr7.md](../history/2026-12-07-aviel-a
   - asked on the PR (13:48) how `slice_floor` affects release, since a slice needs at least 25 Auto-posted Receipts to reach 0.90;
   - e54998b answers it: slices with n ≥ 25 block release unless their path is disabled; smaller slices are reported as `insufficient_evidence` and do not block. The 25-Receipt minimum was checked (24/24 gives 0.8987, 25/25 gives 0.9023).
 - [x] Approved [PR #11](https://github.com/tevel-schlez/ReceiptLens/pull/11) (13:55), with an optional note: turning off a failing Repair Source is allowed by REP-02, but routing a Tax Treatment to Needs Review has no requirement (AP-1 to AP-8 and POL-03 to POL-06 have no Tax Treatment condition), so it needs an OpenSpec change or should be dropped.
-- [x] [shared-extractor-interface.md](adr/shared-extractor-interface.md): §5 and Open Question 1 now record "a Baseline miss is Unreadable" as the group decision of 2026-12-05 (EXT-03); the Context notes that AP-8 decided part of ADR 3. Open Question 1 stays in the list, so items 2 to 8 keep their numbers. "illegible", an Avoid word of the Unreadable entry, was replaced in §5 and in the Alternatives table.
-- [x] [event-sourced-ledger.md](adr/event-sourced-ledger.md): the LED-10 and REV-06 notes were already fixed by Shay in 3a4a693. The last Open Question, left numbered 10 by that fix, is now 8. Nothing refers to it.
+- [x] [shared-extractor-interface.md](adr/0017-shared-extractor-interface.md): §5 and Open Question 1 now record "a Baseline miss is Unreadable" as the group decision of 2026-12-05 (EXT-03); the Context notes that AP-8 decided part of ADR 3. Open Question 1 stays in the list, so items 2 to 8 keep their numbers. "illegible", an Avoid word of the Unreadable entry, was replaced in §5 and in the Alternatives table.
+- [x] [event-sourced-ledger.md](adr/0012-event-sourced-ledger.md): the LED-10 and REV-06 notes were already fixed by Shay in 3a4a693. The last Open Question, left numbered 10 by that fix, is now 8. Nothing refers to it.
 - [x] `README.md`: "flags discrepancies for human review" is now "sends every Receipt it cannot post automatically to human review".
 - [x] History: commit ab5ed4f had overwritten `history/2026-12-04-to-05-tevel-issue2.md` (6,289 lines, sections 1–3) with the export of the 2026-12-05 16:04 session. That export is now [history/2026-12-05-tevel-pr7-review.md](../history/2026-12-05-tevel-pr7-review.md), and the consolidated file is restored from 1f5af24, so the section anchors in the journal resolve again.
 - [x] Journal: Tevel's 2026-12-04 and 2026-12-05 entries no longer link to the three history files merged in 1f5af24; they name the files as plain text and point to the consolidated history. No other entry was changed.
@@ -1275,7 +1391,7 @@ Session export: [history/2026-12-06-shay-pr9-check.md](../history/2026-12-06-sha
 - [x] Removed every "Open decision" marker for ADRs 1, 2 and 8 (VAL-07 to VAL-13, POL-02 to POL-06, POL-09, REP-01, REP-08, CAT, LED and REV).
 - [x] proposal.md and design.md: two outcomes, no Category Allocations; the "Decisions still open" table keeps only the open ADRs; the ADR 2 pass rate from `domain-model.md` §10 is cited.
 - [x] tasks.md: 1.1 and 1.3 marked done (§10 measurement, PR #8); 4.3 and 9.2 removed; 1.2 lists only the decisions still open.
-- [x] [m1-decisions.md](adr/m1-decisions.md): ADR 2 Decided (two outcomes, exact comparison) with its measurement; ADR 1 Not adopted; ADR 8 rewritten for one category per Receipt with the final list. ADRs 3, 5, 6, 7 and 12 no longer route anything to Provisionally Posted or allocations. The per-item category question for course staff was dropped.
+- [x] [m1-decisions.md](adr/README.md): ADR 2 Decided (two outcomes, exact comparison) with its measurement; ADR 1 Not adopted; ADR 8 rewritten for one category per Receipt with the final list. ADRs 3, 5, 6, 7 and 12 no longer route anything to Provisionally Posted or allocations. The per-item category question for course staff was dropped.
 - [x] `openspec validate receiptlens-core-flow --strict` passes.
 - [x] Journal: "Tzohar" changed to "Aviel" in two of Roni's entries (Shay's request).
 - [x] Repository check against the decisions and the review comments of PRs #5 to #8. Fixed in Roni's files:
@@ -1338,7 +1454,7 @@ Session export: [history/2026-12-06-roni-fixes-from-pr8.md](../history/2026-12-0
 - [x] Domain model: ADR 2 rules as INV-1/INV-2, class diagram fields, two outcomes, voided items and sub-items, Q1/Q2/Q6/Q7 decided (commit d4c6b5a).
 - [x] Improvement log E4: requirement IDs cited from memory, caught before commit.
 - [x] Roni answered the follow-up questions: `repaired_amount` accepted; line discounts after the line amount and repeated sub-item prices go to review; he updates the category list. Recorded in domain-model.md §10.
-- [x] [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) aligned with the decisions (no Category Allocations, no Provisionally Posted), because Tevel is unavailable (commit 8047d02).
+- [x] [Event-Sourced Ledger ADR](adr/0012-event-sourced-ledger.md) aligned with the decisions (no Category Allocations, no Provisionally Posted), because Tevel is unavailable (commit 8047d02).
 - [x] Shared Extractor Interface ADR: dropped its one Category Allocations reference (commit 6891d6e).
 - [x] Final consistency pass on glossary and domain model: links, term links, requirement IDs, INV/AP/Q references, alphabetical order, avoided words (commit 5001598). Glossary: 63 entries plus 5 Receipt Amounts.
 - [x] Opened [PR #8](https://github.com/tevel-schlez/ReceiptLens/pull/8) for group review. Then: the #4 owner's name corrected to Aviel (commit 8bed6c3); the category example changed to `meals` and citations of requirements that #1 will remove dropped, so #8 needs no change after Roni's PR (commit ccba320).
@@ -1426,8 +1542,8 @@ Session export: [history/2026-12-05-shay-followup.md](../history/2026-12-05-shay
 
 #### Achieved
 
-- [x] Reviewed the P1 brief, the expense-ledger, human-review and posting-policy specs, the domain model, the glossary, the accepted [Async ADR](adr/asynchronous-receipt-processing.md) and ADR 12 in [m1-decisions.md](adr/m1-decisions.md#adr-12-position).
-- [x] Wrote the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Proposed):
+- [x] Reviewed the P1 brief, the expense-ledger, human-review and posting-policy specs, the domain model, the glossary, the accepted [Async ADR](adr/0011-asynchronous-receipt-processing.md) and ADR 12 in [m1-decisions.md](adr/m1-shared-context.md#adr-12-position).
+- [x] Wrote the [Event-Sourced Ledger ADR](adr/0012-event-sourced-ledger.md) (Proposed):
   - what a posting and a reversal record, and how the active posting is identified;
   - how INV-7 is enforced: every Ledger write for a Receipt locks its row and checks the expected status, active posting and version, backed by unique constraints and a check at commit. This matches the Async ADR's final-write guard;
   - which Corrections change the Ledger: only those that change posting content;
@@ -1440,7 +1556,7 @@ Session export: [history/2026-12-05-shay-followup.md](../history/2026-12-05-shay
 - [x] Fixed ledger inconsistencies:
   - [glossary.md](glossary.md): Correction, Ledger, Ledger Entry and Posting. The glossary implied every Correction on a posted Receipt appends Ledger Entries; it now matches LED-09.
   - [domain-model.md](domain-model.md): §2 note and multiplicity, §3 lifecycle arrows, and §3 no longer claims Auto-post Precision can be counted from the Ledger.
-  - ADR 12 in [m1-decisions.md](adr/m1-decisions.md#adr-12-position) links the standalone ADR.
+  - ADR 12 in [m1-decisions.md](adr/m1-shared-context.md#adr-12-position) links the standalone ADR.
   - OpenSpec expense-ledger: LED-09 names the atomic write and marks reversal plus new posting as the proposed mechanism pending ADR 12, with three new scenarios; LED-14 has a new scenario for a corrected date; new LED-16 covers repeated and concurrent Reviewer actions (Proposed).
   - `design.md` and `tasks.md` (4.4, 4.5) updated.
 - [x] Checks: `openspec validate receiptlens-core-flow --strict` passes (83 requirements, 191 scenarios); all 93 relative links in the changed files resolve, anchors included.
@@ -1501,8 +1617,8 @@ Session export: [history/2026-12-05-shay-followup.md](../history/2026-12-05-shay
 
 #### Achieved
 
-- [x] Reviewed the extraction, validation, repair, ingestion and posting-policy specs, the domain model, the glossary, the accepted [Async ADR](adr/asynchronous-receipt-processing.md) and the relevant sections of [m1-decisions.md](adr/m1-decisions.md).
-- [x] Wrote the [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Proposed):
+- [x] Reviewed the extraction, validation, repair, ingestion and posting-policy specs, the domain model, the glossary, the accepted [Async ADR](adr/0011-asynchronous-receipt-processing.md) and the relevant sections of [m1-decisions.md](adr/README.md).
+- [x] Wrote the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md) (Proposed):
   - one `extract` operation whose request carries only the image;
   - a raw output that must hold exactly the extractor's declared Fields, validated in the adapter, then deterministically completed with Not Extracted for every other Field and validated again;
   - usable partial results kept apart from `schema_invalid`, `extraction_failed` and technical failures;
@@ -1516,7 +1632,7 @@ Session export: [history/2026-12-05-shay-followup.md](../history/2026-12-05-shay
   - extraction-repair: the REP-02 "First Extraction is not counted" scenario, two new REP-06 scenarios, and new requirement REP-12 "Every repair call counts", kept separate from REP-02;
   - receipt-ingestion: ING-06 wording;
   - `design.md` and `tasks.md`.
-- [x] Updated [glossary.md](glossary.md): Baseline (its source wrongly cited ADR 8), Blind Extraction, Extraction, Not Extracted, Not Printed, Repair Attempt (the example revealed the target value, against REP-06) and Repair Limit. Updated [domain-model.md](domain-model.md) §7, and ADR 3 step 3 and the ADR 9 row in [m1-decisions.md](adr/m1-decisions.md). No ADR status was changed, and the Async ADR was not edited.
+- [x] Updated [glossary.md](glossary.md): Baseline (its source wrongly cited ADR 8), Blind Extraction, Extraction, Not Extracted, Not Printed, Repair Attempt (the example revealed the target value, against REP-06) and Repair Limit. Updated [domain-model.md](domain-model.md) §7, and ADR 3 step 3 and the ADR 9 row in [m1-decisions.md](adr/README.md). No ADR status was changed, and the Async ADR was not edited.
 - [x] Checks:
   - `openspec validate receiptlens-core-flow --strict` passes (82 requirements, 184 scenarios);
   - all 92 relative links in the changed files resolve, anchors included;
@@ -1566,11 +1682,11 @@ Session export: [history/2026-12-05-shay-followup.md](../history/2026-12-05-shay
 
 - [x] Reviewed the P1 brief, the merged domain model and glossary, and the preliminary specs and ADRs in [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6). Listed where they disagreed on the upload hand-off, Duplicates, failed Ledger writes and repair limits.
 - [x] Merged PR #6's branch `roni/specs` into the #2 branch, so the specs and `m1-decisions.md` could be aligned with the ADR (commit 3e47612). The journal conflict was resolved by keeping every entry.
-- [x] Wrote the [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md): a PostgreSQL-backed ProcessingJob queue and a separate worker; the image is stored first, then the Receipt and its ProcessingJob commit in one database transaction before `202 Accepted`; exact-byte Duplicates go straight to `needs_review` with no ProcessingJob, enforced by a partial unique index; claim ownership; Delivery Attempts ending in `processing_failed`; and one shared Repair Limit that survives redelivery.
+- [x] Wrote the [asynchronous receipt processing ADR](adr/0011-asynchronous-receipt-processing.md): a PostgreSQL-backed ProcessingJob queue and a separate worker; the image is stored first, then the Receipt and its ProcessingJob commit in one database transaction before `202 Accepted`; exact-byte Duplicates go straight to `needs_review` with no ProcessingJob, enforced by a partial unique index; claim ownership; Delivery Attempts ending in `processing_failed`; and one shared Repair Limit that survives redelivery.
 - [x] Aligned the OpenSpec change `receiptlens-core-flow`: ING-01 to ING-05 revised and ING-06 to ING-09 added; REP-02 revised and REP-11 added; LED-04, POL-01, POL-02 and POL-05 revised; `design.md`, `tasks.md` and `proposal.md` updated. All changed behaviour has Given/When/Then scenarios. `openspec validate receiptlens-core-flow --strict` passes (81 requirements, 180 scenarios).
 - [x] Updated [domain-model.md](domain-model.md): the lifecycle shows Duplicates going directly to `needs_review` and the `processing_failed` end state; ProcessingJob is described as infrastructure; Q4 is decided, and Q3 is decided for the shared Repair Limit (its value and the Blind Extraction questions stay open).
 - [x] Updated [glossary.md](glossary.md): new technical terms ProcessingJob and Delivery Attempt; Duplicate, Needs Review (`processing_failed`), Repair Limit, Repair Attempt, Blind Extraction and Receipt Status aligned.
-- [x] Updated [m1-decisions.md](adr/m1-decisions.md): ADR 11 links to the async ADR; ADR 3 and ADR 10 describe the shared Repair Limit instead of separate limits. No ADR status was changed.
+- [x] Updated [m1-decisions.md](adr/README.md): ADR 11 links to the async ADR; ADR 3 and ADR 10 describe the shared Repair Limit instead of separate limits. No ADR status was changed.
 - [ ] Commit and open the PR for #2 — not done: the changes are waiting for review.
 - [x] Exported this session to `history/2026-12-04-tevel-issue2.md`. That file was later merged into the consolidated history below (commit 1f5af24).
 - [x] Consolidated history: [section 1 of history/2026-12-04-to-05-tevel-issue2.md](../history/2026-12-04-to-05-tevel-issue2.md#1-asynchronous-receipt-processing-adr). It adds the final check at 23:19, which the export does not contain, reconstructed from the raw transcript.
@@ -1578,7 +1694,7 @@ Session export: [history/2026-12-05-shay-followup.md](../history/2026-12-05-shay
 
 #### Blockers / Decisions
 
-- Decision (team approved, final): the [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) is Accepted.
+- Decision (team approved, final): the [asynchronous receipt processing ADR](adr/0011-asynchronous-receipt-processing.md) is Accepted.
 - Decision (team approved, final): each Receipt has exactly one shared Repair Limit. Every Repair Attempt, and every Blind Extraction if Blind Extraction is adopted, consumes one attempt from it, the first Extraction is outside it, and job redelivery does not reset it. There is no separate Blind Extraction limit.
 - Decision: `m1-decisions.md` stays. ADR 3 and the Blind Extraction glossary entry stay Proposed; the other ADRs keep their statuses.
 - Open: whether to adopt Blind Extraction at all (ADR 3).
@@ -1630,16 +1746,16 @@ Session export: [history/2026-12-05-shay-followup.md](../history/2026-12-05-shay
 - [x] Removed `openspec/Project Topics.md`; the proposal links to the course file instead (Shay 6a).
 - [x] `openspec validate receiptlens-core-flow --strict` passes with CLI 2.3.0 (76 requirements, 164 scenarios).
 - [ ] Glossary entries Receipt Status, Needs Review, Review Queue, the lifecycle and the class diagram — not done: deferred to the follow-up PR after the ADR 2 and conflict 3 decisions, as Shay asked (task 1.3).
-- [x] Settled the ownership of the final ADR files with Tevel: they are Tevel's (#2). Recorded in [adr/m1-decisions.md](adr/m1-decisions.md) and task 1.7 (Shay 7).
+- [x] Settled the ownership of the final ADR files with Tevel: they are Tevel's (#2). Recorded in [adr/m1-decisions.md](adr/m1-shared-context.md) and task 1.7 (Shay 7).
 - [x] Committed and pushed to `roni/specs`: 07429e3 (OpenSpec tooling) and 252fb11 (review changes).
 - [x] Replied on [PR #6](https://github.com/tevel-schlez/ReceiptLens/pull/6) with a [table mapping every review comment to its change](https://github.com/tevel-schlez/ReceiptLens/pull/6#issuecomment-7412941527), a reply in each of Tevel's 7 inline threads, and a [comment marking ADR 2 as a group decision](https://github.com/tevel-schlez/ReceiptLens/pull/6#issuecomment-7412794555).
 - [ ] Export the session history to `history/` — not done: the session was still open when this entry was written.
 
 #### Blockers / Decisions
 
-- Decision (Roni, proposed): a repair is judged by its evidence, whichever step produced it, so a Repair Attempt can lead to an Auto-posted Receipt ([ADR 3](adr/m1-decisions.md)).
-- Decision (Roni, proposed): a missing date never changes the outcome ([ADR 4](adr/m1-decisions.md)).
-- Decision (Roni, proposed): Agents cannot reverse postings ([ADR 5](adr/m1-decisions.md)).
+- Decision (Roni, proposed): a repair is judged by its evidence, whichever step produced it, so a Repair Attempt can lead to an Auto-posted Receipt ([ADR 3](adr/0003-repairing-a-failed-receipt.md)).
+- Decision (Roni, proposed): a missing date never changes the outcome ([ADR 4](adr/0004-missing-or-invalid-dates.md)).
+- Decision (Roni, proposed): Agents cannot reverse postings ([ADR 5](adr/0005-reviewer-authorization.md)).
 - Decision (Roni and Tevel): Tevel owns the final ADR files. Each ADR moves there from `m1-decisions.md` once the team decides it.
 - Blocker: ADR 2 (outcomes, rules, tolerance) needs a group decision. Measure the rules on CORD first (task 1.1).
 
@@ -1698,7 +1814,7 @@ Session export: [history/2026-12-03-shay-roni-conflicts.md](../history/2026-12-0
 
 #### Planned
 
-- Go through the 9 conflicts that Roni listed in [adr/m1-decisions.md](adr/m1-decisions.md) between his proposed ADRs and our [glossary](glossary.md) and [domain model](domain-model.md).
+- Go through the 9 conflicts that Roni listed in [adr/m1-decisions.md](adr/m1-shared-context.md#conflicts-with-the-team-documents) between his proposed ADRs and our [glossary](glossary.md) and [domain model](domain-model.md).
 - Agree on who changes which file, so the two PRs do not overwrite each other.
 
 #### Achieved
@@ -1841,7 +1957,7 @@ Session export: [history/2026-12-03-shay-roni-conflicts.md](../history/2026-12-0
 #### Achieved
 
 - [x] Split the system into 14 capabilities: 8 for the core flow, 6 left for later changes. Scope and AI boundary are in the [proposal](../openspec/changes/receiptlens-core-flow/proposal.md).
-- [x] Wrote proposed ADRs 1–6 and 8 with alternatives, consequences and open points. ADR 7 and ADRs 9–16 are recorded as pending ([adr/m1-decisions.md](adr/m1-decisions.md)).
+- [x] Wrote proposed ADRs 1–6 and 8 with alternatives, consequences and open points. ADR 7 and ADRs 9–16 are recorded as pending ([adr/m1-decisions.md](adr/README.md)).
 - [x] Merged the domain model and glossary branch (#3) into `roni/specs` (commit 8c11f2c) and compared them with the ADRs. Listed 9 conflicts, with the position the preliminary specs use for each.
 - [x] Corrected the ADRs using the CORD evidence in [domain-model.md](domain-model.md) §10: the Subtotal Rule now accepts line prices that include tax, and currency normalisation covers spaces and repeated separators.
 - [x] Added 22 proposed glossary entries. Existing entries were not changed.
@@ -1853,7 +1969,7 @@ Session export: [history/2026-12-03-shay-roni-conflicts.md](../history/2026-12-0
 
 #### Blockers / Decisions
 
-All decisions below are Roni's proposals and need a team decision. Links to alternatives are in [adr/m1-decisions.md](adr/m1-decisions.md).
+All decisions below are Roni's proposals and need a team decision. Links to alternatives are in [adr/m1-decisions.md](adr/README.md).
 
 - Decision (proposed, ADR 1): one Ledger and at most one active posting per Receipt, with Line Items as evidence. A posting can be divided between several Expense Categories through Category Allocations.
 - Decision (proposed, ADR 2; answers Q1, Q2, Q7): Line Rule, Subtotal Rule and Total Rule, four Rule Results, zero tolerance, and four Tax Treatments. When the subtotal is not printed, use the sum of line amounts.

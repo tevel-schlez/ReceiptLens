@@ -86,7 +86,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 ### Agent
 
-**Status:** Term proposed. What an Agent may do was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) was accepted on 2026-12-26.
+**Status:** Term proposed. What an Agent may do was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
 **Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI with an Agent token. It can make a Proposed Correction, but it can never confirm or reject a Receipt or apply a Correction. MCP and the CLI do not offer these actions.
 
@@ -100,7 +100,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Related:** [[Reviewer]], [[Proposed Correction]]
 
-**Source / decision:** [ADR 5](adr/m1-decisions.md)
+**Source / decision:** [ADR 5](adr/0005-reviewer-authorization.md)
 
 ### Amount
 
@@ -132,7 +132,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Related:** [[Arithmetic Validation]], [[Line Rule]], [[Subtotal Rule]], [[Total Rule]], [[Tax Treatment]], [[Repair Loop]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook). Rules: [ADR 2](adr/m1-decisions.md), OpenSpec VAL-08 to VAL-13, group decision 2026-12-05. On the 100 CORD validation labels, the brief's rules as written pass 53; ADR 2's rules pass 90 (domain-model.md §10).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook). Rules: [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md), OpenSpec VAL-08 to VAL-13, group decision 2026-12-05. On the 100 CORD validation labels, the brief's rules as written pass 53; ADR 2's rules pass 90 (domain-model.md §10).
 
 ### Arithmetic Validation
 
@@ -152,7 +152,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 ### Auto-post Coverage
 
-**Status:** Decided with [ADR 7](adr/dataset-split-and-thresholds.md), accepted on 2026-12-26. Its thresholds stay drafts until they are frozen.
+**Status:** Decided with [ADR 7](adr/0007-dataset-split-and-thresholds.md), accepted on 2026-12-26. Its thresholds stay drafts until they are frozen.
 
 **Definition:** The share of evaluated Receipts that are Auto-posted.
 
@@ -166,11 +166,11 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Related:** [[Auto-posted]], [[Auto-post Precision]]
 
-**Source / decision:** [ADR 7](adr/m1-decisions.md)
+**Source / decision:** [ADR 7](adr/0007-dataset-split-and-thresholds.md)
 
 ### Auto-post Precision
 
-**Status:** Decided with [ADR 7](adr/dataset-split-and-thresholds.md), accepted on 2026-12-26. Its thresholds stay drafts until they are frozen.
+**Status:** Decided with [ADR 7](adr/0007-dataset-split-and-thresholds.md), accepted on 2026-12-26. Its thresholds stay drafts until they are frozen.
 
 **Definition:** The share of Auto-posted Receipts whose total matches its label and, where the team labelled the category, whose Expense Category matches that label. Receipts confirmed by a Reviewer (`posted`) are not counted. The total-only share is reported beside it.
 
@@ -184,7 +184,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Related:** [[Auto-posted]], [[Auto-post Coverage]], [[Total Exact Match]], [[Dataset Split]]
 
-**Source / decision:** proposed in [ADR 1](adr/m1-decisions.md) with Category Allocations; changed to total + Expense Category after the group decision of 2026-12-05 (one category per Receipt). The category is checked only where the team labelled it, as the safety gate in [ADR 7](adr/dataset-split-and-thresholds.md) and `docs/verifiability.md` measures it.
+**Source / decision:** proposed in [ADR 1](adr/0001-ledger-entries-and-category-allocations.md) with Category Allocations; changed to total + Expense Category after the group decision of 2026-12-05 (one category per Receipt). The category is checked only where the team labelled it, as the safety gate in [ADR 7](adr/0007-dataset-split-and-thresholds.md) and `docs/verifiability.md` measures it.
 
 ### Auto-posted
 
@@ -213,11 +213,11 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Needs Review]], [[Posting]], [[Posting Policy]], [[Receipt Status]], [[Repair Classification]], [[Review Reason]]
 
-**Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3), domain-model.md INV-3. AP-1 to AP-5 are the original list; AP-6 to AP-8 and the arithmetic details of AP-3 come from [ADR 2](adr/m1-decisions.md) and OpenSpec POL-03 to POL-05. One list, all conditions required: group decision 2026-12-05 ([journal.md](journal.md)). The Supported Currency in AP-6 follows the group's agreement of 2026-12-25 ([ADR 6](adr/m1-decisions.md#markers-without-a-supported-currency)). Each AP-n condition is meant to become one verifiable claim in `docs/verifiability.md` ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)).
+**Source / decision:** [#3](https://github.com/tevel-schlez/ReceiptLens/issues/3), domain-model.md INV-3. AP-1 to AP-5 are the original list; AP-6 to AP-8 and the arithmetic details of AP-3 come from [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md) and OpenSpec POL-03 to POL-05. One list, all conditions required: group decision 2026-12-05 ([journal.md](journal.md)). The Supported Currency in AP-6 follows the group's agreement of 2026-12-25 ([ADR 6](adr/0006-currency-and-amount-normalisation.md#markers-without-a-supported-currency)). Each AP-n condition is meant to become one verifiable claim in `docs/verifiability.md` ([#4](https://github.com/tevel-schlez/ReceiptLens/issues/4)).
 
 ### Baseline
 
-**Status:** Decided with the [Shared Extractor Interface ADR](adr/shared-extractor-interface.md), accepted on 2026-12-26.
+**Status:** Decided with the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md), accepted on 2026-12-26.
 
 **Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts.
 
@@ -231,11 +231,11 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Extraction]], [[Not Extracted]]
 
-**Source / decision:** Course brief (P1: "Tesseract OCR + regex for total and date"), [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Accepted)
+**Source / decision:** Course brief (P1: "Tesseract OCR + regex for total and date"), [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md) (Accepted)
 
 ### Blind Extraction
 
-**Status:** Decided with [ADR 3](adr/m1-decisions.md#adr-3-repairing-a-failed-receipt), accepted on 2026-12-26.
+**Status:** Decided with [ADR 3](adr/0003-repairing-a-failed-receipt.md), accepted on 2026-12-26.
 
 **Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. It uses the same extraction request as the First Extraction: the image only. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit, also when it times out or fails schema validation. It is an additional step that can be switched off (ADR 3).
 
@@ -249,11 +249,11 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Extraction]], [[Candidate Value]], [[Repair Attempt]]
 
-**Source / decision:** [ADR 3](adr/m1-decisions.md)
+**Source / decision:** [ADR 3](adr/0003-repairing-a-failed-receipt.md)
 
 ### Candidate Value
 
-**Status:** Decided with [ADR 3](adr/m1-decisions.md#adr-3-repairing-a-failed-receipt), accepted on 2026-12-26.
+**Status:** Decided with [ADR 3](adr/0003-repairing-a-failed-receipt.md), accepted on 2026-12-26.
 
 **Definition:** A value for one Field that appeared in the First Extraction or in a Blind Extraction and may replace the current value. It must have been read from the image.
 
@@ -267,7 +267,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Blind Extraction]], [[Field]]
 
-**Source / decision:** [ADR 3](adr/m1-decisions.md)
+**Source / decision:** [ADR 3](adr/0003-repairing-a-failed-receipt.md)
 
 ### Category Allocation
 
@@ -285,7 +285,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Ledger Entry]], [[Expense Category]], [[Line Item]]
 
-**Source / decision:** proposed in [ADR 1](adr/m1-decisions.md); not adopted by the group on 2026-12-05 ([journal.md](journal.md)).
+**Source / decision:** proposed in [ADR 1](adr/0001-ledger-entries-and-category-allocations.md); not adopted by the group on 2026-12-05 ([journal.md](journal.md)).
 
 ### Correction
 
@@ -301,7 +301,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Ledger Entry]], [[Reviewer]], [[Field]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("corrections are events"), domain-model.md INV-6, OpenSpec LED-09. Storage is decided in the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Accepted, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("corrections are events"), domain-model.md INV-6, OpenSpec LED-09. Storage is decided in the [Event-Sourced Ledger ADR](adr/0012-event-sourced-ledger.md) (Accepted, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
 
 ### Currency Marker
 
@@ -319,11 +319,11 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Amount]], [[Auto-posted]], [[Supported Currency]]
 
-**Source / decision:** OpenSpec EXT-01, VAL-03. The group agreed on 2026-12-25 that a recognised currency we do not support Needs Review and never gets the default. The list, the marker position, the rules for damaged, Unreadable and Not Extracted markers, and leaving ambiguous markers without a meaning are Shay's decisions of the same date, not confirmed by the group ([ADR 6](adr/m1-decisions.md#markers-without-a-supported-currency)).
+**Source / decision:** OpenSpec EXT-01, VAL-03. The group agreed on 2026-12-25 that a recognised currency we do not support Needs Review and never gets the default. The list, the marker position, the rules for damaged, Unreadable and Not Extracted markers, and leaving ambiguous markers without a meaning are Shay's decisions of the same date, not confirmed by the group ([ADR 6](adr/0006-currency-and-amount-normalisation.md#markers-without-a-supported-currency)).
 
 ### Dataset Split
 
-**Status:** Decided by the group on 2026-12-24: the use of `dev_validation` and `dev_train`. Which sealed splits the precision gate uses is still open ([ADR 7](adr/dataset-split-and-thresholds.md), accepted on 2026-12-26 with this point open).
+**Status:** Decided by the group on 2026-12-24: the use of `dev_validation` and `dev_train`. Which sealed splits the precision gate uses is still open ([ADR 7](adr/0007-dataset-split-and-thresholds.md), accepted on 2026-12-26 with this point open).
 
 **Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. Dev is `dev_validation` (CORD's 100 validation receipts). The optimizer trains on a fixed slice of `dev_train` (500 train receipts); the other ~400 stay in reserve, and are added only by a recorded amendment if a result is inconclusive. `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option, and they are scored once.
 
@@ -337,7 +337,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Auto-post Precision]], [[Total Exact Match]], [[Baseline]]
 
-**Source / decision:** group decision of 2026-12-24 ([journal](journal.md)), [ADR 7](adr/dataset-split-and-thresholds.md), course brief §1.2 (fixed `dev` / `test` split, `test` sealed until W6)
+**Source / decision:** group decision of 2026-12-24 ([journal](journal.md)), [ADR 7](adr/0007-dataset-split-and-thresholds.md), course brief §1.2 (fixed `dev` / `test` split, `test` sealed until W6)
 
 ### Decision Record
 
@@ -359,7 +359,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Declared Fields
 
-**Status:** Decided with the [Shared Extractor Interface ADR](adr/shared-extractor-interface.md), accepted on 2026-12-26.
+**Status:** Decided with the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md), accepted on 2026-12-26.
 
 **Definition:** The list of Fields an extractor says it extracts. Its output must contain exactly those Fields, each read, Not Printed or Unreadable. Deterministic code marks every other Field Not Extracted.
 
@@ -373,7 +373,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Extraction]], [[Baseline]], [[Not Extracted]]
 
-**Source / decision:** OpenSpec EXT-03, [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Accepted)
+**Source / decision:** OpenSpec EXT-03, [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md) (Accepted)
 
 ### Default Currency
 
@@ -391,7 +391,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Currency Marker]], [[Supported Currency]], [[Amount]]
 
-**Source / decision:** [ADR 6](adr/m1-decisions.md#default-currency), OpenSpec VAL-03
+**Source / decision:** [ADR 6](adr/0006-currency-and-amount-normalisation.md#default-currency), OpenSpec VAL-03
 
 ### Delivery Attempt
 
@@ -407,7 +407,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[ProcessingJob]], [[Needs Review]], [[Repair Attempt]]
 
-**Source / decision:** [Asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §3–§5
+**Source / decision:** [Asynchronous receipt processing ADR](adr/0011-asynchronous-receipt-processing.md) §3–§5
 
 ### Duplicate
 
@@ -423,11 +423,11 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Receipt]], [[Needs Review]], [[ProcessingJob]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("duplicate detection (content hash)"). Image bytes, not Fields (Q4), and immediate review: [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §2.
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("duplicate detection (content hash)"). Image bytes, not Fields (Q4), and immediate review: [asynchronous receipt processing ADR](adr/0011-asynchronous-receipt-processing.md) §2.
 
 ### Expense Category
 
-**Status:** Decided. One per Receipt: group decision 2026-12-05. The list and the mixed-Receipt rule: [ADR 8](adr/m1-decisions.md), OpenSpec CAT-01, CAT-06.
+**Status:** Decided. One per Receipt: group decision 2026-12-05. The list and the mixed-Receipt rule: [ADR 8](adr/0008-expense-categories.md), OpenSpec CAT-01, CAT-06.
 
 **Definition:** The kind of spending a Receipt represents, chosen by an LLM from a closed list: `meals`, `groceries`, `household`, `health_personal`, `office`, `electronics`, `clothing`, `transport` and `other`. A Receipt has exactly one, also when it mixes kinds of spending; a posting is never split by category. On a mixed Receipt it is the category whose items have the highest sum of line amounts; on a tie, the one that comes first in the list. Team labellers use the same rule. It is one of the dimensions the team labels itself, because CORD v2 does not label it.
 
@@ -441,7 +441,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Receipt]], [[Auto-posted]], [[Category Allocation]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm). One per Receipt: group decision 2026-12-05 ([journal.md](journal.md)). List and mixed-Receipt rule: [ADR 8](adr/m1-decisions.md), OpenSpec CAT-01, CAT-06 ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm). One per Receipt: group decision 2026-12-05 ([journal.md](journal.md)). List and mixed-Receipt rule: [ADR 8](adr/0008-expense-categories.md), OpenSpec CAT-01, CAT-06 ([#1](https://github.com/tevel-schlez/ReceiptLens/issues/1)).
 
 ### Extraction
 
@@ -457,7 +457,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Field]], [[Repair Attempt]], [[Arithmetic Validation]]
 
-**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("field extraction"), domain-model.md §6, [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Accepted)
+**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("field extraction"), domain-model.md §6, [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md) (Accepted)
 
 ### Fallback
 
@@ -577,11 +577,11 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Ledger Entry]], [[Correction]], [[Posting]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("the ledger is event-sourced"), domain-model.md INV-4. Storage design is decided in the [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) (Accepted, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) ("the ledger is event-sourced"), domain-model.md INV-4. Storage design is decided in the [Event-Sourced Ledger ADR](adr/0012-event-sourced-ledger.md) (Accepted, [#2](https://github.com/tevel-schlez/ReceiptLens/issues/2)).
 
 ### Ledger Entry
 
-**Definition:** One immutable record in the Ledger. It is either a `posting` (records a Receipt's total, currency, receipt date and its one Expense Category as an expense) or a `reversal` (cancels an earlier posting, which it references). A posting is an Active Posting until a reversal cancels it; a Receipt has at most one. A posting appended with a reversal after a Correction is a replacement posting and references the posting it replaces ([Event-Sourced Ledger ADR](adr/event-sourced-ledger.md), Accepted).
+**Definition:** One immutable record in the Ledger. It is either a `posting` (records a Receipt's total, currency, receipt date and its one Expense Category as an expense) or a `reversal` (cancels an earlier posting, which it references). A posting is an Active Posting until a reversal cancels it; a Receipt has at most one. A posting appended with a reversal after a Correction is a replacement posting and references the posting it replaces ([Event-Sourced Ledger ADR](adr/0012-event-sourced-ledger.md), Accepted).
 
 **Not to be confused with:** *Line Item* — a Line Item is one line printed on a receipt. A Ledger Entry is one record in our books for a whole Receipt.
 
@@ -661,7 +661,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Line Item]], [[Arithmetic Contract]], [[Rule Result]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-10. Rounding added by Shay on 2026-12-25, approved by the group on 2026-12-26. On the CORD validation labels, one correct receipt fails it because its line discount is printed after the line amount; it Needs Review unless the rules are extended (agreed with #1 on 2026-12-05, domain-model.md §10).
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md), OpenSpec VAL-10. Rounding added by Shay on 2026-12-25, approved by the group on 2026-12-26. On the CORD validation labels, one correct receipt fails it because its line discount is printed after the line amount; it Needs Review unless the rules are extended (agreed with #1 on 2026-12-05, domain-model.md §10).
 
 ### Merchant
 
@@ -736,7 +736,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Not Printed]], [[Unreadable]], [[Baseline]], [[Field]]
 
-**Source / decision:** PR [#6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review, [ADR 2](adr/m1-decisions.md), [Shared Extractor Interface ADR](adr/shared-extractor-interface.md) (Accepted)
+**Source / decision:** PR [#6](https://github.com/tevel-schlez/ReceiptLens/pull/6) review, [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md), [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md) (Accepted)
 
 ### Not Printed
 
@@ -754,7 +754,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Unreadable]], [[Field]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md)
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md)
 
 ### Other Charge
 
@@ -772,7 +772,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Total Rule]], [[Receipt Amounts]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md)
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md)
 
 ### Plausible Range
 
@@ -790,7 +790,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Amount]], [[Needs Review]]
 
-**Source / decision:** [ADR 6](adr/m1-decisions.md)
+**Source / decision:** [ADR 6](adr/0006-currency-and-amount-normalisation.md)
 
 ### Posting
 
@@ -824,7 +824,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Auto-posted]], [[Needs Review]], [[Decision Record]], [[Review Reason]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec POL-01 to POL-08; group decision 2026-12-05 ([journal.md](journal.md))
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md), OpenSpec POL-01 to POL-08; group decision 2026-12-05 ([journal.md](journal.md))
 
 ### Printed Rounding
 
@@ -842,7 +842,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Total Rule]], [[Receipt Amounts]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md)
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md)
 
 ### ProcessingJob
 
@@ -858,7 +858,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Delivery Attempt]], [[Receipt Status]], [[Duplicate]]
 
-**Source / decision:** [Asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §2–§3
+**Source / decision:** [Asynchronous receipt processing ADR](adr/0011-asynchronous-receipt-processing.md) §2–§3
 
 ### Production Replacement Rate
 
@@ -876,11 +876,11 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Auto-post Precision]], [[Correction]], [[Active Posting]]
 
-**Source / decision:** `docs/verifiability.md` §6; [Event-Sourced Ledger ADR](adr/event-sourced-ledger.md) Open Question 7
+**Source / decision:** `docs/verifiability.md` §6; [Event-Sourced Ledger ADR](adr/0012-event-sourced-ledger.md) Open Question 7
 
 ### Proposed Correction
 
-**Status:** Term proposed. That an Agent can only propose, and only a Reviewer can apply, was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) was accepted on 2026-12-26.
+**Status:** Term proposed. That an Agent can only propose, and only a Reviewer can apply, was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
 **Definition:** A change to a Field suggested by an Agent or a Reviewer that has not been applied. It changes nothing until a Reviewer makes it a Correction.
 
@@ -894,7 +894,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Correction]], [[Agent]], [[Reviewer]]
 
-**Source / decision:** [ADR 5](adr/m1-decisions.md)
+**Source / decision:** [ADR 5](adr/0005-reviewer-authorization.md)
 
 ### Provisionally Posted
 
@@ -912,7 +912,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Related:** [[Auto-posted]], [[Needs Review]], [[Review Queue]]
 
-**Source / decision:** proposed in [ADR 2](adr/m1-decisions.md) (conflict 1); not adopted by the group on 2026-12-05 ([journal.md](journal.md)).
+**Source / decision:** proposed in [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md) (conflict 1); not adopted by the group on 2026-12-05 ([journal.md](journal.md)).
 
 ### Receipt
 
@@ -960,7 +960,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Rejection Reason
 
-**Status:** Term proposed. That a rejection needs a reason was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) was accepted on 2026-12-26.
+**Status:** Term proposed. That a rejection needs a reason was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
 **Definition:** The reason a Reviewer gives when rejecting a Receipt. It is required, and it is kept in the Receipt's history.
 
@@ -994,7 +994,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Classification
 
-**Status:** Decided with [ADR 3](adr/m1-decisions.md#adr-3-repairing-a-failed-receipt), accepted on 2026-12-26. How it affects posting (AP-8) was already decided by the group on 2026-12-05.
+**Status:** Decided with [ADR 3](adr/0003-repairing-a-failed-receipt.md), accepted on 2026-12-26. How it affects posting (AP-8) was already decided by the group on 2026-12-05.
 
 **Definition:** The label deterministic code gives a repair that makes the needed rules pass, by the evidence for what it changed: `non_posted_field` (only a value that is not posted, such as a quantity), `two_rules` (two independent rules confirm the change), `one_rule` (only one rule confirms it), `several_fields` (more than one Amount changed) or `risky` (the total changed, a line was removed, or a Field became Not Printed). If several apply, the strictest wins. Only `non_posted_field` and `two_rules` can be Auto-posted (AP-8).
 
@@ -1008,7 +1008,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Repair Source]], [[Auto-posted]], [[Candidate Value]]
 
-**Source / decision:** OpenSpec REP-08, [ADR 3](adr/m1-decisions.md)
+**Source / decision:** OpenSpec REP-08, [ADR 3](adr/0003-repairing-a-failed-receipt.md)
 
 ### Repair Limit
 
@@ -1024,7 +1024,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Repair Attempt]], [[Blind Extraction]], [[Repair Loop]], [[Needs Review]], [[Delivery Attempt]]
 
-**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("repair limit"). Shared limit and persistence across redelivery: [asynchronous receipt processing ADR](adr/asynchronous-receipt-processing.md) §6. The proposed default is 4 ([proposed defaults](adr/asynchronous-receipt-processing.md#proposed-defaults)), to be measured on `dev` (Q3). The rule for switching from Blind Extractions to Repair Attempts is open (ADR 10).
+**Source / decision:** [#1](https://github.com/tevel-schlez/ReceiptLens/issues/1) ("repair limit"). Shared limit and persistence across redelivery: [asynchronous receipt processing ADR](adr/0011-asynchronous-receipt-processing.md) §6. The proposed default is 4 ([proposed defaults](adr/0011-asynchronous-receipt-processing.md#proposed-defaults)), to be measured on `dev` (Q3). The rule for switching from Blind Extractions to Repair Attempts is open (ADR 10).
 
 ### Repair Loop
 
@@ -1042,7 +1042,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Source
 
-**Status:** Decided with [ADR 3](adr/m1-decisions.md#adr-3-repairing-a-failed-receipt), accepted on 2026-12-26.
+**Status:** Decided with [ADR 3](adr/0003-repairing-a-failed-receipt.md), accepted on 2026-12-26.
 
 **Definition:** Which kind of repair call produced a repaired value: `repair_attempt` or `blind_extraction`. It is recorded so that Auto-post Precision can be reported per source. It never changes the Repair Classification or the posting decision.
 
@@ -1090,7 +1090,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Reviewer
 
-**Status:** Decided by the group: individual accounts (date not recorded), and the permission and the GUI on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/m1-decisions.md#adr-5-who-can-confirm-a-receipt) was accepted on 2026-12-26.
+**Status:** Decided by the group: individual accounts (date not recorded), and the permission and the GUI on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
 **Definition:** A person who does Human Review, logged in to the GUI with their own user account that has Reviewer permission. There is no shared account. The application layer checks the permission on every request. It is the only human role, and all human users currently have it.
 
@@ -1122,7 +1122,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Arithmetic Validation]], [[Not Printed]], [[Unreadable]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md)
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md)
 
 ### Sub-item
 
@@ -1156,7 +1156,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Arithmetic Contract]], [[Tax Treatment]], [[Total Rule]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md), OpenSpec VAL-11. The result without Line Items was decided by Shay on 2026-12-25 and approved by the group on 2026-12-26.
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md), OpenSpec VAL-11. The result without Line Items was decided by Shay on 2026-12-25 and approved by the group on 2026-12-26.
 
 ### Supported Currency
 
@@ -1174,7 +1174,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Currency Marker]], [[Amount]], [[Needs Review]]
 
-**Source / decision:** [ADR 6](adr/m1-decisions.md#markers-without-a-supported-currency), OpenSpec VAL-03
+**Source / decision:** [ADR 6](adr/0006-currency-and-amount-normalisation.md#markers-without-a-supported-currency), OpenSpec VAL-03
 
 ### Tax Treatment
 
@@ -1192,7 +1192,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Subtotal Rule]], [[Total Rule]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md)
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md)
 
 ### Tolerance
 
@@ -1210,11 +1210,11 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Arithmetic Contract]], [[Printed Rounding]], [[Plausible Range]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md) (conflict 5), OpenSpec VAL-09. On the CORD validation labels a Tolerance of 1 would pass 92 receipts instead of 90 (domain-model.md §10).
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md) (conflict 5), OpenSpec VAL-09. On the CORD validation labels a Tolerance of 1 would pass 92 receipts instead of 90 (domain-model.md §10).
 
 ### Total Exact Match
 
-**Status:** Decided with [ADR 7](adr/dataset-split-and-thresholds.md), accepted on 2026-12-26. Its thresholds stay drafts until they are frozen.
+**Status:** Decided with [ADR 7](adr/0007-dataset-split-and-thresholds.md), accepted on 2026-12-26. Its thresholds stay drafts until they are frozen.
 
 **Definition:** The share of evaluated Receipts with a labelled total whose normalised total equals the label exactly. A missing, Unreadable or failed extraction counts as wrong. It is the main measure for comparing the VLM with the Baseline and for the Repair Loop hook.
 
@@ -1228,7 +1228,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Auto-post Precision]], [[Baseline]], [[Repair Loop]], [[Dataset Split]]
 
-**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook: "what the repair loop buys in exact match"), `docs/verifiability.md` §6, [ADR 7](adr/dataset-split-and-thresholds.md)
+**Source / decision:** [P1 project brief](https://github.com/melhadad/llm-se-2027/blob/main/project/Project%20Topics.md#p1--receiptlens-receipts-to-an-auditable-expense-ledger-vlm) (hook: "what the repair loop buys in exact match"), `docs/verifiability.md` §6, [ADR 7](adr/0007-dataset-split-and-thresholds.md)
 
 ### Total Rule
 
@@ -1246,7 +1246,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Arithmetic Contract]], [[Tax Treatment]], [[Subtotal Rule]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md)
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md)
 
 ### Uncategorized
 
@@ -1264,11 +1264,11 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Expense Category]], [[Provisionally Posted]]
 
-**Source / decision:** proposed in [ADR 8](adr/m1-decisions.md); not adopted by the group on 2026-12-05 ([journal.md](journal.md)).
+**Source / decision:** proposed in [ADR 8](adr/0008-expense-categories.md); not adopted by the group on 2026-12-05 ([journal.md](journal.md)).
 
 ### Undated
 
-**Status:** Decided with [ADR 4](adr/m1-decisions.md#adr-4-missing-or-invalid-dates), accepted on 2026-12-26.
+**Status:** Decided with [ADR 4](adr/0004-missing-or-invalid-dates.md), accepted on 2026-12-26.
 
 **Definition:** The state of a posting whose Receipt has no valid date. It belongs to no month until a Reviewer adds the date.
 
@@ -1282,7 +1282,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Auto-posted]], [[Ledger]]
 
-**Source / decision:** [ADR 4](adr/m1-decisions.md)
+**Source / decision:** [ADR 4](adr/0004-missing-or-invalid-dates.md)
 
 ### Unreadable
 
@@ -1300,7 +1300,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Not Printed]], [[Rule Result]]
 
-**Source / decision:** [ADR 2](adr/m1-decisions.md)
+**Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md)
 
 ### Voided Line Item
 

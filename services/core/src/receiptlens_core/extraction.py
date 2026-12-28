@@ -1,4 +1,4 @@
-"""The shared Extractor interface (docs/adr/shared-extractor-interface.md, EXT-01 to EXT-07).
+"""The shared Extractor interface (docs/adr/0017-shared-extractor-interface.md, EXT-01 to EXT-07).
 
 An extractor returns a `RawExtraction` with only its Declared Fields. `complete` turns it into an
 `ExtractionResult` with every Field, and is the only code that writes Not Extracted.

@@ -21,7 +21,7 @@ It follows the course [datasheet template](https://github.com/melhadad/llm-se-20
 | `dev_train` | `train` | 500 | No | A fixed slice trains the optimizer. The other receipts, about 400, stay in reserve |
 | `ci_slice` | `validation` | 30 | No | Part of `dev_validation`, for the CI regression gate |
 | `test_official` | `test` | 100 | Yes | Scored once |
-| `test_extended` | `train` | 300 | Yes | Shares no index with `dev_train`. Whether the precision gate uses it is open ([ADR 7](../docs/adr/dataset-split-and-thresholds.md)) |
+| `test_extended` | `train` | 300 | Yes | Shares no index with `dev_train`. Whether the precision gate uses it is open ([ADR 7](../docs/adr/0007-dataset-split-and-thresholds.md)) |
 
 The group decided the use of `dev_validation` and `dev_train` on 2026-12-24. The reserve may be added only by a recorded amendment, if a result is inconclusive. Which receipts form the optimizer's slice is not decided yet.
 

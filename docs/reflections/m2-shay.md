@@ -30,7 +30,7 @@ For each topic: which is the highest Bloom level you can show without documents,
 - Under which condition of this project would the second-best option have won?
 - Did an agent recommend an option, and did you follow it?
 
-I split the code into two folders, `services/core/` and `services/ai/` ([ADR 16](../adr/stack.md)). I wanted a clear separation between the deterministic part and the AI part of our project.
+I split the code into two folders, `services/core/` and `services/ai/` ([ADR 16](../adr/0016-technology-stack.md)). I wanted a clear separation between the deterministic part and the AI part of our project.
 
 The second-best option was one folder for both parts. It would have been better if `core` could never run without `ai`. Then we would always need both parts together, and two folders would only add setup files. In our project `core` runs and is tested without any model, so the separation is useful.
 

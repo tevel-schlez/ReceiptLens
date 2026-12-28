@@ -1,6 +1,6 @@
 # Evaluation harness
 
-[harness.py](harness.py) runs one extractor on an open [Dataset Split](../docs/glossary.md#dataset-split), saves everything the extractor returned, and calculates [Total Exact Match](../docs/glossary.md#total-exact-match). It works for every extractor behind the [shared interface](../docs/adr/shared-extractor-interface.md).
+[harness.py](harness.py) runs one extractor on an open [Dataset Split](../docs/glossary.md#dataset-split), saves everything the extractor returned, and calculates [Total Exact Match](../docs/glossary.md#total-exact-match). It works for every extractor behind the [shared interface](../docs/adr/0017-shared-extractor-interface.md).
 
 ## Add an extractor
 

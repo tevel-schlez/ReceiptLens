@@ -1,6 +1,6 @@
 """Checksummed fetch and offline manifest verifier for the CORD v2 dataset (ADR 7).
 
-Enforces the ReceiptLens split discipline defined in docs/adr/dataset-split-and-thresholds.md:
+Enforces the ReceiptLens split discipline defined in docs/adr/0007-dataset-split-and-thresholds.md:
 - `dev` (600 receipts: 100 official validation + 500 seeded train) and `ci_slice` (30 from dev)
   are open for development and CI tuning.
 - `test_official` (100 official test) and `test_extended` (300 remaining train) are SEALED

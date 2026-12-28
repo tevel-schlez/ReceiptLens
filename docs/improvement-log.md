@@ -33,6 +33,18 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E15 — Five in-page links redirected to the wrong ADR
+
+- **Date**: 2026-12-28
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: While splitting `m1-decisions.md` into one file per ADR, the agent's migration script changed five in-page links in ADRs 7, 11 and 16. Four pointed to `#open-points` and one to `#alternatives`. The script had one table from old anchors to new files, built from the headings of the register. ADR 1 comes first there and has headings with the same names, so the script sent all five links to ADR 1. It also applied the table to the renamed standalone files, whose in-page links should not have changed.
+- **Class**: `bug` — a defect in the script: it treated heading names as unique across files, and they are not.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-28 (#18). The wrong links were never committed.
+- **Why the link check missed it**: it only tests that the target file and heading exist. `0001-ledger-entries-and-category-allocations.md#open-points` exists, so the check reported no broken link although the meaning was wrong.
+- **How it was found**: the agent read the diff of the renamed files. Lines such as the Approval row of ADR 7 had changed, although only titles and links to moved files should have.
+- **What we did about it**: restored the five links, and compared every in-page link of the five renamed files with commit `7c3cf33`. Also checked where every in-page link of the extracted ADRs points now.
+- **Did it work?**: yes. The in-page links of the renamed files are identical to the originals. Lesson: after moving text between files, compare the links with the original as well, because a link check cannot see a link that works but points to the wrong place.
+
 ### E14 — Shay predicted far more fractional amounts than the receipts have
 
 - **Date**: 2026-12-26 (the prediction and the count are from 2026-12-25, so this entry was written after the day of the run)
@@ -49,8 +61,8 @@ Another 28 receipts have only zero decimals, such as `42000.00`. They were count
 
 - **Class**: `context` — the prediction came from experience with Israeli receipts, and the `dev` receipts are Indonesian.
 - **Evidence**: prediction `dd3277c`, count `ccdaf15` ([idr_fraction_check.py](analysis/idr_fraction_check.py)), and the [journal entry](journal.md#2026-12-25--m2-start-decisions-predictions-and-project-setup-17) of 2026-12-25
-- **What we did about it**: after the count, Shay chose 0 decimal places for IDR, rounded half up, and the group agreed on the same day ([ADR 6](adr/m1-decisions.md#adr-6-currency-and-amount-normalisation)). VAL-02 now has a scenario for `Rp 5272.73`, which becomes 5273.
-- **Did it work?**: yes on the open labels. With 0 and with 2 decimal places the results are the same: of the 5 receipts, 1 passes, 3 fail and 1 is not checkable, and `dev_validation` gives 90 pass, 8 fail and 2 not checkable. ADR 6 states when to [reconsider 2 decimal places](adr/m1-decisions.md#condition-for-reconsidering-idr-precision).
+- **What we did about it**: after the count, Shay chose 0 decimal places for IDR, rounded half up, and the group agreed on the same day ([ADR 6](adr/0006-currency-and-amount-normalisation.md)). VAL-02 now has a scenario for `Rp 5272.73`, which becomes 5273.
+- **Did it work?**: yes on the open labels. With 0 and with 2 decimal places the results are the same: of the 5 receipts, 1 passes, 3 fail and 1 is not checkable, and `dev_validation` gives 90 pass, 8 fail and 2 not checkable. ADR 6 states when to [reconsider 2 decimal places](adr/0006-currency-and-amount-normalisation.md#condition-for-reconsidering-idr-precision).
 
 ### E13 — Shay predicted too many passing receipts in the gold-label run
 
@@ -106,7 +118,7 @@ What Shay believed, from the journal:
 
 - **Date**: 2026-12-25 (the error is from 2026-12-02)
 - **Author**: Shay Hahiashvili (Claude Code session, #17)
-- **What happened**: In M1 the agent counted the CORD receipts whose line amounts do not add up to the subtotal. It reported that 8 of 66 fail "because line prices already include tax". The session export shows no check of the individual receipts. The claim went into E1 and, in two places, into [m1-decisions.md](adr/m1-decisions.md).
+- **What happened**: In M1 the agent counted the CORD receipts whose line amounts do not add up to the subtotal. It reported that 8 of 66 fail "because line prices already include tax". The session export shows no check of the individual receipts. The claim went into E1 and, in two places, into [m1-decisions.md](adr/m1-shared-context.md).
 - **Class**: `context` — the labels that show the real causes were already downloaded, but the agent gave one plausible cause for all of them.
 - **Evidence**: the claim in [history/2026-12-02-shay-issue3.md](../history/2026-12-02-shay-issue3.md); the saved results of the [gold-label run](../eval/runs/gold-dev-2026-12-25/results.jsonl), and the labels of the six receipts below
 - **What we did about it**: corrected the texts from the saved results. The M1 script was not run again. With the ADR 2 rules, 67 of the 100 `dev_validation` receipts have a subtotal, and the line amounts of 6 differ from it:
