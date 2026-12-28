@@ -33,6 +33,43 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E19 — Drafted switching conditions that weakened accepted rules
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent drafted switching conditions for ADRs 3, 4, 11, 12 and 17. Several were wrong:
+  - ADR 3: a condition for revealing the target value to the model, which REP-06 forbids.
+  - ADR 17: a condition for relaxing the all-or-nothing schema check, and one for merging `extract` and `repair` only because every extractor supports repair.
+  - ADR 11: the claim that a content-addressed key would make deleting one Receipt's image delete another's. Reference tracking can prevent that.
+  - ADR 3: a precision floor for `two_rules` repairs "in the contract". The contract has floors per repair source and per Tax Treatment, not per Repair Classification.
+- **Class**: `spec` — the agent treated every part of a decision as open to switching, and did not separate the choices from the constraints.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 (#18). The drafts were never in the repository.
+- **How it was found**: Tevel's independent review found all but the last. The agent found the last one while checking the references that the review asked it to verify.
+- **What we did about it**: removed or rewrote these conditions before they went into the ADRs, and checked every reference to a threshold, budget or M4 workload against its source.
+- **Did it work?**: yes for these ADRs. Lesson: before drafting a switching condition, list the accepted constraints that it must not touch, and open the source of every threshold.
+
+### E18 — A journal section that the template does not have
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent tried to add a "Session log" section to the journal entry of the session. The entry template has no such section.
+- **Class**: `context` — the agent followed an older entry that has a session log, instead of the template.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 (#18). The text was never written to the file.
+- **How it was found**: Tevel rejected the edit.
+- **What we did about it**: the entry uses only the template sections and a personal reflection for Tevel. The agent saved this rule for later sessions.
+- **Did it work?**: yes for this entry. Lesson: follow the template, not the shape of an older entry.
+
+### E17 — Positions of two members recorded as group decisions
+
+- **Date**: 2026-12-29 (the error was made on 2026-12-28)
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: On 2026-12-28 the agent recorded the answers to questions 2 to 5 of ADR 17 as "group decision 2026-12-28" in ADR 3, ADR 17 and the glossary, and as decided in the ADR index and `verifiability.md`. It also removed the open decision marker of REP-12. The journal entry of the same session names only Tevel and Roni as taking part in the approval.
+- **Class**: `spec` — the request called the answers team-approved, and the agent did not ask who had approved them, although the names it recorded did not cover the whole team.
+- **Evidence**: commit `1bc1e51`, and [journal.md](journal.md), first entry of 2026-12-28 (#18).
+- **How it was found**: the review of ADR 17 on 2026-12-29 compared the attribution with the journal. Tevel confirmed that they are Tevel's positions, supported by Roni.
+- **What we did about it**: corrected the attribution in every current document, marked the questions as pending team approval, and marked REP-03, REP-06 and REP-12 as open decisions. The positions themselves did not change. Restoring the marker made REP-12 longer than 500 characters, the same problem as E16. The strict validation caught it, and the text was shortened with the same meaning. The first correction missed EXT-04: its statement about failed repair calls comes from the same commit and also depends on question 2. Tevel's independent review of the diff found it, and EXT-04 now has a marker for that statement only.
+- **Did it work?**: a search finds no other document that calls them group decisions, except the earlier journal entry, which stays as it was written, and the message of commit `1bc1e51`. Lesson: write "group decision" only when the approval of every member is recorded.
+
 ### E16 — Requirement texts longer than OpenSpec allows
 
 - **Date**: 2026-12-28

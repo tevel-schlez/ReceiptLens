@@ -61,6 +61,8 @@ When Blind Extractions are configured, the system SHALL make them before any Rep
 
 **Type:** functional.
 
+**Open decision:** ADR 17, Q5.
+
 #### Scenario: Blind request
 - **WHEN** a Blind Extraction is made
 - **THEN** its request contains no Rule Result and no earlier extracted value
@@ -101,7 +103,7 @@ A Repair Attempt SHALL give the model the image and the violated rule or Unreada
 
 **Type:** functional.
 
-**Open decision:** four trigger cases (ADR 17, Q3).
+**Open decision:** ADR 17, Q3 and Q4.
 
 #### Scenario: Target is withheld
 - **WHEN** a Repair Attempt is made because the subtotal and the line amounts differ
@@ -200,9 +202,11 @@ The count of Blind Extractions and Repair Attempts SHALL hold for the Receipt ac
 - **THEN** at most 1 more repair call is made for it, and the first Extraction is not counted
 
 ### Requirement: REP-12 Every repair call counts
-Every Repair Attempt, and every Blind Extraction if adopted, SHALL consume one call from the Repair Limit even if it fails with an error, a timeout or a schema failure, and a repeat SHALL consume another. The tries of the first Extraction (EXT-04) SHALL NOT. No Field from a failed repair call SHALL be used. It SHALL leave the current result and Rule Results unchanged, and alone SHALL NOT give a review reason or fail the Delivery Attempt.
+Every Repair Attempt and Blind Extraction SHALL consume one Repair Limit call, even after an error, timeout or schema failure, and a repeat SHALL consume another. The tries of the first Extraction (EXT-04) SHALL NOT. A failed repair call SHALL leave the current result and Rule Results unchanged. None of its Fields SHALL be used, and alone it SHALL NOT give a review reason or fail the Delivery Attempt.
 
 **Type:** constraint (course brief: bounded budget).
+
+**Open decision:** ADR 17, Q2.
 
 #### Scenario: Failed repair calls still count
 - **GIVEN** a Repair Limit of 2, with Blind Extractions switched off

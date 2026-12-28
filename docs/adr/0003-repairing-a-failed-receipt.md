@@ -17,11 +17,11 @@ The brief's Repair Loop is the **Repair Attempt** (step 3). Blind Extractions (s
 3. If none is found, make a **Repair Attempt**: re-prompt with the violated rule, or the Unreadable Field. The prompt does not state the number that would make the rule pass. The request types, and which calls count against the Repair Limit, are in the [Shared Extractor Interface ADR](0017-shared-extractor-interface.md) (Accepted).
 4. If it is still unresolved at the Repair Limit, ADR 2 outcomes apply.
 
-**Added on 2026-12-28** (group decision; details in [ADR 17](0017-shared-extractor-interface.md#open-questions), questions 2 to 5):
+**Added on 2026-12-28** (formulated mainly by Tevel, with Roni's support; whole-team approval is not documented, so these points are not part of the group's approval of 2026-12-26; details in [ADR 17](0017-shared-extractor-interface.md#open-questions), questions 2 to 5):
 
 - **Failed repair call:** a Blind Extraction or Repair Attempt that fails counts against the Repair Limit, and its Fields are discarded. The current extraction result and Rule Results stay unchanged. The failure alone gives no review reason and does not fail the Delivery Attempt (REP-12).
 - **Repair trigger:** a Repair Attempt names the first violated rule in the order Line Rule, Subtotal Rule, Total Rule. Failing lines are taken in receipt order, from the lowest line index. After an accepted repair, Arithmetic Validation runs again before another trigger is selected (REP-06). Some cases are still [open](#open-points).
-- **Earlier values:** a Repair Attempt contains no previously extracted value, and neither the target value nor the difference (REP-06).
+- **Earlier values:** a Repair Attempt contains no previously extracted value, and neither the target value nor the difference (REP-06). Withholding the target value is already part of step 3, which the group approved.
 - **Baseline:** no Blind Extraction is made with the deterministic Baseline (REP-03).
 
 A repair is classified by the **evidence** for what it changed, whichever step produced the new value. The step is recorded as the **repair source** (`blind_extraction` or `repair_attempt`) and does not change the outcome. This keeps the hook measurable: a Repair Attempt can lead to an Auto-posted Receipt, and its precision is reported per source.
@@ -54,7 +54,9 @@ Independent rules available per Field:
 
 Starting value to tune on `dev`: a Candidate Value must appear in at least 2 Extractions. The Repair Limit value and the rule for switching from Blind Extractions to Repair Attempts are open (ADR 10).
 
-## Alternatives
+## Alternatives Considered
+
+**Documented alternatives:**
 
 | Option | Why not preferred |
 | --- | --- |
@@ -63,6 +65,23 @@ Starting value to tune on `dev`: a Candidate Value must appear in at least 2 Ext
 | Every Repair Attempt value is Provisionally Posted (earlier draft) | No repaired Receipt can be Auto-posted in the "Repair Attempts only" arm, so the hook cannot be answered (PR #6 review) |
 | Treat every repaired Receipt as normal | Numbers may be fitted to the rule |
 | Use model confidence of 0.7 or higher | A second choice cannot exceed 0.5 if scores sum to 1; self-reported scores are unreliable and not available from every provider |
+
+**Agent-proposed on 2026-12-29.** Added for completeness. There is no record that the team considered these when it decided.
+
+They concern the positions of 2026-12-28, which still wait for whole-team approval:
+
+| Option | Why not preferred |
+| --- | --- |
+| Name the Total Rule first (top-down) | A wrong line amount can also break the rules above it, so the cause would be named last |
+| Send the model its own earlier values | They can reveal the target: for the Subtotal Rule, the earlier line amounts give the sum |
+
+## Switching Conditions
+
+**Approval:** drafted by the agent and approved by Tevel on 2026-12-29. Not a group decision. A condition below is a reason to reconsider the decision. It does not change it: a change needs its own decision and, where behaviour changes, an OpenSpec change.
+
+- **Keeping a repair step switched on** (Blind Extractions or Repair Attempts): reconsider it when the four-arm experiment shows no net gain from the step, when the Auto-post Precision of its repair source misses the slice floor in [eval/contract.yaml](../../eval/contract.yaml), or when the step does not fit the cost and latency budgets there. A slice that the contract reports as `insufficient_evidence` does not meet this condition. The decision rule for the whole Repair Loop is in [verifiability.md §7.4](../verifiability.md#74-repair-limit-sensitivity-sweep-adr-10--decision-rule). A margin for a single step is not documented.
+- **Auto-posting `two_rules` repairs:** reconsider it when the Auto-post Precision reported for this classification is too low. The contract has no floor per classification, so one has to be written down before the results are seen (see [Consequences](#consequences)).
+- **What a Repair Attempt tells the model:** reconsider giving it more context when Repair Attempts rarely resolve their trigger. Any added context must not state or reveal the target value or the arithmetic difference. That prohibition (REP-06) is not up for reconsideration here.
 
 ## Consequences
 
@@ -76,7 +95,8 @@ Starting value to tune on `dev`: a Candidate Value must appear in at least 2 Ext
 ## Open points
 
 - The Repair Limit value and the rule for switching from Blind Extractions to Repair Attempts (ADR 10). The shared limit itself is decided.
-- The trigger cases that the order of 2026-12-28 does not cover: when a repair counts as accepted, repeated failures of the same trigger, the priority of Unreadable Fields, and no valid trigger ([ADR 17](0017-shared-extractor-interface.md#open-questions), question 3).
+- The trigger cases that the order of 2026-12-28 does not cover: when a repair counts as accepted, repeated failures of the same trigger, the priority of Unreadable Fields, and no valid trigger. Tevel's proposals of 2026-12-29 for them, pending team approval, are in [ADR 17](0017-shared-extractor-interface.md#open-questions), question 3.
+- Whole-team approval of the points added on 2026-12-28.
 
 ## If the team decides differently
 
