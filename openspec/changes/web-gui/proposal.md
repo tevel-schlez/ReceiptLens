@@ -2,7 +2,7 @@
 
 ## Why
 
-Under [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) (accepted 2026-12-26), the GUI is the only place where a Reviewer confirms, rejects or applies a Correction. Every Receipt that Needs Review therefore waits for it. Since the CLI is an Agent interface only (see [cli](../cli/proposal.md)), the GUI is also where people do everything else: upload, list the Review Queue and export. The course brief asks for a GUI with the "image with extracted fields highlighted side by side, review queue, monthly dashboard", "centred on review and correction of AI output". [receiptlens-core-flow](../receiptlens-core-flow/proposal.md) states what a Reviewer can do (REV, LED), but not what the GUI shows or how it protects those actions, and it left `web-gui` for a later change. M1 feedback F3 asks for the CLI and the GUI as separate OpenSpec changes. This is the GUI half.
+Under [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) (accepted 2026-12-26), the GUI is the only place where a Reviewer confirms, rejects or applies a Correction. Every Receipt that Needs Review therefore waits for it. The GUI also offers everything else a person needs: upload, the Review Queue and export. A Reviewer can do these in the CLI too, in their own name (see [cli](../cli/proposal.md)), but never has to. The course brief asks for a GUI with the "image with extracted fields highlighted side by side, review queue, monthly dashboard", "centred on review and correction of AI output". [receiptlens-core-flow](../receiptlens-core-flow/proposal.md) states what a Reviewer can do (REV, LED), but not what the GUI shows or how it protects those actions, and it left `web-gui` for a later change. M1 feedback F3 asks for the CLI and the GUI as separate OpenSpec changes. This is the GUI half.
 
 **Status: preliminary.** The web front end stack is still open in [ADR 16](../../../docs/adr/0016-technology-stack.md), and the application API it calls is not written yet (`application-api`). The requirements do not depend on either.
 
@@ -23,7 +23,7 @@ Roni Ostrovsky decided these on 2026-12-28 for F3 (#20). The [design](design.md)
 | Decision | Requirements |
 | --- | --- |
 | Side by side, without regions on the image: the Extractor interface ([ADR 17](../../../docs/adr/0017-shared-extractor-interface.md)) returns no position of a Field. Selecting a Field highlights it and the Rule Results that use it | GUI-04 |
-| The GUI offers every function of the CLI, including the Agent commands of `agent-tools`. This is the condition for the CLI being an Agent interface only | GUI-17, CLI-14 |
+| The GUI offers every function of the CLI, including the Agent commands of `agent-tools`. Nobody needs the CLI | GUI-17, CLI-14 |
 | When a rule gives `fail` or `uncheckable`, or the Total Rule does not give `pass`, the Reviewer confirms by entering the total. The confirmation is sent only when it equals the Receipt's total | GUI-07 |
 | A Rejection Reason is one of `not_a_receipt`, `unreadable_image`, `same_receipt_twice` and `other`, with text; `other` requires the text | GUI-08 |
 | A Proposed Correction cannot be dismissed. It stays listed until the Receipt is confirmed or rejected | GUI-09 |

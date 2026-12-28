@@ -8,8 +8,8 @@ The course brief asks for a CLI (`receipts ingest ./photos/*.jpg --json`, `recei
 
 ## What Changes
 
-- Define the CLI as an Agent interface, and require that every function it offers is also possible in the GUI.
-- Define the shared CLI shell that every command follows, including the Agent commands of the `agent-tools` change: authentication with an Agent Token, `--json` output, exit codes, structured errors, and safe printing of receipt text.
+- Define the CLI as an interface for Agents and for Reviewers, each recorded as themselves, and require that every function it offers is also possible in the GUI.
+- Define the shared CLI shell that every command follows, including the Agent commands of the `agent-tools` change: authentication with an Agent Token or a Personal CLI Token, `--json` output, exit codes, structured errors, and safe printing of receipt text.
 - Define the three commands of the brief: `receipts ingest` (files and folders, with `--wait`), `receipts review list` (with `--reason`) and `ledger export`.
 - Make `receipts ingest` idempotent: running it again on the same files creates no new Receipts.
 - State that the CLI offers no Reviewer action, and reaches the system only through the application API.
@@ -20,13 +20,14 @@ Roni Ostrovsky decided these on 2026-12-28 for F3 (#20). The [design](design.md)
 
 | Decision | Requirements |
 | --- | --- |
-| The CLI is an Agent interface only. It authenticates with an Agent Token, and people use the GUI | CLI-01 |
-| **Condition:** this holds only while every function of the CLI is also possible in the GUI (parity). If a CLI function has no GUI equivalent, the decision is reopened | CLI-14, GUI-17 |
+| Agents and Reviewers both use the CLI. An Agent Token records the action as an Agent's; a Personal CLI Token records it in the name of the Reviewer it belongs to. This replaces the decision of earlier the same day that the CLI is an Agent interface only | CLI-01, CLI-15 |
+| A Personal CLI Token never confirms, rejects or applies a Correction. ADR 5 keeps these in the GUI | CLI-02, REV-07 |
+| Every function of the CLI is also possible in the GUI (parity), so that nobody needs the CLI | CLI-14, GUI-17 |
 | `receipts ingest` always looks up the image hash first, and skips a file that is already uploaded | CLI-09 |
 | `receipts ingest` accepts a folder: the JPEG and PNG files directly in it, without subfolders | CLI-08 |
 | `receipts ingest --wait` waits for each decision up to a time limit; a Receipt still `received` makes the command exit with code 4 | CLI-13 |
 | `receipts review list --reason` filters by review reason. A filter by month is out of scope | CLI-10 |
-| Exit codes 0 to 5, a `schema_version` in every JSON result, and the Agent Token only from the environment or the configuration file | CLI-01, CLI-03, CLI-04 |
+| Exit codes 0 to 5, a `schema_version` in every JSON result, and the tokens only from the environment or the configuration file | CLI-01, CLI-03, CLI-04 |
 | The CLI's language and folder are left to the owner of ADR 16 | (design) |
 
 ## Split with `agent-tools`
@@ -35,8 +36,10 @@ Roni Ostrovsky decided these on 2026-12-28 for F3 (#20). The [design](design.md)
 
 | Change | Owner | CLI part |
 | --- | --- | --- |
-| `cli` (this change) | Roni Ostrovsky | The shell (CLI-01 to CLI-07, CLI-12, CLI-14) and the brief's three commands (CLI-08 to CLI-11, CLI-13) |
+| `cli` (this change) | Roni Ostrovsky | The shell (CLI-01 to CLI-07, CLI-12, CLI-14, CLI-15) and the brief's three commands (CLI-08 to CLI-11, CLI-13) |
 | `agent-tools` | Tevel Schlezinger | The Agent commands in MCP and in the CLI: reading a Receipt, making a Proposed Correction with preview, `post_to_ledger` and `query_ledger`. Their CLI form follows the shell of this change, and each needs a GUI equivalent (CLI-14) |
+
+**Open decision** (Tevel, #18, due 2026-12-30): what the CLI form of the Agent commands does with a Personal CLI Token, for example whether a Reviewer can make a Proposed Correction or run `post_to_ledger` from the CLI, and which actor is recorded.
 
 `receipts review list` gives an Agent read access to the Review Queue through the CLI. It covers the CLI half of the first criterion of US-A1 in the core-flow proposal; the MCP tool `list_review_queue` stays in `agent-tools`.
 
@@ -56,7 +59,7 @@ As in the core-flow proposal: a stable ID with the prefix `CLI`, a type (functio
 
 ## Users
 
-The CLI is for Agents. The system records every CLI action with actor Agent and interface `cli`. People use the GUI, which offers every function of the CLI (GUI-17).
+The CLI is for Agents and for Reviewers. The system records every CLI action with interface `cli` and the actor of the token: an Agent, or the Reviewer by their own user account (CLI-15). Reviewer actions stay in the GUI, which also offers every function of the CLI (GUI-17).
 
 | Story (core-flow proposal) | Requirements here |
 | --- | --- |
@@ -65,7 +68,8 @@ The CLI is for Agents. The system records every CLI action with actor Agent and 
 
 ## Glossary
 
-- **Agent Token** (new): the credential that the CLI and MCP send. It carries the permissions of an Agent and nothing more. The glossary's Agent entry already mentions it ("through the CLI with an Agent token") and stays as it is. Roni owns the glossary and adds the entry in the PR of this change.
+- **[Agent Token](../../../docs/glossary.md#agent-token)** (new): the credential of an Agent in the CLI and MCP. It carries the permissions of an Agent and nothing more.
+- **[Personal CLI Token](../../../docs/glossary.md#personal-cli-token)** (new): the credential of a Reviewer in the CLI. It names the Reviewer but carries no permission for Reviewer actions.
 
 ## Out of scope
 
@@ -73,12 +77,13 @@ The CLI is for Agents. The system records every CLI action with actor Agent and 
 - Reading one Receipt, Proposed Corrections, `post_to_ledger` and `query_ledger` (`agent-tools`).
 - A filter of the Review Queue by month.
 - Walking subfolders in `receipts ingest`.
-- Creating and revoking Agent Tokens: an administration task, left to `application-api`.
+- Creating and revoking Agent Tokens and Personal CLI Tokens: an administration task, left to `application-api`.
 - Shell completion, colours and a configuration wizard.
 
 ## Impact
 
 - **Code:** a new CLI package that calls the application API over HTTP. It imports neither `services/core` internals nor an LLM library. Its language and folder wait for ADR 16.
-- **Depends on:** `application-api` (endpoints, Agent Token check, OpenAPI contract), including a lookup of a Receipt by image hash (CLI-09) and the status of several Receipts (CLI-13).
-- **Documents:** the Agent Token glossary entry; claims for CLI-01 to CLI-14 in `docs/verifiability.md` (Aviel); the core-flow proposal's "Left for later changes" and the US-A1 gap point here.
+- **Depends on:** `application-api` (endpoints, the check of both kinds of token, OpenAPI contract), including a lookup of a Receipt by image hash (CLI-09) and the status of several Receipts (CLI-13).
+- **Core-flow change:** REV-07 requires a GUI login session and refuses a Personal CLI Token.
+- **Documents:** the glossary entries Agent Token and Personal CLI Token; the limits of ADR 5; claims for CLI-01 to CLI-15 in `docs/verifiability.md` (Aviel); the core-flow proposal's "Left for later changes" and the US-A1 gap point here.
 - **Feedback:** F3 of M1 (#20).

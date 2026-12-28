@@ -52,6 +52,46 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-28 — Reviewers use the CLI in their own name (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 21:47 |
+| End | 21:57 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Change the decision of the previous session that the CLI is an Agent interface only: what a person does in the CLI should be recorded in their own name.
+
+#### Achieved
+
+- [x] [cli](../openspec/changes/cli/proposal.md) change: CLI-01 accepts an Agent Token or a Personal CLI Token, and the new CLI-15 records the actor of the token. CLI-02 is unchanged in substance: no Reviewer actions in the CLI.
+- [x] REV-07 requires a Reviewer's GUI login session. Its earlier wording, "an authenticated Reviewer", could have let a Personal CLI Token confirm a Receipt.
+- [x] [web-gui](../openspec/changes/web-gui/proposal.md) change: parity with the CLI stays (GUI-17, CLI-14), now so that nobody needs the CLI.
+- [x] Glossary entries Agent Token and Personal CLI Token (task 1.3 of `cli`).
+- [x] The risk is recorded as limit 4 of [ADR 5](adr/0005-reviewer-authorization.md#consequences) and in the [cli design](../openspec/changes/cli/design.md#risks--trade-offs).
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [ ] Session export in `history/` — not done: Roni exports it after the session.
+
+#### Blockers / Decisions
+
+- Decision (Roni): Agents and Reviewers both use the CLI, each with their own kind of token. This replaces "the CLI is an Agent interface only" in the entry below. The Decision of ADR 5 is unchanged: confirming, rejecting and applying a Correction stay in the GUI.
+- Risk: an Agent that can read a Reviewer's Personal CLI Token can upload, read and export in that Reviewer's name, so the history can name the wrong actor. It cannot confirm, reject or apply a Correction. The risk is discussed in the group chat; its outcome is not recorded here yet.
+- The agent chose three details that Roni did not decide: the names of the token and its settings, that the Agent Token is sent when both are configured, and the condition for going back to Agent Tokens only.
+- Open decision for Tevel (due 2026-12-30): what the Agent commands of `agent-tools` do in the CLI with a Personal CLI Token, and which actor is recorded.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Record the outcome of the group chat on the risk | Roni Ostrovsky | 2026-12-30 |
+| Answer on the Agent commands with a Personal CLI Token in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), with the CLI split | Tevel Schlezinger | 2026-12-30 |
+| Add a Personal CLI Token to the refused callers of the REV-07 claim in [verifiability.md](verifiability.md), and a claim for CLI-15 | Aviel Pertsovsky | TODO (Aviel) |
+| Export this session into `history/` | Roni Ostrovsky | 2026-12-29 |
+
 ### 2026-12-28 — M1 feedback F3: the `cli` and `web-gui` OpenSpec changes, and main merged into `m1_feedback_fixes` (#20)
 
 | Field | Value |

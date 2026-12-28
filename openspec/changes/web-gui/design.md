@@ -6,7 +6,7 @@ See [proposal.md](proposal.md) for why, and its Decisions table for what Roni de
 
 - [ADR 16](../../../docs/adr/0016-technology-stack.md) accepted Python for the core and the AI component; the web front end is an open point. The repository has an empty pnpm workspace (`package.json`, `pnpm-workspace.yaml`) and no front end code. `build/compose.yaml` has no services.
 - [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) decides individual Reviewer accounts, Reviewer actions only in the GUI, a login session being enough, and the check of the Reviewer in the application layer on every request. It lists three limits: an Agent with a Reviewer's login, with database access, or controlling a browser where a Reviewer is logged in.
-- The [cli](../cli/proposal.md) change makes the CLI an Agent interface only, on condition that the GUI offers every function of the CLI.
+- The [cli](../cli/proposal.md) change lets Agents and Reviewers use the CLI, each recorded as themselves, without any Reviewer action. The GUI offers every function of the CLI.
 - The Extractor interface ([ADR 17](../../../docs/adr/0017-shared-extractor-interface.md)) returns Fields with their printed text and state, but no position in the image.
 - REV-09 already gives a preview of a Proposed Correction without storing it. The GUI uses the same preview for a Reviewer's own changes.
 
@@ -27,7 +27,7 @@ See [proposal.md](proposal.md) for why, and its Decisions table for what Roni de
 
 ### Parity with the CLI
 
-The CLI is an Agent interface only because the GUI offers each of its functions (GUI-17, CLI-14). Options that change only the output, such as `--json`, need no equivalent.
+The GUI offers each function of the CLI, so that a Reviewer can use the CLI but never needs it (GUI-17, CLI-14). Options that change only the output, such as `--json`, need no equivalent.
 
 | CLI command or option | Change | GUI equivalent |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ The CLI is an Agent interface only because the GUI offers each of its functions 
 
 The `agent-tools` rows follow the scope in the core-flow proposal. When Tevel writes that change, each of its commands is checked against this table.
 
-**Condition for switching:** if a CLI function has no GUI equivalent and cannot get one, the decision that the CLI is an Agent interface only is reopened (proposal of `cli`).
+**Condition for switching:** if a CLI function has no GUI equivalent and cannot get one, the decision that nobody needs the CLI is reopened (proposal of `cli`).
 
 ### One origin for the GUI and the API
 

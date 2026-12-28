@@ -13,6 +13,7 @@ See [proposal.md](proposal.md) for why, and its Decisions table for what Roni de
 **Goals:**
 - One CLI shell that the commands of this change and of `agent-tools` share, so an Agent learns one output and error format.
 - A CLI that can be given to an Agent without giving it any way past ADR 5.
+- A history that names the Reviewer who used the CLI.
 - A batch upload that is safe to run again.
 - No function that only the CLI offers.
 
@@ -24,13 +25,13 @@ See [proposal.md](proposal.md) for why, and its Decisions table for what Roni de
 
 ## Decisions
 
-### An Agent interface, with parity to the GUI
+### For Agents and Reviewers, with parity to the GUI
 
-The CLI authenticates only with an Agent Token, so every CLI action is an Agent's action. People use the GUI. This is acceptable only because the GUI offers every function of the CLI (CLI-14, GUI-17); the parity table is in the [web-gui design](../web-gui/design.md#parity-with-the-cli).
+The CLI accepts an Agent Token or a Personal CLI Token, and the token decides the actor (CLI-15). Both allow the commands of this change; only the recorded actor differs. The CLI cannot detect whether a person or a program runs it, so the credential is the only evidence. The GUI still offers every function of the CLI (CLI-14, GUI-17), so nobody needs the CLI; the parity table is in the [web-gui design](../web-gui/design.md#parity-with-the-cli).
 
-**Alternative:** a person at the CLI also acts as an Agent, and the glossary's Agent definition is widened to include people. Rejected: the history would then call a person an Agent. **Alternative:** a new glossary term for whoever holds a CLI token. Rejected: one more term for the same permissions.
+**Alternative:** the CLI is an Agent interface only, and people use the GUI. Roni chose this first on 2026-12-28 and replaced it the same day: what a person does in the CLI should be in their own name. **Alternative:** the caller states whether it is a person. Rejected: an Agent can make the same statement (ADR 5). **Alternative:** a person at the CLI also acts as an Agent, and the glossary's Agent definition is widened to include people. Rejected: the history would then call a person an Agent. **Alternative:** a new glossary term for whoever holds a CLI token. Rejected: one more term for the same permissions.
 
-**Condition for switching:** if a CLI function has no GUI equivalent and cannot get one, the decision is reopened. Reviewer actions in the CLI stay governed by ADR 5's own condition.
+**Condition for switching:** if CLI uploads turn out to be recorded in the name of a Reviewer who did not make them, go back to Agent Tokens only. If a CLI function has no GUI equivalent and cannot get one, the parity decision is reopened. Reviewer actions in the CLI stay governed by ADR 5's own condition.
 
 ### A thin client over the application API
 
@@ -38,13 +39,15 @@ The CLI is a separate package that calls the application API over HTTP and depen
 
 **Alternative:** call `services/core` and the database from the CLI process. Rejected: whoever runs the CLI would hold database credentials, which is ADR 5's limit 2, and the brief asks for separate deployable units. **Alternative:** put the CLI in `services/core`. Rejected because `core` would then depend on an HTTP client and the CLI would install the domain core.
 
-### The Agent Token
+### The tokens
 
-The CLI reads the token from the environment variable `RECEIPTLENS_AGENT_TOKEN`, or else from the `token` key of a configuration file in the user's configuration directory (`%APPDATA%\receiptlens\config.toml` on Windows, `~/.config/receiptlens/config.toml` elsewhere). The API address is read the same way (`RECEIPTLENS_API_URL`, key `api_url`). A `--token` option does not exist (CLI-01), because a command-line argument is visible in shell history and in the process list.
+The CLI reads the Agent Token from the environment variable `RECEIPTLENS_AGENT_TOKEN` or the key `agent_token`, and the Personal CLI Token from `RECEIPTLENS_PERSONAL_TOKEN` or the key `personal_token`. The keys are in a configuration file in the user's configuration directory (`%APPDATA%\receiptlens\config.toml` on Windows, `~/.config/receiptlens/config.toml` elsewhere). The API address is read the same way (`RECEIPTLENS_API_URL`, key `api_url`). A `--token` option does not exist (CLI-01), because a command-line argument is visible in shell history and in the process list.
 
-The API records each action with actor Agent, the token's name and interface `cli`. A token carries the Agent permissions of ADR 5 and nothing more. How tokens are issued and revoked belongs to `application-api`.
+If both tokens are configured, from either source, the CLI sends the Agent Token. An Agent that is started with its own token on a Reviewer's machine is then recorded as an Agent, and the error in the other direction (a person recorded as an Agent) never claims that a person acted.
 
-**Alternative:** a Reviewer login in the CLI for reading. Rejected: ADR 5 rejected a saved Reviewer token, because an Agent on the same machine could read it.
+The API records each action with interface `cli` and the token's actor: Agent and the token's name, or the Reviewer's user account. An Agent Token carries the Agent permissions of ADR 5 and nothing more. A Personal CLI Token allows only uploading, reading the Review Queue and Receipt Status, and exporting. It is not a Reviewer session: the application layer refuses it for confirming, rejecting and applying a Correction, also when the request does not come from the CLI (REV-07). How tokens are issued and revoked belongs to `application-api`.
+
+**Alternative:** a saved token with the Reviewer's full permission. Rejected by ADR 5: an Agent on the same machine may read it and could then confirm a Receipt. The Personal CLI Token can be read in the same way, but gives no Reviewer action; what remains is the attribution risk below.
 
 ### Output contract
 
@@ -92,6 +95,7 @@ The CLI writes the bytes that the API's export endpoint returns, to `--output` o
 ## Risks / Trade-offs
 
 - **An Agent that has shell access can read the Agent Token** → It only gets Agent permissions, which is what it already has. The token is never a Reviewer credential.
+- **An Agent that can read a Personal CLI Token acts in that Reviewer's name** → Risk accepted by Roni on 2026-12-28 and discussed in the group chat. The history can then name a Reviewer for an upload that an Agent made, so interface `cli` with a Reviewer as actor means "made with that Reviewer's token", not proof that the person was there. The damage is limited: the token cannot confirm, reject or apply a Correction (REV-07), an Agent Token takes precedence when both are configured (CLI-01), and the token can be revoked. A Receipt uploaded this way can still be Auto-posted, as one uploaded with an Agent Token can. It is also recorded in the limits of [ADR 5](../../../docs/adr/0005-reviewer-authorization.md#consequences).
 - **A CLI function is added without a GUI equivalent** → CLI-14 forbids it, and the CLI's command list test compares the commands with the parity table.
 - **The hash lookup and the upload are two requests** → A file uploaded by someone else in between becomes a Duplicate (ING-09), which CLI-08 reports. Nothing is lost.
 - **`schema_version` changes break Agent scripts** → Fields are only added within a version. A breaking change raises the version and is noted in the README.

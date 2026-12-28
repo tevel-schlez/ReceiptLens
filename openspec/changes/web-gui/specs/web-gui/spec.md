@@ -316,7 +316,7 @@ The GUI SHALL offer every function of the CLI that reads or changes ReceiptLens,
 
 #### Scenario: Equivalent removed
 - **WHEN** a change removes a GUI function that is the equivalent of a CLI command
-- **THEN** it also removes the CLI command, or it reopens the decision that the CLI is an Agent interface only
+- **THEN** it also removes the CLI command, or it reopens the decision that nobody needs the CLI
 
 ### Requirement: GUI-18 Notification of decisions
 After a Reviewer uploads from the GUI, processing SHALL go on without the Reviewer waiting. The GUI SHALL notify the Reviewer when each uploaded Receipt leaves `received`, with its Receipt Status. Each Reviewer SHALL be able to choose to also get these notifications by email.

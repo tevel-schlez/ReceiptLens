@@ -152,7 +152,7 @@ Follows the team documents: a reversal and a new posting, only when the Correcti
 
 ### Who can decide (ADR 5)
 
-A Reviewer confirms, rejects and applies a Correction only in the GUI, logged in with their own user account. The CLI and MCP do not offer these actions. The application layer receives an authenticated actor with a role and checks it on every confirm, reject and Correction, because the GUI alone is not the protection (REV-07). The login is enough: the password is not asked again for each action. The group approved this with ADR 5, accepted on 2026-12-26. **Alternatives** are in ADR 5.
+A Reviewer confirms, rejects and applies a Correction only in the GUI, logged in with their own user account. The CLI and MCP do not offer these actions. The application layer receives an authenticated actor with a role and checks it on every confirm, reject and Correction, because the GUI alone is not the protection (REV-07). It accepts only a GUI login session for them: a Personal CLI Token names a Reviewer in the CLI, but is refused here ([cli design](../cli/design.md#the-tokens)). The login is enough: the password is not asked again for each action. The group approved this with ADR 5, accepted on 2026-12-26. **Alternatives** are in ADR 5.
 
 ### Amounts
 

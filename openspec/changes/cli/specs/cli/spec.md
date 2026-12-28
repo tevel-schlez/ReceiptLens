@@ -2,36 +2,58 @@
 
 ## Purpose
 
-The command-line interface of ReceiptLens, for Agents: how every command authenticates, prints its output and reports errors, and the commands that upload receipt images, list the Review Queue and export the Ledger. It never confirms, rejects or applies a Correction, and offers nothing that the GUI does not offer.
+The command-line interface of ReceiptLens, for Agents and for Reviewers: how every command authenticates, prints its output and reports errors, and the commands that upload receipt images, list the Review Queue and export the Ledger. It never confirms, rejects or applies a Correction, and offers nothing that the GUI does not offer.
 
 ## ADDED Requirements
 
-### Requirement: CLI-01 Agent Token authentication
-Every CLI command that calls the system SHALL send an Agent Token, read from the environment or the CLI configuration file, never from a command-line argument. The system SHALL record the actor of each resulting action as an Agent, with interface `cli`.
+### Requirement: CLI-01 Token authentication
+Every CLI command that calls the system SHALL send an Agent Token or a Personal CLI Token, read from the environment or the CLI configuration file, never from a command-line argument. When both are configured, it SHALL send the Agent Token.
 
 **Type:** quality attribute (security).
 
 **Priority:** Must.
 
 #### Scenario: No token
-- **GIVEN** no Agent Token is configured
+- **GIVEN** neither an Agent Token nor a Personal CLI Token is configured
 - **WHEN** someone runs `receipts review list`
-- **THEN** the command sends no request, prints that an Agent Token is required, and exits with code 3
+- **THEN** the command sends no request, prints that a token is required, and exits with code 3
 
 #### Scenario: Revoked token
-- **WHEN** a command sends an Agent Token that the system does not accept
+- **WHEN** a command sends an Agent Token or a Personal CLI Token that the system does not accept
 - **THEN** nothing changes in the system and the command exits with code 3
 
-#### Scenario: Actor recorded
+#### Scenario: Both tokens configured
+- **GIVEN** a Personal CLI Token is in the configuration file and an Agent Token is in the environment
 - **WHEN** `receipts ingest` uploads an image
-- **THEN** the upload of the new Receipt is recorded with actor Agent and interface `cli`
+- **THEN** the command sends the Agent Token, and the upload is recorded with actor Agent, not with the Reviewer
 
 #### Scenario: Token as an argument
 - **WHEN** someone runs a command with the token as an option, such as `--token abc`
 - **THEN** the command refuses the option as a usage error and exits with code 2
 
+### Requirement: CLI-15 Actor of a CLI action
+The system SHALL record each action made through the CLI with interface `cli` and the actor of its token: an Agent for an Agent Token, and the Reviewer whose user account it belongs to for a Personal CLI Token. It SHALL NOT take the actor from a statement of the caller.
+
+**Type:** quality attribute (security).
+
+**Priority:** Must.
+
+#### Scenario: Agent recorded
+- **GIVEN** an Agent Token is configured
+- **WHEN** `receipts ingest` uploads an image
+- **THEN** the upload of the new Receipt is recorded with actor Agent and interface `cli`
+
+#### Scenario: Reviewer recorded
+- **GIVEN** only the Personal CLI Token of a Reviewer is configured
+- **WHEN** `receipts ingest` uploads an image
+- **THEN** the upload of the new Receipt is recorded with that Reviewer's user account as actor and interface `cli`
+
+#### Scenario: Caller claims to be a person
+- **WHEN** a request with an Agent Token states that it comes from a Reviewer
+- **THEN** the action is recorded with actor Agent
+
 ### Requirement: CLI-02 No Reviewer actions
-The CLI SHALL NOT offer a command or option that confirms, rejects, applies a Correction or reverses a posting (REV-07, LED-10, ADR 5). This holds for the commands of every change, including `agent-tools`.
+The CLI SHALL NOT offer a command or option that confirms, rejects, applies a Correction or reverses a posting (REV-07, LED-10, ADR 5). This holds for the commands of every change, including `agent-tools`, and for both kinds of token.
 
 **Type:** quality attribute (security).
 
@@ -222,7 +244,7 @@ The CLI SHALL reach ReceiptLens only through the application API. It SHALL NOT r
 **Priority:** Must.
 
 #### Scenario: Database credentials not needed
-- **WHEN** the CLI is installed on a machine that has the API address and an Agent Token but no database or object store credentials
+- **WHEN** the CLI is installed on a machine that has the API address and an Agent Token or a Personal CLI Token but no database or object store credentials
 - **THEN** every CLI command works
 
 #### Scenario: Dependency check
@@ -257,7 +279,7 @@ Every CLI command that reads or changes ReceiptLens, including the Agent command
 
 #### Scenario: New command
 - **WHEN** a change proposes a CLI command whose function the GUI does not offer
-- **THEN** the change also adds the GUI equivalent, or it reopens the decision that the CLI is an Agent interface only
+- **THEN** the change also adds the GUI equivalent, or it reopens the decision that nobody needs the CLI
 
 #### Scenario: Parity list
 - **WHEN** the CLI's commands and options are listed

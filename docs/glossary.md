@@ -88,7 +88,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Status:** Term proposed. What an Agent may do was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
-**Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI with an Agent token. It can make a Proposed Correction, but it can never confirm or reject a Receipt or apply a Correction. MCP and the CLI do not offer these actions.
+**Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI, with an [[Agent Token]]. It can make a Proposed Correction, but it can never confirm or reject a Receipt or apply a Correction. MCP and the CLI do not offer these actions.
 
 **Not to be confused with:** *Reviewer* — a Reviewer is a person and can confirm. An Agent cannot.
 
@@ -98,9 +98,27 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Example:** Claude Code lists the Review Queue and makes a Proposed Correction for receipt R-0042.
 
-**Related:** [[Reviewer]], [[Proposed Correction]]
+**Related:** [[Agent Token]], [[Reviewer]], [[Proposed Correction]]
 
 **Source / decision:** [ADR 5](adr/0005-reviewer-authorization.md)
+
+### Agent Token
+
+**Status:** Proposed by Roni on 2026-12-28 (#20).
+
+**Definition:** The credential that an Agent sends through the CLI or MCP. It carries the permissions of an Agent and nothing more, and every action made with it is recorded with actor Agent.
+
+**Not to be confused with:** *Personal CLI Token* — it belongs to a Reviewer, and actions made with it are recorded in that Reviewer's name.
+
+**Avoid:** API key, bot token, access token
+
+**Code name:** `RECEIPTLENS_AGENT_TOKEN`, `agent_token` (proposed)
+
+**Example:** Claude Code runs `receipts ingest` with an Agent Token, and the upload is recorded with actor Agent and interface `cli`.
+
+**Related:** [[Agent]], [[Personal CLI Token]]
+
+**Source / decision:** OpenSpec CLI-01, CLI-15, REV-07
 
 ### Amount
 
@@ -774,6 +792,24 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md)
 
+### Personal CLI Token
+
+**Status:** Proposed by Roni on 2026-12-28 (#20).
+
+**Definition:** The credential of one Reviewer in the CLI, linked to their user account. Actions made with it are recorded in that Reviewer's name with interface `cli`. It allows uploading, reading the Review Queue and Receipt Status, and exporting. It never allows confirming, rejecting or applying a Correction.
+
+**Not to be confused with:** *Agent Token* — it records the action as an Agent's. A login session in the GUI is also different: only that session allows Reviewer actions.
+
+**Avoid:** Reviewer token, user token, access token
+
+**Code name:** `RECEIPTLENS_PERSONAL_TOKEN`, `personal_token` (proposed)
+
+**Example:** A Reviewer runs `receipts ingest march/` with their Personal CLI Token, and the uploads are recorded in their name. To confirm one of the Receipts, they log in to the GUI.
+
+**Related:** [[Reviewer]], [[Agent Token]]
+
+**Source / decision:** OpenSpec CLI-01, CLI-02, CLI-15, REV-07; limit 4 of [ADR 5](adr/0005-reviewer-authorization.md)
+
 ### Plausible Range
 
 **Status:** Decided by the group on 2026-12-05 (ADR 6, AP-7). The bounds are Shay's decision of 2026-12-25, not confirmed by the group.
@@ -1092,7 +1128,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group: individual accounts (date not recorded), and the permission and the GUI on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
-**Definition:** A person who does Human Review, logged in to the GUI with their own user account that has Reviewer permission. There is no shared account. The application layer checks the permission on every request. It is the only human role, and all human users currently have it.
+**Definition:** A person who does Human Review, logged in to the GUI with their own user account that has Reviewer permission. There is no shared account. The application layer checks the permission on every request. It is the only human role, and all human users currently have it. A Reviewer can also use the CLI in their own name with a [[Personal CLI Token]], but does Human Review only in the GUI.
 
 **Not to be confused with:** *Agent* — an Agent is software. It can make a Proposed Correction, but only a Reviewer can confirm, reject or apply a Correction.
 
@@ -1102,7 +1138,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Example:** A Reviewer opens receipt R-0042 from the Review Queue, corrects the total from Rp 54,500 to Rp 45,500, and confirms it as `posted`.
 
-**Related:** [[Human Review]], [[Correction]], [[Agent]]
+**Related:** [[Human Review]], [[Correction]], [[Agent]], [[Personal CLI Token]]
 
 **Source / decision:** group decisions on ADR 5 ([journal](journal.md)), OpenSpec REV-07
 

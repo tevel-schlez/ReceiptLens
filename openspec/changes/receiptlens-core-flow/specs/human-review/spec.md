@@ -104,7 +104,7 @@ A Reviewer SHALL be able to reject a Receipt that Needs Review. A rejected Recei
 - **THEN** its status is `rejected`, no Ledger Entry is appended, and it leaves the queue
 
 ### Requirement: REV-07 Only a Reviewer can decide
-A Reviewer SHALL confirm, reject and apply a Correction only in the GUI, logged in with their own user account. The CLI and MCP SHALL NOT offer these actions. The system SHALL refuse to confirm, reject or apply a Correction when the request does not come from an authenticated Reviewer, regardless of the interface used.
+A Reviewer SHALL confirm, reject and apply a Correction only in the GUI, logged in with their own user account. The CLI and MCP SHALL NOT offer these actions. The system SHALL refuse these actions, regardless of the interface used, when the request does not carry a Reviewer's GUI login session. An Agent Token or a Personal CLI Token SHALL NOT be enough.
 
 **Type:** quality attribute (security).
 
@@ -117,6 +117,10 @@ A Reviewer SHALL confirm, reject and apply a Correction only in the GUI, logged 
 #### Scenario: Declared role is not enough
 - **WHEN** a request states that it comes from a human but has no Reviewer authentication
 - **THEN** the system returns a permission error
+
+#### Scenario: Personal CLI Token is not enough
+- **WHEN** a request to confirm, reject or apply a Correction is sent to the system with a valid Personal CLI Token of a Reviewer
+- **THEN** the system returns a permission error and the Receipt is unchanged
 
 #### Scenario: Not offered in the CLI or through MCP
 - **WHEN** someone looks for a way to confirm, reject or apply a Correction in the CLI or through MCP

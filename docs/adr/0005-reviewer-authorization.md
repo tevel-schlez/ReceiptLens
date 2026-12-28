@@ -84,7 +84,9 @@ Allow Reviewer actions in the CLI as well only when both are true:
 - **Limits.** This ADR does not protect against:
   1. an Agent that has a Reviewer's login;
   2. an Agent with direct access to the database;
-  3. an Agent that controls a browser where a Reviewer is already logged in.
+  3. an Agent that controls a browser where a Reviewer is already logged in;
+  4. an Agent that can read a Reviewer's [Personal CLI Token](../glossary.md#personal-cli-token). It can upload, read and export in that Reviewer's name, so the history can name a Reviewer for an upload that an Agent made. It still cannot confirm, reject or apply a Correction, because the application layer refuses this token for them (REV-07).
+- Limit 4 was added on 2026-12-28 by Roni, with the [cli](../../openspec/changes/cli/design.md#risks--trade-offs) change that lets a Reviewer use the CLI in their own name. The risk is discussed in the group chat. The Decision above is unchanged: this token is not the rejected saved Reviewer token, because it allows no Reviewer action.
 - The application layer can check who the Reviewer is. It cannot prove that a request came from the GUI.
 
 ## Open points
