@@ -219,7 +219,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Decided with the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md), accepted on 2026-12-26.
 
-**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts.
+**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts, and no Blind Extraction is made with it, because it is deterministic (group decision 2026-12-28).
 
 **Not to be confused with:** *Regression gate* — the gate compares a new version with an earlier one. The Baseline is a different approach.
 
@@ -237,7 +237,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Decided with [ADR 3](adr/0003-repairing-a-failed-receipt.md), accepted on 2026-12-26.
 
-**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. It uses the same extraction request as the First Extraction: the image only. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit, also when it times out or fails schema validation. It is an additional step that can be switched off (ADR 3).
+**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. It uses the same extraction request as the First Extraction: the image only. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit, also when it times out or fails schema validation. It is an additional step that can be switched off (ADR 3). It is not used with the Baseline (REP-03).
 
 **Not to be confused with:** *Repair Attempt* — a Repair Attempt tells the model which rule was violated. A Blind Extraction does not.
 
@@ -978,7 +978,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Attempt
 
-**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt does not state the value that would make the rule pass (REP-06, ADR 3).
+**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt contains no earlier extracted value, and does not state the value that would make the rule pass or the difference. Among violated rules it names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule (REP-06, ADR 3).
 
 **Not to be confused with:** *Correction* — see that entry. A further try of the First Extraction after an error is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
@@ -986,7 +986,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Code name:** `RepairAttempt` (proposed), `Receipt.repair_attempts`
 
-**Example:** Attempt 1: "The line amounts do not add up to the subtotal. Re-read the line items and the subtotal." If REP-06 is adopted, the prompt states no amount, because the sum of the line amounts would give away the value the rule needs.
+**Example:** Attempt 1: "The line amounts do not add up to the subtotal. Re-read the line items and the subtotal." The prompt states no amount (REP-06), because the sum of the line amounts would give away the value the rule needs.
 
 **Related:** [[Repair Loop]], [[Repair Limit]], [[Arithmetic Validation]]
 

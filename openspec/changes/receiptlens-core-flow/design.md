@@ -109,9 +109,9 @@ When the receipt prints neither, the Total Rule has nothing to compare the total
 
 The brief's Repair Loop is the Repair Attempt. Blind Extractions are an optional first step. Both share one Repair Limit per Receipt; the first Extraction does not count (REP-02):
 
-1. Blind Extractions, if switched on. Each one counts against the Repair Limit; there is no separate limit for them.
+1. Blind Extractions, if switched on. Each one counts against the Repair Limit; there is no separate limit for them. None are made with the deterministic Baseline (REP-03).
 2. Search for one unique single-Field change among Candidate Values.
-3. Repair Attempts, if switched on, with what is left of the Repair Limit. The rule for switching from Blind Extractions to Repair Attempts is open (async ADR); job redelivery does not reset the count (REP-11). Every repair call counts, also one that times out or fails schema validation; the tries of the first Extraction do not (REP-12, EXT-04).
+3. Repair Attempts, if switched on, with what is left of the Repair Limit. The rule for switching from Blind Extractions to Repair Attempts is open (async ADR); job redelivery does not reset the count (REP-11). Every repair call counts, also one that times out or fails schema validation; the tries of the first Extraction do not (REP-12, EXT-04). A failed repair call leaves the current extraction result and Rule Results unchanged (REP-12). Among violated rules, a Repair Attempt names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule; the cases this does not cover are open (REP-06).
 4. Classify by comparison with the first Extraction.
 
 A repair is classified by the evidence for what it changed (`two_rules`, `one_rule`, and so on), not by the step that produced the value. The step is stored separately as the repair source. A value from a Repair Attempt that two independent rules confirm can therefore be Auto-posted, and Auto-post Precision can be reported per source. That is what the hook asks for. **Alternative:** send every Receipt with a Repair Attempt value to Needs Review. Rejected because no repaired Receipt could then be Auto-posted in the "Repair Attempts only" arm, so the hook could not be measured.

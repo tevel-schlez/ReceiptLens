@@ -33,6 +33,17 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E16 — Requirement texts longer than OpenSpec allows
+
+- **Date**: 2026-12-28
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: While adding the approved repair decisions, the agent wrote REP-06, REP-12 and EXT-04 with more than 500 characters each. `openspec validate receiptlens-core-flow --strict` then failed, although it had passed before the change. The first correction fixed REP-12 and EXT-04 but not REP-06: the agent had counted only the requirement sentence, and the limit also covers the `**Type:**` and `**Open decision:**` lines below it.
+- **Class**: `context` — the agent did not know the limit, or what it counts, until the validator reported it.
+- **Evidence**: [journal.md](journal.md), second entry of 2026-12-28 (#18). The invalid texts were never committed.
+- **How it was found**: by the planned strict validation after the edits.
+- **What we did about it**: shortened the three requirements and left the details to their scenarios. The REP-06 marker now only points to ADR 17, question 3, where the open cases are listed. One short version of REP-06 had lost its "SHALL NOT" for revealing values, and it was put back.
+- **Did it work?**: yes, but not at once: a later edit of EXT-04 in the same session went over the limit again, and the validator caught it. The strict validation now passes, and the shortened texts were compared with the approved decisions in the diff. Lesson: run the strict validation after each changed requirement, put details in scenarios, and check that shortening does not remove a "SHALL NOT".
+
 ### E15 — Five in-page links redirected to the wrong ADR
 
 - **Date**: 2026-12-28

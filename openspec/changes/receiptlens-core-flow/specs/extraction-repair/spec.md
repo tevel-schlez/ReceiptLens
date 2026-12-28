@@ -27,7 +27,7 @@ Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, a
 **Type:** constraint (course brief).
 
 #### Scenario: Limit reached
-- **GIVEN** a Repair Limit of 2, with Blind Extractions switched off
+- **GIVEN** an extractor that supports Repair Attempts, and a Repair Limit of 2, with Blind Extractions switched off
 - **WHEN** a Receipt still fails after 2 Repair Attempts
 - **THEN** no further model call is made for repair and the Posting Policy uses the current Rule Results
 
@@ -37,7 +37,7 @@ Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, a
 - **THEN** at most 2 repair calls are made after the first Extraction, and neither try of the first Extraction is counted
 
 #### Scenario: Shared limit
-- **GIVEN** a Repair Limit of 4, with both steps switched on
+- **GIVEN** a VLM extractor that supports Repair Attempts, and a Repair Limit of 4, with both steps switched on
 - **WHEN** a Receipt still fails after 3 Blind Extractions
 - **THEN** it gets at most 1 Repair Attempt
 
@@ -47,23 +47,28 @@ Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, a
 - **THEN** it reaches the Posting Policy without further Extractions
 
 #### Scenario: Repair Attempts only
-- **GIVEN** a Repair Limit greater than 0, with Blind Extractions switched off
+- **GIVEN** an extractor that supports Repair Attempts, and a Repair Limit greater than 0, with Blind Extractions switched off
 - **WHEN** a Receipt fails a rule
 - **THEN** it gets Repair Attempts and no Blind Extraction
 
 #### Scenario: Blind Extractions only
-- **GIVEN** a Repair Limit greater than 0, with Repair Attempts switched off
+- **GIVEN** the VLM extractor, not the Baseline (REP-03), and a Repair Limit greater than 0, with Repair Attempts switched off
 - **WHEN** a Receipt fails a rule
 - **THEN** it gets Blind Extractions and no Repair Attempt
 
 ### Requirement: REP-03 Blind Extractions come before Repair Attempts
-When Blind Extractions are configured, the system SHALL make them before any Repair Attempt. A Blind Extraction SHALL NOT tell the model which rule failed or what it returned before.
+When Blind Extractions are configured, the system SHALL make them before any Repair Attempt. A Blind Extraction SHALL NOT tell the model which rule failed or what it returned before. No Blind Extraction SHALL be made with the Baseline, because it is deterministic and would return the same output.
 
 **Type:** functional.
 
 #### Scenario: Blind request
 - **WHEN** a Blind Extraction is made
 - **THEN** its request contains no Rule Result and no earlier extracted value
+
+#### Scenario: Baseline makes no Blind Extraction
+- **GIVEN** the configured extractor is the Baseline, with Blind Extractions switched on and a Repair Limit greater than 0
+- **WHEN** a Receipt fails a rule
+- **THEN** no Blind Extraction is made and no call is consumed from the Repair Limit
 
 ### Requirement: REP-04 Candidate Values are read, not calculated
 The system SHALL only apply a Candidate Value from Blind Extractions that was read from the image in at least the configured number of Extractions. It SHALL limit the number of Candidate Values per Field. No repair step SHALL apply a calculated value.
@@ -92,9 +97,11 @@ From Blind Extractions, the system SHALL apply a change only when exactly one ch
 - **THEN** neither is applied and repair continues with a Repair Attempt, if the limit allows
 
 ### Requirement: REP-06 Repair Attempt
-A Repair Attempt SHALL give the model the image and the violated rule, or the Unreadable Field, and SHALL NOT state the number that would make the rule pass.
+A Repair Attempt SHALL give the model the image and the violated rule or Unreadable Field. It SHALL NOT give an earlier extracted value, the number that would make the rule pass, or the difference. Among violated rules, it SHALL name the first of Line Rule, Subtotal Rule, Total Rule; among failing lines, the lowest index. After an accepted repair, Arithmetic Validation SHALL run before the next trigger is selected.
 
 **Type:** functional.
+
+**Open decision:** four trigger cases (ADR 17, Q3).
 
 #### Scenario: Target is withheld
 - **WHEN** a Repair Attempt is made because the subtotal and the line amounts differ
@@ -103,6 +110,19 @@ A Repair Attempt SHALL give the model the image and the violated rule, or the Un
 #### Scenario: Unreadable Field is named
 - **WHEN** a Repair Attempt is made because the subtotal is Unreadable and the Subtotal Rule is `uncheckable`
 - **THEN** the request names the subtotal and contains no extracted value
+
+#### Scenario: Several rules are violated
+- **WHEN** a Repair Attempt is made, no Field is Unreadable, and the Line Rule for one line, the Subtotal Rule and the Total Rule give `fail`
+- **THEN** the request names the Line Rule and that line
+
+#### Scenario: Several lines fail the Line Rule
+- **WHEN** a Repair Attempt is made, no Field is Unreadable, and the lines with index 1 and 3 fail the Line Rule
+- **THEN** the request names the line with index 1
+
+#### Scenario: Validation before the next trigger
+- **GIVEN** the Line Rule and the Subtotal Rule gave `fail`
+- **WHEN** a repair is accepted and Arithmetic Validation then gives `pass` for both rules
+- **THEN** no Repair Attempt names the Subtotal Rule because of its earlier result
 
 #### Scenario: Extractor without Repair Attempts
 - **GIVEN** the configured extractor is the Baseline, which does not support Repair Attempts
@@ -180,13 +200,22 @@ The count of Blind Extractions and Repair Attempts SHALL hold for the Receipt ac
 - **THEN** at most 1 more repair call is made for it, and the first Extraction is not counted
 
 ### Requirement: REP-12 Every repair call counts
-Every Repair Attempt, and every Blind Extraction if adopted, SHALL consume one call from the Repair Limit even if it fails with an error, a timeout or a schema failure, and a repeat SHALL consume another. The tries of the first Extraction (EXT-04) SHALL NOT. No Field from a failed repair call SHALL be used.
+Every Repair Attempt, and every Blind Extraction if adopted, SHALL consume one call from the Repair Limit even if it fails with an error, a timeout or a schema failure, and a repeat SHALL consume another. The tries of the first Extraction (EXT-04) SHALL NOT. No Field from a failed repair call SHALL be used. It SHALL leave the current result and Rule Results unchanged, and alone SHALL NOT give a review reason or fail the Delivery Attempt.
 
 **Type:** constraint (course brief: bounded budget).
-
-**Open decision:** outcome of a failed repair call (Shared Extractor Interface ADR, question 2).
 
 #### Scenario: Failed repair calls still count
 - **GIVEN** a Repair Limit of 2, with Blind Extractions switched off
 - **WHEN** the first Repair Attempt times out and the second fails schema validation
 - **THEN** no further repair call is made, both calls are stored, and no Field from either is used
+- **AND** the Posting Policy uses the Rule Results from before the two calls, and the Receipt carries neither `extraction_failed` nor `schema_invalid`
+
+#### Scenario: Further repair call after a failure
+- **GIVEN** a Repair Limit of 2, with Blind Extractions switched off
+- **WHEN** the first Repair Attempt fails schema validation
+- **THEN** its typed failure `schema_invalid` is stored, the current extraction result is unchanged, and at most 1 more repair call may be made
+
+#### Scenario: Unapplied Extraction does not become the result
+- **GIVEN** the VLM extractor, a Repair Limit of at least 2 with Blind Extractions switched on, and a schema-valid Blind Extraction that led to no applied change
+- **WHEN** the next repair call times out
+- **THEN** the current extraction result and Rule Results are still the ones from before the Blind Extraction

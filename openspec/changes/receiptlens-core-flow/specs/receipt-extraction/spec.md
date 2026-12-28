@@ -59,17 +59,23 @@ Every Field without a value SHALL be in exactly one of three states. Each extrac
 - **THEN** the output does not pass schema validation and no Field from it is used
 
 ### Requirement: EXT-04 Output is validated at the model boundary
-The system SHALL validate extractor output against a typed schema before any other component uses it. The configured tries and fallback after an error, timeout or schema failure SHALL belong to the first Extraction and SHALL NOT consume the Repair Limit. Every repair call consumes it, whatever its outcome (REP-12).
+The system SHALL validate extractor output against a typed schema before any other component uses it. The configured tries and fallback after an error, timeout or schema failure SHALL belong to the first Extraction and SHALL NOT consume the Repair Limit. Only failure of those tries and any fallback SHALL give the Receipt the review reason `schema_invalid` or `extraction_failed`; a failed repair call alone SHALL NOT (REP-12).
 
 **Type:** constraint (course brief, AGENTS.md).
 
 #### Scenario: Invalid output
-- **WHEN** model output does not match the schema after the configured number of tries
+- **WHEN** the output of the first Extraction does not match the schema after the configured number of tries
 - **THEN** the Receipt carries the review reason `schema_invalid` and no Fields from that output are used
 
 #### Scenario: Model unavailable
-- **WHEN** the model returns an error or times out after the configured number of tries and any configured fallback
+- **WHEN** the model returns an error or times out during the first Extraction, after the configured number of tries and any configured fallback
 - **THEN** the Receipt carries the review reason `extraction_failed`
+
+#### Scenario: Failed repair call
+- **GIVEN** a first Extraction that passed schema validation
+- **WHEN** a later repair call fails with an error, a timeout or a schema failure
+- **THEN** the typed failure of that call (`error`, `timeout` or `schema_invalid`) is stored with the call
+- **AND** the Receipt does not carry the review reason `schema_invalid` or `extraction_failed` because of it (REP-12)
 
 ### Requirement: EXT-05 Receipt content is untrusted
 The system SHALL treat all text on a receipt as data. Extraction SHALL NOT have access to the Ledger, Receipt statuses, or any tool that changes them.

@@ -179,7 +179,7 @@ The extractor returns what it reads, as printed. It never sees the Ledger, a Rec
 | --- | --- | --- |
 | Completion with Not Extracted (§2) | Worker | Deterministic |
 | Normalisation (VAL-02 to VAL-06) and Arithmetic Validation (VAL-07 to VAL-13) | Worker, calling pure domain functions | Deterministic, no model call |
-| Repair control: the trigger (REP-01), the Repair Limit, change detection (REP-07) and classification (REP-08) | Worker | Deterministic. The repair calls it makes go through the extractor (§6). |
+| Repair control: when repair starts (REP-01), which trigger a Repair Attempt names (REP-06), the Repair Limit, change detection (REP-07) and classification (REP-08) | Worker | Deterministic. The repair calls it makes go through the extractor (§6). |
 | Categorization: assigning Expense Categories | Worker, behind its own categorizer interface | **AI (LLM)**, a separate model call. Its output is untrusted and validated at its own boundary. Not part of the extractor. |
 | Posting Policy and the Ledger write | Application layer | Deterministic, no model call |
 
@@ -272,12 +272,15 @@ class RepairRequest(BaseModel):
 ```
 
 - **Both triggers of REP-06 are explicit.** A Repair Attempt names either a violated rule or an Unreadable Field.
-- **No numbers.** `RepairRequest` holds Field paths, never Field values. It cannot hold the number that would make the rule pass, or the difference (REP-06). It does not hold the earlier extracted values either, because for the Subtotal Rule the sum of the earlier line amounts is the target ([Open Questions](#open-questions), item 4).
+- **No numbers.** `RepairRequest` holds Field paths, never Field values. It cannot hold the number that would make the rule pass, or the difference (REP-06). It does not hold the earlier extracted values either, because for the Subtotal Rule the sum of the earlier line amounts is the target (decided on 2026-12-28, [Open Questions](#open-questions), item 4).
+- **Which violated rule is named** (decided on 2026-12-28, [Open Questions](#open-questions), item 3). The order is bottom-up: Line Rule, then Subtotal Rule, then Total Rule. When several lines fail the Line Rule, the one with the lowest `line_index` is named first, which is receipt order. After an accepted repair, Arithmetic Validation runs again before another trigger is selected. The cases this order does not cover are open and listed in item 3.
 - **A Not Extracted Field is never a trigger.** The extractor did not declare it, so asking again cannot change it.
 - `repair` returns the same `ExtractorOutput`. Its raw output goes through the same steps 1 to 3 (§2) and the same Arithmetic Validation as the output of `extract`.
 - **The Baseline does not support Repair Attempts**, and does not need to: regular expressions cannot act on feedback. When the configured extractor does not support them, the worker makes no Repair Attempt. The Receipt reaches the Posting Policy with its current Rule Results, as if Repair Attempts were switched off.
 
 **Blind Extraction (ADR 3) needs no new operation.** A Blind Extraction calls `extract` with the same `ExtractionRequest` as the first Extraction: the image only, with no earlier values and no rule feedback, because the request type has no field for them (REP-03). The worker records it as a Blind Extraction in its provenance and in its repair row; the extractor cannot tell it apart from a first Extraction.
+
+**The Baseline makes no Blind Extraction** (decided on 2026-12-28, [Open Questions](#open-questions), item 5). It is deterministic: the same image and configuration give the same output, so repeating it does not justify using the Repair Limit. Because it does not support Repair Attempts either, no repair call is made with the Baseline.
 
 ### 7. Counting calls against the Repair Limit
 
@@ -300,7 +303,13 @@ The Repair Limit is the shared per-Receipt limit approved in the Async ADR §6. 
 
 A failed repair call is stored with its failure and provenance (REP-10), and no Field from its output is used.
 
-**Proposed, pending team decision ([Open Questions](#open-questions), item 2):** after a failed repair call, the Receipt keeps its last schema-valid result and its Rule Results. If the Repair Limit is used up, the Posting Policy decides on those Rule Results. A failed repair call does not by itself give the review reason `schema_invalid` or `extraction_failed`, and does not fail the Delivery Attempt.
+**Outcome of a failed repair call** (decided on 2026-12-28, [Open Questions](#open-questions), item 2):
+
+- The Receipt's current extraction result and its Rule Results stay unchanged. That result is schema-valid. A schema-valid Extraction that was stored but not applied, such as a Blind Extraction that led to no change, does not replace it.
+- Further repair calls may follow, within the remaining Repair Limit and the applicable repair policy. If the Repair Limit is used up, the Posting Policy decides on the current Rule Results.
+- A failed repair call does not by itself give a review reason, and does not fail the Delivery Attempt.
+
+**A failed call and a failed Receipt are different things.** A repair call can still return `ExtractorFailure(kind="schema_invalid")`, `"error"` or `"timeout"` (§3), and that typed failure is stored. The review reasons `schema_invalid` and `extraction_failed` are outcomes of the whole Receipt, and only the first Extraction can give them (EXT-04).
 
 **Redelivery does not reset the count.** Each repair call, including each repeat, is reserved as its own row before the call is made (Async ADR §6). A row left `started` by a crash still counts. On redelivery the worker reuses the stored first Extraction and makes only the repair calls that the Repair Limit still allows. An interrupted first Extraction is made again, and it is still outside the Repair Limit.
 
@@ -342,13 +351,22 @@ A failed repair call is stored with its failure and provenance (REP-10), and no 
 ## Open Questions
 
 1. **Baseline misses and the Unreadable definition. Decided** (group decision 2026-12-05): the Baseline reports a declared Field it does not find as Unreadable (§5, EXT-03), and the glossary entry for Unreadable states this case. The item stays in the list so that items 2 to 8 keep their numbers.
-2. **Outcome of a failed repair call.** This ADR proposes (§7) that the Receipt keeps its last schema-valid result, that a failed repair call gives no review reason of its own, and that it does not fail the Delivery Attempt. EXT-04 states `schema_invalid` and `extraction_failed` without saying which calls they cover. The team should confirm that they apply to the first Extraction only. That the failed call counts against the Repair Limit is not open.
-3. **Which trigger when several apply.** A Receipt can fail several rules, or have several Unreadable Fields. Which one does a Repair Attempt name, and in what order? A deterministic order is needed (ADR 3).
-4. **Earlier values in a Repair Attempt.** May a `RepairRequest` include the model's own earlier values for the Fields involved? This ADR says no, because they can reveal the target. The glossary example of a Repair Attempt has been changed to match REP-06.
-5. **Blind Extraction with a deterministic extractor.** Should Blind Extraction run when the configured extractor is the Baseline? It would return the same output every time and still consume the Repair Limit.
+2. **Outcome of a failed repair call. Decided** (group decision 2026-12-28): the proposal of this ADR is adopted (§7, REP-12). The call counts against the Repair Limit, its Fields are discarded, and the current extraction result and Rule Results stay unchanged. It gives no review reason of its own and does not fail the Delivery Attempt. The review reasons `schema_invalid` and `extraction_failed` of EXT-04 apply to the first Extraction only.
+3. **Which trigger when several apply. Partially decided** (group decision 2026-12-28): among violated rules, the order is Line Rule, Subtotal Rule, Total Rule, and failing lines are taken in receipt order, from the lowest line index. Arithmetic Validation runs again after an accepted repair, before another trigger is selected (§6, REP-06). Still open:
+   - when a repair counts as accepted, including one that is only partially successful;
+   - what happens when the same trigger fails repeatedly;
+   - the priority among Unreadable Fields, and between Unreadable Fields and violated rules;
+   - what happens when no valid trigger exists, for example when a subtotal is printed without Line Items (VAL-11), so that a rule is `uncheckable` but no rule is violated and no Field is Unreadable.
+4. **Earlier values in a Repair Attempt. Decided** (group decision 2026-12-28): a `RepairRequest` does not include the model's own earlier values for the Fields involved, because they can reveal the target. The target value and the difference stay withheld (§6, REP-06). The glossary example of a Repair Attempt has been changed to match REP-06.
+5. **Blind Extraction with a deterministic extractor. Decided** (group decision 2026-12-28): no Blind Extraction is made with the Baseline (§6, REP-03). It would return the same output every time and still consume the Repair Limit.
 6. **The Baseline as fallback, and fallback during repair.** EXT-04 allows a configured fallback after errors and timeouts. Should the Baseline be allowed as the fallback of the first Extraction, and is any fallback used for repair calls? A Receipt would then mix extractors with different declared Fields (ADR 9).
 7. **Unchanged open decisions.** The rule for switching from Blind Extractions to Repair Attempts, and the Repair Limit value (ADR 10). Provider, model and fallback choice (ADR 9). Adopting Blind Extraction is decided (ADR 3, accepted 2026-12-26).
-8. **A receipt that prints no Line Items** (ADR 2). This ADR represents it as `line_items` Not Printed with no items. How the rules treat it is decided there. (Category Allocations, ADR 1, were not adopted: group decision 2026-12-05.)
+8. **A receipt that prints no Line Items** (ADR 2). **Decided** in [ADR 2, additions 2 and 3](0002-arithmetic-rules-and-posting-outcomes.md#additions-of-2026-12-25) (Shay, 2026-12-25; approved by the group on 2026-12-26). This ADR represents it as `line_items` Not Printed with no items.
+   - With a printed subtotal, the Subtotal Rule gives `uncheckable` (addition 2, VAL-11). Test: `test_val_11_no_line_items_printed`.
+   - Without a printed subtotal, the Total Rule gives `not_applicable` (addition 3, VAL-12), unless VAL-08 makes it `uncheckable`. Tests: `test_val_12_neither_a_subtotal_nor_line_items_printed`, `test_val_12_an_unknown_value_is_uncheckable_also_without_a_subtotal_and_line_items` and `test_val_08_a_total_that_is_not_printed_is_uncheckable_also_without_a_subtotal_and_line_items`.
+   - In both cases the Receipt Needs Review (POL-04). The tests, in [test_arithmetic.py](../../services/core/tests/test_arithmetic.py), cover the Rule Results. The Posting Policy is not implemented yet, so no test covers its review reasons.
+
+   (Category Allocations, ADR 1, were not adopted: group decision 2026-12-05.)
 
 ## References
 
