@@ -255,8 +255,9 @@ class RepairCapableExtractor(Extractor, Protocol):
 class ViolatedRule(BaseModel):
     kind: Literal["violated_rule"]
     rule: Literal["line_rule", "subtotal_rule", "total_rule"]
-    line_index: int | None              # Line Rule only
-    fields_involved: list[FieldPath]    # paths only, e.g. "subtotal", "line_items[2].line_amount"
+    line_index: int | None              # 0 or more; required for the Line Rule, absent for the other rules
+    fields_involved: list[FieldPath]    # at least one; paths only, e.g. "subtotal", "line_items[2].line_amount"
+                                        # for the Line Rule, only Fields of the line that line_index names
 
 class UnreadableField(BaseModel):
     kind: Literal["unreadable_field"]

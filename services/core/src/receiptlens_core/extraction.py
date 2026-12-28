@@ -7,7 +7,7 @@ An extractor returns a `RawExtraction` with only its Declared Fields. `complete`
 from enum import StrEnum
 from typing import Annotated, Literal, Protocol, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class FieldName(StrEnum):
@@ -185,14 +185,26 @@ class Extractor(Protocol):
     def extract(self, request: ExtractionRequest) -> ExtractorOutput: ...
 
 
-FieldPath = str  # e.g. "subtotal" or "line_items[2].line_amount"
+# [0-9] and not \d, which also matches the digits of other scripts. Without leading zeros a line has one spelling.
+_LINE_ITEM_PATH = r"line_items\[(0|[1-9][0-9]*)\]\.(description|quantity|unit_price|line_discount|line_amount)"
+# e.g. "subtotal" or "line_items[2].line_amount"
+FieldPath = Annotated[str, StringConstraints(pattern=f"^({'|'.join(FieldName)}|{_LINE_ITEM_PATH})$")]
 
 
 class ViolatedRule(_Model):
     kind: Literal["violated_rule"] = "violated_rule"
     rule: Literal["line_rule", "subtotal_rule", "total_rule"]
-    line_index: int | None = None  # Line Rule only
-    fields_involved: list[FieldPath]
+    line_index: Annotated[int, Field(ge=0)] | None = None  # Line Rule only
+    fields_involved: Annotated[list[FieldPath], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def _line_fits_the_rule(self) -> Self:
+        if (self.line_index is not None) != (self.rule == "line_rule"):
+            raise ValueError("line_index must be present if and only if the rule is line_rule")
+        line = f"line_items[{self.line_index}]."
+        if self.rule == "line_rule" and not all(path.startswith(line) for path in self.fields_involved):
+            raise ValueError(f"a line_rule involves only the Fields of its own line, {line}*")
+        return self
 
 
 class UnreadableField(_Model):
@@ -204,7 +216,11 @@ RepairTrigger = Annotated[ViolatedRule | UnreadableField, Field(discriminator="k
 
 
 class RepairRequest(_Model):
-    """Names Fields but has no place for their values, so it cannot give away the target (REP-06)."""
+    """Names Fields but has no place for their values, so it cannot give away the target (REP-06).
+
+    `FieldPath` accepts only the path of a Field. A request does not know how many lines the receipt has, so the caller
+    must take a line index from the extraction.
+    """
 
     image: bytes
     media_type: Literal["image/jpeg", "image/png"]
