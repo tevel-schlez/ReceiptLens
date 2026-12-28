@@ -26,8 +26,6 @@ Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, a
 
 **Type:** constraint (course brief).
 
-**Open decision:** ADR 3 (conflict 6): whether Blind Extractions are adopted.
-
 #### Scenario: Limit reached
 - **GIVEN** a Repair Limit of 2, with Blind Extractions switched off
 - **WHEN** a Receipt still fails after 2 Repair Attempts
@@ -63,8 +61,6 @@ When Blind Extractions are configured, the system SHALL make them before any Rep
 
 **Type:** functional.
 
-**Open decision:** ADR 3 (conflict 6).
-
 #### Scenario: Blind request
 - **WHEN** a Blind Extraction is made
 - **THEN** its request contains no Rule Result and no earlier extracted value
@@ -73,8 +69,6 @@ When Blind Extractions are configured, the system SHALL make them before any Rep
 The system SHALL only apply a Candidate Value from Blind Extractions that was read from the image in at least the configured number of Extractions. It SHALL limit the number of Candidate Values per Field. No repair step SHALL apply a calculated value.
 
 **Type:** functional.
-
-**Open decision:** ADR 3 (conflict 6).
 
 #### Scenario: Value never read
 - **WHEN** only a value that appeared in no Extraction would make the rules pass
@@ -89,8 +83,6 @@ From Blind Extractions, the system SHALL apply a change only when exactly one ch
 
 **Type:** functional.
 
-**Open decision:** ADR 3 (conflict 6).
-
 #### Scenario: One possible change
 - **WHEN** exactly one Candidate Value for one line amount makes all needed rules pass
 - **THEN** the system applies it
@@ -103,8 +95,6 @@ From Blind Extractions, the system SHALL apply a change only when exactly one ch
 A Repair Attempt SHALL give the model the image and the violated rule, or the Unreadable Field, and SHALL NOT state the number that would make the rule pass.
 
 **Type:** functional.
-
-**Open decision:** ADR 3 (conflict 6).
 
 #### Scenario: Target is withheld
 - **WHEN** a Repair Attempt is made because the subtotal and the line amounts differ
@@ -132,8 +122,6 @@ The system SHALL determine what a repair changed by comparing it with the first 
 The system SHALL classify every repair that makes the needed rules pass by the evidence for what it changed, whichever step produced the new value: `non_posted_field`, `two_rules`, `one_rule`, `several_fields` or `risky`. If several apply, the strictest SHALL be used, in the order `risky`, `several_fields`, `one_rule`, `two_rules`, `non_posted_field`.
 
 **Type:** functional.
-
-**Open decision:** ADR 3 (conflict 6).
 
 #### Scenario: Quantity only
 - **WHEN** a repair changes only a quantity or unit price and the Subtotal Rule and Total Rule results are unchanged
@@ -167,8 +155,6 @@ The system SHALL classify every repair that makes the needed rules pass by the e
 The system SHALL record the repair source of every repair: `blind_extraction` or `repair_attempt`. The source SHALL NOT change the repair classification or the Posting Policy decision.
 
 **Type:** functional.
-
-**Open decision:** ADR 3 (conflict 6).
 
 #### Scenario: Same evidence, different source
 - **WHEN** one Receipt is repaired by a Blind Extraction and another by a Repair Attempt, and both repairs are classified `two_rules`
