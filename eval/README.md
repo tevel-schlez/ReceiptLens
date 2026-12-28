@@ -31,7 +31,7 @@ def create() -> Extractor:
 - **Images:** JPEG or PNG. The harness detects the format from the bytes and passes it as `request.media_type`. An image of another format stops the run.
 - **[Declared Fields](../docs/glossary.md#declared-fields):** return exactly these. The run stops at the first output that has another Field or misses one.
 - **Failures:** return an `ExtractorFailure` for a timeout, an error or invalid model output. An exception stops the run.
-- **Cost and latency:** the extractor reports them in `Provenance`. Leave an unknown value out, and never write 0 for it. If one value is unknown, the figure of the whole run is `null`.
+- **Cost and latency:** the extractor reports them in `Provenance`. Leave an unknown value out, and never write 0 for it. If one value is unknown, the latency and the total cost of the whole run are `null`. The mean cost per Receipt uses only the known costs, and `receipts_with_unknown_cost` says how many are missing from it.
 - **`SEEN`:** receipts used for prompts, examples, rules or settings, as `<split>/<row>`. The same receipt under another ID is found too, for example in `ci_slice`. Fetch every split that the list names. Without `SEEN`, the held-out result is `null`, which means unknown. An empty list means that you saw nothing.
 
 ## Run it
@@ -49,7 +49,7 @@ The fetched split must hold every receipt that the [manifest](../data/manifests/
 | --- | --- |
 | `predictions.jsonl` | The image hash, the media type and the full output for every receipt. Written before any label value is used |
 | `scores.jsonl` | The total of every receipt beside its label |
-| `run.json` | Total Exact Match for all receipts and for the held-out ones, the settings, the Git SHA, the dataset hashes, cost and latency. A folder without it is an unfinished run |
+| `run.json` | Total Exact Match for all receipts and for the held-out ones, the settings, the Git SHA, the dataset hashes, latency, the total cost and the mean cost per Receipt. A folder without it is an unfinished run |
 
 ## Add a metric
 
