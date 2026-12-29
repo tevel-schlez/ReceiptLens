@@ -33,6 +33,26 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E22 — A note in our code reached the model and contradicted its prompt
+
+- **Date**: 2026-12-29 (the note is from 2026-12-28)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: The agent wrote in the docstring of `RawExtraction` that null is accepted for some Fields. DSPy sends this docstring to the model with the schema. The prompt in Tevel's PR #24 forbids null, so the model would have received two instructions that contradict each other.
+- **Class**: `context` — when the agent wrote the note, it did not take into account that DSPy sends it to the model.
+- **Evidence**: 34097a0, and the entry of 2026-12-29 on the reviews of PR #23 and PR #24 in the [journal](journal.md#2026-12-29--reviews-of-pr-23-and-pr-24-and-preparing-pr-2-17)
+- **What we did about it**: the agent found it while checking PR #24 against a fake model server. The docstring is now one short sentence, and the explanation is a code comment (3cad533). A failing test came first.
+- **Did it work?**: yes. The fake server confirmed that the note is no longer sent. It never reached a real model.
+
+### E21 — Four gaps in the agent's code, found in the review of PR 1
+
+- **Date**: 2026-12-29 (the review and the fixes are from 2026-12-28 and the code is from 2026-12-25, so this entry was written after the day of the review)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: Tevel's review of PR #21 found four gaps in code that the agent wrote. A repair request accepted free text such as `total=45000` as a Field path, which REP-06 forbids. The harness sent every image as JPEG. A split with missing or repeated receipts was scored without a warning. Blank text in the state `read` was accepted.
+- **Class**: `bug` — ordinary defects: checks that were missing in the code.
+- **Evidence**: [Tevel's review](https://github.com/tevel-schlez/ReceiptLens/pull/21#pullrequestreview-6529760350), and the entry of 2026-12-28 on it in the [journal](journal.md#2026-12-28--tevels-review-of-pr-1-its-four-fixes-and-the-review-of-pr-22-17)
+- **What we did about it**: all four were reproduced and then fixed, test first, with one commit per finding (57857d6, 4640e50, b1a6caa and 34097a0).
+- **Did it work?**: yes. Tevel [confirmed](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8149863306) that all four are resolved. No reported number changes: all 600 open receipts are JPEG, both open splits are complete, and the saved Baseline runs hold no blank text.
+
 ### E15 — Five in-page links redirected to the wrong ADR
 
 - **Date**: 2026-12-28
