@@ -33,6 +33,28 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E22 — A worker could be released twice
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent added code that releases a worker when its thread fails to start. It caught every exception, including an interrupt that arrives after the thread has started. The thread also releases the worker when it ends, so the worker would be released twice, and more workers than the limit could run.
+- **Class**: `bug` — an ordinary defect in the error handling.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 on the Retry and Fallback implementation (#18). The defect was never committed.
+- **How it was found**: Tevel asked to handle thread-start failures and to release the worker. The agent then read how Python starts a thread and saw the case. It was not observed in a run.
+- **What we did about it**: the code now releases the worker only for an exception that proves that the thread did not start.
+- **Did it work?**: tests show that a thread that cannot start releases its worker once. No test covers the interrupt itself. Lesson: when two places can release the same resource, state which one owns it in each case.
+
+### E21 — The shared worker limit could be raised while workers were active
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: Tevel asked for one worker limit shared by all executions. The agent's first version accepted a new limit at any time, so an execution could raise the limit while workers were active and start more. The agent also wrote a test that expected the limit to be changeable at that time.
+- **Class**: `bug` — a defect in the code: the request said that the limit is shared, and the code left a way around it.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 on the Retry and Fallback implementation (#18). The defect was never committed.
+- **How it was found**: Tevel asked to verify that the configuration cannot bypass the limit while workers are active.
+- **What we did about it**: a different limit is now refused while any worker is outstanding, including one left after a timeout. The wrong test was replaced.
+- **Did it work?**: yes. In a test with 8 threads that also try to raise the limit, no more than 2 workers were active. Lesson: for every limit, also test the ways to change it, not only the ways to use it.
+
 ### E20 — A moved test checked less than the original
 
 - **Date**: 2026-12-29

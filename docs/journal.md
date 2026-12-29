@@ -51,6 +51,112 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-29 — Retry and Fallback Implementation (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 21:15 |
+| End | 22:15 |
+| Members | Tevel Schlezinger — Individual work session |
+| Type | Implementation |
+
+#### Planned
+
+- Implement the Retry and Fallback component according to
+  [retry-fallback-policy.md](retry-fallback-policy.md).
+- Implement configuration parameters and configuration validation.
+- Classify model failures and determine Retry and Fallback eligibility.
+- Implement bounded retries and exponential backoff.
+- Implement irreversible switching to a configured fallback model.
+- Enforce shared extraction try and execution time limits.
+- Preserve the single-call Extractor interface and keep Retry and
+  Fallback separate from the Repair Loop.
+- Record successful and failed extraction tries.
+- Add offline unit and integration tests using stubbed model outputs.
+- Verify that existing functionality remains unchanged.
+
+#### Achieved
+
+- [x] Configuration and validation, including rejection of a fallback
+  that is the same as the primary model.
+- [x] Failure classification.
+- [x] Retry mechanism.
+- [x] Backoff policy, including provider-requested waiting periods.
+- [x] Fallback mechanism with an irreversible switch.
+- [x] Execution time and extraction try limits, with a hard deadline
+  for each call of the First Extraction.
+- [x] Extraction try records. Calls that never started are not counted.
+- [x] Offline unit and integration tests, using stubs and a local fake server.
+- [x] Code review by Claude Code: 2 Blocking, 4 Major and 4 Minor findings.
+  Claude Code applied the corrections that Tevel approved:
+  - A model call can no longer start after its deadline (B1).
+  - A setup failure of the fallback no longer loses the last actual
+    failure or the try records (B2).
+  - A late failure keeps its classification, and a late success is discarded (M1).
+  - `ContextWindowExceededError` permits the fallback (M2, partly approved).
+  - Outstanding workers are limited for the whole process (M3).
+  - Regression tests were added for the findings (M4), and the four Minor
+    findings were corrected.
+- [x] Follow-up corrections: malformed model names, threads that cannot start,
+  and changes of the worker limit while workers are active.
+- [x] The [policy](retry-fallback-policy.md) was updated with the four changes
+  that Tevel approved. It is still proposed.
+- [x] Two agent errors recorded in the [improvement log](improvement-log.md) (E21, E22).
+- [x] Verification: 554 pytest tests passed, Pyright reported zero errors,
+  and strict OpenSpec validation passed.
+
+No live model calls were made. The component is in
+[retry_fallback.py](../services/ai/src/receiptlens_ai/retry_fallback.py) and
+[vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py).
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Implement the existing proposed Retry and Fallback
+  Policy. The approved corrections later refined it.
+- Decision: Keep the conservative fallback classification. An unknown
+  restriction does not permit the fallback, even with a different provider.
+  Claude Code had recommended permitting it for a different provider.
+  Provider-specific classification is deferred to [ADR 9](adr/0009-provider-and-model.md).
+- Decision: Use one configurable worker limit, shared by all First
+  Extractions in the process. It must be set explicitly, and it cannot
+  change while workers are outstanding. Multiprocessing was excluded.
+- Decision: Waiting for a worker counts toward the time limit of the call
+  and toward the execution time budget.
+- Blocker: The policy is still pending whole-team approval.
+- Blocker: Provider and model selection remain open under ADR 9.
+- Blocker: Final numerical configuration values, including the worker
+  limit, require Dev experiments.
+- Known limitation: A call that starts just before its deadline can reach
+  the network just after it, and counts as a try.
+- Known limitation: A provider that sends data very slowly keeps its worker
+  occupied until the connection ends.
+- Known limitation: Direct `extract()` and `repair()` calls, including
+  Blind Extractions, still limit inactivity rather than the entire model call.
+- Deferred: OpenTelemetry, token and cost aggregation, Evaluation Harness
+  integration, and keeping the try budget across Delivery Attempts.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Approve or reject the Retry and Fallback Policy, including the early end and the last-failure rule of EXT-04 | Whole team | Not set |
+| Review the early end and the last-failure rule of EXT-04 | Roni Ostrovsky | Not set |
+| Decide the provider, model and fallback (ADR 9), then the provider-specific classification | Whole team | Not set |
+| Choose the configuration values and the worker limit with Dev experiments | Tevel Schlezinger | Not set |
+| Set the worker limit at startup when the component is integrated | Tevel Schlezinger | Not set |
+| Decide whether repair calls also need a hard deadline | Whole team | Not set |
+| Add OpenTelemetry spans, tokens and cost for every model call | Tevel Schlezinger | Not set |
+
+#### Reflection
+
+- I learned that passing tests does not necessarily guarantee correctness, especially when dealing with concurrency and time limits.
+- I chose to keep the conservative fallback policy because provider-specific restrictions are still unknown.
+- I preferred a shared worker limit over multiprocessing to keep the implementation simpler while controlling resource usage.
+- The code review helped identify missing edge cases and improve the reliability of the implementation.
+
 ### 2026-12-29 — Fixes after Shay's review of PR #24 (#18)
 
 | Field | Value |

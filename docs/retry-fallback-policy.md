@@ -28,7 +28,9 @@ Retry and Fallback apply only to the First Extraction, and its tries do not cons
 | `fallback_model` | Alternative model identity | Optional |
 
 - When `fallback_model` is set, `max_primary_tries` must be smaller than `max_extraction_tries`.
+- `fallback_model` must differ from `primary_model`.
 - An invalid configuration is rejected before execution.
+- The number of outstanding model call workers is limited per process and must be configured. A worker counts until it ends, also after a local timeout.
 - Numerical values will be determined through Dev experiments.
 
 ## 3. Failure Classification
@@ -39,7 +41,7 @@ Classification uses the existing DSPy exception hierarchy. Every "Yes" is subjec
 | --- | --- | --- |
 | `LMTimeoutError` | Yes | Yes |
 | `LMTransportError` | Yes | Yes |
-| `LMRateLimitError` | Yes | Yes, unless the restriction is shared |
+| `LMRateLimitError` | Yes | Only if known to be model-specific |
 | `LMServerError` | Yes | Yes |
 | `AdapterParseError` | Yes | Yes |
 | Schema validation failure | Yes | Yes |
@@ -50,6 +52,8 @@ Classification uses the existing DSPy exception hierarchy. Every "Yes" is subjec
 | Unclassified error | No | No |
 
 - `LMUnsupportedModelError` is a subclass of `LMInvalidRequestError`, so it must be matched first.
+- An unknown restriction does not permit Fallback, even with a different provider. Provider-specific classification is deferred to [ADR 9](adr/0009-provider-and-model.md).
+- `ContextWindowExceededError` is model-specific.
 - `AdapterParseError` is treated as a schema validation failure (`schema_invalid`).
 - Arithmetic failures never trigger Retry or Fallback.
 - The public failure types of the shared Extractor interface (`error`, `timeout`, `schema_invalid`) stay unchanged ([ADR 17](adr/0017-shared-extractor-interface.md)).
@@ -85,6 +89,8 @@ Constraints:
 - Switching to the fallback resets the backoff sequence but not the shared budgets. The first fallback call needs no backoff.
 - Waiting counts toward `max_elapsed_seconds`, but not toward the try limit.
 - Each call is bounded by `timeout_seconds` and by the remaining execution time.
+- Waiting for a worker counts toward the call's time limit and `max_elapsed_seconds`. If none is free in time, no call is made or counted.
+- A call may start only before its deadline. A call that starts just before it can reach the network just after it, and counts as a try.
 - A local timeout does not guarantee cancellation at the provider. Late responses must not be used.
 
 ## 6. Execution Constraints
