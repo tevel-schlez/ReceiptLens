@@ -24,8 +24,6 @@ The system SHALL post a Receipt only when the Posting Policy decides it is eligi
 
 **Priority:** Must.
 
-**Open decision:** what `post_to_ledger` does, ADR 12, question 9 (Roni's opinion, 2026-12-29, not a team decision; to be approved or declined in the review of PR #23).
-
 #### Scenario: Receipt that Needs Review
 - **WHEN** an Agent calls `post_to_ledger` for a Receipt that Needs Review
 - **THEN** the system returns a structured error with the review reasons and posts nothing

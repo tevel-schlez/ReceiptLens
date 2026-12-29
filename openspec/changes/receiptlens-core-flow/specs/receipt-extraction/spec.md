@@ -71,8 +71,6 @@ Extractor output SHALL be validated against a typed schema before any other use.
 
 **Priority:** Must.
 
-**Open decision:** ADR 17, Q2; early end, last failure.
-
 #### Scenario: Invalid output
 - **WHEN** the first Extraction ends without valid output, after its permitted tries and any permitted fallback, and its last actual failure is a schema failure
 - **THEN** the Receipt carries the review reason `schema_invalid` and no Fields from that output are used
@@ -84,7 +82,7 @@ Extractor output SHALL be validated against a typed schema before any other use.
 #### Scenario: Failure that permits no further call
 - **GIVEN** configured tries and a configured fallback that are not used up
 - **WHEN** a call of the first Extraction fails with an error that permits neither a further try nor the fallback, such as a rejected API key
-- **THEN** no further model call is made for the first Extraction, and the Receipt carries the review reason `extraction_failed` (early end and the last-failure rule are proposed, pending team approval and Roni's review)
+- **THEN** no further model call is made for the first Extraction, and the Receipt carries the review reason `extraction_failed`
 
 #### Scenario: Failed repair call
 - **GIVEN** a first Extraction that passed schema validation

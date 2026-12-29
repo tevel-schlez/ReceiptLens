@@ -237,7 +237,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Decided with the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md), accepted on 2026-12-26.
 
-**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts, and no Blind Extraction is made with it, because it is deterministic (Tevel's position with Roni's support, 2026-12-28, pending whole-team approval).
+**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts, and no Blind Extraction is made with it, because it is deterministic (ADR 17, question 5, approved by the whole team on 2026-12-30).
 
 **Not to be confused with:** *Regression gate* — the gate compares a new version with an earlier one. The Baseline is a different approach.
 
@@ -1032,7 +1032,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Attempt
 
-**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt contains no earlier extracted value, and does not state the value that would make the rule pass or the difference. Among violated rules it names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule (REP-06, ADR 3; the order is pending whole-team approval).
+**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt contains no earlier extracted value, and does not state the value that would make the rule pass or the difference. Among violated rules it names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule (REP-06, ADR 3; the whole team approved the order on 2026-12-30).
 
 **Not to be confused with:** *Correction* — see that entry. A *Retry*, which is a separate term for a further try of the First Extraction with the same model, is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
@@ -1082,7 +1082,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Loop
 
-**Definition:** The bounded cycle of Extraction → Arithmetic Validation → repair call (Repair Attempt or Blind Extraction). It ends when the needed rules pass or the Repair Limit is reached. The hook measures how much Total Exact Match and Auto-post Precision it gains against how many tokens it costs.
+**Definition:** The bounded cycle of Extraction → Arithmetic Validation → repair call (Repair Attempt or Blind Extraction). It ends when the needed rules pass, when the Repair Limit is reached, or after a repair call fails with an error that permits no Retry (REP-13). The hook measures how much Total Exact Match and Auto-post Precision it gains against how many tokens it costs.
 
 **Avoid:** retry loop, self-healing, agent loop
 

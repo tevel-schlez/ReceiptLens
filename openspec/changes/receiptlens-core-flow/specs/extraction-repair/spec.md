@@ -67,8 +67,6 @@ When Blind Extractions are configured, the system SHALL make them before any Rep
 
 **Priority:** Should.
 
-**Open decision:** ADR 17, Q5.
-
 #### Scenario: Blind request
 - **WHEN** a Blind Extraction is made
 - **THEN** its request contains no Rule Result and no earlier extracted value
@@ -115,7 +113,7 @@ A Repair Attempt SHALL give the model the image and the violated rule or Unreada
 
 **Priority:** Must.
 
-**Open decision:** ADR 17, Q3 and Q4.
+**Open decision:** ADR 17, rest of Q3.
 
 #### Scenario: Target is withheld
 - **WHEN** a Repair Attempt is made because the subtotal and the line amounts differ
@@ -230,8 +228,6 @@ Every Repair Attempt and Blind Extraction, including a repeat, SHALL consume one
 
 **Priority:** Must.
 
-**Open decision:** ADR 17, Q2 (Tevel, #18, due 2026-12-30).
-
 #### Scenario: Failed repair calls still count
 - **GIVEN** a Repair Limit of 2, with Blind Extractions switched off
 - **WHEN** the first Repair Attempt times out and the second fails schema validation
@@ -255,7 +251,7 @@ After a repair call fails with an error that permits no Retry, even if it permit
 
 **Priority:** Must.
 
-**Open decision:** the early stop is pending team approval (PR #23).
+**Open decision:** only whether an error that permits Fallback but no Retry also stops the loop; Shay's answer is missing (PR #23).
 
 #### Scenario: Permanent error during repair
 - **GIVEN** a Repair Limit that is not used up

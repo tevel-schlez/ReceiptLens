@@ -24,7 +24,7 @@ The earlier text of this ADR let a Reviewer confirm from the CLI with a secret t
 | --- | --- | --- |
 | Upload, read, query, list the Review Queue | Yes | Yes |
 | Make a Proposed Correction, with dry-run | Yes, never applied automatically | Yes |
-| `post_to_ledger` | Only reports the outcome of a Receipt and never posts (proposed, [ADR 12](0012-event-sourced-ledger.md#open-questions), question 9). A Receipt that Needs Review returns a structured error (LED-02) | Posts a Receipt that Needs Review only by confirming it |
+| `post_to_ledger` | Only reports the outcome of a Receipt and never posts (approved by the whole team on 2026-12-30, [ADR 12](0012-event-sourced-ledger.md#open-questions), question 9). A Receipt that Needs Review returns a structured error (LED-02) | Posts a Receipt that Needs Review only by confirming it |
 | Confirm or reject | **No** | **Only in the GUI** |
 | Apply a Correction | **No** | **Only in the GUI** |
 | Reverse a posting | **No** | Only through a Correction |
