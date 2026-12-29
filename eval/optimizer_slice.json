@@ -1,0 +1,21 @@
+{
+  "description": "Fixed 100-receipt DSPy optimizer slice sampled from dev_train (ADR 7). Listed in SEEN in the optimized extractor's module and excluded from held-out dev evaluations.",
+  "source_manifest": "data/manifests/cord_v2_splits.json",
+  "source_split": "dev_train",
+  "hf_split": "train",
+  "seed": 202701,
+  "sampling": "sorted(random.Random(202701).sample(dev_train_indices, 100))",
+  "count": 100,
+  "indices": [
+    4, 5, 7, 12, 14, 25, 27, 28, 51, 57,
+    75, 76, 87, 91, 99, 108, 110, 114, 126, 142,
+    147, 182, 192, 202, 204, 207, 228, 236, 256, 263,
+    264, 266, 271, 274, 275, 292, 295, 303, 314, 335,
+    338, 357, 363, 367, 370, 383, 384, 388, 392, 395,
+    398, 405, 407, 417, 419, 424, 439, 463, 473, 475,
+    480, 487, 490, 491, 504, 507, 514, 517, 518, 519,
+    524, 539, 548, 556, 559, 573, 590, 606, 611, 630,
+    633, 645, 646, 648, 653, 657, 659, 680, 683, 694,
+    698, 706, 721, 724, 765, 766, 773, 786, 790, 791
+  ]
+}

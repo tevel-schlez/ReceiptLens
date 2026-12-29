@@ -111,7 +111,7 @@ The full records are in [docs/adr/](docs/adr/README.md), one file per ADR. The s
 | Metric | Must | Plan |
 | --- | --- | --- |
 | Auto-post Precision (sealed test) | one-sided Wilson 95% lower bound ≥ 0.95 | 0.98 |
-| Auto-post Coverage | 0.40 | 0.60 |
+| Auto-post Coverage | 0.52 | 0.60 |
 | Total exact match | 0.90, and beats the Baseline | 0.93 |
 | Field-level F1 | bootstrap 95% lower bound ≥ 0.80 | 0.85 |
 | Mean cost per Receipt / p95 latency | ≤ $0.02 / ≤ 30 s | |

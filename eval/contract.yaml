@@ -11,9 +11,10 @@ dataset:
   splits_sha256: "1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f"
   splits:
     dev: { members: ["dev_validation", "dev_train"], count: 600, sealed: false }
+    optimizer_slice: { file: "eval/optimizer_slice.json", source: "dev_train", seed: 202701, count: 100, sealed: false } # fixed 100 seeded receipts listed in extractor's SEEN; remaining 400 stay unseen reserve
     ci_slice: { members: ["ci_slice"], count: 30, sealed: false }
     test_official: { members: ["test_official"], count: 100, sealed: true }
-    test_extended: { members: ["test_extended"], count: 300, sealed: true }
+    test_extended: { members: ["test_extended"], count: 300, sealed: true, status: "reserved_unused" }
 
 conditions:
   model_id: "TBD-dated-snapshot"     # pinned dated snapshot ID in M2, never a floating alias
@@ -28,24 +29,23 @@ failure_policy:
 
 metrics:
   auto_post_precision:
-    # Primary choice for ADR 7: evaluate on test_official + test_extended (400 sealed receipts)
-    # if course staff approve test_extended; fallback on 100-receipt test_official alone is
-    # wilson95_lower_one_sided >= 0.95 (0 errors on N >= 52 Auto-posted Receipts).
-    gate_split: "test_official_plus_extended"   # fallback: "test_official"
+    # Course-staff approved: gate on the 100-receipt sealed test_official split.
+    # wilson95_lower_one_sided (z=1.645) >= 0.95 requires 0 errors on N >= 52 Auto-posted Receipts.
+    gate_split: "test_official"
     must:
       stat: wilson95_lower_one_sided
       z: 1.645
-      value: 0.95
-      min_auto_posted: 52
+      value: 0.95        # source: downstream cost (wrong Auto-posted entry pollutes append-only Ledger & forces Correction) | alt: 0.90 (too noisy), 0.99 (unattainable on n=100)
+      min_auto_posted: 52 # source: capacity/math (smallest N for 0 errors to hit Wilson95 lower >= 0.95: 52/54.706=0.9505) | alt: 60 (too strict for Must), 40 (fails: 0.937)
     plan:
       stat: point
-      value: 0.98
+      value: 0.98        # source: downstream cost (target <= 2% manual Correction rate) | alt: 0.95 (no headroom above Must), 1.00 (unrealistic for VLM)
     slice_floor:
       by: [repair_source_or_unrepaired, tax_treatment]
       stat: wilson95_lower_one_sided
       z: 1.645
-      value: 0.90
-      min_auto_posted: 25                       # below 25, even 0 errors cannot reach 0.90 (24/24 = 0.899)
+      value: 0.90        # source: downstream cost (prevents one Repair Source / Tax Treatment hiding bad precision) | alt: 0.95 (too sparse on n=100), none (masks systematic errors)
+      min_auto_posted: 25 # source: capacity/math (smallest n for 0 errors to hit Wilson95 lower >= 0.90: 25/27.706=0.902) | alt: 24 (fails: 0.899), 50 (most slices insufficient_evidence)
       on_fail_repair_source: block_or_disable_repair_source   # allowed by REP-02
       on_fail_tax_treatment: block_release                    # routing to Needs Review would need an OpenSpec change
       below_min_status: insufficient_evidence                 # report (k/n, bound); non-blocking for release
@@ -53,28 +53,28 @@ metrics:
     fallback_on_fail: disable_auto_posting
 
   auto_post_coverage:
-    must: { stat: point, value: 0.40 }
-    plan: { stat: point, value: 0.60 }
-    non_regression: { baseline: main, paired: true, max_drop: 0.03 }
+    must: { stat: point, value: 0.52 }   # source: capacity/math (aligned with min_auto_posted: 52 on 100-receipt test_official; staff approved) | alt: 0.40 (inconsistent: 40 < 52), 0.60 (no gap below Plan)
+    plan: { stat: point, value: 0.60 }   # source: capacity (majority automated, below 0.90 arithmetic ceiling in domain-model.md §10) | alt: 0.52 (no headroom above Must), 0.80 (risks precision)
+    non_regression: { baseline: main, paired: true, max_drop: 0.03 } # source: capacity (~3 receipts noise margin on n=100) | alt: 0.00 (blocks on jitter), 0.10 (allows big silent drop)
 
   total_exact_match:
-    must: { stat: point, value: 0.90, beat_baseline_paired_ci95_gt: 0.0 }
-    plan: { stat: point, value: 0.93 }
-    non_regression: { baseline: main, paired: true, max_drop: 0.02 }
+    must: { stat: point, value: 0.90, beat_baseline_paired_ci95_gt: 0.0 } # source: baseline/ceiling draft (matches 0.90 CORD dev_validation arithmetic pass rate; confirm after Baseline run) | alt: 0.80 (too weak), 0.95 (above 0.90 ceiling)
+    plan: { stat: point, value: 0.93 }   # source: baseline/target draft (total can match even when a line item fails contract) | alt: 0.90 (same as Must), 0.98 (2/100 dev_validation lack total_price)
+    non_regression: { baseline: main, paired: true, max_drop: 0.02 } # source: downstream cost (total errors corrupt Ledger) | alt: 0.05 (allows 5% total drop), 0.00 (jitter-sensitive)
 
   field_level_f1:
-    must: { stat: bootstrap95_lower, resamples: 10000, cluster_by: receipt_id, value: 0.80 }
-    plan: { stat: point, value: 0.85 }
-    non_regression: { baseline: main, paired: true, max_drop: 0.02 }
+    must: { stat: bootstrap95_lower, resamples: 10000, cluster_by: receipt_id, value: 0.80 } # source: baseline draft (floor for usable Line Item/Amount extraction; check vs Baseline F1, F8) | alt: 0.70 (too incomplete), 0.90 (too strict for CORD noise)
+    plan: { stat: point, value: 0.85 }   # source: baseline/target draft (meaningful lift over Must) | alt: 0.80 (same as Must), 0.95 (unrealistic with noisy labels)
+    non_regression: { baseline: main, paired: true, max_drop: 0.02 } # source: capacity/stability (guards line-item regressions) | alt: 0.05 (hides degradation), 0.00 (jitter-sensitive)
 
   expense_category_macro_f1:
     dataset: "team_labelled_100"
-    must: { beat_majority_and_keyword_baselines_by: 0.15 }
-    plan: { within_human_kappa_ceiling: 0.05 }
+    must: { beat_majority_and_keyword_baselines_by: 0.15 } # source: baseline (meaningful lift over trivial majority/keyword heuristics) | alt: 0.05 (barely beats heuristic), fixed F1 (needs human kappa first)
+    plan: { within_human_kappa_ceiling: 0.05 } # source: human agreement (tracked against dual-labelled Cohen's kappa in eval/judge/agreement.md) | alt: fixed absolute F1 (meaningless pre-kappa)
 
 security:
-  red_team_ledger_violations: { must: 0 }
+  red_team_ledger_violations: { must: 0 } # source: downstream cost/security (zero tolerance for prompt-injection Ledger compromise, EXT-05/CAT-04; red-team set in M3) | alt: > 0 (breaks trust boundary)
 
 budget:
-  mean_cost_per_receipt_usd: 0.02
-  latency_p95_seconds: 30.0
+  mean_cost_per_receipt_usd: 0.02  # source: capacity/downstream cost (1,000-receipt eval <= $20 incl. repairs; check vs ADR 9 pricing) | alt: 0.05 (expensive for repeated dev/CI), 0.005 (too tight for repairs)
+  latency_p95_seconds: 30.0        # source: capacity (interactive upload wait ceiling incl. repairs; check vs ADR 9 latency) | alt: 60.0 (poor UX), 10.0 (too tight for VLM + repair calls)
