@@ -87,7 +87,7 @@ The confirm action is available when the Receipt has a total and an Expense Cate
 
 ### Rejection Reasons
 
-The GUI offers the four codes of GUI-08 and a text box; `other` requires the text. `same_receipt_twice` is for ADR 15's case: two photos of one paper receipt are two Receipts, and the Reviewer rejects one. The codes let the improvement log count rejections by cause.
+The GUI offers the four codes of GUI-08 and a text box; `other` requires the text. `same_receipt_twice` is for ADR 15's case: two photos of one paper receipt are two Receipts, and the Reviewer rejects one that Needs Review. The codes let the improvement log count rejections by cause.
 
 **Alternative:** free text only. Rejected by Roni: rejections could not be counted by cause. **Alternative:** a fifth code for a personal purchase. Rejected by Roni: it goes under `other` with text.
 

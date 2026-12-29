@@ -170,7 +170,7 @@ The stored image is deleted a fixed, configured period after the Receipt first r
 
 Accepted by the group ([ADR 15](../../../docs/adr/0015-duplicate-receipts.md)).
 
-Only an exact match of the SHA-256 hash of the image bytes makes a Receipt a Duplicate (ING-05). Two photos of one paper receipt are two Receipts, and the system gives no warning when their Fields match. A Reviewer who notices it rejects one of them.
+Only an exact match of the SHA-256 hash of the image bytes makes a Receipt a Duplicate (ING-05). Two photos of one paper receipt are two Receipts, and the system gives no warning when their Fields match. A Reviewer who notices it can reject one of them while that Receipt Needs Review (REV-06). When both are already posted, whether one can be rejected stays open in [ADR 12](../../../docs/adr/0012-event-sourced-ledger.md#open-questions), question 2.
 
 **Alternative:** a perceptual hash that matches similar-looking images. Rejected because two receipts from the same Merchant look alike, so a false match would hide a real expense, and the threshold would need its own labelled evaluation. **Alternative:** a warning when Merchant, total and date match an earlier Receipt. Rejected because repeated purchases from the same Merchant produce the same Fields, it would add a review reason without a measured need, and the date is often Not Printed or Unreadable (ADR 4). **Condition for switching:** re-photographed receipts appear in the team's labelled receipts or in Reviewer rejections.
 

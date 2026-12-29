@@ -21,7 +21,7 @@ Terms follow [glossary.md](../glossary.md). *This ADR started in the M1 decision
 
 1. Only an exact match of the SHA-256 hash of the image bytes makes a Receipt a Duplicate (ING-05, ING-09).
 2. Two photos of one paper receipt are two Receipts. The system gives no warning when their Fields match, and adds no review reason for it.
-3. A Reviewer who notices it rejects one of them. The [web-gui](../../openspec/changes/web-gui/proposal.md) change gives this case its own Rejection Reason, `same_receipt_twice`, so the rejections can be counted.
+3. A Reviewer who notices it can reject one of them while that Receipt Needs Review (REV-06). A Receipt that is already posted cannot be rejected; what happens when both are posted stays open in [ADR 12](0012-event-sourced-ledger.md#open-questions), question 2. The [web-gui](../../openspec/changes/web-gui/proposal.md) change gives this case its own Rejection Reason, `same_receipt_twice`, so the rejections can be counted.
 
 ## Alternatives considered
 
@@ -37,9 +37,9 @@ Reconsider matching when re-photographed receipts appear in the team's labelled 
 ## Consequences
 
 - The same paper receipt photographed twice can be posted twice. This is a documented limit.
-- Only a Reviewer can catch it, and only for a Receipt that Needs Review or one the Reviewer opens. An Auto-posted second photo is not queued.
+- Only a Reviewer can catch it, and only while one of the two Receipts Needs Review. An Auto-posted second photo is not queued, and a Reviewer who opens it later cannot reject it.
 - Duplicate detection stays deterministic and uses no AI.
 
 ## Open points
 
-- None.
+- Both Receipts are already posted: whether a Reviewer may reject one of them is [ADR 12](0012-event-sourced-ledger.md#open-questions), question 2.

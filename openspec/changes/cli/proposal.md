@@ -34,14 +34,14 @@ Roni Ostrovsky decided these on 2026-12-28 for F3 (#20). The [design](design.md)
 
 ## Split with `agent-tools`
 
-**Open decision:** the split below is Roni's position, sent to Tevel, who owns `agent-tools`, in the PR of this change and in the journal (Tevel, #18, due 2026-12-30).
+**Decided:** Roni proposed the split below, and Tevel, who owns `agent-tools`, agreed on 2026-12-28 in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23). MCP and the CLI both call the same application services: neither repeats their logic, and MCP does not depend on the CLI.
 
 | Change | Owner | CLI part |
 | --- | --- | --- |
 | `cli` (this change) | Roni Ostrovsky | The shell (CLI-01 to CLI-07, CLI-12, CLI-14 to CLI-16) and the brief's three commands (CLI-08 to CLI-11, CLI-13) |
 | `agent-tools` | Tevel Schlezinger | The Agent commands in MCP and in the CLI: reading a Receipt, making a Proposed Correction with preview, `post_to_ledger` and `query_ledger`. Their CLI form follows the shell of this change, each needs a GUI equivalent (CLI-14), and each that changes something needs `--dry-run` (CLI-16) |
 
-**Open decision** (Tevel, #18, due 2026-12-30): what the CLI form of the Agent commands does with a Personal CLI Token, for example whether a Reviewer can make a Proposed Correction or run `post_to_ledger` from the CLI, and which actor is recorded.
+**Decided** (Tevel, 2026-12-28, PR #23): a Reviewer can also run the Agent commands with a Personal CLI Token, under the same limits as an Agent. They can make a Proposed Correction or run `post_to_ledger`, but neither bypasses the Posting Policy or applies a Correction. The recorded actor is that of the token (CLI-15). Confirming, rejecting and applying a Correction stay in the GUI (REV-07). The contracts of these commands are defined in `agent-tools`.
 
 `receipts review list` gives an Agent read access to the Review Queue through the CLI. It covers the CLI half of the first criterion of US-A1 in the core-flow proposal; the MCP tool `list_review_queue` stays in `agent-tools`.
 

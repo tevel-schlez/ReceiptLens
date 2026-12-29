@@ -95,7 +95,7 @@ The review screen SHALL show the state of each Field (read, Not Printed, Unreada
 #### Scenario: Unreadable and Not Printed
 - **GIVEN** the tax of R-0042 is Not Printed and one line amount is Unreadable
 - **WHEN** a Reviewer opens R-0042
-- **THEN** the tax shows "Not Printed" and the line amount shows "Unreadable" with its printed text, and neither shows `0`
+- **THEN** the tax shows "Not Printed" and the line amount shows "Unreadable", and neither shows `0`
 
 ### Requirement: GUI-06 Making a Correction
 A Reviewer SHALL be able to change a Field's value on the review screen, with an optional reason. The GUI SHALL send it as a Correction (REV-03) and then show the new Rule Results (REV-04) on the same screen.
@@ -164,8 +164,8 @@ A Reviewer SHALL reject a Receipt from its review screen only after choosing a R
 - **THEN** the Receipt is `rejected`, it leaves the Review Queue, and its history shows the reason
 
 #### Scenario: Same receipt photographed twice
-- **GIVEN** two Receipts are different photos of one paper receipt (ADR 15)
-- **WHEN** a Reviewer rejects one of them with `same_receipt_twice` and the text "same as R-0042"
+- **GIVEN** two Receipts are different photos of one paper receipt (ADR 15), and at least one of them Needs Review
+- **WHEN** a Reviewer rejects one that Needs Review with `same_receipt_twice` and the text "same as R-0042"
 - **THEN** the history of the rejected Receipt shows the code and the text
 ### Requirement: GUI-09 Applying a Proposed Correction
 The review screen SHALL show each Proposed Correction with the Field, current value, proposed value and whether an Agent or a Reviewer made it, and SHALL let a Reviewer preview its Rule Results and apply it (REV-09). A Proposed Correction SHALL stay listed until the Receipt is confirmed or rejected; it cannot be dismissed.

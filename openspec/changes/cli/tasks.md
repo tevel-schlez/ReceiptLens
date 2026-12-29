@@ -4,7 +4,7 @@ Draft. Group 2 and later need the CLI's language from ADR 16 (task 1.2) and the 
 
 ## 1. Decisions and documents
 
-- [ ] 1.1 Send the CLI split to Tevel in the PR of this change and in the journal entry of the session, with Roni's position (proposal, "Split with `agent-tools`"); verify Tevel's answer is in the journal and the Open decision line is removed or changed by 2026-12-30. Ask also what the Agent commands do with a Personal CLI Token
+- [x] 1.1 Send the CLI split to Tevel in the PR of this change and in the journal entry of the session, with Roni's position (proposal, "Split with `agent-tools`"); verify Tevel's answer is in the journal and the Open decision line is removed or changed by 2026-12-30. Ask also what the Agent commands do with a Personal CLI Token
 - [ ] 1.2 Ask the owner of ADR 16 to choose the CLI's language and folder together with the web front end; verify ADR 16 records the choice as Accepted
 - [x] 1.3 Add the glossary entries Agent Token and Personal CLI Token; verify each has a status, a code name and a source, and the Agent and Reviewer entries link to them
 - [ ] 1.4 List the endpoints the CLI needs in the `application-api` change: check of Agent Tokens and Personal CLI Tokens, creating and revoking them, upload, lookup by image hash, status of several Receipts, Review Queue with a reason filter, monthly export with a Ledger Position; verify each is a requirement there with an ID

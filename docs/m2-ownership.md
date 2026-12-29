@@ -13,7 +13,7 @@ The [glossary](glossary.md) and the [domain model](domain-model.md) moved from S
 
 ## Handover talk
 
-- **Date:** 2026-12-29, __:__ to __:__
+- **Date:** 2026-12-29 (20:10 - 21:00)
 - **Members:** Shay Hahiashvili, Roni Ostrovsky
 - Shay asked and Roni answered. The answers are translated from Hebrew.
 
@@ -21,7 +21,6 @@ The [glossary](glossary.md) and the [domain model](domain-model.md) moved from S
 
 - **Roni:** We record a correction, do a reversal of the original receipt, and then upload a corrected version of it again.
 - **Corrected by Shay:** The reversal is of the Ledger Entry, not of the Receipt, and the Receipt is not uploaded again. A Reviewer makes a Correction, and the system appends a reversal of the old posting and a new posting with the correct amount. Nothing is changed or deleted in the Ledger.
-- **Roni, after the correction:** ______
 
 **2. What is the difference between Not Printed, Unreadable and Not Extracted?**
 
@@ -35,4 +34,4 @@ The [glossary](glossary.md) and the [domain model](domain-model.md) moved from S
 
 ## Result
 
-Handover complete: ______ (after Shay reads this file and confirms)
+Handover complete: ____

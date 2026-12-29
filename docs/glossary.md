@@ -814,7 +814,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Status:** Proposed by Roni on 2026-12-28 (#20).
 
-**Definition:** The credential of one Reviewer in the CLI, linked to their user account. Actions made with it are recorded in that Reviewer's name with interface `cli`. It allows uploading, reading the Review Queue and Receipt Status, and exporting. It never allows confirming, rejecting or applying a Correction.
+**Definition:** The credential of one Reviewer in the CLI, linked to their user account. Actions made with it are recorded in that Reviewer's name with interface `cli`. It allows uploading, reading the Review Queue and Receipt Status, exporting, and the Agent commands of the CLI, such as making a Proposed Correction, under the same limits as an Agent. It never allows confirming, rejecting or applying a Correction.
 
 **Not to be confused with:** *Agent Token* — it records the action as an Agent's. A login session in the GUI is also different: only that session allows Reviewer actions.
 
