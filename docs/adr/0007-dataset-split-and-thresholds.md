@@ -6,7 +6,7 @@
 | Date | 2026-12-07 |
 | Author | Aviel Pertsovsky |
 | Deciders | Whole team |
-| Approval | Approved by the group on 2026-12-26. The thresholds stay drafts until `eval/contract.yaml` is frozen, and the [open points](#open-points) stay open. |
+| Approval | Approved by the group on 2026-12-26; updated on 2026-12-29 (100-receipt `test_official` gate, `0.52` coverage floor, and `100`-receipt DSPy optimizer slice from `dev_train`). The thresholds stay drafts until `eval/contract.yaml` is frozen. |
 | Decides | [ADR 7](m1-shared-context.md#adr-7-draft-notes-superseded) (dataset split, sealing discipline, and draft M1 thresholds) |
 | Depends on | [verifiability.md](../verifiability.md) (§6–§8), [domain-model.md](../domain-model.md) (§10 CORD v2 evidence), [ADR 2](0002-arithmetic-rules-and-posting-outcomes.md) and [ADR 8](0008-expense-categories.md) (decided) |
 | Related | [data/README.md](../../data/README.md), [data/manifests/cord_v2_splits.json](../../data/manifests/cord_v2_splits.json), [data/fetch_cord.py](../../data/fetch_cord.py), [eval/contract.yaml](../../eval/contract.yaml), OpenSpec change [receiptlens-core-flow](../../openspec/changes/receiptlens-core-flow/proposal.md) (`EXT-01`, `EXT-03`, `EXT-06`, `POL-09`, `REP-02`, `REP-10`) |
@@ -48,8 +48,19 @@ We partition all 1,000 CORD v2 receipts deterministically (`seed = 202701`) in [
 | **`dev_validation`** | `validation` (`0..99`) | 100 | No | Part of `dev`; matches the 100-receipt slice measured in [domain-model.md §10](../domain-model.md#10-evidence-from-cord-v2-dev-labels) |
 | **`dev_train`** | `train` (500 seeded indices) | 500 | No | Part of `dev`; combined with `dev_validation` into a **600-receipt `dev` pool** |
 | **`ci_slice`** | `validation` (30 seeded indices ⊂ `dev_validation`) | 30 | No | Fast L3 CI regression gate and nightly drift check |
-| **`test_official`** | `test` (`0..99`) | 100 | **Yes (Sealed)** | Mandatory one-shot Milestone 2 score |
-| **`test_extended`** | `train` (remaining 300 indices disjoint from `dev_train`) | 300 | **Yes (Sealed)** | Combined 400-receipt sealed pool with `test_official` for the `Auto-post Precision` safety gate (pending course-staff approval) |
+| **`test_official`** | `test` (`0..99`) | 100 | **Yes (Sealed)** | **Primary one-shot Milestone 2 gate** (course-staff approved) |
+| **`test_extended`** | `train` (remaining 300 indices disjoint from `dev_train`) | 300 | **Yes (Sealed)** | **Reserved / unused** for Milestone 2 scoring (kept sealed, not part of the primary gate) |
+
+**Train / Dev / Optimizer mapping (F7):**
+
+| Role | Split / Slice | Count | Seen by DSPy optimizer? | Purpose |
+| --- | --- | :---: | :---: | --- |
+| **Optimizer training slice** | Fixed seeded subset of `dev_train` (`SEEN` in `eval/harness.py`) | 100 | **Yes** | Prompt/example optimization (`BootstrapFewShot`, `MIPROv2`, or `GEPA`) using Shay's `Total Exact Match` metric |
+| **Dev reserve / unseen pool** | Remaining receipts of `dev_train` | 400 | **No** | Clean unseen receipts held in reserve for full `dev` evaluation, hook experiments, and error analysis |
+| **Dev comparison slice** | `dev_validation` (official CORD `validation`) | 100 | **No** | Clean comparison slice where the `Baseline` runs, compiled vs. uncompiled programs are compared, `ADR 9` model is selected, and `ADR 10` `Repair Limit` is tuned |
+| **CI regression gate** | `ci_slice` (⊂ `dev_validation`) | 30 | **No** | Fast L3 CI regression gate and nightly drift check |
+| **Primary sealed test** | `test_official` | 100 | **No (Sealed)** | Single official M2 score after `m2-contract` freeze |
+| **Sealed reserve** | `test_extended` | 300 | **No (Sealed)** | Kept sealed and untouched for Milestone 2 |
 
 **Sealing & checksum rules:**
 - **Offline manifest verification (`M1`):** `python data/fetch_cord.py --verify-manifest` validates exact counts, pairwise disjointness (`dev_train ∩ test_extended == ∅`), subset integrity (`ci_slice ⊂ dev_validation`), `sealed` boolean settings, and the canonical `splits_sha256` (`1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f`) with zero network calls.
@@ -62,9 +73,9 @@ All thresholds follow the Planguage contract structure in [verifiability.md §8]
 
 | Metric | Draft `Must` (Minimum Acceptable) | Draft `Plan` | Failure Policy & Notes |
 | --- | --- | --- | --- |
-| **`Auto-post Precision`** *(safety gate)* | **One-sided 95% Wilson lower bound (`z = 1.645`) ≥ 0.95** on `test_official + test_extended` (400 receipts) if approved; **fallback on 100-receipt `test_official` alone:** same bound, transparently **0 errors on `N >= 52` `Auto-posted` Receipts** | Point ≥ **0.98** | `posted` (human-confirmed) receipts excluded (`POL-09`). **Precision decides:** if `Must` fails, automatic posting is turned off (`disable_auto_posting`). |
+| **`Auto-post Precision`** *(safety gate)* | **One-sided 95% Wilson lower bound (`z = 1.645`) ≥ 0.95** on **`test_official` (100 sealed receipts)** — course-staff approved. At `0` errors this requires **`N ≥ 52` `Auto-posted` Receipts** (`52 / 54.706 = 0.9505`); `1` error requires `N ≥ 87`. | Point ≥ **0.98** | `posted` (human-confirmed) receipts excluded (`POL-09`). **Precision decides:** if `Must` fails, automatic posting is turned off (`disable_auto_posting`). |
 | **`Auto-post Precision` `slice_floor`** | For slices (`Repair Source` / unrepaired, `Tax Treatment`) with **`n >= 25` `Auto-posted` Receipts**: one-sided 95% Wilson lower bound ≥ **0.90** | — | For `n >= 25`: **release-blocking** (`block_release`, or disable a failing `Repair Source` per `REP-02`; routing a `Tax Treatment` to `Needs Review` would require an OpenSpec change). For `n < 25`: reported as **`insufficient_evidence`** with `(k/n, bound)`, non-blocking for release, with manual inspection required if ≥ 1 error occurs. |
-| **`Auto-post Coverage`** | Point ≥ **0.40** *(upper bound 0.90 on CORD `dev_validation`)* | Point ≥ **0.60** | Failures (`extraction_failed`, `schema_invalid`, `missing_total`) stay in the denominator. |
+| **`Auto-post Coverage`** | Point ≥ **0.52** *(course-staff approved; aligned with `min_auto_posted: 52` on 100-receipt `test_official`; upper bound 0.90 on CORD `dev_validation`)* | Point ≥ **0.60** | Failures (`extraction_failed`, `schema_invalid`, `missing_total`) stay in the denominator. |
 | **Total Exact Match** | Point ≥ **0.90** AND statistically > `Baseline` (paired 95% CI > 0) | Point ≥ **0.93** | Missing/failed extractions count as wrong; non-regression vs. `main`: Δ ≥ −0.02. |
 | **Field-level F1** | Receipt-clustered 95% bootstrap lower bound ≥ **0.80** | Point ≥ **0.85** | CORD-labelled `Field`s only; `Not Extracted` and failures count as misses (`EXT-03`). |
 | **`Expense Category` Macro-F1** | Beats both majority-class and keyword baselines by ≥ +0.15 macro-F1 on ≥ 100 dual-labelled receipts | Within 0.05 of human Cohen's κ ceiling | Labelled independently by two team members under `CAT-01` / `CAT-06`. |
@@ -92,6 +103,14 @@ All thresholds follow the Planguage contract structure in [verifiability.md §8]
 
 ---
 
+## When to Switch
+
+- **Unseal `test_extended` (300) for the primary gate:** Only if a new milestone explicitly requires higher statistical power than 100 receipts allow (e.g., to tolerate ≥ 1 `Auto-posted` error while proving `≥ 0.95` precision) **and** course staff approve it in advance before unsealing.
+- **Increase the DSPy optimizer slice beyond 100 `dev_train` receipts:** Only if dev evaluation shows high variance across optimizer seeds or underfitting on `dev_validation` **and** the API/time budget covers a larger training run while keeping `dev_validation` (100) strictly unseen.
+- **Switch `Auto-post Coverage` threshold away from `0.52`:** Only if the primary gate split size changes from 100 receipts (so `coverage_must × N_test` stays ≥ `min_auto_posted`), recorded in `eval/contract-changes.md`.
+
+---
+
 ## Consequences
 
 ### Positive
@@ -109,10 +128,9 @@ All thresholds follow the Planguage contract structure in [verifiability.md §8]
 
 ## Open Points
 
-1. **Course-staff confirmation of `test_extended`:** Confirm whether sealing 300 unused CORD `train` receipts as a secondary held-out set alongside `test_official` is acceptable ([Questions for course staff](m1-shared-context.md#questions-for-course-staff)).
-2. **Pinning `payload_sha256` checksums:** Run `python data/fetch_cord.py --split dev --record-checksums` and `--split ci_slice --record-checksums` at the start of Milestone 2 (never touching `test`).
-3. **Freezing thresholds before Milestone 2 completion:** Calibrate draft numeric values on `dev`, move `eval/contract.yaml` from `0.1-draft` to `1.0.0`, and protect it in `.github/CODEOWNERS` before unsealing `test`.
-4. **Failing `Tax Treatment` slice policy:** Disabling a failing `Repair Source` is already supported by `REP-02`, whereas routing a `Tax Treatment` to `Needs Review` has no OpenSpec requirement in `AP-1`–`AP-8` / `POL-03`–`POL-06` (raised by Tevel in PR #11 approval). Until an OpenSpec change is proposed, a failing `Tax Treatment` slice with `n >= 25` simply blocks release.
+1. **Pinning `payload_sha256` checksums:** Run `python data/fetch_cord.py --split dev --record-checksums` and `--split ci_slice --record-checksums` at the start of Milestone 2 (never touching `test`).
+2. **Freezing thresholds before Milestone 2 completion:** Calibrate draft numeric values on `dev`, move `eval/contract.yaml` from `0.1-draft` to `1.0.0`, and protect it in `.github/CODEOWNERS` before unsealing `test`.
+3. **Failing `Tax Treatment` slice policy:** Disabling a failing `Repair Source` is already supported by `REP-02`, whereas routing a `Tax Treatment` to `Needs Review` has no OpenSpec requirement in `AP-1`–`AP-8` / `POL-03`–`POL-06` (raised by Tevel in PR #11 approval). Until an OpenSpec change is proposed, a failing `Tax Treatment` slice with `n >= 25` simply blocks release.
 
 ---
 
