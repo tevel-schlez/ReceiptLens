@@ -111,6 +111,8 @@ No whole-team decision was made in this session. The decisions are Tevel's:
 | Decide what a Retry after a schema failure changes | Whole team | TODO |
 | Confirm the glossary owner and decide on Degraded Mode | Roni and Shay | TODO |
 
+Commit: [`3c0b038`](https://github.com/tevel-schlez/ReceiptLens/commit/3c0b03817f2e72bc9b16beab543071eeeb6eed4d)
+
 Session export: [documentation-tevel.md](../history/documentation-tevel.md)
 
 ### 2026-12-30 — Evaluation Harness Integration (#18)
