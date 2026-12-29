@@ -33,6 +33,17 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E20 — A moved test checked less than the original
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: While moving three extractor tests to a fake model server, the agent said that it would keep what they assert. The old repair test compared the whole trigger. The new one only searched the request for the word `unreadable_field`, so a wrong Field name in the trigger would have passed.
+- **Class**: `bug` — an ordinary defect in a test: the assertion was too weak.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 on the review of PR #24 (#18). The weaker test was never committed.
+- **How it was found**: Tevel asked to verify that moving the tests removed no coverage. The agent then compared the assertions of the old and new tests.
+- **What we did about it**: the test now looks for the complete trigger, with its kind and Field, in the request of `repair()`, and checks that `extract()` does not send it.
+- **Did it work?**: yes. The test passes, and no other assertion of the three tests was lost. Lesson: after moving a test, compare the assertions one by one. A passing suite does not show that a check became weaker.
+
 ### E19 — Drafted switching conditions that weakened accepted rules
 
 - **Date**: 2026-12-29

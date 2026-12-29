@@ -58,7 +58,7 @@ All times are on 2026-12-29 (+02:00).
 | Point raised | Tevel's decision |
 | --- | --- |
 | The attempt limits also count repair calls, against Tevel's own decision | Repair calls are excluded |
-| `max_attempts` is already used in ADR 11 for Delivery Attempts | Renamed to `max_extraction_attempts` and `max_primary_attempts` |
+| `max_attempts` is already used in ADR 11 for Delivery Attempts | Renamed to `max_extraction_attempts` and `max_primary_attempts`; after Shay's review, to `max_extraction_tries` and `max_primary_tries` |
 | Where the policy runs is open | A separate component around a single-call Extractor, as the agent recommended |
 | The handling of permanent errors, unclassified errors and a wrong API key is open | Classified per failure. The last two give neither Retry nor Fallback |
 | The handling of a wait longer than allowed is open | No retry; consider an eligible fallback |

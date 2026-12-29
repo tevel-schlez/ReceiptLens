@@ -5,18 +5,13 @@ import base64
 import dspy
 import pytest
 
-from receiptlens_ai.modules import ExtractionModule, RepairModule
+from receiptlens_ai.modules import ExtractionModule
 from receiptlens_ai.vlm_extractor import VLMExtractor
 
 from receiptlens_core.extraction import (
-    Extracted,
     ExtractionRequest,
     ExtractorFailure,
     FieldName,
-    RawExtraction,
-    RepairRequest,
-    RepairTrigger,
-    UnreadableField,
 )
 
 from dspy.utils.exceptions import (
@@ -43,114 +38,10 @@ def extractor() -> VLMExtractor:
     )
 
 
-@pytest.fixture
-def valid_raw() -> RawExtraction:
-    fields = {
-        field.value: {"state": "not_printed"}
-        for field in FieldName
-    }
-
-    fields["total"] = {
-        "state": "read",
-        "text": "15.90",
-    }
-
-    return RawExtraction.model_validate(fields)
-
-
 def test_descriptor(extractor: VLMExtractor) -> None:
     assert extractor.descriptor.declared_fields == frozenset(FieldName)
     assert extractor.descriptor.supports_repair_attempts
 
-
-def test_successful_extraction(
-    extractor: VLMExtractor,
-    valid_raw: RawExtraction,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def fake_forward(
-        self: ExtractionModule,
-        image: dspy.Image,
-    ) -> dspy.Prediction:
-        return dspy.Prediction(raw_extraction=valid_raw)
-
-    monkeypatch.setattr(
-        ExtractionModule,
-        "forward",
-        fake_forward,
-    )
-
-    result = extractor.extract(
-        ExtractionRequest(
-            image=IMAGE,
-            media_type="image/png",
-        )
-    )
-
-    assert isinstance(result, Extracted)
-    assert result.raw == valid_raw
-    assert result.provenance.model == "openai/test-model"
-    assert result.provenance.latency_seconds is not None
-
-
-def test_invalid_extraction(
-    extractor: VLMExtractor,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def fake_forward(
-        self: ExtractionModule,
-        image: dspy.Image,
-    ) -> dspy.Prediction:
-        return dspy.Prediction(raw_extraction={})
-
-    monkeypatch.setattr(
-        ExtractionModule,
-        "forward",
-        fake_forward,
-    )
-
-    result = extractor.extract(
-        ExtractionRequest(
-            image=IMAGE,
-            media_type="image/png",
-        )
-    )
-
-    assert isinstance(result, ExtractorFailure)
-    assert result.kind == "schema_invalid"
-
-
-def test_successful_repair(
-    extractor: VLMExtractor,
-    valid_raw: RawExtraction,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    expected_trigger = UnreadableField(field="total")
-
-    def fake_forward(
-        self: RepairModule,
-        image: dspy.Image,
-        trigger: RepairTrigger,
-    ) -> dspy.Prediction:
-        assert trigger == expected_trigger
-        return dspy.Prediction(raw_extraction=valid_raw)
-
-    monkeypatch.setattr(
-        RepairModule,
-        "forward",
-        fake_forward,
-    )
-
-    result = extractor.repair(
-        RepairRequest(
-            image=IMAGE,
-            media_type="image/png",
-            trigger=expected_trigger,
-        )
-    )
-
-    assert isinstance(result, Extracted)
-    assert result.raw == valid_raw
 
 @pytest.mark.parametrize(
     ("failure", "expected_kind"),
