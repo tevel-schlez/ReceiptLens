@@ -55,7 +55,7 @@ We partition all 1,000 CORD v2 receipts deterministically (`seed = 202701`) in [
 
 | Role | Split / Slice | Count | Seen by DSPy optimizer? | Purpose |
 | --- | --- | :---: | :---: | --- |
-| **Optimizer training slice** | Fixed seeded subset of `dev_train` (`SEEN` in `eval/harness.py`) | 100 | **Yes** | Prompt/example optimization (`BootstrapFewShot`, `MIPROv2`, or `GEPA`) using Shay's `Total Exact Match` metric |
+| **Optimizer training slice** | Fixed 100-receipt subset of `dev_train`: `sorted(random.Random(202701).sample(dev_train, 100))` in [eval/optimizer_slice.json](../../eval/optimizer_slice.json) (listed in `SEEN` in the extractor's own module) | 100 | **Yes** | Prompt/example optimization (`BootstrapFewShot`, `MIPROv2`, or `GEPA`) using Shay's `Total Exact Match` metric |
 | **Dev reserve / unseen pool** | Remaining receipts of `dev_train` | 400 | **No** | Clean unseen receipts held in reserve for full `dev` evaluation, hook experiments, and error analysis |
 | **Dev comparison slice** | `dev_validation` (official CORD `validation`) | 100 | **No** | Clean comparison slice where the `Baseline` runs, compiled vs. uncompiled programs are compared, `ADR 9` model is selected, and `ADR 10` `Repair Limit` is tuned |
 | **CI regression gate** | `ci_slice` (⊂ `dev_validation`) | 30 | **No** | Fast L3 CI regression gate and nightly drift check |

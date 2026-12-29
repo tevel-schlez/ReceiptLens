@@ -22,7 +22,7 @@ ReceiptLens pins dated model snapshots and prompt versions for provenance (`EXT-
 
 **No — never automatically re-process old `Receipt`s when the model or prompt changes.**
 
-- Every `Extraction` and `Decision Record` stores its `model_id` (dated snapshot) and `prompt_version` (`EXT-07`, `POL-08`).
+- Every `Extraction` stores its `model_id` (dated snapshot) and `prompt_version` (`EXT-07`); the `Decision Record` stores `policy_version` (`POL-08`).
 - Existing `auto_posted`, `posted`, `rejected`, and `needs_review` `Receipt`s remain tied to the version that processed them.
 - A new model or prompt applies only to newly uploaded `Receipt`s (and offline evaluation runs over `eval/` datasets).
 - If a past `Receipt` genuinely needs a change, it goes through `Human Review` as a `Correction` (never a silent automatic overwrite).

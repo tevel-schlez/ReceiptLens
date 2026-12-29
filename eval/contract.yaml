@@ -11,7 +11,7 @@ dataset:
   splits_sha256: "1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f"
   splits:
     dev: { members: ["dev_validation", "dev_train"], count: 600, sealed: false }
-    optimizer_slice: { source: "dev_train", count: 100, seeded: true, sealed: false } # fixed 100 seeded receipts; remaining 400 in dev_train stay unseen reserve
+    optimizer_slice: { file: "eval/optimizer_slice.json", source: "dev_train", seed: 202701, count: 100, sealed: false } # fixed 100 seeded receipts listed in extractor's SEEN; remaining 400 stay unseen reserve
     ci_slice: { members: ["ci_slice"], count: 30, sealed: false }
     test_official: { members: ["test_official"], count: 100, sealed: true }
     test_extended: { members: ["test_extended"], count: 300, sealed: true, status: "reserved_unused" }
