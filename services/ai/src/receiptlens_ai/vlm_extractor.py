@@ -2,7 +2,7 @@
 
 import base64
 from time import perf_counter
-from typing import Literal
+from typing import Literal, cast
 
 import dspy
 
@@ -106,7 +106,7 @@ class VLMExtractor:
 
         try:
             raw = validate_raw(
-                prediction.raw_extraction,
+                cast(object, prediction.raw_extraction),
                 self.descriptor,
             )
         except ValueError as error:

@@ -166,7 +166,8 @@ def test_successful_repair(
         (
             AdapterParseError(
                 adapter_name="JSONAdapter",
-                signature=ExtractionSignature,
+                # DSPy annotates an instance, but its adapters pass the Signature class.
+                signature=ExtractionSignature,  # pyright: ignore[reportArgumentType]
                 lm_response="Invalid JSON",
                 message="Unable to parse model response",
             ),

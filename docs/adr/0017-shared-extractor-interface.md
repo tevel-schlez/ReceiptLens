@@ -291,6 +291,8 @@ The Repair Limit is the shared per-Receipt limit approved in the Async ADR §6. 
 - after a schema failure: review reason `schema_invalid`;
 - after an error or timeout: review reason `extraction_failed`.
 
+**Proposed addition, pending team approval** ([Retry and Fallback Policy](../retry-fallback-policy.md)): the first Extraction ends early when a failure permits neither a further try nor the fallback. If it ends without valid output after at least one model call has failed, the last actual failure decides the review reason, by the same two cases.
+
 **Every repair call counts, whatever its outcome (REP-12).** This follows from the approved shared Repair Limit. Every model call made for a Repair Attempt, or for a Blind Extraction, consumes one call from the Repair Limit. This includes a call that times out, returns an error or fails schema validation. Repeating such a call is another Repair Attempt (or Blind Extraction) and consumes another call. Repair calls have no separate try count: the Repair Limit is their only bound.
 
 | Call | Operation | Consumes the Repair Limit? |
@@ -386,7 +388,7 @@ All alternatives in this section were documented before 2026-12-29. The agent ad
    - **Asking again.** A repeated `RepairRequest` is identical, because it holds no earlier values. With the temperature of 0 in the draft [contract](../../eval/contract.yaml), the answer may be the same.
 4. **Earlier values in a Repair Attempt. Pending team approval** (Tevel's position with Roni's support, 2026-12-28; whole-team approval is not documented): a `RepairRequest` does not include the model's own earlier values for the Fields involved, because they can reveal the target. The target value and the difference stay withheld (§6, REP-06); withholding the target value was already accepted with ADR 3 on 2026-12-26. The glossary example of a Repair Attempt has been changed to match REP-06.
 5. **Blind Extraction with a deterministic extractor. Pending team approval** (Tevel's position with Roni's support, 2026-12-28; whole-team approval is not documented): no Blind Extraction is made with the Baseline (§6, REP-03). It would return the same output every time and still consume the Repair Limit.
-6. **The Baseline as fallback, and fallback during repair.** EXT-04 allows a configured fallback after errors and timeouts. Should the Baseline be allowed as the fallback of the first Extraction, and is any fallback used for repair calls? A Receipt would then mix extractors with different declared Fields (ADR 9).
+6. **The Baseline as fallback, and fallback during repair.** EXT-04 allows a configured fallback after errors, timeouts and schema failures. Should the Baseline be allowed as the fallback of the first Extraction, and is any fallback used for repair calls? A Receipt would then mix extractors with different declared Fields (ADR 9).
 7. **Unchanged open decisions.** The rule for switching from Blind Extractions to Repair Attempts, and the Repair Limit value (ADR 10). Provider, model and fallback choice (ADR 9). Adopting Blind Extraction is decided (ADR 3, accepted 2026-12-26).
 8. **A receipt that prints no Line Items** (ADR 2). **Decided** in [ADR 2, additions 2 and 3](0002-arithmetic-rules-and-posting-outcomes.md#additions-of-2026-12-25) (Shay, 2026-12-25; approved by the group on 2026-12-26). This ADR represents it as `line_items` Not Printed with no items.
    - With a printed subtotal, the Subtotal Rule gives `uncheckable` (addition 2, VAL-11). Test: `test_val_11_no_line_items_printed`.

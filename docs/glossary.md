@@ -465,7 +465,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Definition:** The configured alternative that the First Extraction may use after its tries fail (error, timeout, schema failure), for example another model. It is part of the First Extraction, not a repair call, so it does not count against the Repair Limit. Which alternative is used is not specified yet.
 
-**Not to be confused with:** *Repair Attempt* — a Repair Attempt follows a failed rule. A Fallback follows a failed model call.
+**Not to be confused with:** *Repair Attempt* — a Repair Attempt is triggered by a violated rule or an Unreadable Field. A Fallback follows a failed model call.
 
 **Avoid:** backup model, failover (alone)
 
@@ -1055,6 +1055,24 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 **Related:** [[Repair Classification]], [[Repair Attempt]], [[Blind Extraction]]
 
 **Source / decision:** OpenSpec REP-09
+
+### Retry
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** A further model call of the First Extraction with the same model, after a failed call. It does not count against the Repair Limit.
+
+**Not to be confused with:** *Fallback* — a Fallback switches to another model. *Repair Attempt* — a Repair Attempt follows a schema-valid Extraction and names a violated rule or an Unreadable Field. *Delivery Attempt* — a Delivery Attempt runs the whole job again.
+
+**Avoid:** re-run, repeat
+
+**Code name:** TBD
+
+**Example:** The first call times out, so the same model is called again.
+
+**Related:** [[First Extraction]], [[Fallback]], [[Repair Limit]]
+
+**Source / decision:** [Retry and Fallback Policy](retry-fallback-policy.md), OpenSpec EXT-04
 
 ### Review Queue
 
