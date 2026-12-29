@@ -157,6 +157,10 @@ No whole-team decision was made in this session. The decisions are Tevel's:
 - I preferred a shared worker limit over multiprocessing to keep the implementation simpler while controlling resource usage.
 - The code review helped identify missing edge cases and improve the reliability of the implementation.
 
+Commit: [`3da30b4`](https://github.com/tevel-schlez/ReceiptLens/commit/3da30b4470db05e85d09e0da98a7f85c2196bca8)
+
+Session export: [retry-fallback-implementation-tevel.md](../history/retry-fallback-implementation-tevel.md)
+
 ### 2026-12-29 — Fixes after Shay's review of PR #24 (#18)
 
 | Field | Value |
