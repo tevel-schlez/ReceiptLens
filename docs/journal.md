@@ -51,6 +51,59 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-29 — Attempt to close PR #23: merge of `main` and the open questions (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 to 2026-12-30 |
+| Start | 21:00 |
+| End | 00:34 (2026-12-30) |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — all three answered in PR #23) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Bring PR #24 and PR #25 from `main` into [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), and check what they change for the specs, the glossary and the domain model.
+- Get the team's answers to the open questions, so that PR #23 can be merged.
+
+#### Achieved
+
+- [x] Merged `main` into `m1_feedback_fixes` and resolved the conflicts in the ADR index and in the `extraction-repair` and `receipt-extraction` specs ([`cce3ace`](https://github.com/tevel-schlez/ReceiptLens/commit/cce3ace)).
+- [x] Shortened EXT-04 and REP-12, which were longer than 500 characters after the merge, with the same meaning ([`d2b1fa1`](https://github.com/tevel-schlez/ReceiptLens/commit/d2b1fa1)).
+- [x] LED-02 says that `post_to_ledger` only reports the outcome of a Receipt and never posts. It was Roni's proposal and was marked as an open decision at first (`d2b1fa1`).
+- [x] Asked the team [two questions in PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8199551300): stopping early after an error that permits no further call, and what `post_to_ledger` does.
+- [x] Made the changes that Shay and Tevel asked for in their answers ([`907efdb`](https://github.com/tevel-schlez/ReceiptLens/commit/907efdb)): the new requirement REP-13 (the Repair Loop stops after an error that permits no Retry), and the `post_to_ledger` texts in [ADR 5](adr/0005-reviewer-authorization.md), the `cli` design and the [glossary](glossary.md).
+- [x] [Answered in PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202062048), with Roni's approval of [ADR 17](adr/0017-shared-extractor-interface.md#open-questions), questions 2, 4 and 5, and of the order of the rules in question 3.
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [x] After [Aviel's approval](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202392824), which came shortly after the session (00:47), closed the approved open decisions in the specs, the core-flow proposal and design, the glossary, ADR 5 and the `cli` design ([`4eb7794`](https://github.com/tevel-schlez/ReceiptLens/commit/4eb7794)).
+- [ ] Close PR #23 — not done: Tevel's new review is missing.
+- [x] Session export: [history/2026-12-30-roni-pr23-alignment.md](../history/2026-12-30-roni-pr23-alignment.md)
+
+#### Blockers / Decisions
+
+The whole team approved these points in PR #23 (Shay on 2026-12-29; Tevel, Roni and Aviel on 2026-12-30):
+
+- Decision: [ADR 17](adr/0017-shared-extractor-interface.md#open-questions), questions 2, 4 and 5, and in question 3 only the order of the rules. Tevel's four proposals of 2026-12-29 under question 3 stay open.
+- Decision: `post_to_ledger` only reports the outcome of a Receipt and never posts (LED-02, [ADR 12](adr/0012-event-sourced-ledger.md#open-questions), question 9).
+- Decision: EXT-04 stays as written, and the Repair Loop stops early after an error that permits neither Retry nor Fallback (REP-13).
+
+Still open:
+
+- REP-13 also stops the Repair Loop when the error permits Fallback but no Retry. Tevel, Roni and Aviel approved this, and Shay has not answered yet.
+- [ADR 6](adr/0006-currency-and-amount-normalisation.md): Shay reports that the group approved these decisions earlier, on a date that was not recorded. Shay closes them in ADR 6 and in the related places, so they were not changed here.
+- Blocker: PR #23 still shows the changes that Tevel requested on 2026-12-28. Tevel wrote in PR #23 that these three points are fixed.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Answer whether REP-13 may also stop the Repair Loop when the error permits Fallback but no Retry | Shay Hahiashvili | Not set |
+| Review PR #23 again | Tevel Schlezinger | Not set |
+| Close the ADR 6 points in ADR 6, the specs, the core-flow proposal and design, and the glossary | Shay Hahiashvili | Not set |
+| Add REP-13 to [verifiability.md](verifiability.md), and update its row for ADR 17 | Aviel Pertsovsky | Not set |
+| Record the decisions in ADR 12 (question 9), ADR 17, ADR 3 and their rows in the ADR index | Tevel Schlezinger | Not set |
+| Close the last mark of REP-13 after Shay's answer | Roni Ostrovsky | Not set |
+
 ### 2026-12-29 — Fixes after Shay's review of PR #24 (#18)
 
 | Field | Value |
