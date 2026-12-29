@@ -81,28 +81,25 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 #### Blockers / Decisions
 
-The whole team approved these points in PR #23 (Shay on 2026-12-29; Tevel, Roni and Aviel on 2026-12-30):
+The whole team approved these points in PR #23 (Shay on 2026-12-29 and 2026-12-30; Tevel, Roni and Aviel on 2026-12-30):
 
 - Decision: [ADR 17](adr/0017-shared-extractor-interface.md#open-questions), questions 2, 4 and 5, and in question 3 only the order of the rules. Tevel's four proposals of 2026-12-29 under question 3 stay open.
 - Decision: `post_to_ledger` only reports the outcome of a Receipt and never posts (LED-02, [ADR 12](adr/0012-event-sourced-ledger.md#open-questions), question 9).
-- Decision: EXT-04 stays as written, and the Repair Loop stops early after an error that permits neither Retry nor Fallback (REP-13).
+- Decision: EXT-04 stays as written, and the Repair Loop stops early after an error that permits no Retry, even if it permits Fallback (REP-13). [Shay approved this condition](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202461928) at 00:50.
 
 Still open:
 
-- REP-13 also stops the Repair Loop when the error permits Fallback but no Retry. Tevel, Roni and Aviel approved this, and Shay has not answered yet.
-- [ADR 6](adr/0006-currency-and-amount-normalisation.md): Shay reports that the group approved these decisions earlier, on a date that was not recorded. Shay closes them in ADR 6 and in the related places, so they were not changed here.
+- [ADR 6](adr/0006-currency-and-amount-normalisation.md): Shay reports that the group approved these decisions earlier, on a date that was not recorded. Shay closes them in PR #26, after PR #23 is merged, so they were not changed here.
 - Blocker: PR #23 still shows the changes that Tevel requested on 2026-12-28. Tevel wrote in PR #23 that these three points are fixed.
 
 #### Next
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Answer whether REP-13 may also stop the Repair Loop when the error permits Fallback but no Retry | Shay Hahiashvili | Not set |
 | Review PR #23 again | Tevel Schlezinger | Not set |
-| Close the ADR 6 points in ADR 6, the specs, the core-flow proposal and design, and the glossary | Shay Hahiashvili | Not set |
+| In PR #26, after PR #23 is merged: close the ADR 6 points in ADR 6, the specs, the core-flow proposal and design, and the glossary | Shay Hahiashvili | After the merge of PR #23 |
 | Add REP-13 to [verifiability.md](verifiability.md), and update its row for ADR 17 | Aviel Pertsovsky | Not set |
 | Record the decisions in ADR 12 (question 9), ADR 17, ADR 3 and their rows in the ADR index | Tevel Schlezinger | Not set |
-| Close the last mark of REP-13 after Shay's answer | Roni Ostrovsky | Not set |
 
 ### 2026-12-29 — Fixes after Shay's review of PR #24 (#18)
 

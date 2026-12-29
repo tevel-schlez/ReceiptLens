@@ -251,8 +251,6 @@ After a repair call fails with an error that permits no Retry, even if it permit
 
 **Priority:** Must.
 
-**Open decision:** only whether an error that permits Fallback but no Retry also stops the loop; Shay's answer is missing (PR #23).
-
 #### Scenario: Permanent error during repair
 - **GIVEN** a Repair Limit that is not used up
 - **WHEN** a repair call fails with an error that permits no Retry, such as a rejected API key or an unsupported model
