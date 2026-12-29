@@ -2,8 +2,6 @@
 
 import dspy
 
-from receiptlens_ai.signatures import ExtractionSignature
-
 from receiptlens_core.extraction import RepairTrigger
 
 from receiptlens_ai.signatures import (

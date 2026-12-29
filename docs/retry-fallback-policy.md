@@ -10,16 +10,16 @@ This policy recovers from extraction failures in the **First Extraction** while 
 
 - **Retry:** repeating the extraction with the same model.
 - **Fallback:** switching to a configured alternative model.
-- **Attempt:** one actual model call of the First Extraction. EXT-04 calls it a try.
+- **Try:** one actual model call of the First Extraction, as in EXT-04.
 
-Retry and Fallback apply only to the First Extraction, and its attempts do not consume the Repair Limit. Arithmetic failures are handled separately by the Repair Loop ([ADR 3](adr/0003-repairing-a-failed-receipt.md)).
+Retry and Fallback apply only to the First Extraction, and its tries do not consume the Repair Limit. Arithmetic failures are handled separately by the Repair Loop ([ADR 3](adr/0003-repairing-a-failed-receipt.md)).
 
 ## 2. Configuration
 
 | Parameter | Description | Constraints |
 | --- | --- | --- |
-| `max_extraction_attempts` | Maximum total number of model calls | Positive integer |
-| `max_primary_attempts` | Maximum number of primary model calls | Positive integer, not greater than `max_extraction_attempts` |
+| `max_extraction_tries` | Maximum total number of model calls | Positive integer |
+| `max_primary_tries` | Maximum number of primary model calls | Positive integer, not greater than `max_extraction_tries` |
 | `timeout_seconds` | Maximum waiting time per call | Positive and finite |
 | `max_elapsed_seconds` | Maximum duration of the entire First Extraction | Positive and finite |
 | `initial_backoff_seconds` | Initial retry delay | Non-negative and finite |
@@ -27,7 +27,7 @@ Retry and Fallback apply only to the First Extraction, and its attempts do not c
 | `primary_model` | Primary model identity | Required |
 | `fallback_model` | Alternative model identity | Optional |
 
-- When `fallback_model` is set, `max_primary_attempts` must be smaller than `max_extraction_attempts`.
+- When `fallback_model` is set, `max_primary_tries` must be smaller than `max_extraction_tries`.
 - An invalid configuration is rejected before execution.
 - Numerical values will be determined through Dev experiments.
 
@@ -56,12 +56,12 @@ Classification uses the existing DSPy exception hierarchy. Every "Yes" is subjec
 
 ## 4. Retry and Fallback Policy
 
-Every actual model call counts as one attempt, including the initial call and failed calls. The primary model and the fallback share the total attempt and execution time budgets.
+Every actual model call counts as one try, including the initial call and failed calls. The primary model and the fallback share the total try and execution time budgets.
 
-After a failed attempt:
+After a failed try:
 
-1. If the attempt or execution time budget is exhausted, stop.
-2. If §3 permits Retry and the current model has attempts left, retry with the same model.
+1. If the try or execution time budget is exhausted, stop.
+2. If §3 permits Retry and the current model has tries left, retry with the same model.
 3. Otherwise, if the primary model is in use, switch to the fallback when all of these hold:
    - a fallback is configured;
    - §3 permits Fallback for this failure;
@@ -83,7 +83,7 @@ Constraints:
 - Provider-requested waiting periods are respected.
 - If a required wait exceeds `max_backoff_seconds` or the remaining total execution time, do not retry. Consider an eligible fallback.
 - Switching to the fallback resets the backoff sequence but not the shared budgets. The first fallback call needs no backoff.
-- Waiting counts toward `max_elapsed_seconds`, but not toward the attempt limit.
+- Waiting counts toward `max_elapsed_seconds`, but not toward the try limit.
 - Each call is bounded by `timeout_seconds` and by the remaining execution time.
 - A local timeout does not guarantee cancellation at the provider. Late responses must not be used.
 
@@ -106,14 +106,14 @@ If the First Extraction ends without valid output after at least one actual mode
 | `error` | `extraction_failed` |
 | `schema_invalid` | `schema_invalid` |
 
-A failure before the first model call is a technical system error ([ADR 11](adr/0011-asynchronous-receipt-processing.md#5-failed-delivery-attempts)). A call that did not occur never produces a model failure and never consumes the attempt budget.
+A failure before the first model call is a technical system error ([ADR 11](adr/0011-asynchronous-receipt-processing.md#5-failed-delivery-attempts)). A call that did not occur never produces a model failure and never consumes the try budget.
 
 ## 8. Telemetry and Provenance
 
 Record for every actual model call, including failed calls:
 
 - provider and model identity;
-- attempt number;
+- try number;
 - whether the primary model or the fallback was used;
 - success or failure;
 - latency;
@@ -129,7 +129,7 @@ Unknown usage and cost are never recorded as zero. Total extraction cost account
 | Unlimited retries | Cost and execution time would have no bound. |
 | Separate total budgets for the primary model and the fallback | Configuring a fallback would raise the maximum cost and duration. |
 | Retrying permanent failures | Repeating the same request is not expected to succeed and spends budget. |
-| Limiting only the number of attempts | Slow calls and waiting periods could still add up to a long execution. |
+| Limiting only the number of tries | Slow calls and waiting periods could still add up to a long execution. |
 | Limiting only execution time | Calls that fail quickly could be repeated many times. |
 | Returning to the primary model after fallback | It would spend shared budget on a model that has already failed. |
 | Retries inside the Extractor | One invocation could make several model calls, hidden from the budgets and telemetry. |
@@ -141,5 +141,5 @@ Unknown usage and cost are never recorded as zero. Total extraction cost account
 - Numerical configuration values, based on Dev experiments.
 - Whether the Baseline can be used as a fallback ([ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 6).
 - Fallback during repair (ADR 17, question 6). The Repair Limit value is a separate open decision ([ADR 10](adr/0010-repair-limit.md), Pending).
-- Preserving the extraction attempt budget across Delivery Attempts ([ADR 11](adr/0011-asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts)).
+- Preserving the extraction try budget across Delivery Attempts ([ADR 11](adr/0011-asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts)).
 - Evaluation Harness integration and cumulative usage aggregation.

@@ -51,6 +51,74 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-29 — Fixes after Shay's review of PR #24 (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 20:30 (Asia/Jerusalem) |
+| End | 20:51 (Asia/Jerusalem) |
+| Members | Tevel Schlezinger |
+| Type | individual work session with Claude Code |
+| Related | Issue [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18); [PR #24](https://github.com/tevel-schlez/ReceiptLens/pull/24), reviewed by Shay Hahiashvili at commit `c421412`; [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) |
+
+#### Planned
+
+- Read Shay's review of PR #24 and propose changes, without changing any file before Tevel's approval.
+- Apply the approved changes, with offline tests.
+
+#### Achieved
+
+Review findings that Shay asks to fix before the merge. Claude Code reproduced the first three with a local fake model server before changing the code:
+
+- [x] **Timeout:** when our own time limit passed, the extractor returned `error`. It now returns `timeout`. A refused connection still returns `error`.
+- [x] **Cut-off answer:** DSPy completed the JSON of a cut-off answer, so `Rp 24.000` became a valid `Rp 24.0`. An answer is now accepted only if its finish reason is `stop`. Otherwise the result is `schema_invalid` (EXT-04). This includes an answer that a content filter cut, which the review did not mention.
+- [x] **`LMUnexpectedError`:** a malformed response raised an exception. It now returns `error`.
+- [x] **Link between PR #24 and issue #18:** Tevel removed it on GitHub, so the merge will not close the issue.
+
+Other changes:
+
+- [x] New offline tests that run the real DSPy call path against a local fake server, for `extract()` and `repair()`: [test_vlm_extractor_server.py](../services/ai/tests/test_vlm_extractor_server.py). Three existing tests moved there from [test_vlm_extractor.py](../services/ai/tests/test_vlm_extractor.py), because they replaced `forward` and so had no finish reason.
+- [x] Small findings of the review: the duplicate import in [modules.py](../services/ai/src/receiptlens_ai/modules.py), the [glossary](glossary.md) (Retry is a separate term; the rule order of a Repair Attempt is pending team approval), and "try" instead of "attempt" in the [policy](retry-fallback-policy.md).
+- [x] Recorded one agent error in the [improvement log](improvement-log.md) (E20).
+- [ ] Findings that can wait — not done: see Next.
+- [x] Session export: [review-pr24-tevel.md](../history/review-pr24-tevel.md).
+- [x] Commit and push, after Tevel approved the diff ([`78d4e83`](https://github.com/tevel-schlez/ReceiptLens/commit/78d4e830aafee52aa56894dbad80adc36e64cc24)).
+
+Verification results:
+
+| Check | Result |
+| --- | --- |
+| `uv run pytest` | 357 passed |
+| `uv run pyright` | 0 errors |
+| `openspec validate receiptlens-core-flow --strict` | Valid |
+| New server tests against the old extractor | The tests of the three problems failed, as they should |
+| `lm.copy()` against the original LM | Same settings, request body and credentials |
+| Model calls per `extract()` | 1, also for an error, a cut-off answer and a malformed response |
+
+These checks use a fake server. They do not show how a real provider behaves.
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: apply the three extractor fixes, the tests and the small fixes, as Claude Code proposed.
+- Decision: rename `max_extraction_attempts` and `max_primary_attempts` to `max_extraction_tries` and `max_primary_tries`, to match EXT-04. No code uses these names yet. Older journal entries keep the old names.
+- Limitation: `timeout_seconds` limits the time without any new data, not the whole call. With a limit of 0.6 s, an answer that was sent slowly was accepted after 1.8 s. The policy calls this setting the maximum waiting time per call, so a limit for the whole call is still missing.
+- Blocker: PR #24 conflicts with PR #23 in the `extraction-repair` and `receipt-extraction` specs. According to the review, REP-12 and EXT-04 are longer than 500 characters when both are merged.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review PR #24 again | Shay Hahiashvili | Not set |
+| Limit the time of the whole call, together with the Retry and Fallback component | Tevel Schlezinger | Not set |
+| Before the first real run: a module with `create()`, the raw output, prompt version, tokens and cost in `Provenance` (EXT-07), and the temperature | Tevel Schlezinger | Not set |
+| After PR #23: remove the image metadata (EXT-08) and allow only recorded providers (EXT-09) | Tevel Schlezinger | Not set |
+| Shorten REP-12 and EXT-04 | Whoever merges second, PR #23 or PR #24 | Not set |
+| Bring these fixes into the branch `18-m2-vlm-evaluation`, which changes the same extractor and test file | Tevel Schlezinger | Not set |
+
+
 ### 2026-12-29 — AI Extraction Integration and Repair Loop (#18)
 
 | Field | Value |

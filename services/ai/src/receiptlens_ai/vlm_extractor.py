@@ -29,6 +29,16 @@ from receiptlens_core.extraction import (
 from receiptlens_ai.modules import ExtractionModule, RepairModule
 
 
+def _is_timeout(error: BaseException) -> bool:
+    """DSPy reports our own time limit as a transport error caused by a TimeoutError."""
+    cause: BaseException | None = error
+    while cause is not None:
+        if isinstance(cause, TimeoutError):
+            return True
+        cause = cause.__cause__
+    return False
+
+
 class VLMExtractor:
     """DSPy-based implementation of the shared Extractor interface."""
 
@@ -79,12 +89,16 @@ class VLMExtractor:
             url=f"data:{request.media_type};base64,{encoded}"
         )
 
+        # A copy has its own history, so the finish reason below is always the one of this call.
+        lm = self._lm.copy()
         start = perf_counter()
 
         try:
             with dspy.context(
-                lm=self._lm,
+                lm=lm,
                 adapter=self._adapter,
+                disable_history=False,
+                max_history_size=1,
             ):
                 if isinstance(request, RepairRequest):
                     prediction: dspy.Prediction = self._repair_module(
@@ -102,8 +116,21 @@ class VLMExtractor:
         except AdapterParseError as error:
             return self._failure("schema_invalid", error, start)
 
-        except (LMTransportError, LMProviderError, LMUnexpectedError) as error:
+        except LMTransportError as error:
+            kind = "timeout" if _is_timeout(error) else "error"
+            return self._failure(kind, error, start)
+
+        except (LMProviderError, LMUnexpectedError) as error:
             return self._failure("error", error, start)
+
+        # DSPy completes the JSON of a cut-off answer, so a shortened value would look valid (EXT-04).
+        finish_reason = cast(str, lm.history[-1]["response"].finish_reason)
+        if finish_reason != "stop":
+            return self._failure(
+                "schema_invalid",
+                ValueError(f"incomplete model answer, finish reason: {finish_reason}"),
+                start,
+            )
 
         try:
             raw = validate_raw(

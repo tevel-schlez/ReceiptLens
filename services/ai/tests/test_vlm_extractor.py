@@ -1,7 +1,7 @@
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
 
 import base64
-from typing import cast
+from collections.abc import Iterator, Sequence
 from unittest.mock import Mock
 
 import dspy
@@ -33,7 +33,6 @@ from receiptlens_core.extraction import (
     Provenance,
     RawExtraction,
     RepairRequest,
-    RepairTrigger,
     UnreadableField,
     ViolatedRule,
 )
@@ -68,6 +67,38 @@ IMAGE = base64.b64decode(
 )
 
 
+class Script:
+    """Scripted answers and failures. Counts every model call, also a failed or an unexpected one."""
+
+    def __init__(self, steps: Sequence[dict[str, object] | Exception]) -> None:
+        self._steps = iter(steps)
+        self.calls = 0
+
+    def __iter__(self) -> Iterator[dict[str, object]]:
+        return self
+
+    def __next__(self) -> dict[str, object]:
+        self.calls += 1
+        step = next(self._steps)
+        if isinstance(step, Exception):
+            raise step
+        return step
+
+
+class StubLM(DummyLM):
+    """The extractor calls a copy of its LM. All copies share one Script, so the count is complete."""
+
+    def __init__(self, steps: Sequence[dict[str, object] | Exception]) -> None:
+        super().__init__([])
+        self.num_retries = 0  # as in the extractor's own LM
+        self.script = Script(steps)
+        self.answers = self.script
+
+    @property
+    def calls(self) -> int:
+        return self.script.calls
+
+
 @pytest.fixture
 def extractor() -> VLMExtractor:
     return VLMExtractor(
@@ -96,95 +127,6 @@ def test_descriptor(extractor: VLMExtractor) -> None:
     assert extractor.descriptor.declared_fields == frozenset(FieldName)
     assert extractor.descriptor.supports_repair_attempts
 
-
-def test_successful_extraction(
-    extractor: VLMExtractor,
-    valid_raw: RawExtraction,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def fake_forward(
-        self: ExtractionModule,
-        image: dspy.Image,
-    ) -> dspy.Prediction:
-        return dspy.Prediction(raw_extraction=valid_raw)
-
-    monkeypatch.setattr(
-        ExtractionModule,
-        "forward",
-        fake_forward,
-    )
-
-    result = extractor.extract(
-        ExtractionRequest(
-            image=IMAGE,
-            media_type="image/png",
-        )
-    )
-
-    assert isinstance(result, Extracted)
-    assert result.raw == valid_raw
-    assert result.provenance.model == "openai/test-model"
-    assert result.provenance.latency_seconds is not None
-
-
-def test_invalid_extraction(
-    extractor: VLMExtractor,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def fake_forward(
-        self: ExtractionModule,
-        image: dspy.Image,
-    ) -> dspy.Prediction:
-        return dspy.Prediction(raw_extraction={})
-
-    monkeypatch.setattr(
-        ExtractionModule,
-        "forward",
-        fake_forward,
-    )
-
-    result = extractor.extract(
-        ExtractionRequest(
-            image=IMAGE,
-            media_type="image/png",
-        )
-    )
-
-    assert isinstance(result, ExtractorFailure)
-    assert result.kind == "schema_invalid"
-
-
-def test_successful_repair(
-    extractor: VLMExtractor,
-    valid_raw: RawExtraction,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    expected_trigger = UnreadableField(field="total")
-
-    def fake_forward(
-        self: RepairModule,
-        image: dspy.Image,
-        trigger: RepairTrigger,
-    ) -> dspy.Prediction:
-        assert trigger == expected_trigger
-        return dspy.Prediction(raw_extraction=valid_raw)
-
-    monkeypatch.setattr(
-        RepairModule,
-        "forward",
-        fake_forward,
-    )
-
-    result = extractor.repair(
-        RepairRequest(
-            image=IMAGE,
-            media_type="image/png",
-            trigger=expected_trigger,
-        )
-    )
-
-    assert isinstance(result, Extracted)
-    assert result.raw == valid_raw
 
 @pytest.mark.parametrize(
     ("failure", "expected_kind"),
@@ -255,7 +197,7 @@ def test_vlm_with_stub_lm(
     monkeypatch: pytest.MonkeyPatch,
     is_repair: bool,
 ) -> None:
-    lm = DummyLM([
+    lm = StubLM([
         {"raw_extraction": valid_raw.model_dump(mode="json")}
     ])
 
@@ -279,7 +221,7 @@ def test_vlm_with_stub_lm(
 
     assert isinstance(result, Extracted)
     assert result.raw == valid_raw
-    assert len(cast(list[object], lm.history)) == 1
+    assert lm.calls == 1
 
 
 @pytest.mark.parametrize(
@@ -295,7 +237,7 @@ def test_vlm_with_invalid_stub_output(
     answer = valid_raw.model_dump(mode="json")
     answer["tax"] = invalid_tax
 
-    lm = DummyLM([{"raw_extraction": answer}])
+    lm = StubLM([{"raw_extraction": answer}])
     monkeypatch.setattr(extractor, "_lm", lm)
 
     result = extractor.extract(
@@ -307,7 +249,7 @@ def test_vlm_with_invalid_stub_output(
 
     assert isinstance(result, ExtractorFailure)
     assert result.kind == "schema_invalid"
-    assert len(cast(list[object], lm.history)) == 1
+    assert lm.calls == 1
 
 @pytest.mark.parametrize(
     ("total", "expected"),
@@ -364,7 +306,7 @@ def test_extraction_arithmetic_validation(
         "text": total,
     }
 
-    lm = DummyLM([{"raw_extraction": answer}])
+    lm = StubLM([{"raw_extraction": answer}])
     monkeypatch.setattr(extractor, "_lm", lm)
 
     result = extractor.extract(
@@ -385,7 +327,7 @@ def test_extraction_arithmetic_validation(
     assert validated.arithmetic.line_rule is RuleResult.PASS
     assert validated.arithmetic.subtotal_rule is RuleResult.PASS
     assert validated.arithmetic.total_rule is expected
-    assert len(cast(list[object], lm.history)) == 1
+    assert lm.calls == 1
 
 @pytest.mark.parametrize(
     ("amounts", "subtotal", "total", "expected_rule", "expected_index"),
@@ -505,7 +447,7 @@ def test_repair_attempt_limit(
     used: int,
     expected_calls: int,
 ) -> None:
-    lm = DummyLM([
+    lm = StubLM([
         {"raw_extraction": valid_raw.model_dump(mode="json")}
     ])
 
@@ -538,28 +480,17 @@ def test_repair_attempt_limit(
 
     assert repair_limit.used == used + expected_calls
     assert repair_limit.remaining == 0
-    assert len(cast(list[object], lm.history)) == expected_calls
+    assert lm.calls == expected_calls
 
 def test_failed_repair_calls_count(
     extractor: VLMExtractor,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    calls = 0
-
-    def fake_forward(
-        self: RepairModule,
-        image: dspy.Image,
-        trigger: RepairTrigger,
-    ) -> dspy.Prediction:
-        nonlocal calls
-        calls += 1
-
-        if calls == 1:
-            raise LMTimeoutError("Repair timed out")
-
-        return dspy.Prediction(raw_extraction={})
-
-    monkeypatch.setattr(RepairModule, "forward", fake_forward)
+    lm = StubLM([
+        LMTimeoutError("Repair timed out"),
+        {"raw_extraction": {}},
+    ])
+    monkeypatch.setattr(extractor, "_lm", lm)
 
     repair_limit = RepairLimit(limit=2)
 
@@ -594,7 +525,7 @@ def test_failed_repair_calls_count(
         extractor, request, trigger, "IDR", repair_limit
     ) is None
 
-    assert calls == 2
+    assert lm.calls == 2
 
 @pytest.mark.parametrize(
     ("limit", "used"),
@@ -618,7 +549,7 @@ def test_shared_repair_limit(
 ) -> None:
     answer = valid_raw.model_dump(mode="json")
 
-    lm = DummyLM([
+    lm = StubLM([
         {"raw_extraction": answer},
         {"raw_extraction": answer},
     ])
@@ -662,13 +593,13 @@ def test_shared_repair_limit(
         extractor, request, trigger, "IDR", repair_limit
     ) is None
 
-    assert len(cast(list[object], lm.history)) == 2
+    assert lm.calls == 2
 
 def test_failed_blind_extraction_counts(
     extractor: VLMExtractor,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    lm = DummyLM([{"raw_extraction": {}}])
+    lm = StubLM([{"raw_extraction": {}}])
     monkeypatch.setattr(extractor, "_lm", lm)
 
     repair_limit = RepairLimit(limit=1)
@@ -1963,22 +1894,11 @@ def test_unexpected_model_error_is_a_recorded_failure(
 ) -> None:
     first = candidate_receipt(subtotal="190")
     repaired = stub_extracted(candidate_receipt(subtotal="200")).raw
-    calls = 0
+    failure = LMUnexpectedError("Unclassified engine failure")
+    answer: dict[str, object] = {"raw_extraction": repaired.model_dump(mode="json")}
 
-    def fake_forward(self: object, **inputs: object) -> dspy.Prediction:
-        nonlocal calls
-        calls += 1
-
-        if calls == 1:
-            raise LMUnexpectedError("Unclassified engine failure")
-
-        return dspy.Prediction(raw_extraction=repaired)
-
-    monkeypatch.setattr(
-        ExtractionModule if is_blind else RepairModule,
-        "forward",
-        fake_forward,
-    )
+    lm = StubLM([failure, answer])
+    monkeypatch.setattr(extractor, "_lm", lm)
 
     # With a limit of 1, only the failed call is made.
     failed = run_test_loop(
@@ -1995,9 +1915,11 @@ def test_unexpected_model_error_is_a_recorded_failure(
     assert failed.calls[0].output.kind == "error"
     assert failed.calls[0].validated is None
     assert failed.current == first
+    assert lm.calls == 1
 
     # The loop continues after the same failure.
-    calls = 0
+    lm = StubLM([failure, answer, answer, answer])
+    monkeypatch.setattr(extractor, "_lm", lm)
     result = run_test_loop(
         extractor,
         first,
