@@ -51,6 +51,68 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-30 — AI Decomposition and ADR 18 (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 00:36 |
+| End | 01:36 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Documentation |
+
+#### Planned
+
+- Write the decomposition, the contracts and the degradation table of the AI component
+  ([#18](https://github.com/tevel-schlez/ReceiptLens/issues/18)).
+- Write an ADR for the decomposition.
+
+#### Achieved
+
+- [x] [m2-decomposition.md](m2-decomposition.md): a diagram with deterministic and
+  LLM/VLM steps, the contracts of Extraction and Repair Attempt, validation at each
+  boundary, the degradation table, and what is not finished. Categorization is not
+  built, so its section only points to the requirements.
+- [x] [ADR 18](adr/0018-ai-decomposition.md), with status Proposed, and its row in the
+  [ADR index](adr/README.md).
+- [x] The [Retry and Fallback Policy](retry-fallback-policy.md) no longer lists the
+  Evaluation Harness integration as deferred, because it is implemented.
+- [x] Tevel reviewed the drafts of Claude Code in two rounds before any file was
+  written. The corrections include all four repair configurations in the diagram,
+  the missing grounding check as a known limitation, and `CallNotStarted` separate
+  from `ExtractorFailure`.
+- [x] Verification: relative links and heading anchors resolve, the requirement IDs
+  exist (REP-13 only in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23)),
+  and the diagram renders with Mermaid 13.0.0 in Chrome. At `2a3cf68`, 684 pytest
+  tests passed and Pyright reported zero errors. No code was changed.
+- [ ] Glossary entry for Degraded Mode — not done: a definition is proposed, but the
+  owner of the glossary is not clear. [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20)
+  names Roni, and `.github/CODEOWNERS` names Shay.
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Tevel's positions in ADR 18 are one complete Extraction call, a VLM that
+  gets the image without a mandatory OCR step, and separate categorization. ADR 18
+  stays Proposed until the whole team approves it.
+- Decision: Arithmetic Validation is not described as proof of grounding.
+- Open: A Retry after a schema failure sends the same request again. This does not
+  clearly meet the M2 requirement that a Retry changes something. Sampling
+  parameters are neither set nor recorded.
+- Blocker: Provider and model selection remain open under
+  [ADR 9](adr/0009-provider-and-model.md). No live model calls were made.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Approve or reject ADR 18 | Whole team | TODO |
+| Decide what a Retry after a schema failure changes | Whole team | TODO |
+| Confirm the glossary owner and decide on Degraded Mode | Roni and Shay | TODO |
+
+Session export: [documentation-tevel.md](../history/documentation-tevel.md)
+
 ### 2026-12-30 — Evaluation Harness Integration (#18)
 
 | Field | Value |

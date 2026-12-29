@@ -148,4 +148,3 @@ Unknown usage and cost are never recorded as zero. Total extraction cost account
 - Whether the Baseline can be used as a fallback ([ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 6).
 - Fallback during repair (ADR 17, question 6). The Repair Limit value is a separate open decision ([ADR 10](adr/0010-repair-limit.md), Pending).
 - Preserving the extraction try budget across Delivery Attempts ([ADR 11](adr/0011-asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts)).
-- Evaluation Harness integration and cumulative usage aggregation.
