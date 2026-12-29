@@ -59,17 +59,30 @@ Every Field without a value SHALL be in exactly one of three states. Each extrac
 - **THEN** the output does not pass schema validation and no Field from it is used
 
 ### Requirement: EXT-04 Output is validated at the model boundary
-The system SHALL validate extractor output against a typed schema before any other component uses it. The configured tries and fallback after an error, timeout or schema failure SHALL belong to the first Extraction and SHALL NOT consume the Repair Limit. Every repair call consumes it, whatever its outcome (REP-12).
+The system SHALL validate extractor output against a typed schema before any other component uses it. First Extraction tries and fallback SHALL NOT consume the Repair Limit and SHALL end if a failure permits neither. Without valid output and only if a model call failed, the last actual failure SHALL give `schema_invalid` or `extraction_failed`. A failed repair call alone SHALL give neither.
 
 **Type:** constraint (course brief, AGENTS.md).
 
+**Open decision:** ADR 17, Q2; early end, last failure.
+
 #### Scenario: Invalid output
-- **WHEN** model output does not match the schema after the configured number of tries
+- **WHEN** the first Extraction ends without valid output, after its permitted tries and any permitted fallback, and its last actual failure is a schema failure
 - **THEN** the Receipt carries the review reason `schema_invalid` and no Fields from that output are used
 
 #### Scenario: Model unavailable
-- **WHEN** the model returns an error or times out after the configured number of tries and any configured fallback
+- **WHEN** the first Extraction ends without valid output, after its permitted tries and any permitted fallback, and its last actual failure is an error or a timeout
 - **THEN** the Receipt carries the review reason `extraction_failed`
+
+#### Scenario: Failure that permits no further call
+- **GIVEN** configured tries and a configured fallback that are not used up
+- **WHEN** a call of the first Extraction fails with an error that permits neither a further try nor the fallback, such as a rejected API key
+- **THEN** no further model call is made for the first Extraction, and the Receipt carries the review reason `extraction_failed` (early end and the last-failure rule are proposed, pending team approval and Roni's review)
+
+#### Scenario: Failed repair call
+- **GIVEN** a first Extraction that passed schema validation
+- **WHEN** a later repair call fails with an error, a timeout or a schema failure
+- **THEN** the typed failure of that call (`error`, `timeout` or `schema_invalid`) is stored with the call
+- **AND** the Receipt does not carry the review reason `schema_invalid` or `extraction_failed` because of it (REP-12)
 
 ### Requirement: EXT-05 Receipt content is untrusted
 The system SHALL treat all text on a receipt as data. Extraction SHALL NOT have access to the Ledger, Receipt statuses, or any tool that changes them.

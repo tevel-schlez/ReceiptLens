@@ -63,6 +63,8 @@ The brief does **not** say what is saved before an upload is acknowledged, how w
 | PostgreSQL | Receipts, ProcessingJobs, Extractions, the Ledger | |
 | Object store | Original images | |
 
+**The Ledger row is an assumption, not a decision.** This ADR decides PostgreSQL for the queue and the upload hand-off. The event store of the Ledger is not decided ([Open points](#open-points)).
+
 The worker process calls the application layer as a library, so deterministic validation runs next to the model calls, but only the application layer decides and persists. The domain core and the application layer import no LLM SDK; the model adapters live in the worker only.
 
 ### 2. Upload: what is saved before the acknowledgement
@@ -170,7 +172,7 @@ CREATE TABLE processing_jobs (
   - **A commits:** B's `ON CONFLICT … DO NOTHING` returns no row. B runs 4c. Under `READ COMMITTED` each statement takes a new snapshot, so B's `SELECT` sees A's committed row. B becomes a Duplicate of A, with no ProcessingJob.
   - **A rolls back:** B's insert succeeds. B becomes the original and gets the only ProcessingJob.
 
-Either way, exactly one Receipt per hash has `duplicate_of IS NULL`, and only that Receipt gets a ProcessingJob, because 4b is the only place a ProcessingJob is inserted and `processing_jobs.receipt_id` is unique. Under `REPEATABLE READ` or `SERIALIZABLE`, B would instead get a serialization error and must retry the whole database transaction. A `SELECT` before the insert would not give this guarantee (see [Alternatives](#alternatives)).
+Either way, exactly one Receipt per hash has `duplicate_of IS NULL`, and only that Receipt gets a ProcessingJob, because 4b is the only place a ProcessingJob is inserted and `processing_jobs.receipt_id` is unique. Under `REPEATABLE READ` or `SERIALIZABLE`, B would instead get a serialization error and must retry the whole database transaction. A `SELECT` before the insert would not give this guarantee (see [Alternatives Considered](#alternatives-considered)).
 
 **Guarantees.**
 
@@ -307,7 +309,9 @@ None of these values is decided. Each is to be measured on `dev`.
 | Repair Limit (Blind Extractions and Repair Attempts together) | 4 |
 | Orphan image cleanup | Images referenced by no Receipt and older than 24 hours |
 
-## Alternatives
+## Alternatives Considered
+
+**Documented alternatives:**
 
 | Option | Why not chosen |
 | --- | --- |
@@ -324,6 +328,23 @@ None of these values is decided. Each is to be measured on `dev`.
 | **Separate limits for Blind Extractions and Repair Attempts** | The total number of repair calls per Receipt would depend on two settings, and the hook's token cost would be harder to compare across arms. |
 | **Count repair calls in memory per Delivery Attempt** | Each redelivery would start from zero, so a crash loop could exceed the Repair Limit. |
 | **`processing_failed` as soon as the posting runs are used up** | Gives up on a Receipt after one bad moment of the database, although Delivery Attempts remain. |
+
+**For the proposed image storage key** (`images/<receipt_id>`, pending team approval, see [Open points](#open-points)). The first option is the key that §2 still describes. The second was proposed by the agent on 2026-12-29, and there is no record that the team considered it.
+
+| Option | Why not preferred |
+| --- | --- |
+| **Content-addressed key** (`images/sha256/<hash>`) | Receipts with the same bytes share one stored image. That can be made safe, for example with reference tracking, but the image then has a lifecycle that depends on several Receipts. A key per Receipt follows the requirement of a separate image copy (PR #23, not merged yet) and lets each copy be kept or deleted on its own. |
+| **Key with both the `receipt_id` and the hash** | Repeats the hash, which `content_hash` already holds. |
+
+## Switching Conditions
+
+**Approval:** drafted by the agent and approved by Tevel on 2026-12-29. Not a group decision. A condition below is a reason to reconsider the decision. It does not change it: a change needs its own decision and, where behaviour changes, an OpenSpec change.
+
+- **PostgreSQL queue instead of a message broker:** reconsider it when the M4 measurement of 1,000 receipts shows that claiming or polling jobs, and not the model calls, limits throughput or causes the latency budget in [eval/contract.yaml](../../eval/contract.yaml) to be missed. Also reconsider it when the system needs priorities, routing or fan-out.
+- **No upload idempotency keys:** reconsider it when request logs show that clients which resend after a lost response cause a noticeable part of the Duplicates in the Review Queue.
+- **Image storage key, if the proposal is approved:** reconsider it when images have to be found without the database.
+
+The event store and the object store have no condition here, because neither is chosen yet.
 
 ## Consequences
 
@@ -357,5 +378,9 @@ None of these values is decided. Each is to be measured on `dev`.
 - **Duplicate of a rejected original.** If the original Receipt was rejected by a Reviewer, is a new upload of the same bytes still a Duplicate, or a new original? Not decided. The schema above treats it as a Duplicate, because the original keeps `duplicate_of IS NULL`.
 - **The switching rule.** When the Repair Loop switches from Blind Extractions to Repair Attempts (ADR 10). The shared Repair Limit itself is decided, and Blind Extraction is adopted (ADR 3, accepted 2026-12-26).
 - Final values of every [proposed default](#proposed-defaults), measured on `dev`.
-- ADR 11 still has to decide the event store and the object store product.
-- ADR 16 still has to decide the rest of the stack. This ADR requires PostgreSQL.
+- **Image storage key.** Tevel's proposal of 2026-12-29, pending team approval: `images/<receipt_id>`. Each Receipt then has its own image copy, the `receipt_id` is enough to find it, and the key does not repeat the hash, which `content_hash` already holds. [§2](#2-upload-what-is-saved-before-the-acknowledgement), step 3, still describes the content-addressed key. It changes after [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) is merged, which adds the requirement of one stored copy per Receipt.
+- **Event store.** Not decided. Tevel's position of 2026-12-29: defer the choice until the persistence layer is implemented. PostgreSQL stays a candidate, but choosing it now would commit the architecture early, and the M2 AI component does not need it. This does not reopen PostgreSQL for the queue, accepted on 2026-12-04. **Constraint on the later choice:** the final write ([§4](#4-claim-ownership)) commits the job, the Receipt Status and the posting in one database transaction (INV-9, LED-03). An event store outside the queue's database would need another way to guarantee that.
+- **Object store product.** Not decided.
+- **State of a failed repair call.** [§6](#6-repair-limit-across-delivery-attempts) names only rows in state `started` and rows completed with the model output. How a call that failed is marked is not stated (REP-10, REP-12).
+- **Categorization after a redelivery.** §6 lists which stored calls are reused. It does not say whether a stored categorization is reused (with Roni, who builds the categorizer).
+- **Rest of the stack.** ADR 16 is Accepted for the Python part (2026-12-26). The web front end is still open there.
