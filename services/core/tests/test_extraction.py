@@ -44,6 +44,13 @@ def test_an_undeclared_field_with_null_is_absent():
     assert (result.subtotal.state, result.line_items.state) == (FieldState.NOT_EXTRACTED, FieldState.NOT_EXTRACTED)
 
 
+def test_the_schema_descriptions_say_nothing_about_null():
+    """DSPy sends the docstrings to the VLM as part of the schema, and the prompt forbids null."""
+    schema = RawExtraction.model_json_schema()
+    texts = [part["description"] for part in (schema, *schema["$defs"].values()) if "description" in part]
+    assert texts == ["What an extractor returns."]
+
+
 def test_missed_field_stays_unreadable():
     raw = validate_raw({"total": {"state": "unreadable"}, "receipt_date": DATE}, BASELINE)
     assert complete(raw, BASELINE).total.state is FieldState.UNREADABLE
