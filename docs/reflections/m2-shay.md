@@ -7,7 +7,7 @@
 - What did you own in M2? Give links.
 - What did you review for others?
 
-I own [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17): the deterministic core, the Tesseract + regex Baseline and the evaluation harness. The first part is in [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21), and the rest is on my PR 2 branch.
+I own [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17): the deterministic core, the Tesseract + regex Baseline and the evaluation harness. The first part is in [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21), and the rest is in [PR #26](https://github.com/tevel-schlez/ReceiptLens/pull/26) (PR 2).
 
 **Reviews for others**, as of 29 December:
 
