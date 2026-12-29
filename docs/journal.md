@@ -52,13 +52,50 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-29 — Handover talk on the glossary and the domain model (#17, #20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 20:10 (approximate) |
+| End | 21:00 (approximate) |
+| Members | Shay Hahiashvili, Roni Ostrovsky (absent: Tevel Schlezinger, Aviel Pertsovsky) |
+| Type | meeting |
+
+#### Planned
+
+- Hand the [glossary](glossary.md) and the [domain model](domain-model.md) over from Shay to Roni.
+
+#### Achieved
+
+- [x] Shay asked three questions about the glossary and the domain model, and Roni answered:
+  1. What happens when an amount that is already posted in the Ledger turns out to be wrong? Shay corrected the answer: the reversal is of the Ledger Entry, not of the Receipt, and the Receipt is not uploaded again.
+  2. What is the difference between Not Printed, Unreadable and Not Extracted? The answer was correct.
+  3. What can a Reviewer do that an Agent cannot? The answer was correct.
+- [x] The questions and answers are in [m2-ownership.md](https://github.com/tevel-schlez/ReceiptLens/blob/00be12284950470f6a8042c21c465469aeebe8e8/docs/m2-ownership.md), which Roni pushed to [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) (`00be122`).
+- [x] The handover is complete. Shay confirmed it after the talk.
+
+#### Blockers / Decisions
+
+- Decision (Shay and Roni): only Shay asks, as the course requires: the M2 spec asks for the questions that the incoming owner was asked. This changes the earlier plan: [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17) said "in both directions" until its wording was changed after the talk, and the [entry of 2026-12-25](#2026-12-25--m2-start-decisions-predictions-and-project-setup-17) says that both use *Questions for a teammate*.
+- **Confirmation of the group decisions (F2) — Shay Hahiashvili:** Shay confirms having agreed to the decisions below. This is only Shay's confirmation, not Roni's.
+  - The group decisions of 2026-12-05: two posting outcomes, one Expense Category per Receipt, and exact arithmetic without a tolerance.
+  - ADR 2 to 7, 12, 13, 16 and 17, of 2026-12-25 to 2026-12-29. The text of ADR 13 is in [PR #25](https://github.com/tevel-schlez/ReceiptLens/pull/25), which is not merged yet.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| In PR 2, after #23 is in `main` and `main` is merged into the PR 2 branch: set the last line of `docs/m2-ownership.md` to "Handover complete: 2026-12-29, confirmed by Shay." Roni asked Shay to do this | Shay Hahiashvili | Not set |
+| In PR 2, at the same point: update the glossary entry *Dataset Split*. The precision gate uses only `test_official`, and `test_extended` is not used in M2 | Shay Hahiashvili | Not set |
+
 ### 2026-12-29 — Reviews of PR #23 and PR #24, and preparing PR 2 (#17)
 
 | Field | Value |
 | --- | --- |
 | Date | 2026-12-29 |
 | Start | 18:04 |
-| End | 18:55 |
+| End | 21:58 (with a break for the handover talk above) |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | PR review and individual work session, with Claude Code |
 
@@ -69,7 +106,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 #### Achieved
 
-- [x] On 28 December, after the previous entry: Roni fixed all the points of Shay's review of [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) in `058a753`. Claude Code checked each point, and Shay [approved](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6536264784) the PR.
+- [x] On the evening of 28 December: Roni fixed all the points of Shay's review of [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) in `058a753`. Claude Code checked each point, and Shay [approved](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6536264784) the PR.
 - [x] Later that evening, Tevel [answered](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8165338279) the two open questions about the agent tools and [requested changes](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6536973952). PR #23 is still open. Tevel asks for three text fixes:
   - ADR 15: one of two photos of the same receipt can be rejected only while it Needs Review. The case where both are already posted stays open in ADR 12.
   - GUI-05: an Unreadable Field has no text, so the scenario can't show its printed text.
@@ -86,6 +123,28 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] Shortened the docstring of `RawExtraction` in [extraction.py](../services/core/src/receiptlens_core/extraction.py), test first. DSPy sends it to the model, and it said that null is accepted for some Fields, while Tevel's prompt forbids null. The explanation is now a code comment, and the behaviour is the same. The fake model server confirmed that the text is no longer sent.
 - [x] All 1058 tests pass, strict pyright reports 0 errors, and the strict OpenSpec validation passes.
 - [x] Updated part 1 of [Shay's M2 reflection](reflections/m2-shay.md) with these reviews and with Shay's own words about them.
+- [x] Reviewed Aviel's [PR #25](https://github.com/tevel-schlez/ReceiptLens/pull/25) at `af86123`. After Shay approved the text: posted the [review](https://github.com/tevel-schlez/ReceiptLens/pull/25#pullrequestreview-6548659733) as "Request changes". Four fixes are needed before the merge: the two missing Review Reasons, the wording about the Decision Record in ADR 13, the optimizer slice in ADR 7, and the old 0.40 in the README. Three more points can be a later commit, before the `m2` tag. Shay agrees with ADR 13 and with 0.52 as the Must for Auto-post Coverage.
+- [x] Tevel [fixed](https://github.com/tevel-schlez/ReceiptLens/pull/24#issuecomment-8196366236) the four points of the review of PR #24 in `78d4e83`. Claude Code checked them again at `efc904e` in a separate clone, with the fake model server and our harness. All four hold:
+  - Our own time limit returns `timeout`, a cut-off answer returns `schema_invalid`, and a malformed answer returns `error`. This is the same for `extract()` and `repair()`.
+  - The harness finishes a run with such failures, and scores the receipts after them.
+  - The PR is no longer linked to #18, and #18 is open.
+  - The PR's 357 tests pass. Merged with PR 2, all 1093 tests pass, and so do 13 more tests that are not in the repository. Strict pyright reports 0 errors and the strict OpenSpec validation passes on both. **No real model was called.**
+- [x] [Approved](https://github.com/tevel-schlez/ReceiptLens/pull/24#pullrequestreview-6550189557) PR #24. It is not merged yet.
+- [x] Checked PR #23 at `894413b`. Roni fixed the three points of Tevel's review, and the strict OpenSpec validation passes for its three changes. Tevel has not reviewed the fixes yet.
+- [x] Changed the wording of the handover task in [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17), as decided in the handover talk.
+- [x] Repeated the trial merge in a separate clone, in the order #24, #25, #23, PR 2. After it, all 1093 tests pass and strict pyright reports 0 errors. The strict OpenSpec validation fails, because REP-12 and EXT-04 become too long when #23 and #24 are both merged (see below).
+- [x] Updated the description of PR 2 and parts 1 and 6 of [Shay's M2 reflection](reflections/m2-shay.md).
+- [x] Aviel [fixed](https://github.com/tevel-schlez/ReceiptLens/pull/25#issuecomment-8197731685) the four required points of the review of PR #25 in `de44aca`. Claude Code checked them in a separate clone, and all four hold:
+  - The verification plan has all 18 Review Reasons, and ADR 13 says correctly what the Extraction and the Decision Record store.
+  - The seed gives the same 100 receipts for the optimizer slice. All of them are in `dev_train`, and none is in `test_extended`.
+  - The README says 0.52. The PR's 322 tests pass.
+- [x] [Approved](https://github.com/tevel-schlez/ReceiptLens/pull/25#pullrequestreview-6550566571) PR #25. It is not merged yet. Points 5 to 7 of the first review stay open until the `m2` tag, and the two notes about the contract until the `m2-contract` tag.
+- [x] Checked our side once more before opening PR 2: the tasks of #17, this journal, the reflection, the improvement log, the other documents and the content of the branch. No API key, private file or sealed data was found. Four things were missing or out of date:
+  - The improvement log had no entry for five mistakes of the agent, found on 28 and 29 December. They are now in [E21 and E22](improvement-log.md). The numbers continue after E20, because PR #24 already uses E16 to E20.
+  - The entry of 28 December about PR #23 stopped at 22:14. It now covers the whole evening.
+  - The description of PR 2 did not have Aviel's fixes yet. It is updated.
+  - The status text at the top of #17 is from 26 December. Shay approved a new one, to be used when PR 2 is open.
+- [x] Repeated the trial merge with the new commit of PR #25 and these changes. The improvement log now conflicts too, because PR #24 also adds entries at the top. Both sides are kept. The other results are the same.
 - [ ] A run with a real model — not done: the full dev run belongs to Aviel (#19), after the `m2-contract` tag.
 
 #### Blockers / Decisions
@@ -93,6 +152,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - Decision (group, confirmed by Shay): the update of [ADR 16](adr/0016-technology-stack.md) is approved. The CLI will be in Python in `services/cli/`, and the web front end in Next.js in `apps/web/`. The event store and the object store stay open.
 - Decision (Shay, on Tevel's follow-up in ADR 4): the caller passes the original upload date as `today`, also when the checks run again after a Correction. Our code already takes the date from the caller.
 - Not known yet: how a real model follows the prompt, its cost and latency, and whether a real provider accepts the schema.
+- Known limit, found by Tevel: `timeout_seconds` limits the time without new data, not the whole call. Tevel plans to solve this with the Retry and Fallback component.
 - Not possible yet: the Auto-post figures for the VLM. They need the categorizer and the Repair Loop.
 - PR #23 and PR #24 conflict in the specs `extraction-repair` and `receipt-extraction`. Each passes the strict validation alone. Together, REP-12 and EXT-04 are longer than 500 characters and it fails.
 
@@ -100,8 +160,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Open PR 2, after Tevel's PR #24 is merged and `main` is merged into the branch | Shay Hahiashvili | Not set |
-| Check the new commits of PR #23 and PR #24 after the fixes | Shay Hahiashvili | Not set |
+| Open PR 2 for review before the other PRs are merged. Merge order that Shay suggested to the group: #24, #25, #23, PR 2, with `main` merged into the PR 2 branch before its own merge | Shay Hahiashvili | Not set |
 
 ### 2026-12-28 — Review of PR #23 and the cost of a run (#17)
 
@@ -109,7 +168,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-28 |
 | Start | 21:58 |
-| End | 22:14 |
+| End | 23:01 |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | PR review and individual work session, with Claude Code |
 
@@ -129,6 +188,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] The review also approves the changes to the glossary and ADR 5, which Shay owns.
 - [x] Changed the cost in [harness.py](../eval/harness.py), test first. `run.json` now also has the mean cost per Receipt, and the number of Receipts whose cost is unknown. An unknown cost is left out of the mean and is never counted as 0. The total cost keeps its meaning: it is `null` when one cost is unknown.
 - [x] All 1057 tests pass, and strict pyright reports 0 errors. The saved runs are unchanged and still load.
+- [x] Later the same evening: drafted the update of ADR 16, checked Roni's fixes to PR #23 and approved it (see the entry of 2026-12-29), and updated part 1 of the M2 reflection.
 
 #### Blockers / Decisions
 
