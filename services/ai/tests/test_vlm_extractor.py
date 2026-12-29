@@ -1,7 +1,10 @@
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
 
 import base64
-from collections.abc import Iterator, Sequence
+import json
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from pathlib import Path
+from typing import cast
 from unittest.mock import Mock
 
 import dspy
@@ -30,6 +33,7 @@ from receiptlens_core.extraction import (
     ExtractorFailure,
     ExtractorOutput,
     FieldName,
+    FieldState,
     Provenance,
     RawExtraction,
     RepairRequest,
@@ -37,6 +41,9 @@ from receiptlens_core.extraction import (
     ViolatedRule,
 )
 
+from receiptlens_ai import vlm_extractor
+from receiptlens_ai.pipeline import VLMExtractionPipeline, create, sum_cost, sum_tokens
+from receiptlens_ai.retry_fallback import WorkerLimit
 from receiptlens_ai.modules import ExtractionModule, RepairModule
 from receiptlens_ai.signatures import ExtractionSignature
 from receiptlens_ai.vlm_extractor import VLMExtractor
@@ -48,11 +55,18 @@ from receiptlens_ai.repair import (
     SwitchPolicy,
     ValidatedExtraction,
     arithmetic_eligible,
+    arithmetic_field_state,
     classify_repair,
     collect_candidate_values,
     detect_changes,
+    matching_line_items,
+    no_arithmetic_regression,
+    no_information_loss,
     proposed_accept_repair,
     proposed_repair_triggers,
+    read_fields,
+    replace_candidate_value,
+    trigger_resolved,
     run_blind_extraction,
     run_blind_phase,
     run_repair_attempt,
@@ -1977,3 +1991,237 @@ def test_merchant_names_do_not_use_up_the_candidate_limit():
     assert repaired is not None
     assert repaired.extraction.subtotal.text == "200"
     assert repaired.extraction.merchant_name.text == "Kopi"
+
+
+# Provider selection is a configuration change (ADR 9, ADR 17).
+# The test models below are invented identifiers. DSPy's transport is replaced
+# with the same StubLM used elsewhere in this file; no provider credentials or
+# live calls are needed.
+
+
+def configured_pipeline(
+    directory: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    primary: str,
+    fallback: str | None = None,
+    repair_enabled: bool = False,
+) -> VLMExtractionPipeline:
+    directory.mkdir()
+    config_path = directory / "pipeline.json"
+    config_path.write_text(
+        json.dumps({
+            "retry": {
+                "max_extraction_tries": 2 if fallback is not None else 1,
+                "max_primary_tries": 1,
+                "timeout_seconds": 5.0,
+                "max_elapsed_seconds": 20.0,
+                "initial_backoff_seconds": 0.0,
+                "max_backoff_seconds": 0.0,
+                "primary_model": primary,
+                "fallback_model": fallback,
+            },
+            "version": "test",
+            "currency": "IDR",
+            "worker_limit": 2,
+            "worker_wait_seconds": 1.0,
+            "repair_limit": 1 if repair_enabled else 0,
+            "blind_enabled": False,
+            "repair_enabled": repair_enabled,
+            "min_occurrences": 2,
+            "max_candidates_per_field": 3,
+            "rotate_triggers": False,
+        }),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("RECEIPTLENS_PIPELINE_CONFIG", str(config_path))
+    monkeypatch.setenv("RECEIPTLENS_PIPELINE_AUDIT", str(directory / "calls.jsonl"))
+    return create()
+
+
+@pytest.fixture
+def stub_provider_models(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Callable[[Mapping[str, StubLM]], list[str]]:
+    """Keep the real constructor/configuration path; replace only the model."""
+    original = VLMExtractor.__init__
+    monkeypatch.setattr(vlm_extractor, "_WORKERS", WorkerLimit())
+
+    def install(stubs: Mapping[str, StubLM]) -> list[str]:
+        configured: list[str] = []
+
+        def init(
+            self: VLMExtractor, model: str, version: str, timeout_seconds: float,
+        ) -> None:
+            original(self, model=model, version=version, timeout_seconds=timeout_seconds)
+            # Check DSPy's actual configured identifier, not just provenance.
+            actual = cast(dspy.BaseLM, getattr(self, "_lm"))
+            assert actual.model == model
+            configured.append(model)
+            monkeypatch.setattr(self, "_lm", stubs[model])
+
+        monkeypatch.setattr(VLMExtractor, "__init__", init)
+        return configured
+
+    return install
+
+
+def test_provider_change_requires_only_configuration(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    stub_provider_models: Callable[[Mapping[str, StubLM]], list[str]],
+    valid_raw: RawExtraction,
+) -> None:
+    first_model = "openai/test-model"
+    second_model = "anthropic/test-model"
+    answer: dict[str, object] = {
+    "raw_extraction": valid_raw.model_dump(mode="json")
+    }
+    stubs = {
+        first_model: StubLM([answer]),
+        second_model: StubLM([answer]),
+    }
+    configured = stub_provider_models(stubs)
+    request = ExtractionRequest(image=IMAGE, media_type="image/png")
+    versions: list[str] = []
+
+    for index, model in enumerate(stubs):
+        directory = tmp_path / str(index)
+        pipeline = configured_pipeline(directory, monkeypatch, primary=model)
+        output = pipeline.extract(request)
+        assert isinstance(output, Extracted)
+        assert output.raw == valid_raw
+        assert output.provenance.model == model
+        assert stubs[model].calls == 1
+        versions.append(pipeline.descriptor.version)
+        record = json.loads((directory / "calls.jsonl").read_text(encoding="utf-8"))
+        assert record["configuration"]["retry"]["primary_model"] == model
+        assert [entry["model"] for entry in record["first_tries"]] == [model]
+
+    assert set(configured) == {first_model, second_model}
+    assert versions[0] != versions[1]
+
+
+def test_cross_provider_fallback_keeps_the_final_validated_extraction(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    stub_provider_models: Callable[[Mapping[str, StubLM]], list[str]],
+) -> None:
+    primary = "openai/test-primary"
+    fallback = "anthropic/test-fallback"
+    first = candidate_receipt(subtotal="190", total="200")
+    repaired = candidate_receipt()
+    stubs = {
+        primary: StubLM([{"raw_extraction": {}}]),
+        fallback: StubLM([
+            {"raw_extraction": first.extraction.model_dump(mode="json")},
+            {"raw_extraction": repaired.extraction.model_dump(mode="json")},
+        ]),
+    }
+    stub_provider_models(stubs)
+    pipeline = configured_pipeline(
+        tmp_path / "fallback", monkeypatch,
+        primary=primary, fallback=fallback, repair_enabled=True,
+    )
+
+    result = pipeline.extract_detailed(ExtractionRequest(image=IMAGE, media_type="image/png"))
+
+    assert isinstance(result.output, Extracted)
+    assert result.output.provenance.model == fallback
+    assert [record.model for record in result.first.tries] == [primary, fallback]
+    assert stubs[primary].calls == 1
+    assert stubs[fallback].calls == 2
+    assert result.repair is not None
+    repair = result.repair
+    assert repair.first == first
+    assert repair.current == repaired
+    assert repair.classification is RepairClassification.TWO_RULES
+    assert repair.source == "repair_attempt"
+    assert repair.repair_limit_used == 1
+    # Downstream code must consume the final completed result and its rules,
+    # not the First Extraction or a discarded response.
+    assert validate_extraction(result.output.raw, pipeline.descriptor, "IDR") == repair.current
+    assert repair.current.arithmetic.line_rule is RuleResult.PASS
+    assert repair.current.arithmetic.subtotal_rule is RuleResult.PASS
+    assert repair.current.arithmetic.total_rule is RuleResult.PASS
+
+
+@pytest.mark.parametrize("path", ["subtotal", "line_items[0].line_amount"])
+def test_replace_candidate_value_is_immutable(path: str) -> None:
+    original = candidate_receipt().extraction
+    before = original.model_dump(mode="json")
+    changed = replace_candidate_value(original, path, "0201")
+
+    assert original.model_dump(mode="json") == before
+    assert read_fields(changed)[path] == "0201"
+    assert [change.path for change in detect_changes(original, changed)] == [path]
+
+
+@pytest.mark.parametrize("flag", ["is_voided", "is_sub_item"])
+def test_line_matching_rejects_changed_flags(flag: str) -> None:
+    first = candidate_receipt()
+    changed = receipt_with_lines({flag: True}, subtotal="200", total="200")
+    assert not matching_line_items(first.extraction, changed.extraction)
+    assert matching_line_items(first.extraction, first.extraction)
+
+
+def test_arithmetic_field_state_uses_normalised_values() -> None:
+    first = candidate_receipt()
+    unreadable = change_test_receipt(first, {"subtotal": read_value("not an amount")})
+    assert arithmetic_field_state(first, "subtotal") is FieldState.READ
+    assert arithmetic_field_state(unreadable, "subtotal") is FieldState.UNREADABLE
+    assert arithmetic_field_state(first, "line_items[0].line_discount") is FieldState.NOT_PRINTED
+    assert arithmetic_field_state(first, "line_items[1].line_amount") is FieldState.NOT_EXTRACTED
+    assert trigger_resolved(UnreadableField(field="subtotal"), first)
+    assert not trigger_resolved(UnreadableField(field="subtotal"), unreadable)
+    # Losing normalisability is still information loss, even when the raw
+    # Field claims to be read.
+    assert not no_information_loss(first, unreadable)
+
+
+def test_previously_passing_line_cannot_regress_or_be_removed() -> None:
+    first = candidate_receipt()
+    regressed = receipt_with_lines({"quantity": read_value("3")}, subtotal="200", total="200")
+    removed = change_test_receipt(first, {"line_items": {"state": "not_printed"}})
+
+    assert first.arithmetic.line_rule is RuleResult.PASS
+    assert regressed.arithmetic.line_rule is RuleResult.FAIL
+    assert not no_arithmetic_regression(first, regressed)
+    assert not no_arithmetic_regression(first, removed)
+    assert not no_information_loss(first, removed)
+    assert no_arithmetic_regression(first, first)
+    assert no_information_loss(first, first)
+
+
+@pytest.mark.parametrize(
+    "min_occurrences,max_candidates",
+    [(0, 2), (2, 0)],
+)
+def test_candidate_values_require_positive_limits(
+    min_occurrences: int, max_candidates: int,
+) -> None:
+    first = candidate_receipt().extraction
+    with pytest.raises(ValueError):
+        collect_candidate_values(
+            first, [], min_occurrences=min_occurrences, max_candidates_per_field=max_candidates,
+        )
+
+
+@pytest.mark.parametrize(
+    "values,expected",
+    [([], None), ([0], 0), ([0, 4], 4), ([0, None], None)],
+)
+def test_token_aggregation_distinguishes_zero_from_unknown(
+    values: list[int | None], expected: int | None,
+) -> None:
+    assert sum_tokens(values) == expected
+
+
+@pytest.mark.parametrize(
+    "values,expected",
+    [([], None), ([0.0], 0.0), ([0.0, 0.25], 0.25), ([0.0, None], None)],
+)
+def test_cost_aggregation_distinguishes_zero_from_unknown(
+    values: list[float | None], expected: float | None,
+) -> None:
+    assert sum_cost(values) == expected
