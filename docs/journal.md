@@ -66,11 +66,15 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - Self implementation of the DSPy signature, module and LM.
 - Claude's review on my work 
 - Fixes according to Claude's review
-- Self implementation of the retry-fallback policy contract, and than improvement done by Claude
+- Implementation of the retry-fallback policy contract Using claude = explaining to it the decisions and the workflow and letting it write md file.
+- Implementing VLM extractor according to Shay's implementation.
+- Creating tests files with agent's help
+
 
 #### Blockers / Decisions
 
 - Decision: Decided (by claudes reccommendation) to implement shared extraction contract for extraction and repair signature, since we want all of the extraction attempts to follow the same contract and avoid the same mistakes.
+- Blocker: group decisions are blocking the full writing of the retry-fallback policy 
 
 
 #### Next
