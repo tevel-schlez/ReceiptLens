@@ -1,0 +1,1080 @@
+
+❯ <ide_opened_file>The user opened the file /home/tevel/projects/software-engin
+  eering-with-llms/llms-project/docs/journal.md in the IDE. This may or may not
+  be related to the current task.</ide_opened_file>
+
+❯ Perform a thorough code review of the current uncommitted implementation
+  of the AI Extraction Integration and Repair Loop for Milestone 2,
+  Issue #18.
+
+  ## Scope
+
+  The main changed files are:
+
+  - services/ai/src/receiptlens_ai/repair.py
+  - services/ai/tests/test_vlm_extractor.py
+
+  A session entry already exists in docs/journal.md.
+
+  Read AGENTS.md and the relevant project requirements before reviewing.
+
+  In particular, consult:
+  - ADR 2: Arithmetic Rules and Posting Outcomes
+  - ADR 3: Repairing a Failed Receipt
+  - ADR 10: Repair Limit
+  - ADR 17: Shared Extractor Interface
+  - OpenSpec REP-01 through REP-12
+  - Relevant EXT, VAL and POL requirements
+  - The deterministic core implementation
+  - The existing VLMExtractor implementation
+
+  ## Implementation completed
+
+  The implementation currently includes:
+
+  1. Integration with the deterministic core:
+     - complete()
+     - normalise()
+     - validate_arithmetic()
+
+  2. A bounded Repair Loop with one shared RepairBudget.
+
+  3. Blind Extractions:
+     - No previous values or failed rules are sent to the model.
+     - Deterministic Baseline extractors do not perform Blind Extractions.
+     - Candidate Values are collected from actual extraction outputs.
+     - The First Extraction participates in the observation count.
+     - Candidate Values are compared using their original printed text.
+     - Unreadable or calculated values are not used.
+     - Minimum agreement and maximum candidates per field are configurable.
+     - Line Item matching is conservative.
+     - A candidate repair is applied only when a unique single-field
+       change satisfies the required arithmetic conditions.
+
+  4. Repair Attempts:
+     - Requests contain only the receipt image and a typed RepairTrigger.
+     - Previously extracted values, arithmetic differences and target
+       values are never sent to the model.
+     - Trigger ordering follows the proposed bottom-up policy in ADR 17.
+     - Failed and rejected calls consume the shared Repair Limit.
+     - Failed calls do not overwrite the current extraction.
+     - Accepted repairs are validated again before selecting another trigger.
+
+  5. Proposed repair acceptance policy:
+     - The targeted failure must be resolved.
+     - Previously passing arithmetic rules must not regress.
+     - Previously readable information must not be lost.
+     - Partial repairs may be accepted.
+     - Acceptance is evaluated against the current extraction.
+
+  6. Repair Classification:
+     - Changes are detected deterministically against the First Extraction.
+     - The five existing classifications are implemented.
+     - Risky changes take precedence.
+     - Arithmetic agreement is not treated as proof of correctness.
+     - A Voided Line Item must not receive independent evidence from an
+       arithmetic rule that does not use its amount.
+     - A repair that achieves arithmetic eligibility but cannot be
+       classified is conservatively not applied.
+
+  7. Repair orchestration:
+     - All four repair experiment configurations are supported:
+       no repair, Blind only, Repair Attempts only, and both.
+     - The switching policy is configurable.
+     - There is no separate Blind Extraction budget.
+     - Trigger rotation is configurable because the proposed behavior
+       is not yet approved by the whole team.
+     - Attempt records include typed outputs, available provenance,
+       validation results and applied changes.
+
+  8. Offline tests:
+     - Unit and integration tests cover the deterministic repair logic.
+     - All four experimental configurations are tested.
+     - Failure cases, shared budgets, candidate agreement, ambiguous
+       candidates, rejected repairs, classification and trigger rotation
+       are tested.
+     - Tests use mocks or stubbed models, not live model calls.
+
+  ## Current verification results
+
+  - uv run pytest: 409 passed
+  - uv run pyright: 0 errors, 0 warnings, 0 informations
+  - git diff --check: clean for tracked changes
+
+  Note that repair.py is currently untracked. Include it in the review
+  and do not rely exclusively on git diff.
+
+  ## Decisions and limitations that must be respected
+
+  ADR 9 and ADR 10 are still Pending.
+
+  Some aspects of ADR 17, particularly the proposed acceptance policy,
+  Unreadable Field priority and trigger rotation, still require
+  whole-team approval.
+
+  Do not present proposed decisions as accepted group decisions.
+
+  The current RepairBudget and attempt records are in-memory.
+  Persistent reservation and recovery of the repair count across
+  processing restarts (REP-11) are not implemented yet.
+
+  The following work is intentionally deferred:
+  - Retry and Fallback orchestration
+  - Final provider and model selection
+  - Final Repair Limit and switching policy
+  - OpenTelemetry integration
+  - Evaluation Harness integration
+  - Posting Policy integration
+  - Persistent repair records and restart handling
+
+  Identify any assumptions these integrations will need, but do not
+  implement them as part of this review.
+
+  ## Review priorities
+
+  Review the implementation critically, not merely the passing tests.
+
+  Pay particular attention to:
+
+  1. Compliance with the existing OpenSpec requirements and ADRs.
+  2. Incorrect or unsafe arithmetic eligibility decisions.
+  3. Cases that could incorrectly lead to Auto-posting.
+  4. Incorrect Repair Classification or non-independent evidence.
+  5. Candidate Value uniqueness, agreement, limits and Line Item matching.
+  6. Repair acceptance, regression detection and information loss.
+  7. Trigger selection, repeated triggers and missing triggers.
+  8. Budget enforcement and hidden or repeated model calls.
+  9. Typed failure handling and exception propagation.
+  10. Whether the tests genuinely verify the intended requirements.
+  11. Missing edge cases and incorrect test assumptions.
+  12. Code duplication, unnecessary complexity and maintainability.
+  13. Compatibility with the existing Extractor interface and Shay's core.
+  14. Whether the current implementation is appropriately scoped for M2.
+
+  Re-run:
+  - uv run pytest
+  - uv run pyright
+  - openspec validate receiptlens-core-flow --strict
+
+  ## Required review report
+
+  Return:
+
+  1. Overall assessment.
+  2. Findings grouped by severity:
+     - Blocking
+     - Major
+     - Minor
+     - Optional improvements
+  3. For every finding:
+     - File and line number
+     - Relevant requirement or ADR
+     - Explanation of the problem
+     - Concrete example or failing scenario, where possible
+     - Minimal recommended fix
+     - Whether the fix is required before the PR
+  4. A requirements coverage table for REP-01 through REP-12.
+  5. Missing test cases.
+  6. Any implementation limitations that should be communicated to
+     the team.
+  7. A final recommendation:
+     - Ready to commit and open a PR
+     - Ready after minor corrections
+     - Changes required
+
+  ## Strict restrictions
+
+  This is a review-only task.
+
+  - Do not modify any files.
+  - Do not create additional files or documentation.
+  - Do not modify the journal or improvement log.
+  - Do not change ADR statuses, decisions or OpenSpec requirements.
+  - Do not install dependencies.
+  - Do not call a live model.
+  - Do not stage, commit or push changes.
+  - Do not perform speculative refactoring.
+  - Do not introduce new architectural decisions.
+
+  If you recommend a change, explain it and wait for my explicit
+  approval before applying it.
+
+  Prioritise correctness and safety over stylistic preferences.
+  Avoid unnecessary work that is not required for Milestone 2.
+
+● I'll start with the project context, the changed files and the layout.
+
+  Searched for 1 pattern, read 3 files, ran 6 shell commands · 6 failed (ctrl+o to expand)
+
+● My cd carried over, so those reads and the test run missed. Returning to the
+  root and repeating them.
+
+  Read 3 files, ran 4 shell commands (ctrl+o to expand)
+
+● The baseline checks pass. From reading, I have several suspected defects, so
+  I'll check how DSPy handles repeated calls and exceptions, then reproduce each
+  one in a scratch script outside the repo.
+
+  Made 1 scratchpad edit +100, ran 3 shell commands (ctrl+o to expand)
+
+● Eight of nine probes confirmed the suspected problem, but case 5 masked it
+  because several_fields takes precedence. I'm running a second round with a
+  corrected case 5, plus exception handling, REP-03, and the reachability of
+  non_posted_field. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Now I'll check the two recommended blocking fixes by patching them in memory
+  only, and get exact line numbers.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Review: AI Extraction Integration and Repair Loop (#18)
+
+  1. Overall assessment
+
+  Changes required. The structure is sound: requests can't carry values, every
+  call uses the shared limit, failed calls change nothing, and DSPy's
+  JSONAdapter makes no hidden second call.
+
+  There are two blocking defects, both about when repair starts and stops. The
+  more serious one is that the loop treats a Receipt whose Line Rule fails as
+  already eligible.
+
+  I found no path straight to a wrong Auto-post, because a correct Posting
+  Policy would still catch these cases. That policy doesn't exist yet, so the
+  loop's two_rules label must not be trusted alone.
+
+  ┌───────────────────────────────────────────────┬──────────────────────────┐
+  │                     Check                     │          Result          │
+  ├───────────────────────────────────────────────┼──────────────────────────┤
+  │ uv run pytest                                 │ 409 passed               │
+  ├───────────────────────────────────────────────┼──────────────────────────┤
+  │ uv run pyright                                │ 0 errors, 0 warnings     │
+  ├───────────────────────────────────────────────┼──────────────────────────┤
+  │ openspec validate receiptlens-core-flow       │ valid                    │
+  │ --strict                                      │                          │
+  ├───────────────────────────────────────────────┼──────────────────────────┤
+  │ git diff --check                              │ clean (tracked files     │
+  │                                               │ only)                    │
+  └───────────────────────────────────────────────┴──────────────────────────┘
+
+  I reproduced the behavioural findings with offline scripts in my scratch
+  folder, except where marked "from reading". No repository files were changed
+  and no live model was called.
+
+  2–3. Findings
+
+  Line numbers refer to repair.py (services/ai/src/receiptlens_ai/repair.py)
+  unless another file is named.
+
+  Blocking
+
+  B1. Line Rule failures are ignored in eligibility (repair.py:550-574
+  (services/ai/src/receiptlens_ai/repair.py#L550-L574))
+  - Requirements: REP-01, REP-05, REP-08, POL-06, AP-3, ADR 2.
+  - Problem: arithmetic_eligible never checks line_rule, but AP-3 requires that
+    it is not fail.
+
+  ┌─────────────────────────────────────────┬───────────────────────────────┐
+  │                Scenario                 │         Actual result         │
+  ├─────────────────────────────────────────┼───────────────────────────────┤
+  │ Quantity misread as 3 (3 × 100 ≠ 200),  │ 0 repair calls                │
+  │ subtotal and total pass                 │                               │
+  ├─────────────────────────────────────────┼───────────────────────────────┤
+  │ 2 × 100 = 200 is correct, another line  │                               │
+  │ is misread, and blind reads agree on    │ The wrong 210 is applied      │
+  │ 210 for the correct line                │                               │
+  ├─────────────────────────────────────────┼───────────────────────────────┤
+  │ Same Receipt, but the right value for   │ Rejected as ambiguous,        │
+  │ the misread line is also a candidate    │ although only one change      │
+  │                                         │ satisfies every rule          │
+  ├─────────────────────────────────────────┼───────────────────────────────┤
+  │ One line repaired while another still   │ Loop stops and reports        │
+  │ fails                                   │ two_rules with budget left    │
+  └─────────────────────────────────────────┴───────────────────────────────┘
+
+  - Consequence: non_posted_field is unreachable through the loop. It never
+    occurred in 144 enumerated repairs to eligibility.
+  - Fix: return False when arithmetic.line_rule is RuleResult.FAIL. Patched in
+    memory, this corrected all three scenarios I re-ran (the first three rows).
+  - Test gap: all 409 tests pass with or without the fix.
+  - Before PR: yes.
+
+  B2. A not_applicable Total Rule starts Blind Extractions (repair.py:677
+  (services/ai/src/receiptlens_ai/repair.py#L677), repair.py:1123
+  (services/ai/src/receiptlens_ai/repair.py#L1123))
+  - Requirements: REP-01, VAL-12, and design.md ("Repair does not start for
+    it").
+  - Scenario: no subtotal and no Line Items are printed, with a limit of 4. All
+    4 calls are spent on Blind Extractions.
+  - Fix: don't start either phase when the Total Rule is not_applicable. Keep
+    this separate from arithmetic_eligible, because the Receipt still Needs
+    Review.
+  - Before PR: yes.
+
+  Major
+
+  M1. Some valid repairs get no classification and are discarded
+  (repair.py:376-388 (services/ai/src/receiptlens_ai/repair.py#L376-L388),
+  repair.py:1192 (services/ai/src/receiptlens_ai/repair.py#L1192))
+  - Requirement: REP-08 says every repair that makes the needed rules pass SHALL
+    be classified.
+  - Scenarios, each using all 4 calls with the correct final result never
+    applied:
+    - Only the quantity is corrected and no subtotal is printed. The Total Rule
+      moves from uncheckable to pass, so it isn't non_posted_field. 33 of the
+      100 CORD validation Receipts print no subtotal.
+    - The quantity and the subtotal are both corrected.
+    - The subtotal is corrected and a description changes from "Cofee" to
+      "Coffee".
+  - Path dependence: an accepted partial repair can make every later repair
+    unclassifiable, because changes are compared with the First Extraction.
+  - Fix: this needs a team decision on how to classify these cases. Rejecting
+    them is safe, but it will understate the Repair Loop's value in the
+    experiments.
+  - Before PR: the code can wait, but state the REP-08 deviation in the PR.
+    Resolve it before evaluation.
+
+  M2. A newly read Line Item counts as information loss (repair.py:939
+  (services/ai/src/receiptlens_ai/repair.py#L939))
+  - Requirement: ADR 17 Q3 (proposed) only rejects Fields that become missing or
+    Unreadable.
+  - Scenario: the First Extraction misses a line and the Repair Attempt finds
+    it. It is rejected on all 4 calls.
+  - Fix: use < instead of !=, but only together with M1. No classification
+    covers an added line, so this change alone would let a partial repair block
+    all later ones.
+  - Before PR: no. Communicate it.
+
+  M3. A Voided Line Item's Unreadable amount becomes the first trigger
+  (repair.py:800-816 (services/ai/src/receiptlens_ai/repair.py#L800-L816))
+  - Requirements: POL-04, and ADR 17 §6 (a trigger is a Field "that a needed
+    rule depends on").
+  - Scenario: a voided line has an Unreadable amount and the subtotal is wrong.
+    Without rotation, all 4 calls ask about the voided amount and none about the
+    subtotal.
+  - Fix: skip the UnreadableField trigger for voided lines. Keep the Line Rule
+    fail trigger.
+  - Before PR: yes; it is a small change.
+
+  M4. Some model errors escape as exceptions (vlm_extractor.py:98-105
+  (services/ai/src/receiptlens_ai/vlm_extractor.py#L98-L105), already committed)
+  - Requirements: REP-12, REP-10, ADR 17 §3.
+  - Scenario: LMUnexpectedError during a Repair Attempt leaves run_repair_loop.
+    The call is counted, but all call records are lost and the Delivery Attempt
+    would fail.
+  - Also propagates: LMConfigurationError and LMUnsupportedFeatureError. That is
+    arguably right, since they are setup faults.
+  - Fix: map LMUnexpectedError to ExtractorFailure(kind="error").
+  - Before PR: recommended.
+
+  M5. Key requirements have no test (test_vlm_extractor.py
+  (services/ai/tests/test_vlm_extractor.py))
+  - test_first_violated_rule tests a function that production code never calls.
+    The real selector, proposed_repair_triggers, has no test for several failing
+    lines.
+  - test_blind_phase replaces run_blind_extraction with its own version, so its
+    budget assertions check the fake.
+  - test_non_posted_field_classification calls the classifier directly, which
+    hid B1.
+  - No test covers the Baseline (REP-03) or inspects repair requests for leaked
+    values (REP-06).
+  - Before PR: yes for B1, B2, M3, REP-03 and REP-06.
+
+  Minor
+
+  #: m1
+  Location: repair.py:126 (services/ai/src/receiptlens_ai/repair.py#L126)
+  Problem: The glossary lists "repair budget" under Avoid for Repair Limit,
+    and AGENTS.md forbids such terms.
+  Fix: Rename RepairBudget and its error text, e.g. RepairLimit.
+  Before PR: Yes
+  ────────────────────────────────────────
+  #: m2
+  Location: test_vlm_extractor.py:1144-1156
+    (services/ai/tests/test_vlm_extractor.py#L1144-L1156)
+  Problem: A leftover parametrize decorator sits on the helper stub_extracted.
+  Fix: Delete it.
+  Before PR: Yes
+  ────────────────────────────────────────
+  #: m3
+  Location: repair.py:69-123
+    (services/ai/src/receiptlens_ai/repair.py#L69-L123)
+  Problem: first_violated_rule is unused and duplicates the trigger logic.
+  Fix: Remove it and move its test cases to proposed_repair_triggers.
+  Before PR: Recommended
+  ────────────────────────────────────────
+  #: m4
+  Location: repair.py:206 (services/ai/src/receiptlens_ai/repair.py#L206)
+  Problem: isinstance(extractor, VLMExtractor) means any other VLM adapter
+    silently gets no Blind Extractions (EXT-06).
+  Fix: Let the caller or configuration decide. A new descriptor field would
+    need an ADR 17 change.
+  Before PR: No
+  ────────────────────────────────────────
+  #: m5
+  Location: repair.py:519 (services/ai/src/receiptlens_ai/repair.py#L519)
+  Problem: Too many candidates for one Field discards all candidates. With a
+    cap of 1, two merchant spellings blocked a subtotal repair.
+  Fix: Collect candidates only for Fields the arithmetic rules use.
+  Before PR: No
+  ────────────────────────────────────────
+  #: m6
+  Location: repair.py:254 (services/ai/src/receiptlens_ai/repair.py#L254),
+    repair.py:306 (services/ai/src/receiptlens_ai/repair.py#L306)
+  Problem: Formatting counts as a change. 20 → Rp 20 on tax gives
+    several_fields; the same on the total gives risky. Safe, but lowers
+    Auto-post Coverage.
+  Fix: Compare normalised Amounts when classifying; keep raw text in the audit
+    record.
+  Before PR: Before evaluation
+  ────────────────────────────────────────
+  #: m7
+  Location: journal.md (docs/journal.md)
+  Problem: The entry still has an empty end time, unchecked boxes and TODOs.
+  Fix: Complete it yourself.
+  Before PR: Yes
+
+  Optional improvements
+
+  - Move the repair tests into their own test_repair.py.
+  - Reuse one helper for normalise-and-validate; repair.py:634-641
+    (services/ai/src/receiptlens_ai/repair.py#L634-L641) repeats
+    validate_extraction.
+  - Use the glossary's RepairSource enum instead of repeated string literals.
+  - Rename can_apply_final_repair, which also returns True for repairs that
+    aren't final.
+
+  4. Requirements coverage
+
+  ┌────────┬─────────────────┬──────────────────────────────────────────────┐
+  │  Req.  │     Status      │                    Notes                     │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │ REP-01 │ Not met         │ B1, B2                                       │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │ REP-02 │ Met in memory   │ Shared limit, limit 0 and all four           │
+  │        │                 │ configurations work                          │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │        │ Met, untested   │                                              │
+  │ REP-03 │ for the         │ m4                                           │
+  │        │ Baseline        │                                              │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │ REP-04 │ Met             │ m5 is over-conservative                      │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │ REP-05 │ Partial         │ B1 breaks both uniqueness and eligibility    │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │ REP-06 │ Mostly met      │ M3. Rotation deviates from the current text  │
+  │        │                 │ and is pending approval                      │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │ REP-07 │ Met             │ Deterministic comparison with the First      │
+  │        │                 │ Extraction                                   │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │ REP-08 │ Partial         │ M1; non_posted_field unreachable (B1)        │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │ REP-09 │ Met             │ Source doesn't affect classification         │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │        │                 │ In memory only; tokens, cost, raw output and │
+  │ REP-10 │ Partial         │  prompt_version aren't filled in by          │
+  │        │                 │ VLMExtractor                                 │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │ REP-11 │ Deferred        │ As you stated                                │
+  ├────────┼─────────────────┼──────────────────────────────────────────────┤
+  │ REP-12 │ Partial         │ Typed failures are correct; M4 is the        │
+  │        │                 │ exception                                    │
+  └────────┴─────────────────┴──────────────────────────────────────────────┘
+
+  5. Missing test cases
+
+  Before the PR
+  1. Line Rule fails while the other two pass: repair starts and gives
+     non_posted_field.
+  2. A Candidate Value that leaves any Line Rule failing is neither applied nor
+     counted as a solution.
+  3. not_applicable Total Rule: zero calls in all configurations.
+  4. A Baseline-like extractor with both steps on: zero calls, nothing consumed.
+  5. The captured RepairRequest holds only the image and trigger, and Blind
+     Extractions send the original request.
+  6. Lines 1 and 3 fail: proposed_repair_triggers names line 1 first.
+  7. A voided line with an Unreadable amount is not a trigger.
+
+  Later
+
+  8. An unexpected model error during repair becomes a stored failure (with M4).
+  9. Quantity-only repair without a subtotal, quantity plus subtotal, and an
+     added line (after the M1 decision).
+  10. Removed line, and a Field changed to Not Printed.
+  11. Rotation starting a second round, and resetting after an accepted repair.
+
+  6. Limitations to communicate to the team
+
+  Decisions needed
+  - How to classify the M1 cases and an added Line Item.
+  - Whether removed lines and Fields that become Not Printed should be rejected
+    or classified risky. Acceptance rejects them first today, so risky is
+    unreachable for Repair Attempts there. ADR 17 already lists this overlap.
+  - The acceptance policy, Unreadable Field priority and rotation remain
+    proposals. Rotation also needs a REP-06 change.
+
+  Assumptions for later integrations
+  - Posting Policy: it must check every AP-3 condition itself, and must handle
+    changes that have no classification.
+  - Currency: the caller must supply a supported currency. EUR raises KeyError,
+    and there is no way to express "no currency" (VAL-03).
+  - Persistence: ADR 11 requires a reserved row before each call. The in-memory
+    count can't provide that, and an exception loses the records.
+  - Permanent errors: an authentication error returns a typed error, so the loop
+    repeats it until the limit is used.
+
+  Known blind spots
+  - Blind Extractions can't help when the First Extraction missed a line. The
+    blind-only run still used all 4 calls.
+  - From reading: 200 and 200.00 count as different candidates. That can split
+    agreement or look ambiguous, which is safe but lowers coverage.
+
+  7. Final recommendation
+
+  Changes required. Before the PR:
+
+  1. Fix B1, B2 and M3, and add tests 1–7.
+  2. Fix m1 and m2, and complete the journal entry (m7).
+  3. Preferably fix M4 and m3.
+  4. State M1 and M2 in the PR description as open team decisions.
+
+  These are small, local changes, and the scope is otherwise right for M2. Tell
+  me which ones you approve and I'll apply only those.
+
+❯ I have reviewed each of your findings and made the following decisions.
+
+  Please implement only the explicitly approved corrections below.
+
+  ## Approved corrections
+
+  ### B1 — Line Rule eligibility
+
+  Fix arithmetic_eligible according to POL-06 and AP-3.
+
+  A failing Line Rule must prevent arithmetic eligibility, even when
+  the Subtotal Rule and Total Rule pass.
+
+  Do not incorrectly reject not_applicable or uncheckable Line Rules
+  when the existing Posting Policy requirements allow them.
+
+  Add regression tests that exercise the actual Repair Loop and
+  Candidate Value selection.
+
+  ### B2 — Repair trigger eligibility
+
+  When the Total Rule is not_applicable:
+
+  - Do not perform Blind Extractions.
+  - Do not perform Repair Attempts.
+  - Do not consume the Repair Limit.
+  - Preserve the existing extraction and Rule Results.
+
+  Keep arithmetic eligibility separate from repair eligibility.
+
+  The Receipt may still require Needs Review according to the
+  Posting Policy.
+
+  ### M3 — Voided Line Items
+
+  Do not generate an UnreadableField repair trigger for an unreadable
+  line amount belonging to a Voided Line Item.
+
+  The existing is_voided flag represents information extracted from
+  the receipt. It must not be inferred or changed merely to satisfy
+  arithmetic rules.
+
+  Do not remove the Voided Line Item from the extraction.
+
+  Preserve the existing handling of genuinely violated Line Rules.
+
+  ### M4 — Unexpected model errors
+
+  Handle DSPy's LMUnexpectedError through the existing typed
+  ExtractorFailure(kind="error") output.
+
+  Ensure that the failed call:
+
+  - Consumes the Repair Limit.
+  - Is recorded.
+  - Does not overwrite the current extraction.
+  - Does not independently fail the entire Repair Loop.
+
+  Do not catch arbitrary exceptions or hide programming defects.
+
+  Do not change the handling of configuration errors or unsupported
+  features without approval.
+
+  ### M5 — Missing tests
+
+  Add the following offline regression and integration tests:
+
+  1. A failing Line Rule with passing Subtotal and Total Rules causes
+     repair to start and can lead to a non_posted_field classification.
+
+  2. A Candidate Value that leaves any required Line Rule failing
+     is rejected as a possible solution.
+
+  3. A not_applicable Total Rule produces zero repair calls in all
+     four repair configurations.
+
+  4. A Baseline-like extractor performs no Blind Extractions or
+     Repair Attempts and consumes no Repair Limit.
+
+  5. Actual captured RepairRequests contain only the permitted image,
+     media type and trigger, without earlier values, target values or
+     arithmetic differences. Blind Extractions use the original
+     ExtractionRequest.
+
+  6. When multiple lines fail, the production trigger selector
+     selects the lowest eligible line index first.
+
+  7. An unreadable amount belonging to a Voided Line Item does not
+     generate an UnreadableField trigger.
+
+  8. LMUnexpectedError becomes a recorded typed failure.
+
+  Use mocks, stubs or replayed models. No live model calls.
+
+  Test the real production orchestration and deterministic functions
+  rather than mocking away the behavior being tested.
+
+  ### m1 — Glossary terminology
+
+  Rename RepairBudget to RepairLimit consistently across the relevant
+  implementation, imports and tests.
+
+  Update associated error messages and terminology where appropriate.
+
+  This is a naming correction only. Preserve the existing behavior.
+
+  ### m2 — Unnecessary decorator
+
+  Remove the leftover pytest parameterization decorator from the
+  stub_extracted helper.
+
+  ### m3 — Duplicate trigger selection logic
+
+  Inspect repository-wide references to first_violated_rule.
+
+  If it has no required production callers, remove it and migrate
+  its relevant test cases to proposed_repair_triggers.
+
+  Do not remove existing requirement coverage.
+
+  ### m5 — Relevant Candidate Values
+
+  Restrict Candidate Value collection for arithmetic repair to the
+  fields participating in arithmetic validation:
+
+  - quantity
+  - unit_price
+  - line_discount
+  - line_amount
+  - subtotal
+  - discount
+  - tax
+  - service_charge
+  - other_charge
+  - printed_rounding
+  - total
+
+  Merchant names, dates, descriptions and other non-arithmetic fields
+  must not exhaust the Candidate Value limit or prevent a valid
+  arithmetic repair.
+
+  Preserve these fields in extraction outputs, change detection and
+  audit records.
+
+  Do not weaken the existing conservative Line Item matching policy.
+
+  Add a regression test demonstrating that multiple merchant-name
+  variants do not prevent a valid arithmetic repair.
+
+  ## Decisions deferred until team approval
+
+  ### M1 — Unclassified repairs
+
+  My position is to extend the existing repair classifications rather
+  than introduce unnecessary new classifications.
+
+  In particular, complex changes involving monetary and quantitative
+  fields may be appropriate for a conservative existing classification,
+  such as several_fields, followed by Needs Review.
+
+  However, the exact classification rules require team approval.
+  This includes quantity-only repairs without a subtotal, mixed
+  changes and other currently unclassifiable repairs.
+
+  For this implementation round, preserve the current conservative
+  behavior: a repair that achieves arithmetic eligibility but cannot
+  be classified must not be applied.
+
+  Do not change ADR 3, ADR 17 or REP-08.
+
+  Report this as a known limitation requiring a team decision.
+
+  ### M2 — Added Line Items
+
+  My position is that repairs discovering additional Line Items
+  should eventually be preserved and routed to human review.
+
+  A reviewer must verify that the newly discovered items were
+  actually printed and were not invented to make arithmetic rules pass.
+
+  Do not allow such repairs to qualify for automatic posting.
+
+  The exact acceptance and classification policy requires team approval.
+  For now, preserve the current implementation.
+
+  Do not change the line-count restrictions or invent a classification.
+
+  ## Findings intentionally left unchanged
+
+  ### m4 — VLMExtractor coupling
+
+  Keep the current VLMExtractor check for Blind Extraction support.
+
+  The existing implementation supports changing providers and models
+  within VLMExtractor, which is sufficient for the planned M2 work.
+
+  Report the limitation regarding other Extractor implementations.
+  Do not change the shared Extractor interface.
+
+  ### m6 — Raw text comparison
+
+  I decided to preserve the existing policy.
+
+  Both Candidate Value comparison and Repair Classification must
+  continue comparing the original extracted text.
+
+  The model is required to copy printed information without changing
+  its formatting or normalising values.
+
+  Do not replace raw-text comparisons with normalised monetary
+  comparisons.
+
+  Normalisation remains part of deterministic arithmetic validation.
+
+  I accept that this conservative behavior may reduce agreement
+  rates and Auto-post Coverage. Report it as a known limitation.
+
+  ### m7 — Journal
+
+  I will complete the journal separately.
+
+  Do not modify it.
+
+  ## Scope restrictions
+
+  Apply only the approved corrections.
+
+  - Do not modify ADRs or OpenSpec requirements.
+  - Do not change architecture or group decisions.
+  - Do not implement the deferred decisions.
+  - Do not create new files or additional documentation.
+  - Do not modify the journal or improvement log.
+  - Do not split the test file.
+  - Do not perform optional or speculative refactoring.
+  - Do not install dependencies.
+  - Do not call live models.
+  - Do not stage, commit or push changes.
+
+  If an additional file or behavioral change becomes necessary,
+  stop and explain the required change before applying it.
+  Wait for my explicit approval.
+
+  ## Final verification
+
+  Run:
+
+  - uv run pytest
+  - uv run pyright
+  - openspec validate receiptlens-core-flow --strict
+  - git diff --check
+
+  Include the untracked repair.py in the final diff and whitespace
+  review.
+
+  Return a concise report containing:
+
+  1. Every approved finding and how it was addressed.
+  2. The files changed.
+  3. The regression tests added.
+  4. Verification results and the final test count.
+  5. Remaining requirements deviations and known limitations.
+  6. Confirmation that deferred decisions remain unchanged.
+  7. Whether the implementation is ready for a PR.
+
+  Wait for my approval before committing.
+
+● I'll apply only the approved corrections. First, the repository-wide reference
+  check for m1 and m3, plus a journal checksum so I can show it stays
+  untouched.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● first_violated_rule has no production callers, only its test, so it can go.
+  Now the production edits.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● All 432 tests pass, though the first suite passed even with bug B1 present, so
+  I'm now checking that the new tests fail when each fix is reverted, in memory
+  and without touching repository files. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The approved corrections are in and all checks pass. Nothing is staged or
+  committed.
+
+  1. Approved findings
+
+  ┌─────────┬────────────────────────────────────────────────────────────────┐
+  │ Finding │                          What changed                          │
+  ├─────────┼────────────────────────────────────────────────────────────────┤
+  │ B1      │ arithmetic_eligible now returns False when the Line Rule gives │
+  │         │  fail. not_applicable and uncheckable are still allowed.       │
+  ├─────────┼────────────────────────────────────────────────────────────────┤
+  │         │ A new, separate check, repair_eligible, stops both repair      │
+  │ B2      │ steps when the Total Rule is not_applicable. No calls are      │
+  │         │ made, and the Receipt still isn't eligible for Auto-posted.    │
+  ├─────────┼────────────────────────────────────────────────────────────────┤
+  │         │ An unreadable amount on a Voided Line Item is no longer a      │
+  │ M3      │ trigger. The line stays in the extraction, and a violated Line │
+  │         │  Rule on it still triggers repair.                             │
+  ├─────────┼────────────────────────────────────────────────────────────────┤
+  │         │ LMUnexpectedError becomes ExtractorFailure(kind="error"). This │
+  │ M4      │  also covers its DSPy subclass LMStreamAssemblyError.          │
+  │         │ Configuration and unsupported-feature errors still propagate.  │
+  ├─────────┼────────────────────────────────────────────────────────────────┤
+  │ M5      │ All eight requested tests are added (section 3).               │
+  ├─────────┼────────────────────────────────────────────────────────────────┤
+  │ m1      │ RepairBudget is now RepairLimit. Related names follow, such as │
+  │         │  repair_limit and repair_limit_used.                           │
+  ├─────────┼────────────────────────────────────────────────────────────────┤
+  │ m2      │ The leftover decorator is removed.                             │
+  ├─────────┼────────────────────────────────────────────────────────────────┤
+  │         │ first_violated_rule had no production callers, so it is        │
+  │ m3      │ removed. All six of its test cases now run against             │
+  │         │ proposed_repair_triggers.                                      │
+  ├─────────┼────────────────────────────────────────────────────────────────┤
+  │ m5      │ Candidate Values are collected only for your 11 arithmetic     │
+  │         │ Fields. Line Item matching is unchanged.                       │
+  └─────────┴────────────────────────────────────────────────────────────────┘
+
+  2. Files changed
+
+  - repair.py (services/ai/src/receiptlens_ai/repair.py) (still untracked)
+  - vlm_extractor.py (services/ai/src/receiptlens_ai/vlm_extractor.py): M4 only,
+    one import and one except line
+  - test_vlm_extractor.py (services/ai/tests/test_vlm_extractor.py)
+
+  journal.md (docs/journal.md) still shows as modified from your own edits. Its
+  checksum is the same as before I started.
+
+  3. Regression tests added
+
+  1. A Line Rule failure starts repair and gives non_posted_field, through each
+     repair step.
+  2. A Candidate Value that breaks the Line Rule is not applied, and no longer
+     makes the correct one ambiguous.
+  3. A not_applicable Total Rule makes zero calls in all four configurations.
+  4. A Baseline-like extractor makes zero calls in all four configurations.
+  5. Captured repair requests hold only the image, media type and trigger, with
+     no digits in the trigger. Blind Extractions send the original request.
+  6. With lines 1 and 3 failing, line 1 is named first.
+  7. A voided line's unreadable amount is not a trigger.
+  8. LMUnexpectedError is recorded and counted, and the loop continues, for both
+     repair steps.
+  9. Several merchant names don't block a subtotal repair (m5).
+
+  I also added three small guard tests for behaviour you asked to preserve:
+  - Line Rules that don't fail need no repair.
+  - A violated Line Rule on a voided line still triggers.
+  - Configuration errors are not hidden.
+
+  I reverted B1, B2, M3, M4 and m5 one at a time in memory, and the tests failed
+  each time.
+
+  4. Verification
+
+  ┌──────────────────────────────────────────────────┬──────────────────────┐
+  │                      Check                       │        Result        │
+  ├──────────────────────────────────────────────────┼──────────────────────┤
+  │ uv run pytest                                    │ 432 passed (was 409) │
+  ├──────────────────────────────────────────────────┼──────────────────────┤
+  │ uv run pyright                                   │ 0 errors, 0 warnings │
+  ├──────────────────────────────────────────────────┼──────────────────────┤
+  │ openspec validate receiptlens-core-flow --strict │ valid                │
+  ├──────────────────────────────────────────────────┼──────────────────────┤
+  │ git diff --check                                 │ clean                │
+  ├──────────────────────────────────────────────────┼──────────────────────┤
+  │ Whitespace check on untracked repair.py          │ clean                │
+  └──────────────────────────────────────────────────┴──────────────────────┘
+
+  5. Remaining deviations and limitations
+
+  Need a team decision
+  - REP-08 (M1): some valid repairs still can't be classified, so they are not
+    applied. Examples are a quantity-only repair with no printed subtotal, or a
+    subtotal repair with a changed description.
+  - Added Line Items (M2): a repair that finds a missed line is still rejected.
+  - REP-06: trigger rotation deviates from the current text. It stays
+    configurable and pending approval, like the acceptance policy and Unreadable
+    Field priority.
+
+  Accepted for now
+  - m4: only VLMExtractor gets Blind Extractions. Any other VLM adapter would
+    silently get none.
+  - m6: formatting differences count as changes, which may lower agreement and
+    Auto-post Coverage.
+
+  Deferred work
+  - REP-11: the count doesn't survive restarts.
+  - REP-10: records are in memory only, and tokens, cost, raw output and
+    prompt_version are not filled in.
+  - Currency: the caller must supply a supported currency.
+  - Posting Policy: it must check every AP-3 condition itself and handle repairs
+    without a classification.
+
+  6. Deferred decisions
+
+  M1, M2, m4 and m6 are unchanged in behaviour. ADRs, OpenSpec requirements, the
+  glossary and the improvement log were not touched.
+
+  7. PR readiness
+
+  The code is ready to commit and open a PR. Before you do:
+  - Complete the journal entry and save the session export into history/, as
+    AGENTS.md requires.
+  - List the M1 (REP-08) and M2 limitations in the PR description as open team
+    decisions.
+
+  I'll wait for your approval before committing.
+
+❯ Before final approval, please provide the incremental diff of the
+  approved review corrections only, compared with the version that
+  passed 409 tests.
+
+  Include repair.py, vlm_extractor.py and test_vlm_extractor.py.
+
+  Also verify two specific points:
+
+  1. Restricting Candidate Values to arithmetic fields does not affect
+     change detection, information-loss checks, or audit records for
+     non-arithmetic fields.
+  2. RepairRequest validation and tests allow legitimate line indices,
+     such as line_items[2].line_amount, while preventing exposure of
+     previous extracted values, target values and arithmetic differences.
+
+  Confirm that all changes remain within the approved scope and that
+  deferred decisions remain unchanged.
+
+  Save the incremental diff to a temporary file and provide its path.
+
+  Do not modify files, stage, commit or push anything.
+  Wait for my approval.
+
+● I never saved a separate copy of the 409-test version, and repair.py is
+  untracked, so git can't supply it. My full reads of both files from before the
+  edits are in this session's transcript. I'll rebuild the baseline in the
+  scratch folder from those and accept it only if it matches the recorded line
+  counts and gives 409 passes.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Both points hold. However, the rebuilt baseline shows 17 failures in
+  eval/test_harness.py, which none of these files touch. I won't call it the
+  409-test version until I know why.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The incremental diff is ready, both points are verified, and the repository is
+  unchanged since my last report.
+
+  Incremental diff
+
+  Path: /tmp/claude-1000/s/242540895327/scratchpad/review-corrections.diff
+
+  This is a temporary folder, so copy the file elsewhere if you want to keep it.
+
+  ┌────────────────────────────────────────────────────────┬───────┬─────────┐
+  │                          File                          │ Added │ Removed │
+  ├────────────────────────────────────────────────────────┼───────┼─────────┤
+  │ repair.py (services/ai/src/receiptlens_ai/repair.py)   │ 68    │ 98      │
+  ├────────────────────────────────────────────────────────┼───────┼─────────┤
+  │ vlm_extractor.py                                       │ 2     │ 1       │
+  │ (services/ai/src/receiptlens_ai/vlm_extractor.py)      │       │         │
+  ├────────────────────────────────────────────────────────┼───────┼─────────┤
+  │ test_vlm_extractor.py                                  │ 543   │ 66      │
+  │ (services/ai/tests/test_vlm_extractor.py)              │       │         │
+  └────────────────────────────────────────────────────────┴───────┴─────────┘
+
+  The baseline is a reconstruction. I had not saved a copy before editing. I
+  rebuilt repair.py and the test file from my full reads in this session's
+  transcript, and took vlm_extractor.py from HEAD.
+  - The line counts match those recorded before the edits, and the rebuilt
+    version gives 409 passed.
+  - Applying the diff to it reproduces your three current files byte for byte.
+  - The first run had 17 failures because the scratch copy wasn't a git
+    repository, which the evaluation harness needs. They disappeared once it was
+    one.
+
+  Point 1: non-arithmetic Fields are unaffected
+
+  The new filter is only inside collect_candidate_values.
+
+  ┌───────────────┬─────────────────────────────────────────────────────────┐
+  │     Area      │                         Result                          │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ Change        │ Changes to merchant, date, currency marker and          │
+  │ detection     │ description are all still reported                      │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ Information   │ Losing any one of those four still rejects the repair   │
+  │ loss          │                                                         │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ Audit records │ Stored outputs keep these Fields, and applied_changes   │
+  │               │ and the final changes still list them                   │
+  └───────────────┴─────────────────────────────────────────────────────────┘
+
+  The information-loss check shares the new ARITHMETIC_FIELDS constant. It has
+  the same 11 names as the set it replaced, and is used only for the extra check
+  that amounts can still be normalised.
+
+  Point 2: line indices allowed, values blocked
+
+  - Accepted: line_items[2].line_amount, both as an Unreadable Field and in a
+    Line Rule trigger for line 2.
+  - Rejected: values added to a path, bare numbers as a path, extra fields such
+    as target, difference or previous, a line index on the Subtotal Rule, and
+    Fields from a different line.
+  - Actual prompts: I ran the real VLMExtractor with a stub model, once with
+    line 2 failing and once with the subtotal failing. Neither prompt contained
+    the earlier values, the target or the difference.
+
+  Two limits to know about:
+  - Index range: the schema accepts any index, even line_items[7919], because a
+    request doesn't know how many lines exist. The core documents this as the
+    caller's responsibility. The production selector only uses indices from the
+    current extraction.
+  - Test coverage: the "no digits" test covers only a Subtotal Rule trigger,
+    where any digit would be a leak. Line indices are covered by the core schema
+    tests and the lowest-line test. The prompt check for a Line Rule trigger
+    was a one-off, not a permanent test. I can add one if you approve; it isn't
+    needed for the PR.
+
+  Scope
+
+  - Approved scope: every production change maps to B1, B2, M3, M4, m1, m3 or
+    m5. The test changes cover M5, m1, m2, m3 and m5, plus the three small guard
+    tests I reported earlier.
+  - Deferred or left as is: M1, M2, m4 and m6 have no code changes. Unclassified
+    repairs are still not applied, the line-count check is still !=, the
+    VLMExtractor check remains, and comparisons still use raw text.
+  - Untouched: ADRs, OpenSpec, the glossary and the improvement log. The journal
+    contains only your own edits.
+
+  Nothing is staged, committed or pushed. I'm waiting for your approval.

@@ -51,6 +51,91 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-29 — AI Extraction Integration and Repair Loop (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 18:18 |
+| End | 20:26 |
+| Members | Tevel Schlezinger — Individual work session |
+| Type | Implementation |
+
+#### Planned
+
+- Complete the integration between the VLM Extractor and the deterministic core.
+- Use `complete()`, `normalise()` and `validate_arithmetic()` without duplicating the existing core logic.
+- Test the complete extraction and arithmetic validation flow using a Stub LM.
+- Implement the Repair Trigger selection according to the existing requirements and decisions.
+- Begin implementing the bounded Repair Loop.
+- Add offline tests for the implemented functionality.
+- Verify that pytest and Pyright pass.
+
+#### Achieved
+
+- [x] Integration with the deterministic core using `complete()`,
+  `normalise()` and `validate_arithmetic()`.
+- [x] Arithmetic validation integration tests using stubbed model outputs.
+- [x] Deterministic Repair Trigger selection.
+- [x] Bounded Repair Loop implementation with a shared in-memory Repair Limit.
+- [x] Blind Extractions, Candidate Value collection and unique single-Field repair selection.
+- [x] Repair Attempts with typed triggers, acceptance checks and failure handling.
+- [x] Deterministic change detection, Repair Classification and Repair Source.
+- [x] Configuration support for all four repair experiment arms.
+- [x] Code review, evaluation of findings and implementation of approved corrections.
+- [x] Regression tests for the reviewed defects.
+- [x] Verification: 432 pytest tests passed, Pyright reported zero errors,
+  and strict OpenSpec validation passed.
+
+No live model calls were made.
+
+#### Blockers / Decisions
+
+- Decision: A failing Line Rule prevents arithmetic eligibility,
+  in accordance with POL-06.
+- Decision: A not_applicable Total Rule does not start repair
+  and does not consume the Repair Limit.
+- Decision: Unreadable amounts belonging to Voided Line Items
+  do not generate dedicated Unreadable Field triggers.
+- Decision: Unexpected model errors are returned as typed
+  extraction failures. Configuration errors are not hidden.
+- Decision: Candidate Values are collected only for Fields
+  relevant to arithmetic validation.
+- Decision: Preserve raw printed text comparisons for Candidate
+  Values and Repair Classification. Normalised comparisons
+  were considered but not adopted.
+- Proposed position, pending team approval: Extend existing
+  repair classifications to accommodate complex successful
+  repairs safely, with human review when evidence is insufficient.
+- Proposed position, pending team approval: Repairs that discover
+  additional Line Items should be eligible for human review,
+  rather than automatic posting.
+- Blocker: Unclassified successful repairs and repairs that add
+  Line Items remain rejected until the classification and
+  acceptance policies are agreed upon.
+- Blocker: Trigger rotation and the proposed repair acceptance
+  policy remain pending whole-team approval.
+- Blocker: Repair Limit persistence, telemetry, Posting Policy
+  integration and Evaluation Harness integration are incomplete.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Implement Retry and Fallback orchestration | Tevel Schlezinger | TODO |
+| Add OpenTelemetry to model calls | Tevel Schlezinger | TODO |
+| Decide remaining repair classification and acceptance questions | Whole team | TODO |
+| Integrate the Repair Loop with the Evaluation Harness | Tevel and Aviel | TODO |
+| Align repair results with the Posting Policy | Tevel and Shay | TODO |
+
+#### Personal Reflection
+- I implemented the Repair Loop incrementally, testing each component before integrating it into the complete workflow.
+- The code review demonstrated that passing all tests does not necessarily guarantee compliance with every requirement, especially when integration scenarios are missing.
+- I preferred conservative repair decisions to increasing Auto-post Coverage at the risk of introducing incorrect financial information.
+- I decided to preserve raw-text comparisons rather than use normalised values for Repair Classification.
+- I deferred changes requiring group approval instead of introducing new architectural decisions independently.
+
+
 ### 2026-12-29 - Implementing AI Extraction Task With DSPy
 
 | Field | Value |

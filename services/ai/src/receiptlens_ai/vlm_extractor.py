@@ -11,6 +11,7 @@ from dspy.utils.exceptions import (
     LMProviderError,
     LMTimeoutError,
     LMTransportError,
+    LMUnexpectedError,
 )
 
 from receiptlens_core.extraction import (
@@ -101,7 +102,7 @@ class VLMExtractor:
         except AdapterParseError as error:
             return self._failure("schema_invalid", error, start)
 
-        except (LMTransportError, LMProviderError) as error:
+        except (LMTransportError, LMProviderError, LMUnexpectedError) as error:
             return self._failure("error", error, start)
 
         try:
