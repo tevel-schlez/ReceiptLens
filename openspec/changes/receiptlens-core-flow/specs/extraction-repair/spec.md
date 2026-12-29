@@ -224,7 +224,7 @@ The count of Blind Extractions and Repair Attempts SHALL hold for the Receipt ac
 - **THEN** at most 1 more repair call is made for it, and the first Extraction is not counted
 
 ### Requirement: REP-12 Every repair call counts
-Every Repair Attempt and Blind Extraction SHALL consume one Repair Limit call, even after an error, timeout or schema failure, and a repeat SHALL consume another. The tries of the first Extraction (EXT-04) SHALL NOT. A failed repair call SHALL leave the current result and Rule Results unchanged. None of its Fields SHALL be used, and alone it SHALL NOT give a review reason or fail the Delivery Attempt.
+Every Repair Attempt and Blind Extraction, including a repeat, SHALL consume one Repair Limit call, even after an error, timeout or schema failure. First Extraction tries SHALL NOT. A failed repair call SHALL leave the current result and Rule Results unchanged. Its Fields SHALL NOT be used, and alone it SHALL NOT give a review reason or fail the Delivery Attempt.
 
 **Type:** constraint (course brief: bounded budget).
 

@@ -65,7 +65,7 @@ Every Field without a value SHALL be in exactly one of three states. Each extrac
 - **THEN** the output does not pass schema validation and no Field from it is used
 
 ### Requirement: EXT-04 Output is validated at the model boundary
-The system SHALL validate extractor output against a typed schema before any other component uses it. First Extraction tries and fallback SHALL NOT consume the Repair Limit and SHALL end if a failure permits neither. Without valid output and only if a model call failed, the last actual failure SHALL give `schema_invalid` or `extraction_failed`. A failed repair call alone SHALL give neither.
+Extractor output SHALL be validated against a typed schema before any other use. First Extraction tries and fallback SHALL NOT consume the Repair Limit and SHALL end if a failure permits neither. Without valid output and only if a call failed, the last actual failure SHALL give `schema_invalid` or `extraction_failed`. A failed repair call alone SHALL give neither.
 
 **Type:** constraint (course brief, AGENTS.md).
 

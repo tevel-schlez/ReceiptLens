@@ -18,15 +18,25 @@ The system SHALL keep exactly one Ledger, and writing to it SHALL NOT use AI.
 - **THEN** a Reviewer can still confirm, correct, query and export
 
 ### Requirement: LED-02 What may be posted
-The system SHALL post a Receipt only when the Posting Policy decides it is eligible for Auto-posted, or when a Reviewer confirms it.
+The system SHALL post a Receipt only when the Posting Policy decides it is eligible for Auto-posted, or when a Reviewer confirms it. `post_to_ledger` SHALL only report the outcome of a Receipt. It SHALL NOT append a Ledger Entry or change a Receipt.
 
 **Type:** functional.
 
 **Priority:** Must.
 
+**Open decision:** what `post_to_ledger` does, ADR 12, question 9 (Roni's opinion, 2026-12-29, not a team decision; to be approved or declined in the review of PR #23).
+
 #### Scenario: Receipt that Needs Review
 - **WHEN** an Agent calls `post_to_ledger` for a Receipt that Needs Review
 - **THEN** the system returns a structured error with the review reasons and posts nothing
+
+#### Scenario: Receipt still being processed
+- **WHEN** an Agent calls `post_to_ledger` for a Receipt with status `received`
+- **THEN** the system returns that the Receipt is still being processed and posts nothing
+
+#### Scenario: Receipt already posted
+- **WHEN** an Agent calls `post_to_ledger` for a Receipt with status `auto_posted` or `posted`
+- **THEN** the system returns its active posting, and a repeated call appends no Ledger Entry
 
 ### Requirement: LED-03 Status and posting in one atomic write
 The system SHALL write a posting Ledger Entry and the Receipt's new status in one atomic write: both or neither (INV-9). A Receipt SHALL have status `auto_posted` or `posted` only while it has exactly one active posting.
