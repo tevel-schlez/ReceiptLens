@@ -854,7 +854,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Avoid:** booking, committing, saving, recording
 
-**Code name:** `post_to_ledger` (agent tool name from the project brief)
+**Code name:** `LedgerEntry.kind = posting` (proposed)
 
 **Example:** Receipt R-0042 is posted by `system` at 10:02.
 

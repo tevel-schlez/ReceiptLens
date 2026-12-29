@@ -247,3 +247,18 @@ Every Repair Attempt and Blind Extraction, including a repeat, SHALL consume one
 - **GIVEN** the VLM extractor, a Repair Limit of at least 2 with Blind Extractions switched on, and a schema-valid Blind Extraction that led to no applied change
 - **WHEN** the next repair call times out
 - **THEN** the current extraction result and Rule Results are still the ones from before the Blind Extraction
+
+### Requirement: REP-13 The Repair Loop stops early after a permanent error
+After a repair call fails with an error that permits no Retry, even if it permits Fallback, the Repair Loop SHALL make no further repair call.
+
+**Type:** functional.
+
+**Priority:** Must.
+
+**Open decision:** the early stop is pending team approval (PR #23).
+
+#### Scenario: Permanent error during repair
+- **GIVEN** a Repair Limit that is not used up
+- **WHEN** a repair call fails with an error that permits no Retry, such as a rejected API key or an unsupported model
+- **THEN** the call is stored and counts against the Repair Limit, and no further repair call is made
+- **AND** the current extraction result and Rule Results are unchanged, the Posting Policy decides from them, and the failure alone gives no review reason (REP-12)
