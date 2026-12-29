@@ -56,8 +56,8 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Field | Value |
 | --- | --- |
 | Date | 2026-12-29 to 2026-12-30 |
-| Start | HH:MM |
-| End | HH:MM |
+| Start | 23:20 |
+| End | 00:24 |
 | Members | Tevel Schlezinger (individual session) |
 | Type | Implementation |
 
@@ -161,7 +161,9 @@ No whole-team decision was made in this session. The decisions are Tevel's:
 | Run the four repair configurations on `dev`, then decide the Repair Limit and the switching threshold (ADR 10) | Whole team | Not set |
 | Integrate the Posting Policy | Not assigned | Not set |
 
+Commit: [`38e308d`](https://github.com/tevel-schlez/ReceiptLens/commit/38e308d1bd57174cd8b5f9e0d5b1455f6dad993d)
 
+Session export: [evaluation-harness-tevel.md](../history/evaluation-harness-tevel.md)
 
 ### 2026-12-29 — OpenTelemetry and Model Call Provenance (#18)
 
