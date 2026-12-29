@@ -57,9 +57,9 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Field | Value |
 | --- | --- |
 | Date | 2026-12-29 |
-| Start | 20:00 (approximate) |
-| End | 21:00 (approximate) |
-| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Start | 20:10 |
+| End | 21:00 |
+| Members | Roni Ostrovsky, Shay Hahiashvili (absent: Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | individual work session with Claude Code |
 
 #### Planned
