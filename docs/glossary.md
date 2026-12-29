@@ -237,7 +237,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Decided with the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md), accepted on 2026-12-26.
 
-**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts.
+**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts, and no Blind Extraction is made with it, because it is deterministic (Tevel's position with Roni's support, 2026-12-28, pending whole-team approval).
 
 **Not to be confused with:** *Regression gate* — the gate compares a new version with an earlier one. The Baseline is a different approach.
 
@@ -255,11 +255,11 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Decided with [ADR 3](adr/0003-repairing-a-failed-receipt.md), accepted on 2026-12-26.
 
-**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. It uses the same extraction request as the First Extraction: the image only. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit, also when it times out or fails schema validation. It is an additional step that can be switched off (ADR 3).
+**Definition:** An additional Extraction of the same image, made after a rule fails, where the model is not told which rule failed or what it returned before. It uses the same extraction request as the First Extraction: the image only. If enabled, each Blind Extraction consumes one attempt from the approved shared Repair Limit, also when it times out or fails schema validation. It is an additional step that can be switched off (ADR 3). It is not used with the Baseline (REP-03).
 
-**Not to be confused with:** *Repair Attempt* — a Repair Attempt tells the model which rule was violated. A Blind Extraction does not.
+**Not to be confused with:** *Repair Attempt* — a Repair Attempt tells the model which rule was violated. A Blind Extraction does not. *Retry* — a separate term: a Retry follows a failed call of the First Extraction, not a failed rule.
 
-**Avoid:** blind re-read, retry, second reading
+**Avoid:** blind re-read, retry (as a synonym; [[Retry]] is a different term), second reading
 
 **Code name:** `BlindExtraction` (proposed)
 
@@ -415,9 +415,9 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Definition:** *Technical term.* One claim of a ProcessingJob by a worker. A claim that ends in a crash or a technical error still counts. When the configured number of Delivery Attempts is used up, the Receipt Needs Review with reason `processing_failed`.
 
-**Not to be confused with:** *Repair Attempt* — a Repair Attempt is a model call because a rule failed, and counts against the Repair Limit. A Delivery Attempt is the worker running the whole job again because processing failed. Neither counts against the other.
+**Not to be confused with:** *Repair Attempt* — a Repair Attempt is a model call because a rule failed, and counts against the Repair Limit. A Delivery Attempt is the worker running the whole job again because processing failed. Neither counts against the other. *Retry* — a separate term: a Retry repeats one model call of the First Extraction, not the whole job.
 
-**Avoid:** retry (alone), re-run, redelivery count
+**Avoid:** retry (as a synonym; [[Retry]] is a different term), re-run, redelivery count
 
 **Code name:** `processing_jobs.attempt_count`, `processing_jobs.max_attempts` (proposed)
 
@@ -483,7 +483,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Definition:** The configured alternative that the First Extraction may use after its tries fail (error, timeout, schema failure), for example another model. It is part of the First Extraction, not a repair call, so it does not count against the Repair Limit. Which alternative is used is not specified yet.
 
-**Not to be confused with:** *Repair Attempt* — a Repair Attempt follows a failed rule. A Fallback follows a failed model call.
+**Not to be confused with:** *Repair Attempt* — a Repair Attempt is triggered by a violated rule or an Unreadable Field. A Fallback follows a failed model call.
 
 **Avoid:** backup model, failover (alone)
 
@@ -1032,15 +1032,15 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Attempt
 
-**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt does not state the value that would make the rule pass (REP-06, ADR 3).
+**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt contains no earlier extracted value, and does not state the value that would make the rule pass or the difference. Among violated rules it names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule (REP-06, ADR 3; the order is pending whole-team approval).
 
-**Not to be confused with:** *Correction* — see that entry. A further try of the First Extraction after an error is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
+**Not to be confused with:** *Correction* — see that entry. A *Retry*, which is a separate term for a further try of the First Extraction with the same model, is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
-**Avoid:** retry (alone), re-extraction, self-correction, fix
+**Avoid:** retry (as a synonym; [[Retry]] is a different term), re-extraction, self-correction, fix
 
 **Code name:** `RepairAttempt` (proposed), `Receipt.repair_attempts`
 
-**Example:** Attempt 1: "The line amounts do not add up to the subtotal. Re-read the line items and the subtotal." If REP-06 is adopted, the prompt states no amount, because the sum of the line amounts would give away the value the rule needs.
+**Example:** Attempt 1: "The line amounts do not add up to the subtotal. Re-read the line items and the subtotal." The prompt states no amount (REP-06), because the sum of the line amounts would give away the value the rule needs.
 
 **Related:** [[Repair Loop]], [[Repair Limit]], [[Arithmetic Validation]]
 
@@ -1109,6 +1109,24 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 **Related:** [[Repair Classification]], [[Repair Attempt]], [[Blind Extraction]]
 
 **Source / decision:** OpenSpec REP-09
+
+### Retry
+
+**Status:** Proposed, pending team decision.
+
+**Definition:** A further model call of the First Extraction with the same model, after a failed call. It does not count against the Repair Limit.
+
+**Not to be confused with:** *Fallback* — a Fallback switches to another model. *Repair Attempt* — a Repair Attempt follows a schema-valid Extraction and names a violated rule or an Unreadable Field. *Delivery Attempt* — a Delivery Attempt runs the whole job again.
+
+**Avoid:** re-run, repeat
+
+**Code name:** TBD
+
+**Example:** The first call times out, so the same model is called again.
+
+**Related:** [[First Extraction]], [[Fallback]], [[Repair Limit]]
+
+**Source / decision:** [Retry and Fallback Policy](retry-fallback-policy.md), OpenSpec EXT-04
 
 ### Review Queue
 
