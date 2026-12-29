@@ -95,7 +95,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-29 |
 | Start | 18:04 |
-| End | 21:58 (with a break for the handover talk above) |
+| End | 22:14 (with a break for the handover talk above) |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | PR review and individual work session, with Claude Code |
 
@@ -129,7 +129,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
   - The harness finishes a run with such failures, and scores the receipts after them.
   - The PR is no longer linked to #18, and #18 is open.
   - The PR's 357 tests pass. Merged with PR 2, all 1093 tests pass, and so do 13 more tests that are not in the repository. Strict pyright reports 0 errors and the strict OpenSpec validation passes on both. **No real model was called.**
-- [x] [Approved](https://github.com/tevel-schlez/ReceiptLens/pull/24#pullrequestreview-6550189557) PR #24. It is not merged yet.
+- [x] [Approved](https://github.com/tevel-schlez/ReceiptLens/pull/24#pullrequestreview-6550189557) PR #24. Tevel merged it into `main` at 22:10, with a merge commit (75b3d85).
 - [x] Checked PR #23 at `894413b`. Roni fixed the three points of Tevel's review, and the strict OpenSpec validation passes for its three changes. Tevel has not reviewed the fixes yet.
 - [x] Changed the wording of the handover task in [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17), as decided in the handover talk.
 - [x] Repeated the trial merge in a separate clone, in the order #24, #25, #23, PR 2. After it, all 1093 tests pass and strict pyright reports 0 errors. The strict OpenSpec validation fails, because REP-12 and EXT-04 become too long when #23 and #24 are both merged (see below).
@@ -145,6 +145,8 @@ Add one entry at the end of each work session, including meetings, pairing sessi
   - The description of PR 2 did not have Aviel's fixes yet. It is updated.
   - The status text at the top of #17 is from 26 December. Shay approved a new one, to be used when PR 2 is open.
 - [x] Repeated the trial merge with the new commit of PR #25 and these changes. The improvement log now conflicts too, because PR #24 also adds entries at the top. Both sides are kept. The other results are the same.
+- [x] PR 2 is open for review since 21:59: [PR #26](https://github.com/tevel-schlez/ReceiptLens/pull/26). Reviews are requested from Tevel and Aviel. Merging it will not close #17. Its link is in part 1 of the reflection, and #17 has the new status text.
+- [x] Exported the session in [export 06](../history/2026-12-29-shay-m2-pr2-06.md) (18:04 to 22:00), built like export 05. Only the closing step, which adds the two exports and updates this journal, comes after it.
 - [ ] A run with a real model — not done: the full dev run belongs to Aviel (#19), after the `m2-contract` tag.
 
 #### Blockers / Decisions
@@ -160,7 +162,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Open PR 2 for review before the other PRs are merged. Merge order that Shay suggested to the group: #24, #25, #23, PR 2, with `main` merged into the PR 2 branch before its own merge | Shay Hahiashvili | Not set |
+| Merge PR 2 last. Merge order that Shay suggested to the group: #24 (merged), #25, #23, PR 2, with `main` merged into the PR 2 branch before its own merge | Shay Hahiashvili | Not set |
 
 ### 2026-12-28 — Review of PR #23 and the cost of a run (#17)
 
@@ -189,6 +191,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] Changed the cost in [harness.py](../eval/harness.py), test first. `run.json` now also has the mean cost per Receipt, and the number of Receipts whose cost is unknown. An unknown cost is left out of the mean and is never counted as 0. The total cost keeps its meaning: it is `null` when one cost is unknown.
 - [x] All 1057 tests pass, and strict pyright reports 0 errors. The saved runs are unchanged and still load.
 - [x] Later the same evening: drafted the update of ADR 16, checked Roni's fixes to PR #23 and approved it (see the entry of 2026-12-29), and updated part 1 of the M2 reflection.
+- [x] Exported the session in [export 05](../history/2026-12-28-shay-m2-pr2-05.md), the same file as for the earlier #17 entry of this day. It ends at 23:01.
 
 #### Blockers / Decisions
 
@@ -209,7 +212,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-28 |
 | Start | 13:41 |
-| End | 15:32 |
+| End | 15:41 |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | review follow-up and PR review, with Claude Code |
 
@@ -247,10 +250,11 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] After Shay approved the text: posted the [approving review](https://github.com/tevel-schlez/ReceiptLens/pull/22#pullrequestreview-6531032297) of PR #22.
 - [x] PR #22 is merged into `main` with a merge commit (f449e5f). Shay merged it. Roni and Aviel did not review it.
 - [x] The merge closed issue #18, because the issue was linked to the PR. It was reopened right away, since most of its tasks are still open.
-- [x] Merged `main` (f449e5f) into the PR 2 branch. This journal and the improvement log conflicted, and the entries of both sides were kept.
+- [x] Merged `main` (f449e5f) into the PR 2 branch, committed and pushed at 15:41 (e1c7d49). This journal and the improvement log conflicted, and the entries of both sides were kept.
 - [x] Updated the 31 links to the new ADR files. Each one was checked against the ADR and the section that its sentence is about. In older entries only the link targets changed.
 - [x] Checks on the merged branch: all 1054 tests pass, strict pyright reports 0 errors and `openspec validate --strict` passes. No relative link outside `history/` broke because of the merge. The diff of PR 2 against `main` contains no file of another owner.
 - [x] Updated the draft description of PR 2 for the merged PRs, the new ADR names and the test count. It is not published, because PR 2 is not opened yet.
+- [x] Exported the session in [export 05](../history/2026-12-28-shay-m2-pr2-05.md) (26 December 17:09 to 28 December 23:01). It covers both #17 entries of 28 December, and also the closing step of 26 December and the read-only check and backup of 27 December. A script built it from the local session log, like exports 03 and 04. Long tool output is shortened. Private details are left out, and the file marks each place. The file was added on 29 December.
 
 #### Blockers / Decisions
 
