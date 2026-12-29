@@ -51,6 +51,21 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-29 - Implementing AI Extraction Task With DSPy
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29|
+| Start | 11:56 |
+| End | HH:MM |
+| Members | Tevel Schlezinger - Individual work session |
+| Type | Implementation |
+
+#### Planned
+
+- Self implementation of the DSPy signature, module and LM.
+- Claude's review on my work 
+- Fixes according to Claude's review
 
 ### 2026-12-29 — Remaining M1 feedback and ADR updates before the DSPy implementation (#18)
 
