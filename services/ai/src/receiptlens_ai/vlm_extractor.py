@@ -67,6 +67,20 @@ def configure_worker_limit(limit: int) -> None:
     _WORKERS.configure(limit)
 
 
+def wait_for_worker(timeout_seconds: float) -> None:
+    """Wait until a model call worker is free, for example after an earlier Receipt left one behind.
+
+    The worker is given back at once, because each model call takes its own. Raises CallNotStarted
+    if none is free in time.
+    """
+    if not _WORKERS.acquire(timeout_seconds):
+        raise CallNotStarted(
+            f"No worker became available within {timeout_seconds} seconds, "
+            "so the First Extraction did not start"
+        )
+    _WORKERS.release()
+
+
 class _GatedLM(dspy.LM):
     """Passes the start gate immediately before DSPy runs the model call, and traces the operation.
 

@@ -51,6 +51,118 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-30 — Evaluation Harness Integration (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 to 2026-12-30 |
+| Start | HH:MM |
+| End | HH:MM |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Implementation |
+
+#### Planned
+
+- Integrate the AI extraction component with the Evaluation Harness.
+- Connect First Extraction, Retry and Fallback, validation and Repair Loop.
+- Preserve provenance and aggregate model call usage.
+- Ensure no gold labels are passed to the model.
+- Verify integration using offline tests.
+
+#### Achieved
+
+- [x] An extraction pipeline that the Evaluation Harness can run without any change
+  to the harness. It connects the First Extraction with Retry and Fallback,
+  Arithmetic Validation and the Repair Loop. The public Extractor interface is unchanged.
+- [x] Total tokens, cost and latency per Receipt, including failed calls and waiting
+  time. If one call does not report its usage or cost, that total is unknown, never 0.
+- [x] No gold label reaches the model. A test runs the harness and looks for the
+  label in the model request.
+- [x] An audit file with one record per Receipt: every try and repair call with its
+  output, triggers, Rule Results, applied changes with the values before and after,
+  the repair source and classification, and the configuration. An existing file is
+  never overwritten.
+- [x] All four repair configurations can be selected: repair off, Repair Attempts
+  only, Blind Extractions only, and both.
+- [x] Code review by Claude Code of the first version: 0 Blocking, 3 Major and
+  6 Minor findings. Tevel approved the corrections, except the deferred Minor 2,
+  and Claude Code applied them:
+  - One call that could not start ended the whole evaluation run. The pipeline now
+    waits for a free worker before each Receipt, within a configured time (M1).
+  - The audit had no Rule Results, no values of the changes, and no record of a
+    permitted call that did not start (M2).
+  - Regression tests were missing for applied and failed repairs, the audit, known
+    cost, Blind Extractions and repair after Fallback (M3).
+  - The audit path is checked before the first model call (Minor 1).
+  - Configurations whose Blind Extractions cannot reach `min_occurrences`, and a
+    switching threshold without both repair steps, are rejected (Minor 3 and 4).
+  - The extractor version in `run.json` ends with a hash of the configuration, so
+    that the experiment configurations can be told apart (Minor 5).
+  - A redundant condition was removed, and the imports were organised (Minor 6).
+- [x] The original failure of M1 was replayed through the harness with a local fake
+  server. Without waiting, the run stopped after 1 of 3 Receipts. With a wait of
+  5 seconds, all 3 finished.
+- [x] One agent error recorded in the [improvement log](improvement-log.md) (E24).
+- [x] Verification: 652 pytest tests passed in one run, Pyright reported zero
+  errors, and strict OpenSpec validation and `git diff --check` passed.
+
+No live model calls were made. The component is in
+[pipeline.py](../services/ai/src/receiptlens_ai/pipeline.py). The wait for a worker is in
+[vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py).
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Repair calls use the model that produced the successful First
+  Extraction. This is not a fallback during repair, which stays open
+  ([ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 6).
+- Decision: Waiting for a worker before a Receipt has its own time limit, outside
+  the execution time budget of the First Extraction. It is not a try, and it counts
+  in the total latency. If no worker is free in time, the run stops with a technical error.
+- Decision: The switching threshold is experimental and has no default value.
+  [ADR 10](adr/0010-repair-limit.md) stays open.
+- Decision: A Repair Limit of 0 with only Blind Extractions enabled stays valid,
+  because 0 turns repair off (REP-02).
+- Decision: The wait for a worker is a public function of the extractor module.
+  Claude Code had used the private worker limit from the pipeline.
+- Blocker: Provider and model selection remain open under
+  [ADR 9](adr/0009-provider-and-model.md).
+- Known limitation (privacy): The audit file and `predictions.jsonl` store the error
+  messages of the provider as received. They are not filtered, so they could contain
+  credentials or receipt text. This needs a follow-up before live evaluation.
+- Known limitation: An unexpected programming error loses the audit record of that
+  Receipt, including calls that were already paid for (Minor 2, deferred).
+- Known limitation: A stopped run cannot be resumed. If it stops during its first
+  Receipt, an empty audit file can remain, and the next run needs a new path.
+- Known limitation: The configuration hash does not cover the code version or a
+  provider address set in the environment. `run.json` records the Git SHA separately.
+- Known limitation: Repair calls have no hard deadline and do not use the worker
+  limit. With a time limit of 0.5 seconds, a slowly arriving answer took 4 seconds.
+- Known limitation: The rejection of an audit folder without write permission has no test.
+- Deferred: Posting Policy integration, logging of the full assembled context, the
+  additional metrics of the evaluation team, and production telemetry and retention.
+
+#### Reflection
+- I learned how to integrate independent components while preserving their existing interfaces and policies.
+- I understood the importance of recording every model call, including failures, for reliable evaluation.
+- The code review highlighted the importance of validating configurations and handling resource limitations before running experiments.
+- Offline testing allowed me to verify the complete pipeline without selecting a provider or spending money on model calls.
+- The main remaining challenge is evaluating the pipeline on real receipts and choosing configuration values based on measured results.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Filter or leave out provider error messages in the saved files, before live evaluation (privacy) | Not assigned | Not set |
+| Decide the provider, model and fallback (ADR 9) | Whole team | Not set |
+| Decide whether repair calls also need a hard deadline | Whole team | Not set |
+| List the Receipts seen during development (`SEEN`) before tuning on `dev`, so that the held-out result is known | Not assigned | Not set |
+| Run the four repair configurations on `dev`, then decide the Repair Limit and the switching threshold (ADR 10) | Whole team | Not set |
+| Integrate the Posting Policy | Not assigned | Not set |
+
+
+
 ### 2026-12-29 — OpenTelemetry and Model Call Provenance (#18)
 
 | Field | Value |

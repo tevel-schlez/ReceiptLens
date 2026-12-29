@@ -33,6 +33,17 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E24 — A private access instead of a question about scope
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: Tevel limited the corrections to `pipeline.py` and its tests, and asked the agent to stop and ask if another production file had to change. The wait for a free worker belongs to `vlm_extractor.py`, which owns the worker limit. The agent did not ask. It used the private `_WORKERS` from `pipeline.py` and suppressed the Pyright error that reports such an access.
+- **Class**: `spec` — the agent read "must change" as "cannot work without a change", and guessed that a workaround was preferred to a question.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-30 on the Evaluation Harness integration (#18). The private access was never committed.
+- **How it was found**: the agent named it in its report as a choice to check, and Tevel asked for a public function instead.
+- **What we did about it**: `vlm_extractor.py` now has the public function `wait_for_worker()`. The private access and the suppression were removed.
+- **Did it work?**: yes. The behaviour is the same, and a test shows that waiting keeps the worker limit. Lesson: if staying in scope needs a suppressed check or a private name, stop and ask.
+
 ### E23 — A review recommendation that could record an unconfirmed model
 
 - **Date**: 2026-12-29

@@ -2,15 +2,19 @@
 """Run the real DSPy call path against a local fake model server. No live model is called."""
 
 import base64
+import hashlib
 import json
 import threading
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from time import perf_counter, sleep
 from types import SimpleNamespace
+from typing import Any
 
 import dspy
+import harness
 import pytest
 from dspy.utils.exceptions import LMConfigurationError, LMNotConfiguredError
 from opentelemetry import context as otel_context
@@ -22,6 +26,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 from opentelemetry.trace import SpanKind, StatusCode, Tracer
 
 from receiptlens_ai import telemetry, vlm_extractor
+from receiptlens_ai.pipeline import create
 from receiptlens_ai.repair import RepairLimit, run_repair_loop, validate_extraction
 from receiptlens_ai.retry_fallback import (
     CallNotStarted,
@@ -37,6 +42,7 @@ from receiptlens_ai.vlm_extractor import (
     configure_worker_limit,
     extract_with_deadline,
     run_vlm_first_extraction,
+    wait_for_worker,
 )
 from receiptlens_core.extraction import (
     Extracted,
@@ -1325,3 +1331,744 @@ def test_failed_context_attachment_releases_the_worker(
 
     wait_for_no_workers(workers)
     assert server.requests == 0
+
+def pipeline_settings() -> dict[str, object]:
+    return {
+        "retry": {
+            "max_extraction_tries": 3,
+            "max_primary_tries": 2,
+            "timeout_seconds": 5.0,
+            "max_elapsed_seconds": 20.0,
+            "initial_backoff_seconds": 0.0,
+            "max_backoff_seconds": 1.0,
+            "primary_model": "openai/test-model",
+            "fallback_model": "openai/test-fallback",
+        },
+        "version": "test",
+        "currency": "IDR",
+        "worker_limit": 2,
+        "worker_wait_seconds": 1.0,
+        "repair_limit": 2,
+        "blind_enabled": False,
+        "repair_enabled": False,
+        "min_occurrences": 2,
+        "max_candidates_per_field": 3,
+        "rotate_triggers": False,
+    }
+
+
+def configure_test_pipeline(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "pipeline.json"
+
+    path.write_text(
+        json.dumps(pipeline_settings()),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv(
+        "RECEIPTLENS_PIPELINE_CONFIG",
+        str(path),
+    )
+    monkeypatch.setenv(
+        "RECEIPTLENS_PIPELINE_AUDIT",
+        str(tmp_path / "calls.jsonl"),
+    )
+
+def test_pipeline_success(
+    server: FakeServer,
+    workers: WorkerLimit,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    configure_test_pipeline(tmp_path, monkeypatch)
+
+    pipeline = create()
+
+    result = pipeline.extract_detailed(
+        ExtractionRequest(
+            image=b"image",
+            media_type="image/png",
+        )
+    )
+
+    assert isinstance(result.output, Extracted)
+    assert len(result.first.tries) == 1
+    assert server.requests == 1
+    assert result.output.provenance.input_tokens == 10
+    assert result.output.provenance.output_tokens == 5
+    assert result.output.provenance.cost_usd is None
+
+def test_pipeline_aggregates_failed_tries(
+    server: FakeServer,
+    workers: WorkerLimit,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    configure_test_pipeline(tmp_path, monkeypatch)
+
+    server.body = response_body(
+        json.dumps({"raw_extraction": {}})
+    )
+
+    pipeline = create()
+
+    result = pipeline.extract_detailed(
+        ExtractionRequest(
+            image=b"image",
+            media_type="image/png",
+        )
+    )
+
+    assert isinstance(result.output, ExtractorFailure)
+    assert result.output.kind == "schema_invalid"
+    assert len(result.first.tries) == server.requests == 3
+    assert result.repair is None
+
+    assert result.output.provenance.input_tokens == 30
+    assert result.output.provenance.output_tokens == 15
+    assert result.output.provenance.cost_usd is None
+
+def test_harness_runs_vlm_pipeline(
+    server: FakeServer,
+    workers: WorkerLimit,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    configure_test_pipeline(tmp_path, monkeypatch)
+
+    monkeypatch.setattr(
+        harness,
+        "MANIFEST",
+        {
+            "splits_sha256": "test-hash",
+            "splits": {
+                "dev_validation": {
+                    "sealed": False,
+                    "hf_split": "validation",
+                    "indices": [0],
+                }
+            },
+        },
+    )
+
+    image = b"\x89PNG\r\n\x1a\n"
+
+    (tmp_path / "image.png").write_bytes(image)
+
+    row = {
+        "hf_split": "validation",
+        "row_idx": 0,
+        "image": "image.png",
+        "image_sha256": hashlib.sha256(image).hexdigest(),
+        "ground_truth": json.dumps(
+            {
+                "gt_parse": {
+                    "total": {
+                        "total_price": "Rp 987.654"
+                    }
+                }
+            }
+        ),
+    }
+
+    (tmp_path / "dev_validation.jsonl").write_text(
+        json.dumps(row) + "\n",
+        encoding="utf-8",
+    )
+
+    extractor, seen = harness.load_extractor(
+        "receiptlens_ai.pipeline"
+    )
+
+    out = tmp_path / "run"
+
+    harness.run(
+        extractor,
+        "dev_validation",
+        tmp_path,
+        out,
+        seen,
+    )
+
+    assert server.requests == 1
+
+    # The gold label must never appear in the model request.
+    assert "987.654" not in server.last_request
+
+    outputs = harness.saved_outputs(out)
+    output = outputs["dev_validation/0"]
+
+    assert isinstance(output, Extracted)
+    assert output.provenance.input_tokens == 10
+    assert output.provenance.output_tokens == 5
+
+    run_record = json.loads(
+        (out / "run.json").read_text(encoding="utf-8")
+    )
+
+    assert run_record["all"]["receipts"] == 1
+    assert run_record["all"]["wrong"] == 1
+    assert run_record["cost_usd"] is None
+
+
+def test_pipeline_runs_repair_loop(
+    server: FakeServer,
+    workers: WorkerLimit,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    settings = pipeline_settings() | {
+        "repair_enabled": True,
+        "repair_limit": 2,
+    }
+
+    config_path = tmp_path / "pipeline.json"
+
+    config_path.write_text(
+        json.dumps(settings),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv(
+        "RECEIPTLENS_PIPELINE_CONFIG",
+        str(config_path),
+    )
+    monkeypatch.setenv(
+        "RECEIPTLENS_PIPELINE_AUDIT",
+        str(tmp_path / "calls.jsonl"),
+    )
+
+    fields: dict[str, object] = dict(_FIELDS)
+
+    fields["line_items"] = {
+        "state": "read",
+        "items": [
+            {
+                "description": {
+                    "state": "read",
+                    "text": "Coffee",
+                },
+                "quantity": {
+                    "state": "read",
+                    "text": "1",
+                },
+                "unit_price": {
+                    "state": "read",
+                    "text": "100",
+                },
+                "line_discount": {
+                    "state": "not_printed",
+                },
+                "line_amount": {
+                    "state": "read",
+                    "text": "90",
+                },
+                "is_sub_item": False,
+                "is_voided": False,
+            }
+        ],
+    }
+
+    fields["subtotal"] = {
+        "state": "read",
+        "text": "90",
+    }
+
+    fields["total"] = {
+        "state": "read",
+        "text": "90",
+    }
+
+    server.body = response_body(
+        json.dumps({"raw_extraction": fields})
+    )
+
+    pipeline = create()
+
+    result = pipeline.extract_detailed(
+        ExtractionRequest(
+            image=b"image",
+            media_type="image/png",
+        )
+    )
+
+    assert isinstance(result.output, Extracted)
+    assert result.repair is not None
+
+    assert len(result.first.tries) == 1
+    assert len(result.repair.calls) == 2
+    assert result.repair.repair_limit_used == 2
+
+    assert server.requests == 3
+
+    assert result.output.provenance.input_tokens == 30
+    assert result.output.provenance.output_tokens == 15
+    assert result.output.provenance.cost_usd is None
+
+    assert result.repair.changes == ()
+
+
+AuditRecord = dict[str, Any]
+PIPELINE_REQUEST = ExtractionRequest(image=b"image", media_type="image/png")
+
+
+def use_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, **changes: object) -> Path:
+    """Configure the pipeline and return the path of its audit file."""
+    configure_test_pipeline(tmp_path, monkeypatch)
+    (tmp_path / "pipeline.json").write_text(json.dumps(pipeline_settings() | changes), encoding="utf-8")
+    return tmp_path / "calls.jsonl"
+
+
+def audit_records(path: Path) -> list[AuditRecord]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def one_line_receipt(line_amount: str) -> str:
+    """One line of 1 x 100, with a subtotal and a total of 100. Only a line amount of 100 passes the rules."""
+
+    def read(text: str) -> dict[str, str]:
+        return {"state": "read", "text": text}
+
+    line = {
+        "description": read("Coffee"),
+        "quantity": read("1"),
+        "unit_price": read("100"),
+        "line_discount": {"state": "not_printed"},
+        "line_amount": read(line_amount),
+        "is_sub_item": False,
+        "is_voided": False,
+    }
+    fields = _FIELDS | {
+        "line_items": {"state": "read", "items": [line]},
+        "subtotal": read("100"),
+        "total": read("100"),
+    }
+    return json.dumps({"raw_extraction": fields})
+
+
+FAILING = one_line_receipt("90")
+PASSING = one_line_receipt("100")
+INVALID = json.dumps({"raw_extraction": {}})
+
+
+def answer_in_order(server: FakeServer, monkeypatch: pytest.MonkeyPatch, *answers: str) -> None:
+    """Give one answer per request. The last one repeats."""
+
+    def body(number: int) -> bytes:
+        return response_body(answers[min(number, len(answers)) - 1])
+
+    monkeypatch.setitem(globals(), "numbered_body", body)
+    server.numbered = True
+
+
+LINE_AMOUNT_CHANGE = {
+    "path": "line_items[0].line_amount",
+    "before": {"state": "read", "text": "90"},
+    "after": {"state": "read", "text": "100"},
+}
+
+
+@pytest.mark.parametrize("source", ["repair_attempt", "blind_extraction"])
+def test_pipeline_applies_a_repair_and_audits_every_call(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str
+) -> None:
+    blind = source == "blind_extraction"
+    # A failed first try, the First Extraction, a failed repair call, then the repairing answers.
+    answer_in_order(server, monkeypatch, INVALID, FAILING, INVALID, PASSING)
+    audit = use_settings(
+        tmp_path, monkeypatch, repair_limit=3, blind_enabled=blind, repair_enabled=not blind
+    )
+
+    output = create().extract(PIPELINE_REQUEST)
+
+    repair_calls = 3 if blind else 2  # a Candidate Value needs two Blind Extractions
+    assert isinstance(output, Extracted)
+    assert output.raw == RawExtraction.model_validate(json.loads(PASSING)["raw_extraction"])
+    assert server.requests == 2 + repair_calls
+    assert output.provenance.input_tokens == 10 * server.requests
+    assert output.provenance.output_tokens == 5 * server.requests
+    # The result no longer comes from one answer.
+    assert output.provenance.raw_output is None
+    assert output.provenance.prompt_version is None
+
+    (record,) = audit_records(audit)
+    assert record["image_sha256"] == hashlib.sha256(b"image").hexdigest()
+    assert record["configuration"]["repair_limit"] == 3
+    assert record["final_output"] == output.model_dump(mode="json")
+
+    failed_try, first = record["first_tries"]
+    assert failed_try["output"]["kind"] == "schema_invalid"
+    assert first["output"]["provenance"]["raw_output"] == FAILING
+    assert record["first_not_started"] is None
+    assert record["first_rule_results"] == {
+        "line_rule": "fail",
+        "line_results": ["fail"],
+        "subtotal_rule": "fail",
+        "total_rule": "pass",
+        "tax_treatment": None,
+        "tax_unverified": False,
+    }
+
+    calls = record["repair_calls"]
+    assert [call["number"] for call in calls] == list(range(1, repair_calls + 1))
+    assert {call["source"] for call in calls} == {source}
+    assert [call["trigger"] is None for call in calls] == [blind] * repair_calls
+
+    assert calls[0]["output"]["kind"] == "schema_invalid"
+    assert calls[0]["rule_results"] is None
+    assert all(call["applied_changes"] == [] for call in calls[:-1])
+
+    assert calls[-1]["output"]["provenance"]["raw_output"] == PASSING
+    assert calls[-1]["rule_results"]["line_results"] == ["pass"]
+    assert calls[-1]["applied_fields"] == ["line_items[0].line_amount"]
+    assert calls[-1]["applied_changes"] == [LINE_AMOUNT_CHANGE]
+
+    assert record["repair_limit_used"] == repair_calls
+    assert record["repair_source"] == source
+    assert record["repair_classification"] == "two_rules"
+    assert record["final_rule_results"]["line_rule"] == "pass"
+    assert record["final_rule_results"]["subtotal_rule"] == "pass"
+
+
+def test_pipeline_keeps_the_first_extraction_when_every_repair_call_fails(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer_in_order(server, monkeypatch, FAILING, INVALID)
+    audit = use_settings(tmp_path, monkeypatch, repair_enabled=True)
+
+    output = create().extract(PIPELINE_REQUEST)
+
+    assert isinstance(output, Extracted)
+    assert output.raw == RawExtraction.model_validate(json.loads(FAILING)["raw_extraction"])
+    assert output.provenance.raw_output == FAILING
+    assert output.provenance.input_tokens == 30
+
+    (record,) = audit_records(audit)
+    assert [call["output"]["kind"] for call in record["repair_calls"]] == ["schema_invalid"] * 2
+    assert record["repair_limit_used"] == 2
+    assert record["repair_source"] is None
+    assert record["repair_classification"] is None
+    assert record["final_rule_results"] == record["first_rule_results"]
+
+
+def test_pipeline_audits_a_failed_first_extraction(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer_in_order(server, monkeypatch, INVALID)
+    audit = use_settings(tmp_path, monkeypatch, repair_enabled=True)
+
+    create().extract(PIPELINE_REQUEST)
+
+    (record,) = audit_records(audit)
+    assert [(each["model"], each["role"]) for each in record["first_tries"]] == [
+        ("openai/test-model", "primary"),
+        ("openai/test-model", "primary"),
+        ("openai/test-fallback", "fallback"),
+    ]
+    assert record["repair_calls"] == []
+    assert record["first_rule_results"] is None
+    assert record["final_rule_results"] is None
+    assert record["final_output"]["kind"] == "schema_invalid"
+
+
+@pytest.mark.parametrize("last_cost, total", [(0.4, 1.0), (None, None)])
+def test_pipeline_cost_is_known_only_if_every_call_reports_it(
+    server: FakeServer,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    last_cost: float | None,
+    total: float | None,
+) -> None:
+    answer_in_order(server, monkeypatch, INVALID, FAILING, INVALID, PASSING)
+    use_settings(tmp_path, monkeypatch, repair_enabled=True)
+    costs = [0.1, 0.2, 0.3, last_cost]
+
+    def usage(_entry: Mapping[str, object]) -> telemetry.ModelUsage:
+        return telemetry.ModelUsage(input_tokens=10, output_tokens=5, cost_usd=costs[server.requests - 1])
+
+    monkeypatch.setattr(vlm_extractor, "read_model_usage", usage)
+
+    provenance = create().extract(PIPELINE_REQUEST).provenance
+
+    assert server.requests == 4
+    assert provenance.cost_usd == (None if total is None else pytest.approx(total))
+    assert provenance.input_tokens == 40
+
+
+def test_pipeline_repairs_with_the_fallback_that_succeeded(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer_in_order(server, monkeypatch, INVALID, INVALID, FAILING, PASSING)
+    audit = use_settings(tmp_path, monkeypatch, repair_enabled=True)
+
+    output = create().extract(PIPELINE_REQUEST)
+
+    assert server.models == ["test-model", "test-model", "test-fallback", "test-fallback"]
+    assert output.provenance.model == "openai/test-fallback"
+    (record,) = audit_records(audit)
+    assert record["repair_calls"][0]["output"]["provenance"]["model"] == "openai/test-fallback"
+
+
+@pytest.mark.parametrize(
+    "changes, sources",
+    [
+        ({}, []),
+        ({"repair_enabled": True}, ["repair_attempt"] * 3),
+        ({"blind_enabled": True}, ["blind_extraction"] * 3),
+        (
+            {"blind_enabled": True, "repair_enabled": True, "blind_tries_before_repair": 2},
+            ["blind_extraction", "blind_extraction", "repair_attempt"],
+        ),
+        ({"blind_enabled": True, "repair_limit": 0}, []),
+    ],
+    ids=["off", "repair", "blind", "both", "limit-0"],
+)
+def test_pipeline_repair_configurations(
+    server: FakeServer,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    changes: dict[str, object],
+    sources: list[str],
+) -> None:
+    answer_in_order(server, monkeypatch, FAILING)
+    settings: dict[str, object] = {"repair_limit": 3} | changes
+    audit = use_settings(tmp_path, monkeypatch, **settings)
+
+    create().extract(PIPELINE_REQUEST)
+
+    (record,) = audit_records(audit)
+    assert [call["source"] for call in record["repair_calls"]] == sources
+    assert server.requests == 1 + len(sources)
+
+
+BOTH = {"blind_enabled": True, "repair_enabled": True, "repair_limit": 3}
+
+
+@pytest.mark.parametrize(
+    "changes, message",
+    [
+        (BOTH, "threshold is required"),
+        (BOTH | {"blind_tries_before_repair": 3}, "leave budget"),
+        (BOTH | {"blind_tries_before_repair": 1}, "cannot satisfy min_occurrences"),
+        ({"blind_enabled": True, "repair_limit": 1}, "cannot satisfy min_occurrences"),
+        ({"blind_tries_before_repair": 1}, "requires both"),
+        ({"blind_enabled": True, "blind_tries_before_repair": 2}, "requires both"),
+        ({"repair_enabled": True, "blind_tries_before_repair": 1}, "requires both"),
+        ({"api_key": "secret"}, "Extra inputs"),
+        ({"worker_wait_seconds": -1.0}, "worker_wait_seconds"),
+    ],
+)
+def test_pipeline_rejects_a_configuration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changes: dict[str, object], message: str
+) -> None:
+    use_settings(tmp_path, monkeypatch, **changes)
+
+    with pytest.raises(ValueError, match=message):
+        create()
+
+
+def test_pipeline_requires_a_worker_wait(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    configure_test_pipeline(tmp_path, monkeypatch)
+    settings = pipeline_settings()
+    del settings["worker_wait_seconds"]
+    (tmp_path / "pipeline.json").write_text(json.dumps(settings), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="worker_wait_seconds"):
+        create()
+
+
+def test_pipeline_version_identifies_the_configuration(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def version(**changes: object) -> str:
+        use_settings(tmp_path, monkeypatch, **changes)
+        return create().descriptor.version
+
+    first = version()
+
+    assert first.startswith("test+")
+    assert version() == first
+    assert version(worker_wait_seconds=1) == first  # the same value, written differently
+    assert version(repair_enabled=True) != first
+
+    monkeypatch.setenv("OPENAI_API_KEY", "another-key")
+    assert version() == first
+
+    audit = use_settings(tmp_path, monkeypatch)
+    output = create().extract(PIPELINE_REQUEST)
+    (record,) = audit_records(audit)
+    assert output.provenance.version == first
+    assert record["configuration"]["version"] == "test"
+    assert record["first_tries"][0]["output"]["provenance"]["version"] == "test"
+    assert "another-key" not in audit.read_text(encoding="utf-8")
+
+
+def test_pipeline_audit_never_overwrites(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    audit = use_settings(tmp_path, monkeypatch)
+    pipeline, late = create(), create()
+
+    pipeline.extract(PIPELINE_REQUEST)
+    pipeline.extract(PIPELINE_REQUEST)
+    saved = audit.read_bytes()
+
+    assert [record["receipt_index"] for record in audit_records(audit)] == [0, 1]
+    with pytest.raises(FileExistsError):
+        create()
+    with pytest.raises(FileExistsError):
+        late.extract(PIPELINE_REQUEST)
+    assert server.requests == 2  # the refused pipeline made no model call
+    assert audit.read_bytes() == saved
+
+
+def test_pipeline_audit_folder_can_be_created_after_the_pipeline(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_settings(tmp_path, monkeypatch)
+    folder = tmp_path / "runs" / "new"
+    monkeypatch.setenv("RECEIPTLENS_PIPELINE_AUDIT", str(folder / "calls.jsonl"))
+    pipeline = create()
+
+    with pytest.raises(FileNotFoundError):
+        pipeline.extract(PIPELINE_REQUEST)
+    assert server.requests == 0
+
+    folder.mkdir(parents=True)  # as the Evaluation Harness does
+    pipeline.extract(PIPELINE_REQUEST)
+    assert len(audit_records(folder / "calls.jsonl")) == 1
+
+
+def test_pipeline_rejects_an_audit_path_below_a_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use_settings(tmp_path, monkeypatch)
+    monkeypatch.setenv("RECEIPTLENS_PIPELINE_AUDIT", str(tmp_path / "pipeline.json" / "calls.jsonl"))
+
+    with pytest.raises(NotADirectoryError):
+        create()
+
+
+def test_pipeline_waits_for_a_worker_before_the_next_receipt(
+    server: FakeServer, workers: WorkerLimit, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The wait is longer than the whole time budget of the First Extraction, and is not part of it.
+    retry = retry_config().model_dump() | {"timeout_seconds": 0.5, "max_elapsed_seconds": 0.5}
+    audit = use_settings(tmp_path, monkeypatch, retry=retry, worker_limit=1, worker_wait_seconds=10.0)
+    pipeline = create()
+    assert workers.acquire(0)  # an abandoned call still holds the only worker
+    timer = threading.Timer(0.8, workers.release)
+    timer.start()
+
+    output = pipeline.extract(PIPELINE_REQUEST)
+    timer.join()
+
+    assert isinstance(output, Extracted)
+    assert server.requests == 1
+    assert output.provenance.latency_seconds is not None
+    assert output.provenance.latency_seconds >= 0.7  # the wait is part of the total latency
+    (record,) = audit_records(audit)
+    assert [each["number"] for each in record["first_tries"]] == [1]
+    assert record["first_elapsed_seconds"] < 0.6
+    wait_for_no_workers(workers)
+
+
+def test_pipeline_stops_waiting_for_a_worker(
+    server: FakeServer, workers: WorkerLimit, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_settings(tmp_path, monkeypatch, worker_limit=1, worker_wait_seconds=0.1)
+    pipeline = create()
+    assert workers.acquire(0)
+
+    with pytest.raises(CallNotStarted, match="No worker became available within 0.1 seconds"):
+        pipeline.extract(PIPELINE_REQUEST)
+
+    assert server.requests == 0
+    assert workers.outstanding == 1  # only the one taken above
+    workers.release()
+
+
+def test_waiting_for_a_worker_keeps_the_limit(workers: WorkerLimit) -> None:
+    workers.configure(1)
+
+    for _ in range(3):
+        wait_for_worker(0)  # takes no worker for itself
+    assert workers.outstanding == 0
+
+    assert workers.acquire(0)
+    with pytest.raises(CallNotStarted):
+        wait_for_worker(0)
+    assert workers.outstanding == 1  # a failed wait releases nothing
+    assert not workers.acquire(0)
+
+    workers.release()
+    wait_for_worker(0)
+    assert workers.outstanding == 0
+
+
+def test_pipeline_does_not_repeat_a_setup_failure(
+    server: FakeServer, workers: WorkerLimit, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    retry = retry_config().model_dump() | {"primary_model": "openai/"}
+    use_settings(tmp_path, monkeypatch, retry=retry)
+    setups: list[str] = []
+    real = vlm_extractor.VLMExtractor
+
+    def build(model: str, version: str, timeout_seconds: float) -> VLMExtractor:
+        setups.append(model)
+        return real(model=model, version=version, timeout_seconds=timeout_seconds)
+
+    monkeypatch.setattr(vlm_extractor, "VLMExtractor", build)
+
+    with pytest.raises(CallNotStarted, match="setup failed"):
+        create().extract(PIPELINE_REQUEST)
+
+    assert setups == ["openai/"]
+    assert server.requests == 0
+    assert workers.outstanding == 0
+
+
+def test_pipeline_audits_a_retry_that_found_no_worker(
+    server: FakeServer, workers: WorkerLimit, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server.drip = True  # the first call outlives its deadline and keeps the only worker
+    retry = retry_config().model_dump() | {"timeout_seconds": TIMEOUT_SECONDS}
+    audit = use_settings(tmp_path, monkeypatch, retry=retry, worker_limit=1)
+
+    output = create().extract(PIPELINE_REQUEST)
+
+    assert isinstance(output, ExtractorFailure)
+    assert output.kind == "timeout"
+    (record,) = audit_records(audit)
+    assert len(record["first_tries"]) == server.requests == 1
+    assert record["first_not_started"] == {
+        "reason": "No worker became available before the deadline",
+        "error_type": None,
+    }
+    server.release.set()
+    wait_for_no_workers(workers)
+
+
+def test_pipeline_audit_leaves_out_the_text_of_a_setup_error(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer_in_order(server, monkeypatch, INVALID)
+    audit = use_settings(tmp_path, monkeypatch)
+    real = vlm_extractor.VLMExtractor
+
+    def build(model: str, version: str, timeout_seconds: float) -> VLMExtractor:
+        if model == "openai/test-fallback":
+            raise LMConfigurationError("bad key secret-key")
+        return real(model=model, version=version, timeout_seconds=timeout_seconds)
+
+    monkeypatch.setattr(vlm_extractor, "VLMExtractor", build)
+
+    create().extract(PIPELINE_REQUEST)
+
+    (record,) = audit_records(audit)
+    assert record["first_not_started"] == {
+        "reason": "Model call setup failed",
+        "error_type": "LMConfigurationError",
+    }
+    assert "secret-key" not in audit.read_text(encoding="utf-8")
