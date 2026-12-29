@@ -9,7 +9,17 @@
 
 I own [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17): the deterministic core, the Tesseract + regex Baseline and the evaluation harness. The first part is in [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21), and the rest is on my PR 2 branch.
 
-**Reviews for others:** none yet, as of 26 December. My assigned review is Tevel's AI component.
+**Reviews for others**, as of 29 December:
+
+- Tevel's [PR #22](https://github.com/tevel-schlez/ReceiptLens/pull/22), one file per ADR: I [approved it](https://github.com/tevel-schlez/ReceiptLens/pull/22#pullrequestreview-6531032297).
+- Roni's [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), with the CLI and GUI specs: I [asked for two fixes](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6535797580), and [approved it](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6536264784) after they were made.
+- My assigned review, Tevel's AI component, in [PR #24](https://github.com/tevel-schlez/ReceiptLens/pull/24): I [asked for changes](https://github.com/tevel-schlez/ReceiptLens/pull/24#pullrequestreview-6547766521). The review found no problem with the interface, but it asked for fixes in how the extractor handles failures. While checking it, Claude found that the docstring of `RawExtraction` in our own code reached the model and contradicted Tevel's prompt, and we fixed it in PR 2.
+
+**What I learned from them.** Decisions that I think are trivial are not always understood the same way by others. The CLI surprised me: I thought it was trivial that a Reviewer can use it too, but Roni thought differently. Claude helped to find this conflict, and Roni and I settled it before I posted the review. Roni's commit [5a42e3f](https://github.com/tevel-schlez/ReceiptLens/commit/5a42e3f00f0106d3874053fc955243c8ef863e41) records the result: a Reviewer can use the CLI in their own name.
+
+I felt that my review of Roni's part was good, because we found a small conflict. It was good that we handled it between us in time, before it reached M3.
+
+From the review of Tevel's AI component, I learned that our agents managed to make our two parts fit together, and that Tevel's agent built on the base that I created. I expected many problems with the fit between what I did and what she would build. That base is the code of the shared Extractor interface from [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21), which follows Tevel's [ADR 17](../adr/0017-shared-extractor-interface.md). The agents did not talk to each other. They worked against the same interface.
 
 ## 2. Self-placement
 

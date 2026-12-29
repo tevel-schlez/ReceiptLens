@@ -52,6 +52,56 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-29 — Reviews of PR #23 and PR #24, and preparing PR 2 (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 18:04 |
+| End | 18:26 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | PR review and individual work session, with Claude Code |
+
+#### Planned
+
+- Review Tevel's PR #24 and check that the VLM extractor works with the core and the harness.
+- Prepare PR 2 for opening.
+
+#### Achieved
+
+- [x] On 28 December, after the previous entry: Roni fixed all the points of Shay's review of [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) in `058a753`. Claude Code checked each point, and Shay [approved](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6536264784) the PR.
+- [x] Later that evening, Tevel [answered](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8165338279) the two open questions about the agent tools and [requested changes](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6536973952). PR #23 is still open. Tevel asks for three text fixes:
+  - ADR 15: one of two photos of the same receipt can be rejected only while it Needs Review. The case where both are already posted stays open in ADR 12.
+  - GUI-05: an Unreadable Field has no text, so the scenario can't show its printed text.
+  - The Personal CLI Token may also allow agent-specific operations, under the same constraints. Confirming, rejecting and applying a Correction stay only in the GUI.
+- [x] Reviewed Tevel's [PR #24](https://github.com/tevel-schlez/ReceiptLens/pull/24) (the VLM extractor) at `c421412`. Claude Code ran the checks in a separate clone:
+  - Its 345 tests pass, strict pyright reports 0 errors, and the strict OpenSpec validation passes.
+  - Merged with PR 2, all 1080 tests pass. Only [m2-first-versions.md](m2-first-versions.md) conflicts, because both PRs add a section to it.
+  - 12 more tests ran the extractor with our harness, core and metrics against a fake model server on the same computer, with made-up receipts. **No real model was called.** These tests are not in the repository.
+- [x] After Shay approved the text: posted the [review](https://github.com/tevel-schlez/ReceiptLens/pull/24#pullrequestreview-6547766521) as "Request changes". The extractor fits the interface. The review asks for these fixes before the merge:
+  - A real timeout is returned as `error` instead of `timeout`.
+  - An answer that the provider cut off is accepted. The test got `Rp 24.0` instead of `Rp 24.000`.
+  - One malformed answer from the provider stops the whole harness run.
+  - The PR is linked to #18, so merging it would close that issue.
+- [x] Shortened the docstring of `RawExtraction` in [extraction.py](../services/core/src/receiptlens_core/extraction.py), test first. DSPy sends it to the model, and it said that null is accepted for some Fields, while Tevel's prompt forbids null. The explanation is now a code comment, and the behaviour is the same. The fake model server confirmed that the text is no longer sent.
+- [x] All 1058 tests pass, strict pyright reports 0 errors, and the strict OpenSpec validation passes.
+- [x] Updated part 1 of [Shay's M2 reflection](reflections/m2-shay.md) with these reviews and with Shay's own words about them.
+- [ ] A run with a real model — not done: the full dev run belongs to Aviel (#19), after the `m2-contract` tag.
+
+#### Blockers / Decisions
+
+- Decision (Shay, on Tevel's follow-up in ADR 4): the caller passes the original upload date as `today`, also when the checks run again after a Correction. Our code already takes the date from the caller.
+- Not known yet: how a real model follows the prompt, its cost and latency, and whether a real provider accepts the schema.
+- Not possible yet: the Auto-post figures for the VLM. They need the categorizer and the Repair Loop.
+- PR #23 and PR #24 conflict in the specs `extraction-repair` and `receipt-extraction`. Each passes the strict validation alone. Together, REP-12 and EXT-04 are longer than 500 characters and it fails.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Open PR 2, after Tevel's PR #24 is merged and `main` is merged into the branch | Shay Hahiashvili | Not set |
+| Check the new commits of PR #23 and PR #24 after the fixes | Shay Hahiashvili | Not set |
+
 ### 2026-12-28 — Review of PR #23 and the cost of a run (#17)
 
 | Field | Value |
