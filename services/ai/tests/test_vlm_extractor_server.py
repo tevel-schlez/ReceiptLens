@@ -1213,7 +1213,12 @@ def test_spans_hold_no_sensitive_data(
     # The secrets did reach the call, so their absence below means something.
     encoded = base64.b64encode(image).decode()
     assert encoded in server.last_request
-    assert "SECRET-TEXT" in result.output.model_dump_json()
+    if status == 200:
+        assert "SECRET-TEXT" in result.output.model_dump_json()
+    else:
+        # The text of a provider error is not saved at all.
+        assert isinstance(result.output, ExtractorFailure)
+        assert result.output.detail == "LMInvalidRequestError (status 400)"
 
     finished = tracing[1].get_finished_spans()
     assert len(finished) >= 2
@@ -1752,6 +1757,36 @@ def test_pipeline_keeps_the_first_extraction_when_every_repair_call_fails(
     assert record["repair_source"] is None
     assert record["repair_classification"] is None
     assert record["final_rule_results"] == record["first_rule_results"]
+
+
+@pytest.mark.parametrize("fails_at", [1, 2], ids=["first_extraction", "repair_call"])
+def test_pipeline_saves_no_provider_error_text_and_stops_after_a_rejected_key(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fails_at: int
+) -> None:
+    server.error_message = "Incorrect API key provided: SECRET-KEY"
+
+    def body(number: int) -> bytes:
+        if number >= fails_at:
+            server.status = 401
+        return response_body(FAILING)
+
+    monkeypatch.setitem(globals(), "numbered_body", body)
+    server.numbered = True
+    audit = use_settings(tmp_path, monkeypatch, repair_limit=4, repair_enabled=True)
+
+    output = create().extract(PIPELINE_REQUEST)
+
+    assert server.requests == fails_at  # no further call (EXT-04, REP-13)
+    assert "SECRET" not in output.model_dump_json()
+    assert "SECRET" not in audit.read_text(encoding="utf-8")
+
+    (record,) = audit_records(audit)
+    calls = record["first_tries"] if fails_at == 1 else record["repair_calls"]
+    assert calls[-1]["output"]["detail"] == "LMAuthError (status 401)"
+    assert record["repair_limit_used"] == fails_at - 1
+    if fails_at == 2:
+        assert isinstance(output, Extracted)
+        assert record["final_rule_results"] == record["first_rule_results"]
 
 
 def test_pipeline_audits_a_failed_first_extraction(

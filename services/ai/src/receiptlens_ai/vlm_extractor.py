@@ -211,7 +211,7 @@ class VLMExtractor:
         return result.failure if isinstance(result, FailedCall) else result
 
     def repair(self, request: RepairRequest) -> ExtractorOutput:
-        result = self._run(request)
+        result = self.repair_once(request)
         return result.failure if isinstance(result, FailedCall) else result
 
     def extract_once(
@@ -220,6 +220,10 @@ class VLMExtractor:
         gate: StartGate | None = None,
     ) -> SingleCallResult:
         return self._run(request, gate)
+
+    def repair_once(self, request: RepairRequest) -> SingleCallResult:
+        """Like `repair`, but a failure also says whether it permits a Retry (REP-13)."""
+        return self._run(request)
 
     def _run(
         self,
@@ -326,12 +330,26 @@ class VLMExtractor:
         return FailedCall(
             failure=ExtractorFailure(
                 kind=kind,
-                detail=str(error),
+                detail=_failure_detail(kind, error),
                 provenance=self._provenance(start, lm, request),
             ),
             policy=classify_failure(error, kind=kind),
             retry_after=get_retry_after(error),
         )
+
+
+def _failure_detail(kind: Literal["error", "timeout", "schema_invalid"], error: Exception) -> str:
+    """What is saved about a failure.
+
+    The text of a provider error is left out, because it can contain credentials. A schema failure
+    describes the model's answer, which `Provenance` holds anyway.
+    """
+    if kind == "schema_invalid":
+        return str(error)
+
+    name = type(error).__name__
+    status = cast(object, getattr(error, "status", None))
+    return f"{name} (status {status})" if isinstance(status, int) else name
 
 
 def _has_no_model_id(model: str) -> bool:

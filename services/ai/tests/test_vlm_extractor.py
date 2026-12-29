@@ -13,10 +13,14 @@ import pytest
 from dspy.utils import DummyLM
 from dspy.utils.exceptions import (
     AdapterParseError,
+    LMAuthError,
+    LMBillingError,
     LMConfigurationError,
+    LMServerError,
     LMTimeoutError,
     LMTransportError,
     LMUnexpectedError,
+    LMUnsupportedModelError,
 )
 
 from receiptlens_core.arithmetic import (
@@ -1120,6 +1124,16 @@ def stub_extractor() -> Mock:
         supports_repair_attempts=True,
     )
 
+    # The Repair Loop uses the calls that keep the failure policy. The tests set the public ones.
+    def extract_once(request: ExtractionRequest) -> object:
+        return extractor.extract(request)
+
+    def repair_once(request: RepairRequest) -> object:
+        return extractor.repair(request)
+
+    extractor.extract_once.side_effect = extract_once
+    extractor.repair_once.side_effect = repair_once
+
     return extractor
 
 @pytest.mark.parametrize(
@@ -1931,8 +1945,8 @@ def test_unexpected_model_error_is_a_recorded_failure(
     assert failed.current == first
     assert lm.calls == 1
 
-    # The loop continues after the same failure.
-    lm = StubLM([failure, answer, answer, answer])
+    # The loop continues after a failure that permits a Retry.
+    lm = StubLM([LMServerError("Temporary failure"), answer, answer, answer])
     monkeypatch.setattr(extractor, "_lm", lm)
     result = run_test_loop(
         extractor,
@@ -1945,6 +1959,51 @@ def test_unexpected_model_error_is_a_recorded_failure(
     assert isinstance(result.calls[0].output, ExtractorFailure)
     assert result.repair_limit_used == (3 if is_blind else 2)
     assert result.current.extraction.subtotal.text == "200"
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        LMAuthError("Rejected key"),
+        LMBillingError("No credit"),
+        LMUnsupportedModelError("Unknown model"),  # permits Fallback, but no Retry
+        LMUnexpectedError("Unclassified engine failure"),
+    ],
+    ids=lambda error: type(error).__name__,
+)
+@pytest.mark.parametrize(
+    ("blind_enabled", "repair_enabled"),
+    [(True, False), (False, True), (True, True)],
+)
+def test_rep_13_an_error_without_retry_stops_the_repair_loop(
+    extractor: VLMExtractor,
+    monkeypatch: pytest.MonkeyPatch,
+    error: Exception,
+    blind_enabled: bool,
+    repair_enabled: bool,
+) -> None:
+    first = candidate_receipt(subtotal="190")
+    repaired = stub_extracted(candidate_receipt(subtotal="200")).raw
+    answer: dict[str, object] = {"raw_extraction": repaired.model_dump(mode="json")}
+
+    # A further call would repair the Receipt, so an unchanged result shows that none was made.
+    lm = StubLM([error, answer, answer, answer])
+    monkeypatch.setattr(extractor, "_lm", lm)
+
+    result = run_test_loop(
+        extractor,
+        first,
+        RepairLimit(limit=4),
+        blind_enabled=blind_enabled,
+        repair_enabled=repair_enabled,
+    )
+
+    assert lm.calls == 1
+    assert len(result.calls) == 1
+    assert result.repair_limit_used == 1
+    assert isinstance(result.calls[0].output, ExtractorFailure)
+    assert result.current == first
+    assert result.classification is None
 
 
 def test_configuration_error_is_not_hidden(

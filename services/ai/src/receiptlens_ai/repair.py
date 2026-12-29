@@ -32,7 +32,7 @@ from receiptlens_core.extraction import (
     complete,
 )
 
-from receiptlens_ai.retry_fallback import call_not_started
+from receiptlens_ai.retry_fallback import FailedCall, SingleCallResult, call_not_started
 from receiptlens_ai.telemetry import CallMetadata, extraction_span
 from receiptlens_ai.vlm_extractor import VLMExtractor
 
@@ -115,6 +115,18 @@ class RepairCallRecord:
     output: ExtractorOutput
     validated: ValidatedExtraction | None
     applied_changes: tuple["FieldChange", ...] = ()
+    # False after an error that permits no Retry. The Repair Loop then stops (REP-13).
+    retry_allowed: bool = True
+
+def read_call_result(result: SingleCallResult | ExtractorOutput) -> tuple[ExtractorOutput, bool]:
+    """The output of a repair call, and whether its failure, if any, permits a Retry.
+
+    An extractor without a failure policy does not say, so its failures do not stop the loop.
+    """
+    if isinstance(result, FailedCall):
+        return result.failure, result.policy.retry_allowed
+
+    return result, True
 
 def run_repair_attempt(
     extractor: RepairCapableExtractor,
@@ -141,7 +153,11 @@ def run_repair_attempt(
         CallMetadata("repair_attempt", repair_limit.used),
         not_started=call_not_started,
     ) as record_outcome:
-        output = extractor.repair(repair_request)
+        output, retry_allowed = read_call_result(
+            extractor.repair_once(repair_request)
+            if isinstance(extractor, VLMExtractor)
+            else extractor.repair(repair_request)
+        )
         record_outcome(output)
 
     validated = (
@@ -160,6 +176,7 @@ def run_repair_attempt(
         trigger=trigger,
         output=output,
         validated=validated,
+        retry_allowed=retry_allowed,
     )
 
 def run_blind_extraction(
@@ -180,7 +197,7 @@ def run_blind_extraction(
         CallMetadata("blind_extraction", repair_limit.used),
         not_started=call_not_started,
     ) as record_outcome:
-        output = extractor.extract(request)
+        output, retry_allowed = read_call_result(extractor.extract_once(request))
         record_outcome(output)
 
     validated = (
@@ -199,6 +216,7 @@ def run_blind_extraction(
         trigger=None,
         output=output,
         validated=validated,
+        retry_allowed=retry_allowed,
     )
 
 @dataclass(frozen=True)
@@ -686,6 +704,9 @@ def run_blind_phase(
 
         calls.append(record)
 
+        if not record.retry_allowed:
+            break
+
         if record.validated is not None:
             observations.append(record.validated)
 
@@ -1057,6 +1078,9 @@ def run_repair_phase(
 
         calls.append(record)
 
+        if not record.retry_allowed:
+            break
+
     return RepairPhaseResult(
         current=current,
         calls=tuple(calls),
@@ -1119,8 +1143,11 @@ def run_repair_loop(
         current = blind_result.current
         calls.extend(blind_result.calls)
 
+    # A Blind Extraction that permits no Retry also rules out Repair Attempts (REP-13).
+    stopped = any(not call.retry_allowed for call in calls)
+
     # Phase 2: Repair Attempts
-    if supports_repair and repair_eligible(current):
+    if supports_repair and not stopped and repair_eligible(current):
         if repair_limit.remaining > 0:
             if not callable(getattr(extractor, "repair", None)):
                 raise TypeError(
