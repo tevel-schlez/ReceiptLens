@@ -48,7 +48,7 @@ Receipt Fields:
 class ExtractionSignature(dspy.Signature):
     __doc__ = f"""Extract the Fields of a receipt from its image.
 
-{SHARED_EXTRACTION_RULES}"""
+  {SHARED_EXTRACTION_RULES}"""
 
     image: dspy.Image = dspy.InputField(desc="The image of the receipt")
     raw_extraction: RawExtraction = dspy.OutputField(desc="Every Field of the receipt, as printed")
@@ -57,23 +57,23 @@ class ExtractionSignature(dspy.Signature):
 class RepairSignature(dspy.Signature):
     __doc__ = f"""Extract the Fields of a receipt from its image again, looking closely at what the trigger names.
 
-Trigger:
-- It says where to look, not what is wrong. The Fields it names may have been read correctly before, and
-  the receipt itself may not add up. It is never evidence of what a value should be.
-- violated_rule: the values read before do not agree with each other. `fields_involved` names the Fields to
-  examine, and `rule` says which values disagree:
-  - line_rule: the values within one Line Item. `line_index` says which one.
-  - subtotal_rule: the line amounts and the subtotal.
-  - total_rule: the total and the amounts that lead to it.
-- unreadable_field: `field` names a Field that could not be read before. It may still be unreadable.
-- Line Items are counted from 0 in printed order: line_items[0] is the first one, line_items[2] the third.
+  Trigger:
+  - It says where to look, not what is wrong. The Fields it names may have been read correctly before, and
+    the receipt itself may not add up. It is never evidence of what a value should be.
+  - violated_rule: the values read before do not agree with each other. `fields_involved` names the Fields to
+    examine, and `rule` says which values disagree:
+    - line_rule: the values within one Line Item. `line_index` says which one.
+    - subtotal_rule: the line amounts and the subtotal.
+    - total_rule: the total and the amounts that lead to it.
+  - unreadable_field: `field` names a Field that could not be read before. It may still be unreadable.
+  - Line Items are counted from 0 in printed order: line_items[0] is the first one, line_items[2] the third.
 
-Examining again:
-- Read the named Fields from the image again, then return the complete extraction, not only those Fields.
-- Report what is printed, even if the values still disagree. Never choose or adjust a value to make them agree.
-- Reading the same value as before is a valid result, and so is unreadable.
+  Examining again:
+  - Read the named Fields from the image again, then return the complete extraction, not only those Fields.
+  - Report what is printed, even if the values still disagree. Never choose or adjust a value to make them agree.
+  - Reading the same value as before is a valid result, and so is unreadable.
 
-{SHARED_EXTRACTION_RULES}"""
+  {SHARED_EXTRACTION_RULES}"""
 
     image: dspy.Image = dspy.InputField(desc="The image of the receipt")
     trigger: RepairTrigger = dspy.InputField(desc="Where to look closely: a violated rule or an unreadable Field")

@@ -66,6 +66,21 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - Self implementation of the DSPy signature, module and LM.
 - Claude's review on my work 
 - Fixes according to Claude's review
+- Self implementation of the retry-fallback policy contract, and than improvement done by Claude
+
+#### Blockers / Decisions
+
+- Decision: Decided (by claudes reccommendation) to implement shared extraction contract for extraction and repair signature, since we want all of the extraction attempts to follow the same contract and avoid the same mistakes.
+
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| <Specific next action> | <Name> | YYYY-MM-DD |
+
+### Personal Reflection
+- I decided to implement a shared contract in order to prevent doubling the code and to get both the extraction and repair actions to follow the same contract and avoid the same mistakes such as following instructions written on the receipt (promp injection).
 
 ### 2026-12-29 — Remaining M1 feedback and ADR updates before the DSPy implementation (#18)
 
