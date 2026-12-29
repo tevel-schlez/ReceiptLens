@@ -274,9 +274,9 @@ No whole-team decision was made in this session. The decisions are Tevel's:
 | Align the attribute names of the spans and `verifiability.md` §7.3 | Not assigned | Not set |
 | Decide how long raw output is kept, and limit the DSPy history (privacy) | Not assigned | Not set |
 
-Commit: TODO.
+Commit: [`7ce7236`](https://github.com/tevel-schlez/ReceiptLens/commit/7ce7236e22c7e5d6812d8d16b3b5bb1e905ac19f)
 
-Session export: TODO.
+Session export: [opentelemetry-tracing-tevel.md](../history/opentelemetry-tracing-tevel.md)
 
 ### 2026-12-29 — Retry and Fallback Implementation (#18)
 
