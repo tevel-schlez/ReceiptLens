@@ -50,7 +50,7 @@ Draft. Groups 2 and later depend on the team decisions in group 1. Requirement I
 ## 7. Repair
 
 - [ ] 7.1 Implement the change search, repair classification and repair source with fake Extractions; verify tests cover every row of the ADR 3 table and that the source never changes the classification
-- [ ] 7.2 Implement Blind Extractions and Repair Attempts under one shared Repair Limit that is persisted per Receipt; verify tests inspect requests for leaked Rule Results and target values, that a restarted worker never exceeds the Repair Limit, and that failed repair calls count against it (REP-02, REP-11, REP-12)
+- [ ] 7.2 Implement Blind Extractions and Repair Attempts under one shared Repair Limit that is persisted per Receipt; verify tests inspect requests for leaked Rule Results, earlier values and target values, that a restarted worker never exceeds the Repair Limit, that failed repair calls count against it and leave the current result unchanged, that violated rules are named in the order of REP-06, and that no Blind Extraction is made with the Baseline (REP-02, REP-03, REP-06, REP-11, REP-12)
 - [ ] 7.3 Store every attempt; verify a `dev` run reports total exact match, Auto-post Precision, Auto-post Coverage, tokens and cost for four arms: repair off, Repair Attempts only, Blind Extractions only, and both, with precision broken down by repair source
 
 ## 8. Human review

@@ -71,7 +71,7 @@ The Ledger holds two kinds of Ledger Entry. Neither is ever updated or deleted (
 | `receipt_id` | yes | yes, same as the posting it reverses |
 | `total`, `currency` | The Receipt's printed or corrected total (LED-05) | Same as the posting it reverses (INV-5) |
 | `receipt_date` | If any; otherwise Undated (ADR 4) | Same as the posting it reverses |
-| `expense_category` | The Receipt's one Expense Category | Same as the posting it reverses |
+| `expense_category` | The Receipt's one Expense Category, with the version of the category list (LED-05) | Same as the posting it reverses |
 | `posted_at`, actor, interface | `system` or the Reviewer (LED-05) | The Reviewer |
 | `cause` | `automatic_posting`, `confirmation` or `correction` | `correction` (`rejection` only if Open Question 2 allows rejecting a posted Receipt) |
 | `reverses_entry_id` | — | **Required:** the posting it cancels |
@@ -210,7 +210,9 @@ If the Reviewer later restores an earlier value, that is a new Correction with i
 
 No other standalone reversal is allowed. An Agent can never reverse a posting (LED-10, ADR 5). The current policy has no way to remove an `auto_posted` or `posted` Receipt that should not be in the Ledger at all; see Open Question 2.
 
-## Alternatives
+## Alternatives Considered
+
+All alternatives in this section were documented before 2026-12-29. The agent added none.
 
 ### Amendment (ADR 12, Roni's leaning)
 
@@ -250,6 +252,16 @@ The stable entry ID that amendment offers is available here through `receipt_id`
 | **Ledger positions from a PostgreSQL sequence** | Not in commit order, so a reproduced export could change (§3). |
 | **Last write wins for concurrent Corrections** | The second Reviewer's `old_value` would be wrong, and the first Correction's effect would be silently replaced. |
 
+## Switching Conditions
+
+**Approval:** drafted by the agent and approved by Tevel on 2026-12-29. Not a group decision. A condition below is a reason to reconsider the decision. It does not change it: a change needs its own decision and, where behaviour changes, an OpenSpec change.
+
+- **Reversal plus replacement instead of amendment:** reconsider it when a consumer needs an entry ID that stays the same after a Correction, and `receipt_id` with the `replaces_entry_id` chain does not serve it.
+- **One `ledger_head` lock for all Ledger writes:** reconsider it when the M4 throughput test shows that waiting for this lock, and not the model calls, limits posting. A replacement has to keep Ledger positions in commit order, so that exports stay reproducible (LED-14).
+- **Event store:** nothing to switch from yet. It is chosen when the persistence layer is implemented ([Open Questions](#open-questions), item 8).
+
+Whatever is reconsidered, these guarantees stay: Ledger Entries are append-only (INV-4), a reversal cancels its posting with the same amount (INV-5), a Receipt has at most one active posting (INV-7, LED-06), the Receipt Status and the posting are written together or not at all (INV-9, LED-03), and repeated or concurrent Reviewer actions are safe (LED-16).
+
 ## Consequences
 
 ### Positive
@@ -271,12 +283,18 @@ The stable entry ID that amendment offers is available here through `receipt_id`
 
 1. **ADR 12 itself. Decided** (accepted 2026-12-26): reversal plus replacement, not amendment. The item stays in the list so that items 2 to 8 keep their numbers.
 2. **Removing a posted Receipt.** A Reviewer cannot reject an `auto_posted` or `posted` Receipt, so a posting that should not exist at all (not a receipt, a missed Duplicate) cannot be reversed without a replacement. Should a Reviewer be able to reject it (reversal, status `rejected`)?
-3. **Several Corrections in one command** give one reversal and one replacement (§4). Confirm, and confirm that the GUI and CLI send them as one command.
+3. **Several Corrections in one command** give one reversal and one replacement (§4). Confirm, and confirm that the GUI sends them as one command. (The CLI does not offer Corrections: ADR 5, REV-07.)
 4. **Rule Results after a Correction on a posted Receipt.** LED-09 keeps the status even if the new values fail a rule. Should such a Receipt return to the Review Queue?
-5. **Fields outside the posting in exports.** If an export shows the Merchant name, reproducing it at a position (LED-14) needs the Merchant name as of that position: either replay Corrections up to the position, or copy the Merchant name into the posting.
+5. **Fields outside the posting in exports.** If an export shows the Merchant name, reproducing it at a position (LED-14) needs the Merchant name as of that position: either replay Corrections up to the position, or copy the Merchant name into the posting. The Merchant name can appear in the CSV export (LED-15), but a posting does not record it (LED-05).
 6. **Reviewer identity.** [ADR 5](0005-reviewer-authorization.md) (accepted 2026-12-26) gives each Reviewer their own user account and does not use a typed secret. Still open: what identifies the Reviewer on a Correction and a posting?
 7. **Measuring Auto-post Precision. Answered (Proposed in #4):** defined in [verifiability.md §6.2](../verifiability.md#62-exact-metric-definitions-failure-accounting--error-bars) and [glossary.md](../glossary.md#production-replacement-rate). Labelled `Auto-post Precision` is measured strictly against ground-truth labels (with the safety gate in [ADR 7](0007-dataset-split-and-thresholds.md)); production replacements are reported separately as **Production Replacement Rate** for L5 drift monitoring and never conflated with labelled precision.
-8. **Event store (ADR 11).** This ADR assumes PostgreSQL tables, as the Async ADR does.
+8. **Event store (ADR 11).** Not decided. This ADR assumes PostgreSQL tables, as the Async ADR does. That is an assumption of its mechanisms (row locks, the deferred constraint trigger, the `ledger_head` row, database privileges), not an accepted choice of the event store. Tevel's position of 2026-12-29 is to defer the choice until the persistence layer is implemented, with PostgreSQL as a candidate ([ADR 11, open points](0011-asynchronous-receipt-processing.md#open-points)). Another event store has to give the same guarantees (INV-4, INV-7, INV-9, LED-16).
+9. **What `post_to_ledger` does.** Open, for discussion with Roni and the team. [ADR 5](0005-reviewer-authorization.md#decision) says that it runs the Posting Policy only, and LED-02 that it returns a structured error for a Receipt that Needs Review. What it does for a Receipt that is `received` or already posted is not stated. Under both alternatives, it never bypasses the Posting Policy and never confirms a Receipt.
+
+   | Alternative | Implications |
+   | --- | --- |
+   | **A. It never writes.** It reports the outcome: the existing posting, the review reasons, or that the Receipt is still being processed. | No Ledger Entry is caused by an Agent, so LED-05 and the writers in §1 stay as they are. A repeated call changes nothing. The name promises more than the tool does. |
+   | **B. It can cause a posting** when the Posting Policy finds the Receipt eligible. | It matches the name. It needs a new writer in §1 with a guard against the worker, which decides the same `received` Receipt. LED-05 records only the system or a Reviewer as the poster, so the actor of a call by an Agent has to be defined. |
 
 ## References
 
