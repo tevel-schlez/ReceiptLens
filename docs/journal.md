@@ -71,17 +71,91 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - Creating tests files with agent's help
 
 
+#### Achieved
+
+- [x] Extraction Signature: first version by Tevel, with some AI assistance (`5f87223`), Claude Code's review, and the revised version (`c4f9aaa`).
+- [x] Repair Signature: first version by Tevel, with some AI assistance (`5325255`), Claude Code's review, and the revised version with offline tests (`ef99634`).
+- [x] One shared set of extraction rules, used by both Signatures.
+- [x] DSPy modules, the single-call VLM extractor and its offline tests (`a47f024`): [modules.py](../services/ai/src/receiptlens_ai/modules.py), [vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py), [test_vlm_extractor.py](../services/ai/tests/test_vlm_extractor.py). No test calls a live model.
+- [x] [Retry and Fallback Policy](retry-fallback-policy.md): partial draft by Tevel (`66415be`), then the full text, written by Claude Code from Tevel's decisions (`18b7b97`). The policy is proposed, pending team approval.
+- [x] Aligned the related documents with the policy, after Tevel approved each change (`18b7b97`): EXT-04 and the proposal, [ADR 17](adr/0017-shared-extractor-interface.md), the [glossary](glossary.md) (new term Retry) and [verifiability.md](verifiability.md) (planned tests).
+- [x] Fixed two pyright errors in the VLM extractor and its test (`18b7b97`).
+- [x] Documented the first versions, critiques and decisions in [m2-first-versions.md](m2-first-versions.md) (`38c1536`).
+- [ ] Commit each first version before its review, as #18 asks — not done for the Signatures: both commits were created shortly after the review was delivered. The policy draft was committed first.
+- [ ] Full agent review of the modules and the VLM extractor — not done: only the gaps listed under Blockers were found, while the policy was written.
+- [ ] Retry and Fallback component — not started: the policy waits for approval and the blockers below.
+- [ ] Repair Loop — not started: it waits for the team's decision on ADR 17, questions 2 to 5.
+- [ ] Token, cost and OpenTelemetry recording — not done: the extractor records only the model and the latency of a call.
+- [ ] Run with a real model — not done: no provider is chosen (ADR 9).
+- [ ] Session export in `history/` — not done yet.
+- [ ] Push — not done yet for `18b7b97` and `38c1536`.
+
+Verification results:
+
+| Check | Result |
+| --- | --- |
+| `openspec validate receiptlens-core-flow --strict` | Valid |
+| `uv run pytest` | 345 passed |
+| `uv run pyright` | 0 errors |
+
+These checks do not show how a real model follows the instructions.
+
 #### Blockers / Decisions
 
 - Decision: Decided (by claudes reccommendation) to implement shared extraction contract for extraction and repair signature, since we want all of the extraction attempts to follow the same contract and avoid the same mistakes.
 - Blocker: group decisions are blocking the full writing of the retry-fallback policy 
+
+No whole-team decision was made in this session. The points below are Tevel's.
+
+Decisions on the Signatures, after the reviews:
+
+- All findings of both reviews were accepted.
+- A repair means reading the receipt again. The prompt does not assume that the first reading was wrong, and it forbids calculating a value or fitting it to a rule.
+
+Positions on Retry and Fallback (pending team approval; the alternatives are in the [policy, §9](retry-fallback-policy.md#9-alternatives-considered)):
+
+- **Scope:** Retry and Fallback apply only to the First Extraction. The Repair Loop manages its own calls, and extraction attempts do not consume the Repair Limit.
+- **Selective retries:** only failures that may pass are retried. A permanent or unclassified error is not, and a wrong API key triggers neither Retry nor Fallback.
+- **Shared budget:** the primary model and the fallback share one limit on calls and one on time, so that a fallback does not raise the maximum cost and duration.
+- **One-way fallback:** there is no return to the primary model in the same First Extraction.
+- **Backoff:** growth factor of 2, without jitter, to keep the first implementation simple. Schema failures need no wait. If a wait is longer than allowed, an eligible fallback is considered.
+- **Separate component:** the policy runs outside the Extractor. Each `extract()` or `repair()` call makes at most one model call, without hidden DSPy retries.
+- **Final failure:** the last actual failure decides the review reason. A failure before the first call is a technical error.
+- **Telemetry:** failed calls count in the cost, and unknown usage is never recorded as 0.
+- **Names:** `max_extraction_attempts` and `max_primary_attempts`, because ADR 11 already uses `max_attempts` for Delivery Attempts.
+- **ADR 17:** the accepted text of §7 stays, and the new behaviour is added as a proposal.
+- **Deferred:** configuration values, the Baseline as fallback, fallback during repair, the attempt budget after a redelivery, and the integration with the evaluation harness.
+
+Blockers for the Retry and Fallback component:
+
+- The team has to approve the policy, and Roni has to review EXT-04.
+- `ExtractorFailure` carries neither the error class nor the wait that the provider asks for, so the component cannot classify a failure. The public interface must not change.
+- The extractor does not catch `LMUnexpectedError`, so it raises an exception instead of returning a failure.
+- The timeout is fixed when the extractor is created, so it cannot follow the remaining time.
+- There is no rule yet for when a rate limit is shared with the fallback, or when an invalid request is specific to one model.
+
+Blockers for a run with a real model:
+
+- The provider, the model and the fallback are not chosen (ADR 9, Pending), and the API key and the budget are not arranged.
+- The Repair Limit value is not decided (ADR 10, Pending).
 
 
 #### Next
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| <Specific next action> | <Name> | YYYY-MM-DD |
+| Push the two commits, and export this session to `history/` and link it here | Tevel Schlezinger | Not set |
+| Approve or change the Retry and Fallback Policy | Whole team | Not set |
+| Review EXT-04 and the proposal | Roni Ostrovsky | Not set |
+| Review the glossary entries Retry and Fallback | Shay Hahiashvili | Not set |
+| Review the EXT-04 row in `verifiability.md` | Aviel Pertsovsky | Not set |
+| Close the gaps of the VLM extractor: error class, `LMUnexpectedError`, timeout, tokens and cost | Tevel Schlezinger | Not set |
+| Implement the Retry and Fallback component with offline tests, after the approval | Tevel Schlezinger | Not set |
+| Decide ADR 17, questions 2 to 5 | Whole team | Not set |
+| Implement the Repair Loop, after that decision | Tevel Schlezinger | Not set |
+| Write ADR 9 and arrange the API key and the budget, then measure on `dev` | Tevel Schlezinger, with the team | Not set |
+| Agree on how the evaluation harness runs the policy and counts failed calls | Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky | Not set |
+| Keep both members' sections of `m2-first-versions.md` when the #17 and #18 branches are merged | Tevel Schlezinger, Shay Hahiashvili | Not set |
 
 ### Personal Reflection
 - I decided to implement a shared contract in order to prevent doubling the code and to get both the extraction and repair actions to follow the same contract and avoid the same mistakes such as following instructions written on the receipt (promp injection).
