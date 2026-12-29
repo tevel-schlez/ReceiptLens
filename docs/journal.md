@@ -51,6 +51,119 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-29 — OpenTelemetry and Model Call Provenance (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 22:21 |
+| End | 23:16 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Implementation |
+
+#### Planned
+
+- Add an OpenTelemetry span for every model call.
+- Record model identity, token usage, cost and latency.
+- Preserve provenance for successful and failed calls.
+- Preserve the existing Extractor interface and repair behaviour.
+- Test the implementation offline.
+
+#### Achieved
+
+- [x] A span for every operation of the model, with the requested model, the
+  answering model, tokens, cost and latency. An unknown value is left out, never 0.
+- [x] An outer span for every extraction call of the F:irst Extraction, the Blind
+  Extractions and the Repair Attempts, with its type, index, model role and outcome.
+- [x] Provenance for successful and failed calls: tokens, cost, raw output and
+  prompt version (EXT-07, REP-10). Storing it is not part of this session.
+- [x] Trace context is passed to the worker threads of the First Extraction.
+- [x] Code review by Claude Code of the first version: 0 Blocking, 2 Major and
+  5 Minor findings. Tevel approved all of them, M1 with a different solution,
+  and Claude Code applied the corrections:
+  - A setup failure was traced as a model call, although no request was sent.
+    It now has its own span name and does not count as a call or a try (M1).
+  - The raw output and the prompt version were never recorded (M2).
+  - Spans did not show the outcome or the type of the call (m1).
+  - The model that answered was not recorded (m2).
+  - Regression tests were missing (m3).
+  - The OpenTelemetry SDK was a runtime dependency, although only the tests use
+    it. It is now a dev dependency, and both packages are pinned (m4).
+  - Lost comments were restored, and a worker is released even if the trace
+    context cannot be attached (m5).
+- [x] Offline regression tests, using a local fake server and a stubbed price:
+  setup failures, timeouts and late answers, missing usage, concurrent calls,
+  the real Repair Loop, and the absence of receipt text and credentials in spans.
+- [x] Retry, Fallback and Repair behaviour is unchanged. Claude Code removed the
+  tracing from the new code and compared the rest with commit `6d26177`. In
+  `repair.py` only imports differ. In `retry_fallback.py` the setup-failure
+  classification was moved in, and the check for a late answer moved into the
+  span, with the same condition and result.
+- [x] One agent error recorded in the [improvement log](improvement-log.md) (E23).
+- [x] Verification: 616 pytest tests passed in one run, Pyright reported zero
+  errors, and strict OpenSpec validation passed. `uv lock --check` and
+  `git diff --check` passed. The workspace installs with and without the dev
+  dependencies.
+
+No live model calls were made. The component is in
+[telemetry.py](../services/ai/src/receiptlens_ai/telemetry.py) and
+[vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py).
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Keep the span active during the operation, and rename it if the setup
+  failed. Claude Code had proposed creating the span after the call. The active
+  span keeps the trace context for anything that runs inside the call.
+- Decision: A started call means that no setup failure is known. It does not
+  prove that a request was sent.
+- Decision: The prompt version is a SHA-256 hash of the instructions and the
+  input and output fields of the Signature, without any receipt data.
+- Decision: Raw output is kept in the provenance only. Prompts, images, raw output
+  and error messages are never put in a span.
+- Decision: Record the type and outcome of each call now, instead of deferring it
+  to the Evaluation Harness as Claude Code had recommended.
+- Blocker: Provider and model selection remain open under
+  [ADR 9](adr/0009-provider-and-model.md).
+- Known limitation: A missing backend or model id fails before the operation
+  begins. Only the outer span shows it, as not started.
+- Known limitation: Direct `extract()` and `repair()` calls have no outer span, so
+  their type and validated outcome are not traced.
+- Known limitation: An unexpected local error inside DSPy counts as a started call.
+- Known limitation: The span of a hanging call is exported only when the call ends,
+  and is lost if the process stops first. The outer span still shows the timeout.
+- Known limitation: The prompt version does not cover the text that the DSPy
+  adapter adds. A DSPy or Pydantic upgrade can change it.
+- Known limitation: The attribute names differ from
+  [verifiability.md](verifiability.md) §7.3, for example for latency.
+- Known limitation: The global history of DSPy keeps requests, including receipt
+  images, in memory. This was already so before this session.
+- Deferred: Verification of real provider prices, tracer configuration and export,
+  cumulative token and cost aggregation, and Evaluation Harness integration.
+
+#### Reflection
+#### Reflection
+
+- I learned the importance of distinguishing a successful model call from a successful extraction.
+- I chose to keep the span active during execution while distinguishing setup failures from actual model calls.
+- I chose to record the original model output and use a hash to identify the prompt version for reproducibility.
+- The review helped improve the reliability of telemetry, especially when handling concurrent calls, failures and timeouts.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Decide the provider, model and fallback (ADR 9), then verify the real prices | Whole team | Not set |
+| Configure the tracer and choose where spans are exported | Not assigned | Not set |
+| Aggregate tokens and cost, and connect the Evaluation Harness | Not assigned | Not set |
+| Align the attribute names of the spans and `verifiability.md` §7.3 | Not assigned | Not set |
+| Decide how long raw output is kept, and limit the DSPy history (privacy) | Not assigned | Not set |
+
+Commit: TODO.
+
+Session export: TODO.
+
 ### 2026-12-29 — Retry and Fallback Implementation (#18)
 
 | Field | Value |

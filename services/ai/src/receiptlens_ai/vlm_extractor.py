@@ -10,13 +10,14 @@ import dspy
 from dspy.utils.exceptions import (
     AdapterParseError,
     LMConfigurationError,
-    LMLockTimeoutError,
     LMProviderError,
     LMTimeoutError,
     LMTransportError,
     LMUnexpectedError,
-    LMUnsupportedFeatureError,
 )
+from opentelemetry import context as otel_context
+from opentelemetry import trace
+from opentelemetry.trace import Span, SpanKind, StatusCode
 
 from receiptlens_ai.modules import ExtractionModule, RepairModule
 from receiptlens_ai.retry_fallback import (
@@ -30,7 +31,18 @@ from receiptlens_ai.retry_fallback import (
     WorkerLimit,
     classify_failure,
     get_retry_after,
+    is_setup_failure,
     run_first_extraction,
+)
+from receiptlens_ai.signatures import ExtractionSignature, RepairSignature, signature_version
+from receiptlens_ai.telemetry import (
+    MODEL_CALL_SPAN,
+    SETUP_FAILED_SPAN,
+    read_model_usage,
+    read_raw_output,
+    read_response_model,
+    record_call_metadata,
+    record_usage_attributes,
 )
 from receiptlens_core.extraction import (
     Extracted,
@@ -44,6 +56,8 @@ from receiptlens_core.extraction import (
     validate_raw,
 )
 
+_TRACER = trace.get_tracer(__name__)
+
 # One limit for the whole process, shared by all First Extractions.
 _WORKERS = WorkerLimit()
 
@@ -54,11 +68,14 @@ def configure_worker_limit(limit: int) -> None:
 
 
 class _GatedLM(dspy.LM):
-    """Passes the start gate immediately before DSPy runs the model call.
+    """Passes the start gate immediately before DSPy runs the model call, and traces the operation.
 
     This is the last public hook. DSPy still resolves the credentials, builds the request and
     connects after it. So a call that starts just before its deadline can reach the network just
     after it, and is counted.
+
+    For the same reason, a span named `receiptlens.model.call` with `receiptlens.call.started` means
+    that DSPy ran the call and no setup failure is known. It does not prove that a request was sent.
     """
 
     gate: StartGate | None = None
@@ -66,7 +83,57 @@ class _GatedLM(dspy.LM):
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
         if self.gate is not None:
             self.gate.start()
-        return super().__call__(*args, **kwargs)
+
+        start = perf_counter()
+        with _TRACER.start_as_current_span(
+            MODEL_CALL_SPAN,
+            kind=SpanKind.INTERNAL,
+            record_exception=False,  # the message can contain receipt text
+            set_status_on_exception=False,
+        ) as span:
+            span.set_attribute("gen_ai.request.model", self.model)
+            try:
+                result = super().__call__(*args, **kwargs)
+            except BaseException as error:
+                self._record_failure(span, error, start)
+                raise
+            span.set_attribute("receiptlens.model.outcome", "ok")
+            self._record_call(span, start)
+            return result
+
+    def _record_failure(self, span: Span, error: BaseException, start: float) -> None:
+        span.set_status(StatusCode.ERROR)
+        span.set_attribute("error.type", type(error).__name__)
+
+        # The gate has been passed here, as for every call that reaches DSPy.
+        if isinstance(error, Exception) and is_setup_failure(error, call_started=True):
+            span.update_name(SETUP_FAILED_SPAN)
+            span.set_attribute("receiptlens.call.started", False)
+            span.set_attribute("receiptlens.model.outcome", "setup_failed")
+            record_call_metadata(span, counted=False)
+            return
+
+        timed_out = isinstance(error, LMTimeoutError) or _is_timeout(error)
+        span.set_attribute("receiptlens.model.outcome", "timeout" if timed_out else "error")
+        self._record_call(span, start)
+
+    def _record_call(self, span: Span, start: float) -> None:
+        span.set_attribute("receiptlens.call.started", True)
+        record_call_metadata(span, counted=True)
+
+        entry = _last_entry(self)
+        record_usage_attributes(span, read_model_usage(entry))
+        response_model = read_response_model(entry, self.model)
+        if response_model is not None:
+            span.set_attribute("gen_ai.response.model", response_model)
+
+        span.set_attribute("receiptlens.model.latency_seconds", perf_counter() - start)
+
+
+def _last_entry(lm: dspy.BaseLM) -> dict[str, object]:
+    """The history of the only call of this LM copy, or nothing if no response arrived."""
+    history = cast(list[dict[str, object]], lm.history)
+    return history[-1] if history else {}
 
 
 def _is_timeout(error: BaseException) -> bool:
@@ -108,6 +175,8 @@ class VLMExtractor:
         self._adapter = dspy.JSONAdapter()
         self._extraction_module = ExtractionModule()
         self._repair_module = RepairModule()
+        self._extraction_prompt_version = signature_version(ExtractionSignature)
+        self._repair_prompt_version = signature_version(RepairSignature)
 
     @property
     def descriptor(self) -> ExtractorDescriptor:
@@ -116,6 +185,12 @@ class VLMExtractor:
     @property
     def model(self) -> str:
         return self._model
+
+    def prompt_version(self, request: ExtractionRequest | RepairRequest) -> str:
+        """The version of the prompt for this kind of request. It does not depend on its contents."""
+        if isinstance(request, RepairRequest):
+            return self._repair_prompt_version
+        return self._extraction_prompt_version
 
     def extract(self, request: ExtractionRequest) -> ExtractorOutput:
         result = self.extract_once(request)
@@ -169,17 +244,17 @@ class VLMExtractor:
                     )
 
         except LMTimeoutError as error:
-            return self._failure("timeout", error, start)
+            return self._failure("timeout", error, start, lm, request)
 
         except AdapterParseError as error:
-            return self._failure("schema_invalid", error, start)
+            return self._failure("schema_invalid", error, start, lm, request)
 
         except LMTransportError as error:
             kind = "timeout" if _is_timeout(error) else "error"
-            return self._failure(kind, error, start)
+            return self._failure(kind, error, start, lm, request)
 
         except (LMProviderError, LMUnexpectedError) as error:
-            return self._failure("error", error, start)
+            return self._failure("error", error, start, lm, request)
 
         # DSPy completes the JSON of a cut-off answer, so a shortened value would look valid (EXT-04).
         finish_reason = cast(str, lm.history[-1]["response"].finish_reason)
@@ -188,6 +263,8 @@ class VLMExtractor:
                 "schema_invalid",
                 ValueError(f"incomplete model answer, finish reason: {finish_reason}"),
                 start,
+                lm,
+                request,
             )
 
         try:
@@ -196,18 +273,31 @@ class VLMExtractor:
                 self.descriptor,
             )
         except ValueError as error:
-            return self._failure("schema_invalid", error, start)
+            return self._failure("schema_invalid", error, start, lm, request)
 
         return Extracted(
             raw=raw,
-            provenance=self._provenance(start),
+            provenance=self._provenance(start, lm, request),
         )
 
-    def _provenance(self, start: float) -> Provenance:
+    def _provenance(
+        self,
+        start: float,
+        lm: dspy.BaseLM,
+        request: ExtractionRequest | RepairRequest,
+    ) -> Provenance:
+        entry = _last_entry(lm)
+        usage = read_model_usage(entry)
+
         return Provenance(
             extractor_id=self.descriptor.extractor_id,
             version=self.descriptor.version,
             model=self._model,
+            prompt_version=self.prompt_version(request),
+            raw_output=read_raw_output(entry),
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+            cost_usd=usage.cost_usd,
             latency_seconds=perf_counter() - start,
         )
 
@@ -216,12 +306,14 @@ class VLMExtractor:
         kind: Literal["error", "timeout", "schema_invalid"],
         error: Exception,
         start: float,
+        lm: dspy.BaseLM,
+        request: ExtractionRequest | RepairRequest,
     ) -> FailedCall:
         return FailedCall(
             failure=ExtractorFailure(
                 kind=kind,
                 detail=str(error),
-                provenance=self._provenance(start),
+                provenance=self._provenance(start, lm, request),
             ),
             policy=classify_failure(error, kind=kind),
             retry_after=get_retry_after(error),
@@ -232,16 +324,6 @@ def _has_no_model_id(model: str) -> bool:
     """A provider prefix without a model id, such as `openai/`. DSPy rejects it with a ValueError."""
     _, separator, model_id = model.partition("/")
     return bool(separator) and not model_id
-
-
-def _is_setup_failure(error: Exception, gate: StartGate) -> bool:
-    """Whether the error proves that no model call was made."""
-    if isinstance(error, (LMConfigurationError, LMLockTimeoutError)):
-        return True
-    if isinstance(error, LMUnsupportedFeatureError):
-        return error.status is None  # with a status, a provider may have answered
-    # DSPy reports a model without an installed backend as an ImportError.
-    return isinstance(error, ImportError) and not gate.started
 
 
 def extract_with_deadline(
@@ -258,18 +340,26 @@ def extract_with_deadline(
     gate = StartGate(deadline=start + timeout_seconds)
     future: Future[SingleCallResult] = Future()
 
+    parent_context = otel_context.get_current()  # a new thread starts without one
+
     def execute() -> None:
+        token = None
         try:
+            token = otel_context.attach(parent_context)
             future.set_result(extractor.extract_once(request, gate))
         except BaseException as error:
-            if isinstance(error, Exception) and _is_setup_failure(error, gate):
+            if isinstance(error, Exception) and is_setup_failure(error, call_started=gate.started):
                 not_started = CallNotStarted(f"Model call setup failed: {error}")
                 not_started.__cause__ = error
                 future.set_exception(not_started)
             else:
                 future.set_exception(error)
         finally:
-            _WORKERS.release()
+            try:
+                if token is not None:
+                    otel_context.detach(token)
+            finally:
+                _WORKERS.release()
 
     if not _WORKERS.acquire(timeout_seconds):
         raise CallNotStarted("No worker became available before the deadline")
@@ -288,12 +378,12 @@ def extract_with_deadline(
     if not future.done():
         if gate.expire():
             raise CallNotStarted("Deadline expired before the model call started")
-        return _deadline_failure(extractor, start)
+        return _deadline_failure(extractor, request, start)
 
     return future.result()
 
 
-def _deadline_failure(extractor: VLMExtractor, start: float) -> FailedCall:
+def _deadline_failure(extractor: VLMExtractor, request: ExtractionRequest, start: float) -> FailedCall:
     return FailedCall(
         failure=ExtractorFailure(
             kind="timeout",
@@ -302,6 +392,7 @@ def _deadline_failure(extractor: VLMExtractor, start: float) -> FailedCall:
                 extractor_id=extractor.descriptor.extractor_id,
                 version=extractor.descriptor.version,
                 model=extractor.model,
+                prompt_version=extractor.prompt_version(request),
                 latency_seconds=perf_counter() - start,
             ),
         ),

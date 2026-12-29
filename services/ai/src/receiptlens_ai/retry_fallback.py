@@ -13,15 +13,19 @@ from dspy.utils.exceptions import (
     ContextWindowExceededError,
     LMAuthError,
     LMBillingError,
+    LMConfigurationError,
     LMInvalidRequestError,
+    LMLockTimeoutError,
     LMRateLimitError,
     LMServerError,
     LMTimeoutError,
     LMTransportError,
+    LMUnsupportedFeatureError,
     LMUnsupportedModelError,
 )
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from receiptlens_ai.telemetry import CallMetadata, extraction_span
 from receiptlens_core.extraction import (
     Extracted,
     ExtractionRequest,
@@ -32,6 +36,21 @@ from receiptlens_core.extraction import (
 
 class CallNotStarted(RuntimeError):
     """No model call was made. The cause, if any, is the setup failure that prevented it."""
+
+
+def is_setup_failure(error: Exception, *, call_started: bool) -> bool:
+    """Whether the error proves that no model call was made."""
+    if isinstance(error, (LMConfigurationError, LMLockTimeoutError)):
+        return True
+    if isinstance(error, LMUnsupportedFeatureError):
+        return error.status is None  # with a status, a provider may have answered
+    # DSPy reports a model without an installed backend as an ImportError.
+    return isinstance(error, ImportError) and not call_started
+
+
+def call_not_started(error: Exception) -> bool:
+    """The same, for a caller that does not know how far the call got."""
+    return isinstance(error, CallNotStarted) or is_setup_failure(error, call_started=True)
 
 
 class StartGate:
@@ -342,23 +361,29 @@ def run_first_extraction(
         call_start = clock()
 
         try:
-            result = call(model, request, timeout)
+            with extraction_span(
+                CallMetadata("first_extraction", len(records) + 1, role),
+                not_started=call_not_started,
+            ) as record_outcome:
+                result = call(model, request, timeout)
+
+                # Never use a late answer. A late failure keeps its own classification.
+                if isinstance(result, Extracted) and clock() - call_start > timeout:
+                    result = FailedCall(
+                        failure=ExtractorFailure(
+                            kind="timeout",
+                            detail="Model call exceeded its time limit",
+                            provenance=result.provenance,
+                        ),
+                        policy=FailurePolicy(True, True, True),
+                    )
+
+                record_outcome(result.failure if isinstance(result, FailedCall) else result)
         except CallNotStarted as error:
             if last_failure is None:
                 raise
             not_started = error
             break
-
-        # Never use a late answer. A late failure keeps its own classification.
-        if isinstance(result, Extracted) and clock() - call_start > timeout:
-            result = FailedCall(
-                failure=ExtractorFailure(
-                    kind="timeout",
-                    detail="Model call exceeded its time limit",
-                    provenance=result.provenance,
-                ),
-                policy=FailurePolicy(True, True, True),
-            )
 
         records.append(
             ExtractionTry(

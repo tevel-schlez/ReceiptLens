@@ -32,6 +32,8 @@ from receiptlens_core.extraction import (
     complete,
 )
 
+from receiptlens_ai.retry_fallback import call_not_started
+from receiptlens_ai.telemetry import CallMetadata, extraction_span
 from receiptlens_ai.vlm_extractor import VLMExtractor
 
 
@@ -135,7 +137,12 @@ def run_repair_attempt(
     if not repair_limit.consume():
         return None
 
-    output = extractor.repair(repair_request)
+    with extraction_span(
+        CallMetadata("repair_attempt", repair_limit.used),
+        not_started=call_not_started,
+    ) as record_outcome:
+        output = extractor.repair(repair_request)
+        record_outcome(output)
 
     validated = (
         validate_extraction(
@@ -169,7 +176,12 @@ def run_blind_extraction(
     if not repair_limit.consume():
         return None
 
-    output = extractor.extract(request)
+    with extraction_span(
+        CallMetadata("blind_extraction", repair_limit.used),
+        not_started=call_not_started,
+    ) as record_outcome:
+        output = extractor.extract(request)
+        record_outcome(output)
 
     validated = (
         validate_extraction(

@@ -33,6 +33,17 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E23 — A review recommendation that could record an unconfirmed model
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: In its review of the telemetry code, the agent recommended recording the answering model from the `response_model` value in the DSPy history. It did not say that DSPy's OpenAI and Anthropic code fills in the requested model when the provider names none. Applied as written, the recommendation would have recorded a guess as the provider's answer.
+- **Class**: `context` — the agent had tested only a response that names its model, and had not read how DSPy fills the value.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 on OpenTelemetry and Model Call Provenance (#18), finding m2. The defect was never in the code.
+- **How it was found**: the agent read the DSPy provider code before applying the correction.
+- **What we did about it**: a name equal to the requested one is recorded only if the provider's own data contains it. Otherwise the attribute is left out.
+- **Did it work?**: yes. Tests cover a dated name, the same name and a missing name. Lesson: before recording a value from a library as a fact, check what the library puts there when the source gives nothing.
+
 ### E22 — A worker could be released twice
 
 - **Date**: 2026-12-29
