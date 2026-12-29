@@ -58,7 +58,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-29 |
 | Start | 18:04 |
-| End | 18:26 |
+| End | 18:55 |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | PR review and individual work session, with Claude Code |
 
@@ -90,6 +90,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 #### Blockers / Decisions
 
+- Decision (group, confirmed by Shay): the update of [ADR 16](adr/0016-technology-stack.md) is approved. The CLI will be in Python in `services/cli/`, and the web front end in Next.js in `apps/web/`. The event store and the object store stay open.
 - Decision (Shay, on Tevel's follow-up in ADR 4): the caller passes the original upload date as `today`, also when the checks run again after a Correction. Our code already takes the date from the caller.
 - Not known yet: how a real model follows the prompt, its cost and latency, and whether a real provider accepts the schema.
 - Not possible yet: the Auto-post figures for the VLM. They need the categorizer and the Repair Loop.

@@ -23,7 +23,7 @@ This directory holds the team's Architecture Decision Records. Each ADR has its 
 | **ADR 13** | [Re-processing old Receipts when the model changes](0013-reprocessing.md) | Pending | Aviel Pertsovsky | No decision yet. The file holds the question and the starting suggestion. |
 | **ADR 14** | [Image retention and third-party API privacy](0014-image-retention-and-privacy.md) | Pending | Roni Ostrovsky | No decision yet. The file holds the question and the starting suggestion. |
 | **ADR 15** | [Same receipt photographed twice](0015-duplicate-receipts.md) | Pending | Roni Ostrovsky | No decision yet. The file holds the question and the starting suggestion. |
-| **ADR 16** | [Stack for the Core and the AI Component](0016-technology-stack.md) | **Accepted** (2026-12-26) | Shay Hahiashvili | uv workspace with `services/core/` (deterministic) and `services/ai/` (DSPy); the web front end, the event store and the object store are still open |
+| **ADR 16** | [Technology stack](0016-technology-stack.md) | **Accepted** (2026-12-26, extended 2026-12-29) | Shay Hahiashvili | uv workspace with `services/core/` (deterministic) and `services/ai/` (DSPy); the CLI in Python in `services/cli/`; the web front end in Next.js in `apps/web/`. The event store and the object store are still open |
 | **ADR 17** | [Shared Extractor Interface](0017-shared-extractor-interface.md) | **Accepted** (2026-12-26) | Tevel Schlezinger | Shared `Extractor` and `RepairCapableExtractor` interface for VLM and `Baseline`. The provider and model are a separate decision, `ADR 9` |
 
 An Accepted ADR can still have open questions. They are listed in its file.
