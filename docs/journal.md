@@ -52,6 +52,39 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-30 — Preparation of the human labelling (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 21:42 |
+| End | 21:56 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Individual work session |
+
+#### Planned
+
+- Find out whether labelling material exists on another branch, and otherwise prepare it for Tevel and Roni.
+- Limits: no receipt is labelled or opened, and no sealed data is read.
+
+#### Achieved
+
+- [x] Searched all branches and PRs: there was no labelling material.
+- [x] Prepared a shared list of the 100 `dev_validation` receipts, one empty CSV file per labeller, and instructions. They are in commit `e5eb6f5` on the local branch `20-m2-human-labelling-setup`, which is not pushed.
+- [ ] Labelling — not started: Roni's draft rubric has to be committed first.
+
+#### Blockers / Decisions
+
+- Proposed, not decided: a pilot of 50 receipts with κ on the first 30 as well, the whole `dev_validation` split as the sample, and a grade from 0 to 2.
+- Blocker: the Review Decision needs the extracted Fields of a live run.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Push the branch, so that Roni can review the material | Tevel Schlezinger | 2026-12-30 |
+| Draft the rubric and settle the open points | Roni Ostrovsky, with Tevel Schlezinger | Before round 1 |
+
 ### 2026-12-30 — Evaluation Contract Freeze (`m2-contract`) & PR #23 Approvals (#19)
 
 | Field | Value |
