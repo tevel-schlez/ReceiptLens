@@ -1,0 +1,29 @@
+{
+  "description": "Receipts that Tevel and Roni label independently (ADR 8, verifiability.md 6.4, claim C-06). A receipt ID is <split>/<index>, as in eval/harness.py.",
+  "status": "proposed",
+  "source_manifest": "data/manifests/cord_v2_splits.json",
+  "seed": 202701,
+  "source_split": "dev_validation",
+  "sampling": "random.Random(202701).sample(dev_validation_indices, 100): the whole split in a random order. Items 1-50 are round_1, items 51-100 are round_2.",
+  "round_1": [
+    13, 82, 60, 15, 95, 81, 41, 30, 21, 24,
+    33, 6, 43, 76, 19, 69, 98, 61, 99, 42,
+    74, 57, 62, 89, 53, 14, 78, 66, 80, 32,
+    5, 72, 18, 88, 64, 97, 46, 12, 9, 1,
+    86, 56, 58, 0, 39, 85, 84, 29, 8, 70
+  ],
+  "round_2": [
+    49, 25, 45, 26, 38, 20, 31, 23, 37, 22,
+    75, 91, 93, 73, 28, 47, 50, 17, 40, 77,
+    92, 96, 36, 83, 44, 4, 27, 87, 71, 51,
+    10, 48, 3, 65, 52, 35, 67, 2, 63, 54,
+    79, 11, 34, 90, 55, 59, 7, 94, 68, 16
+  ],
+  "rubric_draft_split": "dev_train",
+  "rubric_draft_sampling": "sorted(random.Random(202701).sample(optimizer_slice_indices, 20)), from eval/optimizer_slice.json. For drafting the rubric only, never labelled for agreement.",
+  "rubric_draft": [
+    27, 91, 108, 142, 182, 204, 264, 274, 357, 363,
+    367, 480, 487, 519, 590, 645, 646, 680, 694, 766
+  ],
+  "extraction_run": null
+}
