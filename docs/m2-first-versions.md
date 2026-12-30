@@ -75,7 +75,7 @@ All times are on 2026-12-29 (+02:00).
 
 **Policy:** the partial draft was committed before Claude Code worked on it.
 
-**Session log:** [VLM-extractor-signitures-modules-tevel.md](../history/VLM-extractor-signitures-modules-tevel.md) covers the work on the policy from 16:48. The two Signature reviews and the first report on the policy (14:56:13) were given in an earlier session, from 13:06 to 15:38, which is not exported to `history/` yet.
+**Session log:** [VLM-extractor-signitures-modules-tevel.md](../history/VLM-extractor-signitures-modules-tevel.md) covers the work on the policy from 16:48. The two Signature reviews were given in an earlier session, from 13:06 to 15:38. Its part up to 13:52, with both reviews, is in [2026-12-29-tevel-signature-critiques.md](../history/2026-12-29-tevel-signature-critiques.md). The later part, with the first report on the policy (14:56:13), is not exported.
 
 ### Extraction Signature
 
