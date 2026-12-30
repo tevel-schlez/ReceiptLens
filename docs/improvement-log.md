@@ -33,6 +33,26 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E34 — "The terms do not say" was written for a page that was not read
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: A draft of ADR 9 said that Google gives no retention period for the Gemini API. The agent had read the terms, but not the separate page on abuse monitoring. That page says 55 days.
+- **Class**: `context` — the agent had not read the page that holds the answer, and wrote its absence as a fact.
+- **Evidence**: [ADR 9](adr/0009-provider-and-model.md#gemini-as-a-zero-cost-option). The wrong draft was never committed. The [journal](journal.md) entry of 2026-12-30 names it.
+- **What we did about it**: the agent read the page, corrected the period and added the source.
+- **Did it work?**: yes for this statement. Lesson: "not stated" needs the list of pages that were checked.
+
+### E33 — The Repair Limit sweep was called equal to real runs, on tests that could not show it
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent wrote that the sweep from one run gives the same figures as a separate run at every limit. Its tests had only one trigger per Receipt, so the order of several triggers was never tested. The fake server also repeats its answers, which a live model may not do. Tevel asked for a check of the method before the commit, and the agent then found both.
+- **Class**: `bug` — a gap in a test, as in E31. The text also claimed more than the test could show.
+- **Evidence**: `test_the_sweep_equals_a_separate_run_that_gets_the_same_answers` in [test_experiment.py](../eval/test_experiment.py). The first version was never committed.
+- **What we did about it**: added Receipts with several triggers and random answers, compared every value and not only the sums, and wrote in [ADR 10](adr/0010-repair-limit.md) what the sweep cannot show.
+- **Did it work?**: yes. The code was right and did not change: all six cases pass. How much a live model varies is still not measured.
+
 ### E32 — A check script reported old failures as new
 
 - **Date**: 2026-12-30

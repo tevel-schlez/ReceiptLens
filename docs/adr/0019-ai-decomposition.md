@@ -1,4 +1,6 @@
-# ADR 18: Decomposition of the AI Component
+# ADR 19: Decomposition of the AI Component
+
+*This was ADR 18 until 2026-12-30. The frozen evaluation contract on `19-m2-contract-freeze` links to another ADR 18, the threshold derivation, so this one got the next free number.*
 
 | Field | Value |
 | --- | --- |
