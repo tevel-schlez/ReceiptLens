@@ -209,7 +209,7 @@ class LLMCategorizer:
         timeout_seconds: float,
         initial_backoff_seconds: float,
         max_backoff_seconds: float,
-        temperature: float = 0.0,  # `conditions.temperature` in eval/contract.yaml
+        temperature: float | None = 0.0,  # `conditions.temperature` in eval/contract.yaml; None: the provider's default
     ) -> None:
         recorded = require_recorded(model)
         if max_tries < 1:

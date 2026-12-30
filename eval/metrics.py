@@ -58,7 +58,7 @@ def decision_records(
     `categories` and `repairs` have one entry per output, which is None for a Receipt without a category or a repair.
     An extractor that reads Line Items needs both: a guess could make a Receipt eligible. Without Line Items, as with the
     Baseline, no Receipt is eligible whatever they are (POL-04), so `other` and no repair are assumed.
-    `more_metrics` passes the saved repairs. shortcut: no run saves categories yet; add that with the categorizer.
+    `more_metrics` passes the saved ones.
     """
     if FieldName.LINE_ITEMS in descriptor.declared_fields and (categories is None or repairs is None):
         return None
@@ -146,8 +146,8 @@ def auto_post(
     }
 
 
-def saved_repairs(run_folder: Path) -> list[Repair | None] | None:
-    """The repair of every Receipt, in the order of predictions.jsonl, or None when the run saved no audit file.
+def saved_audit(run_folder: Path) -> list[dict[str, Any]] | None:
+    """The audit record of every Receipt, in the order of predictions.jsonl, or None when the run saved no audit file.
 
     The audit file is audit.jsonl in the run folder. It must describe the same Receipts, so another run's file is refused.
     """
@@ -162,6 +162,14 @@ def saved_repairs(run_folder: Path) -> list[Repair | None] | None:
     predictions = read(run_folder / "predictions.jsonl")
     if [a["image_sha256"] for a in audits] != [p["input"]["image_sha256"] for p in predictions]:
         raise ValueError(f"{path} does not describe the Receipts of this run")
+    return audits
+
+
+def saved_repairs(run_folder: Path) -> list[Repair | None] | None:
+    """The repair of every Receipt, or None when the run saved no audit file."""
+    audits = saved_audit(run_folder)
+    if audits is None:
+        return None
     return [
         Repair(RepairClassification(audit["repair_classification"]), RepairSource(audit["repair_source"]))
         if audit["repair_classification"] else None
@@ -169,13 +177,25 @@ def saved_repairs(run_folder: Path) -> list[Repair | None] | None:
     ]
 
 
+def saved_categories(run_folder: Path) -> list[ExpenseCategory | None] | None:
+    """The Expense Category of every Receipt, or None when the run had no categorizer or saved no audit file.
+
+    The entry of a Receipt without a valid category, or whose Extraction failed, is None (CAT-05).
+    """
+    audits = saved_audit(run_folder)
+    if audits is None or any(audit["configuration"].get("categorization") is None for audit in audits):
+        return None
+    found = [audit["categorization"] and audit["categorization"]["expense_category"] for audit in audits]
+    return [ExpenseCategory(category) if category else None for category in found]
+
+
 def more_metrics(
     run_folder: Path, raw_dir: Path, categories: Sequence[ExpenseCategory | None] | None = None
 ) -> dict[str, Any]:
     """The metrics of a saved run. They need only its files and the labels.
 
-    `categories` has the assigned Expense Category of every Receipt. Without it, an extractor that reads Line Items has no
-    Auto-post figures.
+    `categories` replaces the Expense Categories that the run saved. Without either, an extractor that reads Line Items has
+    no Auto-post figures.
     """
     record = json.loads((run_folder / "run.json").read_text(encoding="utf-8"))
     with (run_folder / "scores.jsonl").open(encoding="utf-8") as lines:
@@ -186,7 +206,7 @@ def more_metrics(
         list(outputs.values()),
         ExtractorDescriptor.model_validate(record["extractor"]),
         ran_on,
-        categories,
+        saved_categories(run_folder) if categories is None else categories,
         saved_repairs(run_folder),
     )
     in_order = [outcomes[receipt] for receipt in outputs]

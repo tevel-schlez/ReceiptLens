@@ -2,7 +2,7 @@
 
 ReceiptLens turns receipt photos into an auditable expense ledger. It uses AI to extract receipt details, checks the totals, and sends every Receipt it cannot post automatically to human review.
 
-> **Project status: Milestone 2 (in progress).** The requirements, domain model, ADRs, dataset split and draft evaluation contract are written. The deterministic core, the Extractor interface, the Tesseract + regex Baseline and the evaluation harness work. The VLM extractor and the Repair Loop are in [services/ai/](services/ai/), and they have only been tested with fake models so far. This repository does not have the categorizer, the API, the worker, the Ledger or the GUI yet, so `build/compose.yaml` has no services. The instructions below cover what you can run today and how the team works.
+> **Project status: Milestone 2 (in progress).** The requirements, domain model, ADRs, dataset split and draft evaluation contract are written. The deterministic core, the Extractor interface, the Tesseract + regex Baseline and the evaluation harness work. The VLM extractor, the Repair Loop and the categorizer are in [services/ai/](services/ai/), and they have only been tested with fake models so far. This repository does not have the API, the worker, the Ledger or the GUI yet, so `build/compose.yaml` has no services. The instructions below cover what you can run today and how the team works.
 
 Terms in **bold** or in `Code` style follow the team glossary, [docs/glossary.md](docs/glossary.md).
 
@@ -198,7 +198,7 @@ The harness runs one extractor and saves every output, the settings and the metr
 uv run python eval/metrics.py --split dev_validation --extractor baseline.extractor --out eval/runs/<name>
 ```
 
-**Limitation:** the command does not report the Auto-post figures yet for an extractor that reads Line Items. They need the Expense Category of every Receipt, so they wait for the categorizer. The repair of every Receipt is read from the audit file of the run ([guide](eval/README.md#run-it)).
+For an extractor that reads Line Items, the Auto-post figures need the repair and the Expense Category of every Receipt. Both are read from the audit file of the run ([guide](eval/README.md#run-it)). Without them, the command does not report these figures.
 
 The Baseline is the only extractor so far. Its results are already in [eval/runs/](eval/runs/), and the [Baseline README](eval/baseline/README.md) explains them.
 
