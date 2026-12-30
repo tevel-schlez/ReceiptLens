@@ -37,7 +37,7 @@ from receiptlens_ai.retry_fallback import (
     is_setup_failure,
     run_first_extraction,
 )
-from receiptlens_ai.signatures import ExtractionSignature, RepairSignature, signature_version
+from receiptlens_ai.signatures import RepairSignature, signature_version
 from receiptlens_ai.telemetry import (
     MODEL_CALL_SPAN,
     SETUP_FAILED_SPAN,
@@ -60,6 +60,16 @@ from receiptlens_core.extraction import (
 )
 
 _TRACER = trace.get_tracer(__name__)
+
+
+class ModelProvenance(Provenance):
+    """Adds the model that the provider says answered, or None if it named none.
+
+    A saved output has only the fields of `Provenance`, so the audit file saves this one on its own.
+    """
+
+    response_model: str | None = None
+
 
 # One limit for the whole process, shared by all First Extractions.
 _WORKERS = WorkerLimit()
@@ -187,8 +197,13 @@ class VLMExtractor:
         version: str,
         timeout_seconds: float,
         temperature: float | None = None,
+        instructions: str | None = None,
     ) -> None:
-        """Refuses a model that is not recorded (EXT-09). Without a temperature, the provider uses its own default."""
+        """Refuses a model that is not recorded (EXT-09). Without a temperature, the provider uses its own default.
+
+        `instructions` are those of a compiled program, for the First Extraction and for Blind Extractions. A Repair
+        Attempt keeps the Repair Signature, which is not compiled.
+        """
         recorded = require_recorded(model)
         self._model = model
 
@@ -207,12 +222,13 @@ class VLMExtractor:
             n=1,
             temperature=temperature,
             api_base=recorded.endpoint,
+            store=False,  # OpenAI would otherwise keep the response for 30 days. Other providers do not get it.
         )
 
         self._adapter = dspy.JSONAdapter()
-        self._extraction_module = ExtractionModule()
+        self._extraction_module = ExtractionModule(instructions)
         self._repair_module = RepairModule()
-        self._extraction_prompt_version = signature_version(ExtractionSignature)
+        self._extraction_prompt_version = signature_version(self._extraction_module.signature)
         self._repair_prompt_version = signature_version(RepairSignature)
 
     @property
@@ -331,7 +347,8 @@ class VLMExtractor:
         entry = _last_entry(lm)
         usage = read_model_usage(entry)
 
-        return Provenance(
+        return ModelProvenance(
+            response_model=read_response_model(entry, self._model),
             extractor_id=self.descriptor.extractor_id,
             version=self.descriptor.version,
             model=self._model,
@@ -462,6 +479,7 @@ def run_vlm_first_extraction(
     config: RetryFallbackConfig,
     version: str,
     temperature: float | None = None,
+    instructions: str | None = None,
 ) -> FirstExtractionResult:
     _WORKERS.require_configured()
 
@@ -483,6 +501,7 @@ def run_vlm_first_extraction(
                 version=version,
                 timeout_seconds=timeout_seconds,
                 temperature=temperature,
+                instructions=instructions,
             )
         except (LMConfigurationError, ValueError) as error:
             if isinstance(error, ValueError) and not _has_no_model_id(model):
