@@ -75,7 +75,8 @@ class CheckSettings:
     max_receipt_age: timedelta
 
 
-# Shay's decisions of 2026-12-25, not confirmed by the group. The reasons and limitations are in ADR 4 and ADR 6.
+# Shay's decisions of 2026-12-25. The group approved the ADR 6 settings later, but has not confirmed the ADR 4 settings
+# (`day_first` and `max_receipt_age`). The reasons and limitations are in the two ADRs.
 INITIAL_SETTINGS = CheckSettings(
     default_currency="IDR",  # an assumption for a Receipt without a marker, not a guarantee
     ambiguous_markers={},  # `$`, `Dollar` and `Peso` are Unreadable

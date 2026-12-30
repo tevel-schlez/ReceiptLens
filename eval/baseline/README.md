@@ -69,7 +69,7 @@ Missing Line Items do not always make the Total Rule `uncheckable`. When a recei
 
 Such a Receipt also Needs Review in both cases (POL-04), so none can be Auto-posted.
 
-[metrics.py](../metrics.py) assumes an Expense Category and uses the five settings that Shay chose on 2026-12-25 (`INITIAL_SETTINGS` in [receipt_checks.py](../../services/core/src/receiptlens_core/receipt_checks.py)). The group has not confirmed them. Neither can change this result.
+[metrics.py](../metrics.py) assumes an Expense Category and uses the five settings that Shay chose on 2026-12-25 (`INITIAL_SETTINGS` in [receipt_checks.py](../../services/core/src/receiptlens_core/receipt_checks.py)). The group approved the three settings of ADR 6 later (exact date not recorded). It has not confirmed the two settings of ADR 4. Neither the category nor the settings can change this result.
 
 **Slices** of the [verification plan, §6.2](../../docs/verifiability.md):
 
