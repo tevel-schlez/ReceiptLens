@@ -58,7 +58,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-29 to 2026-12-30 |
 | Start | 23:06 (2026-12-29) |
-| End | 11:59 (with breaks, the longest from 00:50 to 08:48) |
+| End | 12:17 (with breaks, the longest from 00:50 to 08:48) |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | PR review and individual work session, with Claude Code |
 
@@ -97,6 +97,8 @@ On 30 December:
   - Closed the places in the specs, the design documents and the glossary that still showed Shay's decisions in ADR 6 as not confirmed (`25590f5`). The marks of all other decisions stay.
   - Updated the glossary entry *Dataset Split*, the handover line in [m2-ownership.md](m2-ownership.md), and the old lines in the README and the [datasheet](../eval/datasheet.md) (`3aec7d9`). The glossary and the domain model now name Roni as their owner (`231e85f`).
 - [x] After the merge, all 1191 tests pass, strict pyright reports 0 errors, and the strict OpenSpec validation passes for the three changes. In a trial merge with PR #27 at `273f008`, only the improvement log and the journal have conflicts, and all 1518 tests pass.
+- [x] Pushed the update at 12:17, with [an answer to Tevel's review](https://github.com/tevel-schlez/ReceiptLens/pull/26#issuecomment-8217641906). Tevel approved PR 2 and merged it at 12:27 (`bf3ed68`). Tevel's approval has two comments about date formats that are still not read or are misread, such as `25/12/2026 14:30 WIB`. They did not block the merge, and are not handled yet.
+- [x] Exported the session in [export 07](../history/2026-12-30-shay-m2-pr2-07.md) (29 December 22:08 to 30 December 12:17), built like exports 05 and 06. It was added after the merge, directly on `main`, as Shay asked.
 
 #### Blockers / Decisions
 
@@ -112,10 +114,8 @@ On 30 December:
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Push this update of PR 2 and answer Tevel's review | Shay Hahiashvili | 2026-12-30 |
-| Merge PR 2 after its reviews | Shay Hahiashvili | 2026-12-30 |
-| Export this session into `history/` | Shay Hahiashvili | 2026-12-30 |
 | Check PR #27 again after the change to REP-08 | Shay Hahiashvili | Not set |
+| Decide what to do with Tevel's two comments about date formats | Shay Hahiashvili | Not set |
 
 ### 2026-12-30 — AI Decomposition and ADR 18 (#18)
 
