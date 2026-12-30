@@ -2,7 +2,7 @@
 
 This document describes the concepts ReceiptLens works with, how they relate, and the rules that must always hold. Every term in **bold** is defined in [glossary.md](glossary.md). Specs, ADRs, code, tests and the UI use these terms and no synonyms.
 
-Owner: Shay Hahiashvili ([#3](https://github.com/tevel-schlez/ReceiptLens/issues/3), [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)). Status: updated for Milestone 2 on 2026-12-25. It includes the group decisions of 2026-12-05 (one list of Auto-posted conditions, one Expense Category per Receipt, exact arithmetic rules) and of 2026-12-25, and the ADRs accepted on 2026-12-26. Points that only Shay decided are marked as Shay's.
+Owner: Roni Ostrovsky ([#20](https://github.com/tevel-schlez/ReceiptLens/issues/20)), since the [handover](m2-ownership.md) of 2026-12-29. Owner until then: Shay Hahiashvili ([#3](https://github.com/tevel-schlez/ReceiptLens/issues/3), [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)). Status: updated for Milestone 2 on 2026-12-25. It includes the group decisions of 2026-12-05 (one list of Auto-posted conditions, one Expense Category per Receipt, exact arithmetic rules) and of 2026-12-25, and the ADRs accepted on 2026-12-26. Points that only Shay decided are marked as Shay's.
 
 ## 1. The model in one paragraph
 
