@@ -2,7 +2,8 @@
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+from datetime import date
 from math import fsum
 from os import (
     O_APPEND,
@@ -24,6 +25,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from receiptlens_ai.recorded_providers import require_recorded
 from receiptlens_ai.repair import (
     FieldChange,
     RepairCallRecord,
@@ -46,6 +48,7 @@ from receiptlens_ai.vlm_extractor import (
     run_vlm_first_extraction,
     wait_for_worker,
 )
+from receiptlens_core.expense_category import ExpenseCategory
 from receiptlens_core.extraction import (
     Extracted,
     ExtractionRequest,
@@ -54,14 +57,27 @@ from receiptlens_core.extraction import (
     ExtractorOutput,
     FieldName,
     Provenance,
+    complete,
     validate_raw,
+)
+from receiptlens_core.posting_policy import (
+    DecisionRecord,
+    check_receipt,
+    decide_posting,
+    record_decision,
+)
+from receiptlens_core.receipt_checks import (
+    INITIAL_SETTINGS,
+    CheckSettings,
+    CurrencyCheck,
 )
 
 
 @dataclass(frozen=True)
 class PipelineConfig:
     retry: RetryFallbackConfig
-    currency: str
+    settings: CheckSettings
+    temperature: float | None
     version: str
     configuration_hash: str
     worker_wait_seconds: float
@@ -70,7 +86,6 @@ class PipelineConfig:
     repair_enabled: bool
     min_occurrences: int
     max_candidates_per_field: int
-    rotate_triggers: bool
     switch_policy: SwitchPolicy | None = None
 
     def __post_init__(self) -> None:
@@ -148,6 +163,12 @@ def rule_results(
     return None if validated is None else asdict(validated.arithmetic)
 
 
+def currency_record(
+    check: CurrencyCheck | None,
+) -> dict[str, object] | None:
+    return None if check is None else asdict(check)
+
+
 def change_record(change: FieldChange) -> dict[str, object]:
     before, after = (
         value.model_dump(mode="json")
@@ -177,7 +198,10 @@ def not_started_record(
 
 
 class PipelineAudit:
-    """Save detailed call records for an evaluation run."""
+    """Save detailed call records for an evaluation run.
+
+    With the name `audit.jsonl` in the run folder, eval/metrics.py finds the repair of every Receipt there.
+    """
 
     def __init__(
         self,
@@ -249,6 +273,10 @@ class PipelineAudit:
                         else None
                     ),
                     "output": call.output.model_dump(mode="json"),
+                    "currency": currency_record(
+                        call.validated.currency
+                        if call.validated is not None else None
+                    ),
                     "rule_results": rule_results(call.validated),
                     "applied_fields": [
                         change.path
@@ -274,6 +302,10 @@ class PipelineAudit:
                 ),
                 "first_not_started": not_started_record(
                     result.first.not_started
+                ),
+                "currency": currency_record(
+                    repair.first.currency
+                    if repair is not None else None
                 ),
                 "first_rule_results": rule_results(
                     repair.first if repair is not None else None
@@ -350,6 +382,32 @@ class VLMExtractionPipeline:
 
         return result.output
 
+    def decide(
+        self,
+        result: PipelineResult,
+        today: date,
+        expense_category: ExpenseCategory | None,
+    ) -> DecisionRecord:
+        """Run the receipt checks and the Posting Policy on a result. This posts nothing.
+
+        The Repair Classification and Repair Source go with it (REP-08, REP-09). None means that there is no valid
+        Expense Category, so the Receipt Needs Review (CAT-05).
+        """
+        if isinstance(result.output, ExtractorFailure):
+            return record_decision(
+                result.output, decide_posting(result.output)
+            )
+
+        receipt = check_receipt(
+            complete(result.output.raw, self.descriptor),
+            today,
+            self.config.settings,
+            expense_category,
+            result.repair.repair if result.repair is not None else None,
+        )
+
+        return record_decision(receipt, decide_posting(receipt))
+
     def extract_detailed(
         self,
         request: ExtractionRequest,
@@ -363,6 +421,7 @@ class VLMExtractionPipeline:
             request=request,
             config=self.config.retry,
             version=self.config.version,
+            temperature=self.config.temperature,
         )
 
         repair: RepairLoopResult | None = None
@@ -375,19 +434,20 @@ class VLMExtractionPipeline:
                 model=model,
                 version=self.config.version,
                 timeout_seconds=self.config.retry.timeout_seconds,
+                temperature=self.config.temperature,
             )
 
             validated = validate_extraction(
                 output.raw,
                 extractor.descriptor,
-                self.config.currency,
+                self.config.settings,
             )
 
             repair = run_repair_loop(
                 extractor=extractor,
                 request=request,
                 first=validated,
-                currency=self.config.currency,
+                settings=self.config.settings,
                 repair_limit=RepairLimit(
                     self.config.repair_limit
                 ),
@@ -397,7 +457,6 @@ class VLMExtractionPipeline:
                 max_candidates_per_field=(
                     self.config.max_candidates_per_field
                 ),
-                rotate_triggers=self.config.rotate_triggers,
                 switch_policy=self.config.switch_policy,
             )
 
@@ -421,6 +480,9 @@ class VLMExtractionPipeline:
             model=output.provenance.model,
             prompt_version=(
                 None if changed else output.provenance.prompt_version
+            ),
+            context=(
+                None if changed else output.provenance.context
             ),
             raw_output=(
                 None if changed else output.provenance.raw_output
@@ -461,7 +523,12 @@ class EvaluationConfig(BaseModel):
 
     retry: RetryFallbackConfig
     version: str
+    # The Default Currency, for a Receipt without a Currency Marker (VAL-03).
     currency: Literal["IDR"]
+    # Of every model call. null leaves it to the provider. It has no default, so that every run states it.
+    temperature: Annotated[
+        float, Field(ge=0, allow_inf_nan=False)
+    ] | None
 
     worker_limit: Annotated[int, Field(gt=0)]
     worker_wait_seconds: Annotated[
@@ -474,7 +541,6 @@ class EvaluationConfig(BaseModel):
 
     min_occurrences: Annotated[int, Field(gt=0)]
     max_candidates_per_field: Annotated[int, Field(gt=0)]
-    rotate_triggers: bool
 
     blind_tries_before_repair: Annotated[
         int, Field(gt=0)
@@ -536,6 +602,11 @@ def create() -> VLMExtractionPipeline:
         Path(config_path).read_text(encoding="utf-8")
     )
 
+    # EXT-09: refused at start-up, before an image is read.
+    require_recorded(config.retry.primary_model)
+    if config.retry.fallback_model is not None:
+        require_recorded(config.retry.fallback_model)
+
     switch_after = config.blind_tries_before_repair
     switch_policy: SwitchPolicy | None = None
 
@@ -550,7 +621,8 @@ def create() -> VLMExtractionPipeline:
 
     pipeline_config = PipelineConfig(
         retry=config.retry,
-        currency=config.currency,
+        settings=replace(INITIAL_SETTINGS, default_currency=config.currency),
+        temperature=config.temperature,
         version=config.version,
         configuration_hash=configuration_hash(config),
         worker_wait_seconds=config.worker_wait_seconds,
@@ -559,7 +631,6 @@ def create() -> VLMExtractionPipeline:
         repair_enabled=config.repair_enabled,
         min_occurrences=config.min_occurrences,
         max_candidates_per_field=config.max_candidates_per_field,
-        rotate_triggers=config.rotate_triggers,
         switch_policy=switch_policy,
     )
 

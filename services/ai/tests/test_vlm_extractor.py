@@ -23,11 +23,7 @@ from dspy.utils.exceptions import (
     LMUnsupportedModelError,
 )
 
-from receiptlens_core.arithmetic import (
-    RuleResult,
-    normalise,
-    validate_arithmetic,
-)
+from receiptlens_core.arithmetic import RuleResult
 from receiptlens_core.extraction import (
     Extracted,
     ExtractionRequest,
@@ -44,7 +40,8 @@ from receiptlens_core.extraction import (
     UnreadableField,
     ViolatedRule,
 )
-from receiptlens_core.posting_policy import RepairClassification
+from receiptlens_core.posting_policy import RepairClassification, RepairSource
+from receiptlens_core.receipt_checks import INITIAL_SETTINGS, CheckSettings
 
 from receiptlens_ai import vlm_extractor
 from receiptlens_ai.pipeline import VLMExtractionPipeline, create, sum_cost, sum_tokens
@@ -66,8 +63,8 @@ from receiptlens_ai.repair import (
     matching_line_items,
     no_arithmetic_regression,
     no_information_loss,
-    proposed_accept_repair,
-    proposed_repair_triggers,
+    accept_repair,
+    repair_triggers,
     read_fields,
     replace_candidate_value,
     trigger_resolved,
@@ -77,6 +74,7 @@ from receiptlens_ai.repair import (
     run_repair_loop,
     select_candidate_repair,
     validate_extraction,
+    validate_result,
 )
 
 IMAGE = base64.b64decode(
@@ -339,7 +337,7 @@ def test_extraction_arithmetic_validation(
     validated = validate_extraction(
         raw=result.raw,
         descriptor=extractor.descriptor,
-        currency="IDR",
+        settings=INITIAL_SETTINGS,
     )
 
     assert validated.arithmetic.line_rule is RuleResult.PASS
@@ -418,10 +416,10 @@ def test_first_repair_trigger(
     validated = validate_extraction(
         raw=raw,
         descriptor=extractor.descriptor,
-        currency="IDR",
+        settings=INITIAL_SETTINGS,
     )
 
-    triggers = proposed_repair_triggers(validated)
+    triggers = repair_triggers(validated)
 
     if expected_rule is None:
         assert triggers == ()
@@ -481,7 +479,7 @@ def test_repair_attempt_limit(
     trigger = UnreadableField(field="total")
 
     record = run_repair_attempt(
-        extractor, request, trigger, "IDR", repair_limit
+        extractor, request, trigger, INITIAL_SETTINGS, repair_limit
     )
 
     if expected_calls == 1:
@@ -493,7 +491,7 @@ def test_repair_attempt_limit(
         assert record is None
 
     assert run_repair_attempt(
-        extractor, request, trigger, "IDR", repair_limit
+        extractor, request, trigger, INITIAL_SETTINGS, repair_limit
     ) is None
 
     assert repair_limit.used == used + expected_calls
@@ -520,7 +518,7 @@ def test_failed_repair_calls_count(
     trigger = UnreadableField(field="total")
 
     first = run_repair_attempt(
-        extractor, request, trigger, "IDR", repair_limit
+        extractor, request, trigger, INITIAL_SETTINGS, repair_limit
     )
 
     assert first is not None
@@ -530,7 +528,7 @@ def test_failed_repair_calls_count(
     assert repair_limit.used == 1
 
     second = run_repair_attempt(
-        extractor, request, trigger, "IDR", repair_limit
+        extractor, request, trigger, INITIAL_SETTINGS, repair_limit
     )
 
     assert second is not None
@@ -540,7 +538,7 @@ def test_failed_repair_calls_count(
     assert repair_limit.used == 2
 
     assert run_repair_attempt(
-        extractor, request, trigger, "IDR", repair_limit
+        extractor, request, trigger, INITIAL_SETTINGS, repair_limit
     ) is None
 
     assert lm.calls == 2
@@ -582,7 +580,7 @@ def test_shared_repair_limit(
     )
 
     blind = run_blind_extraction(
-        extractor, request, "IDR", repair_limit
+        extractor, request, INITIAL_SETTINGS, repair_limit
     )
 
     assert blind is not None
@@ -594,7 +592,7 @@ def test_shared_repair_limit(
     trigger = UnreadableField(field="total")
 
     repair = run_repair_attempt(
-        extractor, request, trigger, "IDR", repair_limit
+        extractor, request, trigger, INITIAL_SETTINGS, repair_limit
     )
 
     assert repair is not None
@@ -604,11 +602,11 @@ def test_shared_repair_limit(
     assert repair_limit.used == 2
 
     assert run_blind_extraction(
-        extractor, request, "IDR", repair_limit
+        extractor, request, INITIAL_SETTINGS, repair_limit
     ) is None
 
     assert run_repair_attempt(
-        extractor, request, trigger, "IDR", repair_limit
+        extractor, request, trigger, INITIAL_SETTINGS, repair_limit
     ) is None
 
     assert lm.calls == 2
@@ -628,7 +626,7 @@ def test_failed_blind_extraction_counts(
     )
 
     record = run_blind_extraction(
-        extractor, request, "IDR", repair_limit
+        extractor, request, INITIAL_SETTINGS, repair_limit
     )
 
     assert record is not None
@@ -665,7 +663,7 @@ def test_detect_receipt_changes(
     expected_paths: tuple[str, ...],
 ) -> None:
     first = validate_extraction(
-        valid_raw, extractor.descriptor, "IDR"
+        valid_raw, extractor.descriptor, INITIAL_SETTINGS
     ).extraction
 
     repaired_raw = RawExtraction.model_validate(
@@ -673,7 +671,7 @@ def test_detect_receipt_changes(
     )
 
     repaired = validate_extraction(
-        repaired_raw, extractor.descriptor, "IDR"
+        repaired_raw, extractor.descriptor, INITIAL_SETTINGS
     ).extraction
 
     changes = detect_changes(first, repaired)
@@ -719,11 +717,11 @@ def test_detect_line_item_changes(
     )
 
     first = validate_extraction(
-        first_raw, extractor.descriptor, "IDR"
+        first_raw, extractor.descriptor, INITIAL_SETTINGS
     ).extraction
 
     repaired = validate_extraction(
-        repaired_raw, extractor.descriptor, "IDR"
+        repaired_raw, extractor.descriptor, INITIAL_SETTINGS
     ).extraction
 
     changes = detect_changes(first, repaired)
@@ -737,7 +735,7 @@ def test_detect_line_item_changes(
 
 def candidate_extraction(
     subtotal: str | None,
-) -> ExtractionResult:
+) -> ValidatedExtraction:
     fields: dict[str, object] = {
         name.value: {"state": "not_printed"}
         for name in FieldName
@@ -749,7 +747,7 @@ def candidate_extraction(
         else {"state": "unreadable"}
     )
 
-    return ExtractionResult.model_validate(fields)
+    return validate_result(ExtractionResult.model_validate(fields), INITIAL_SETTINGS)
 
 def test_candidate_with_enough_agreement():
     candidates = collect_candidate_values(
@@ -807,18 +805,22 @@ def test_unchanged_value_is_not_a_candidate():
     assert candidates == {}
 
 
-def test_candidate_text_is_not_normalised():
-    candidates = collect_candidate_values(
-        candidate_extraction("190"),
-        [
-            candidate_extraction("200"),
-            candidate_extraction("200.00"),
-        ],
-        min_occurrences=2,
-        max_candidates_per_field=5,
-    )
+def test_candidates_are_counted_by_value():
+    def candidates(*subtotals: str) -> object:
+        return collect_candidate_values(
+            candidate_extraction("190"),
+            [candidate_extraction(subtotal) for subtotal in subtotals],
+            min_occurrences=2,
+            max_candidates_per_field=1,
+        )
 
-    assert candidates == {}
+    # One value, so also only one of `max_candidates_per_field`. The text is one that was printed.
+    assert candidates("18.500", "18,500") == {"subtotal": ("18.500",)}
+    assert candidates("18.500", "18,500", "18,500") == {"subtotal": ("18,500",)}
+    # The value of the First Extraction in another spelling is no change.
+    assert candidates("190.00", "190.00") == {}
+    # Text that is not an Amount is no Candidate Value.
+    assert candidates("18.5.00", "18.5.00") == {}
 
 
 def test_candidate_limit_is_enforced():
@@ -875,13 +877,7 @@ def candidate_receipt(
     }
 
     extraction = ExtractionResult.model_validate(fields)
-    normalised = normalise(extraction, "IDR")
-
-    return ValidatedExtraction(
-        extraction=extraction,
-        normalised=normalised,
-        arithmetic=validate_arithmetic(normalised),
-    )
+    return validate_result(extraction, INITIAL_SETTINGS)
 def test_unique_candidate_repair():
     first = candidate_receipt(subtotal="190")
     blind = candidate_receipt(subtotal="200")
@@ -891,7 +887,7 @@ def test_unique_candidate_repair():
     repaired = select_candidate_repair(
         first,
         [blind, blind],
-        "IDR",
+        INITIAL_SETTINGS,
         min_occurrences=2,
         max_candidates_per_field=5,
     )
@@ -909,7 +905,7 @@ def test_multiple_candidate_repairs_are_rejected():
     repaired = select_candidate_repair(
         first,
         [blind, blind],
-        "IDR",
+        INITIAL_SETTINGS,
         min_occurrences=2,
         max_candidates_per_field=5,
     )
@@ -923,7 +919,7 @@ def test_no_valid_candidate_repair():
     repaired = select_candidate_repair(
         first,
         [blind, blind],
-        "IDR",
+        INITIAL_SETTINGS,
         min_occurrences=2,
         max_candidates_per_field=5,
     )
@@ -937,7 +933,7 @@ def test_arithmetically_eligible_receipt_is_not_repaired():
     repaired = select_candidate_repair(
         first,
         [blind, blind],
-        "IDR",
+        INITIAL_SETTINGS,
         min_occurrences=2,
         max_candidates_per_field=5,
     )
@@ -951,7 +947,7 @@ def test_unique_line_amount_repair():
     repaired = select_candidate_repair(
         first,
         [blind, blind],
-        "IDR",
+        INITIAL_SETTINGS,
         min_occurrences=2,
         max_candidates_per_field=5,
     )
@@ -960,26 +956,21 @@ def test_unique_line_amount_repair():
     assert arithmetic_eligible(repaired)
     assert repaired.extraction.line_items.items[0].line_amount.text == "200"
 
-def test_mismatched_line_item_is_not_repaired():
-    first = candidate_receipt(
-        line_amount="190",
-        description="Coffee",
-    )
-
-    blind = candidate_receipt(
-        line_amount="200",
-        description="Tea",
-    )
+def test_another_description_does_not_exclude_a_line():
+    first = candidate_receipt(line_amount="190", description="Coffee")
+    blind = candidate_receipt(line_amount="200", description="COFFEE")
 
     repaired = select_candidate_repair(
         first,
         [blind, blind],
-        "IDR",
+        INITIAL_SETTINGS,
         min_occurrences=2,
         max_candidates_per_field=5,
     )
 
-    assert repaired is None
+    assert repaired is not None
+    assert repaired.extraction.line_items.items[0].line_amount.text == "200"
+    assert repaired.extraction.line_items.items[0].description.text == "Coffee"
 
 
 @pytest.mark.parametrize(
@@ -1010,7 +1001,7 @@ def test_blind_phase(
     def fake_blind_extraction(
         extractor: Extractor,
         request: ExtractionRequest,
-        currency: str,
+        settings: CheckSettings,
         repair_limit: RepairLimit,
     ) -> RepairCallRecord | None:
 
@@ -1027,7 +1018,7 @@ def test_blind_phase(
         if answer is None:
             return RepairCallRecord(
                 attempt_number=repair_limit.used,
-                source="blind_extraction",
+                source=RepairSource.BLIND_EXTRACTION,
                 trigger=None,
                 output=ExtractorFailure(
                     kind="timeout",
@@ -1041,7 +1032,7 @@ def test_blind_phase(
 
         return RepairCallRecord(
             attempt_number=repair_limit.used,
-            source="blind_extraction",
+            source=RepairSource.BLIND_EXTRACTION,
             trigger=None,
             output=Extracted(
                 raw=RawExtraction.model_validate(
@@ -1075,11 +1066,11 @@ def test_blind_phase(
     result = run_blind_phase(
         extractor=Mock(spec=VLMExtractor),
         request=ExtractionRequest(
-            image=b"test",
+            image=IMAGE,
             media_type="image/png",
         ),
         first=first,
-        currency="IDR",
+        settings=INITIAL_SETTINGS,
         repair_limit=repair_limit,
         min_occurrences=2,
         max_candidates_per_field=5,
@@ -1175,17 +1166,16 @@ def test_repair_loop_configurations(
     result = run_repair_loop(
         extractor=extractor,
         request=ExtractionRequest(
-            image=b"test",
+            image=IMAGE,
             media_type="image/png",
         ),
         first=first,
-        currency="IDR",
+        settings=INITIAL_SETTINGS,
         repair_limit=repair_limit,
         blind_enabled=blind_enabled,
         repair_enabled=repair_enabled,
         min_occurrences=2,
         max_candidates_per_field=5,
-        rotate_triggers=False,
         switch_policy=lambda calls, remaining: len(calls) >= 1,
     )
 
@@ -1230,17 +1220,16 @@ def test_repair_loop_shared_limit_with_failures():
     result = run_repair_loop(
         extractor=extractor,
         request=ExtractionRequest(
-            image=b"test",
+            image=IMAGE,
             media_type="image/png",
         ),
         first=first,
-        currency="IDR",
+        settings=INITIAL_SETTINGS,
         repair_limit=repair_limit,
         blind_enabled=True,
         repair_enabled=True,
         min_occurrences=2,
         max_candidates_per_field=5,
-        rotate_triggers=False,
         switch_policy=lambda calls, remaining: remaining == 1,
     )
 
@@ -1261,53 +1250,21 @@ def test_repair_loop_shared_limit_with_failures():
         for call in result.calls
     )
 
-@pytest.mark.parametrize(
-    ("rotate_triggers", "expected_rules"),
-    [
-        (False, ("subtotal_rule", "subtotal_rule")),
-        (True, ("subtotal_rule", "total_rule")),
-    ],
-)
-def test_repeated_trigger_policy(
-    rotate_triggers: bool,
-    expected_rules: tuple[str, str],
-):
-    first = candidate_receipt(
-        subtotal="190",
-        total="210",
-    )
-
+def test_a_round_names_each_trigger_once():
+    first = candidate_receipt(subtotal="190", total="210")
     extractor = stub_extractor()
 
     # The model returns the same unsuccessful extraction.
     extractor.repair.return_value = stub_extracted(first)
 
-    result = run_repair_loop(
-        extractor=extractor,
-        request=ExtractionRequest(
-            image=b"test",
-            media_type="image/png",
-        ),
-        first=first,
-        currency="IDR",
-        repair_limit=RepairLimit(limit=2),
-        blind_enabled=False,
-        repair_enabled=True,
-        min_occurrences=2,
-        max_candidates_per_field=5,
-        rotate_triggers=rotate_triggers,
-    )
+    result = run_test_loop(extractor, first, RepairLimit(limit=5), blind_enabled=False, repair_enabled=True)
 
-    actual_rules = tuple(
-        call.trigger.rule
-        for call in result.calls
-        if isinstance(call.trigger, ViolatedRule)
-    )
-
-    assert actual_rules == expected_rules
+    assert [call.trigger.rule for call in result.calls if isinstance(call.trigger, ViolatedRule)] == [
+        "subtotal_rule", "total_rule", "subtotal_rule", "total_rule", "subtotal_rule",
+    ]
     assert result.current == first
     assert result.changes == ()
-    assert result.repair_limit_used == 2
+    assert result.repair_limit_used == 5
 
 def change_test_receipt(
     validated: ValidatedExtraction,
@@ -1317,13 +1274,7 @@ def change_test_receipt(
         validated.extraction.model_dump() | changes
     )
 
-    normalised = normalise(extraction, "IDR")
-
-    return ValidatedExtraction(
-        extraction=extraction,
-        normalised=normalised,
-        arithmetic=validate_arithmetic(normalised),
-    )
+    return validate_result(extraction, INITIAL_SETTINGS)
 
 def test_unreadable_field_becomes_repair_trigger():
     first = change_test_receipt(
@@ -1331,7 +1282,7 @@ def test_unreadable_field_becomes_repair_trigger():
         {"subtotal": {"state": "unreadable"}},
     )
 
-    triggers = proposed_repair_triggers(first)
+    triggers = repair_triggers(first)
 
     assert triggers[0] == UnreadableField(field="subtotal")
 
@@ -1343,19 +1294,19 @@ def test_repair_without_valid_trigger():
     )
 
     assert not arithmetic_eligible(first)
-    assert proposed_repair_triggers(first) == ()
+    assert repair_triggers(first) == ()
 
 
 def test_partially_successful_repair_is_accepted():
     first = candidate_receipt(subtotal="190", total="210")
     repaired = candidate_receipt(subtotal="200", total="210")
 
-    trigger = proposed_repair_triggers(first)[0]
+    trigger = repair_triggers(first)[0]
 
-    assert proposed_accept_repair(first, repaired, trigger)
+    assert accept_repair(first, repaired, trigger)
     assert not arithmetic_eligible(repaired)
 
-    next_trigger = proposed_repair_triggers(repaired)[0]
+    next_trigger = repair_triggers(repaired)[0]
 
     assert isinstance(next_trigger, ViolatedRule)
     assert next_trigger.rule == "total_rule"
@@ -1365,26 +1316,10 @@ def test_repair_with_arithmetic_regression_is_rejected():
     first = candidate_receipt(subtotal="190", total="190")
     repaired = candidate_receipt(subtotal="200", total="190")
 
-    trigger = proposed_repair_triggers(first)[0]
+    trigger = repair_triggers(first)[0]
 
-    assert not proposed_accept_repair(first, repaired, trigger)
+    assert not accept_repair(first, repaired, trigger)
 
-
-def test_repair_with_information_loss_is_rejected():
-    first = change_test_receipt(
-        candidate_receipt(subtotal="190"),
-        {
-            "merchant_name": {
-                "state": "read",
-                "text": "Coffee Shop",
-            }
-        },
-    )
-
-    repaired = candidate_receipt(subtotal="200")
-    trigger = proposed_repair_triggers(first)[0]
-
-    assert not proposed_accept_repair(first, repaired, trigger)
 
 @pytest.mark.parametrize(
     ("before", "after", "expected"),
@@ -1491,48 +1426,6 @@ def test_voided_line_has_only_one_rule_evidence():
         needed_rules_pass=True,
     ) is RepairClassification.ONE_RULE
 
-def test_unclassified_repair_is_not_applied():
-    first = candidate_receipt(subtotal="190")
-
-    repaired = change_test_receipt(
-        candidate_receipt(subtotal="200"),
-        {
-            "merchant_name": {
-                "state": "read",
-                "text": "Coffee Shop",
-            }
-        },
-    )
-
-    assert arithmetic_eligible(repaired)
-
-    extractor = stub_extractor()
-    extractor.repair.return_value = stub_extracted(repaired)
-
-    result = run_repair_loop(
-        extractor=extractor,
-        request=ExtractionRequest(
-            image=b"test",
-            media_type="image/png",
-        ),
-        first=first,
-        currency="IDR",
-        repair_limit=RepairLimit(limit=1),
-        blind_enabled=False,
-        repair_enabled=True,
-        min_occurrences=2,
-        max_candidates_per_field=5,
-        rotate_triggers=False,
-    )
-
-    assert result.current == first
-    assert result.classification is None
-    assert result.changes == ()
-    assert result.repair_limit_used == 1
-    assert len(result.calls) == 1
-    assert result.calls[0].validated == repaired
-    assert result.calls[0].applied_changes == ()
-
 REPAIR_CONFIGURATIONS = [
     (False, False),
     (True, False),
@@ -1554,13 +1447,12 @@ def run_test_loop(
         extractor=extractor,
         request=ExtractionRequest(image=IMAGE, media_type="image/png"),
         first=first,
-        currency="IDR",
+        settings=INITIAL_SETTINGS,
         repair_limit=repair_limit,
         blind_enabled=blind_enabled,
         repair_enabled=repair_enabled,
         min_occurrences=2,
         max_candidates_per_field=5,
-        rotate_triggers=False,
         switch_policy=lambda calls, remaining: len(calls) >= 1,
     )
 
@@ -1774,7 +1666,7 @@ def test_baseline_makes_no_repair_call(
             }
         ),
         extractor.descriptor,
-        "IDR",
+        INITIAL_SETTINGS,
     )
     assert first.arithmetic.total_rule is RuleResult.UNCHECKABLE
 
@@ -1838,7 +1730,7 @@ def test_lowest_failing_line_is_named_first():
 
     assert [
         trigger.line_index
-        for trigger in proposed_repair_triggers(first)
+        for trigger in repair_triggers(first)
         if isinstance(trigger, ViolatedRule) and trigger.rule == "line_rule"
     ] == [1, 3]
 
@@ -1875,7 +1767,7 @@ def test_unreadable_amount_of_a_voided_line_is_not_a_trigger():
 
     assert not any(
         isinstance(trigger, UnreadableField)
-        for trigger in proposed_repair_triggers(first)
+        for trigger in repair_triggers(first)
     )
 
     extractor = stub_extractor()
@@ -1907,7 +1799,7 @@ def test_violated_line_rule_of_a_voided_line_is_a_trigger():
         total="200",
     )
 
-    trigger = proposed_repair_triggers(first)[0]
+    trigger = repair_triggers(first)[0]
 
     assert isinstance(trigger, ViolatedRule)
     assert trigger.rule == "line_rule"
@@ -2042,7 +1934,7 @@ def test_merchant_names_do_not_use_up_the_candidate_limit():
             receipt("200", "Kopi B"),
             receipt("200", "Kopi B"),
         ],
-        "IDR",
+        INITIAL_SETTINGS,
         min_occurrences=2,
         max_candidates_per_field=1,
     )
@@ -2089,7 +1981,7 @@ def configured_pipeline(
             "repair_enabled": repair_enabled,
             "min_occurrences": 2,
             "max_candidates_per_field": 3,
-            "rotate_triggers": False,
+            "temperature": 0.0,
         }),
         encoding="utf-8",
     )
@@ -2110,9 +2002,9 @@ def stub_provider_models(
         configured: list[str] = []
 
         def init(
-            self: VLMExtractor, model: str, version: str, timeout_seconds: float,
+            self: VLMExtractor, model: str, version: str, timeout_seconds: float, temperature: float | None,
         ) -> None:
-            original(self, model=model, version=version, timeout_seconds=timeout_seconds)
+            original(self, model=model, version=version, timeout_seconds=timeout_seconds, temperature=temperature)
             # Check DSPy's actual configured identifier, not just provenance.
             actual = cast(dspy.BaseLM, getattr(self, "_lm"))
             assert actual.model == model
@@ -2199,7 +2091,7 @@ def test_cross_provider_fallback_keeps_the_final_validated_extraction(
     assert repair.repair_limit_used == 1
     # Downstream code must consume the final completed result and its rules,
     # not the First Extraction or a discarded response.
-    assert validate_extraction(result.output.raw, pipeline.descriptor, "IDR") == repair.current
+    assert validate_extraction(result.output.raw, pipeline.descriptor, INITIAL_SETTINGS) == repair.current
     assert repair.current.arithmetic.line_rule is RuleResult.PASS
     assert repair.current.arithmetic.subtotal_rule is RuleResult.PASS
     assert repair.current.arithmetic.total_rule is RuleResult.PASS
@@ -2216,11 +2108,12 @@ def test_replace_candidate_value_is_immutable(path: str) -> None:
     assert [change.path for change in detect_changes(original, changed)] == [path]
 
 
-@pytest.mark.parametrize("flag", ["is_voided", "is_sub_item"])
-def test_line_matching_rejects_changed_flags(flag: str) -> None:
+def test_line_matching_rejects_only_another_voided_status() -> None:
     first = candidate_receipt()
-    changed = receipt_with_lines({flag: True}, subtotal="200", total="200")
-    assert not matching_line_items(first.extraction, changed.extraction)
+    voided = receipt_with_lines({"is_voided": True}, subtotal="200", total="200")
+    sub_item = receipt_with_lines({"is_sub_item": True}, subtotal="200", total="200")
+    assert not matching_line_items(first.extraction, voided.extraction)
+    assert matching_line_items(first.extraction, sub_item.extraction)
     assert matching_line_items(first.extraction, first.extraction)
 
 
@@ -2259,7 +2152,7 @@ def test_previously_passing_line_cannot_regress_or_be_removed() -> None:
 def test_candidate_values_require_positive_limits(
     min_occurrences: int, max_candidates: int,
 ) -> None:
-    first = candidate_receipt().extraction
+    first = candidate_receipt()
     with pytest.raises(ValueError):
         collect_candidate_values(
             first, [], min_occurrences=min_occurrences, max_candidates_per_field=max_candidates,

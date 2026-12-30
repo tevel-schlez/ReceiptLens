@@ -7,7 +7,9 @@ import json
 import threading
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
 from time import perf_counter, sleep
 from types import SimpleNamespace
@@ -15,6 +17,7 @@ from typing import Any
 
 import dspy
 import harness
+import metrics
 import pytest
 from dspy.utils.exceptions import LMConfigurationError, LMNotConfiguredError
 from opentelemetry import context as otel_context
@@ -25,8 +28,11 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 )
 from opentelemetry.trace import SpanKind, StatusCode, Tracer
 
-from receiptlens_ai import telemetry, vlm_extractor
+from PIL import Image
+from receiptlens_ai import recorded_providers, telemetry, vlm_extractor
+from receiptlens_ai.image_privacy import without_metadata
 from receiptlens_ai.pipeline import create
+from receiptlens_ai.recorded_providers import ProviderNotRecorded, RecordedProvider
 from receiptlens_ai.repair import RepairLimit, run_repair_loop, validate_extraction
 from receiptlens_ai.retry_fallback import (
     CallNotStarted,
@@ -44,6 +50,7 @@ from receiptlens_ai.vlm_extractor import (
     run_vlm_first_extraction,
     wait_for_worker,
 )
+from receiptlens_core.expense_category import ExpenseCategory
 from receiptlens_core.extraction import (
     Extracted,
     ExtractionRequest,
@@ -54,8 +61,33 @@ from receiptlens_core.extraction import (
     RepairRequest,
     UnreadableField,
 )
+from receiptlens_core.posting_policy import PostingOutcome
+from receiptlens_core.receipt_checks import INITIAL_SETTINGS, ReviewReason
 
 TIMEOUT_SECONDS = 0.5
+
+
+def png(shade: int = 255) -> bytes:
+    file = BytesIO()
+    Image.new("L", (4, 4), shade).save(file, "PNG")
+    return file.getvalue()
+
+
+IMAGE = png()
+
+
+def record_server(patch: pytest.MonkeyPatch, port: int) -> None:
+    """Record the test models at the address of the fake server."""
+    patch.setattr(
+        recorded_providers,
+        "RECORDED_PROVIDERS",
+        tuple(
+            RecordedProvider("test", model, f"http://127.0.0.1:{port}/v1", False, "0 days", "test")
+            for model in (
+                "openai/test-model", "openai/test-fallback", "openai/", "anthropic/test", "no-such-provider/test"
+            )
+        ),
+    )
 
 _FIELDS: dict[str, dict[str, str]] = {field.value: {"state": "not_printed"} for field in FieldName}
 _FIELDS["total"] = {"state": "read", "text": "Rp 24.000"}
@@ -157,7 +189,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeServer]:
     thread = threading.Thread(target=fake.serve_forever, daemon=True)
     thread.start()
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
-    monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{fake.server_port}/v1")
+    record_server(monkeypatch, fake.server_port)
     yield fake
     fake.release.set()
     fake.shutdown()
@@ -173,7 +205,7 @@ def warm_dspy() -> None:
     thread.start()
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("OPENAI_API_KEY", "test-key")
-        patch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{fake.server_port}/v1")
+        record_server(patch, fake.server_port)
         _extract(VLMExtractor(model="openai/test-model", version="test", timeout_seconds=60))
     fake.shutdown()
     fake.server_close()
@@ -195,12 +227,12 @@ def extractor(server: FakeServer) -> VLMExtractor:
 
 
 def _extract(extractor: VLMExtractor) -> ExtractorOutput:
-    return extractor.extract(ExtractionRequest(image=b"image", media_type="image/png"))
+    return extractor.extract(ExtractionRequest(image=IMAGE, media_type="image/png"))
 
 
 def _repair(extractor: VLMExtractor) -> ExtractorOutput:
     return extractor.repair(
-        RepairRequest(image=b"image", media_type="image/png", trigger=UnreadableField(field="total"))
+        RepairRequest(image=IMAGE, media_type="image/png", trigger=UnreadableField(field="total"))
     )
 
 
@@ -307,7 +339,7 @@ def retry_config() -> RetryFallbackConfig:
 def test_first_extraction_success(server: FakeServer):
     result = run_vlm_first_extraction(
         ExtractionRequest(
-            image=b"image",
+            image=IMAGE,
             media_type="image/png",
         ),
         config=retry_config(),
@@ -326,7 +358,7 @@ def test_first_extraction_shared_try_limit(server: FakeServer):
 
     result = run_vlm_first_extraction(
         ExtractionRequest(
-            image=b"image",
+            image=IMAGE,
             media_type="image/png",
         ),
         config=retry_config(),
@@ -360,7 +392,7 @@ def test_hard_execution_deadline(server: FakeServer):
     result = extract_with_deadline(
         extractor=extractor,
         request=ExtractionRequest(
-            image=b"image",
+            image=IMAGE,
             media_type="image/png",
         ),
         timeout_seconds=1.0,
@@ -375,7 +407,7 @@ def test_hard_execution_deadline(server: FakeServer):
     assert server.requests == 1
 
 
-REQUEST = ExtractionRequest(image=b"image", media_type="image/png")
+REQUEST = ExtractionRequest(image=IMAGE, media_type="image/png")
 PRIMARY = "openai/test-model"
 FALLBACK = "openai/test-fallback"
 
@@ -900,7 +932,7 @@ def test_expired_gate_does_not_create_model_span(
     with pytest.raises(CallNotStarted):
         extractor.extract_once(
             ExtractionRequest(
-                image=b"image",
+                image=IMAGE,
                 media_type="image/png",
             ),
             gate=gate,
@@ -1054,7 +1086,7 @@ def test_late_answer_changes_neither_the_result_nor_the_outcome(
     server.hang_models = {"test-model"}
     make = VLMExtractor
 
-    def patient(model: str, version: str, timeout_seconds: float) -> VLMExtractor:
+    def patient(model: str, version: str, timeout_seconds: float, temperature: float | None) -> VLMExtractor:
         return make(model=model, version=version, timeout_seconds=30)  # so that only the deadline ends the wait
 
     monkeypatch.setattr(vlm_extractor, "VLMExtractor", patient)
@@ -1179,7 +1211,7 @@ def test_no_raw_output_without_a_response(server: FakeServer, extractor: VLMExtr
 def test_prompt_version_does_not_depend_on_the_receipt(server: FakeServer, extractor: VLMExtractor) -> None:
     versions = {
         extractor.extract(ExtractionRequest(image=image, media_type="image/png")).provenance.prompt_version
-        for image in (b"one receipt", b"another receipt")
+        for image in (png(0), png(255))
     }
     assert len(versions) == 1
 
@@ -1204,14 +1236,14 @@ def test_spans_hold_no_sensitive_data(
     server.status = status
     server.error_message = "SECRET-TEXT in an error"
     server.body = response_body(text)
-    image = b"SECRET-IMAGE"
+    image = png(7)
 
     result = run_vlm_first_extraction(
         ExtractionRequest(image=image, media_type="image/png"), config=retry_config(), version="test"
     )
 
     # The secrets did reach the call, so their absence below means something.
-    encoded = base64.b64encode(image).decode()
+    encoded = base64.b64encode(without_metadata(image, "image/png")).decode()
     assert encoded in server.last_request
     if status == 200:
         assert "SECRET-TEXT" in result.output.model_dump_json()
@@ -1260,14 +1292,13 @@ def repair_loop(extractor: VLMExtractor, limit: RepairLimit):
     return run_repair_loop(
         extractor=extractor,
         request=REQUEST,
-        first=validate_extraction(RawExtraction.model_validate(BROKEN_RECEIPT), extractor.descriptor, "IDR"),
-        currency="IDR",
+        first=validate_extraction(RawExtraction.model_validate(BROKEN_RECEIPT), extractor.descriptor, INITIAL_SETTINGS),
+        settings=INITIAL_SETTINGS,
         repair_limit=limit,
         blind_enabled=True,
         repair_enabled=True,
         min_occurrences=2,
         max_candidates_per_field=5,
-        rotate_triggers=False,
         switch_policy=lambda calls, remaining: len(calls) >= 1,
     )
 
@@ -1358,7 +1389,7 @@ def pipeline_settings() -> dict[str, object]:
         "repair_enabled": False,
         "min_occurrences": 2,
         "max_candidates_per_field": 3,
-        "rotate_triggers": False,
+        "temperature": 0.0,
     }
 
 
@@ -1394,7 +1425,7 @@ def test_pipeline_success(
 
     result = pipeline.extract_detailed(
         ExtractionRequest(
-            image=b"image",
+            image=IMAGE,
             media_type="image/png",
         )
     )
@@ -1422,7 +1453,7 @@ def test_pipeline_aggregates_failed_tries(
 
     result = pipeline.extract_detailed(
         ExtractionRequest(
-            image=b"image",
+            image=IMAGE,
             media_type="image/png",
         )
     )
@@ -1459,7 +1490,7 @@ def test_harness_runs_vlm_pipeline(
         },
     )
 
-    image = b"\x89PNG\r\n\x1a\n"
+    image = IMAGE
 
     (tmp_path / "image.png").write_bytes(image)
 
@@ -1595,7 +1626,7 @@ def test_pipeline_runs_repair_loop(
 
     result = pipeline.extract_detailed(
         ExtractionRequest(
-            image=b"image",
+            image=IMAGE,
             media_type="image/png",
         )
     )
@@ -1617,7 +1648,7 @@ def test_pipeline_runs_repair_loop(
 
 
 AuditRecord = dict[str, Any]
-PIPELINE_REQUEST = ExtractionRequest(image=b"image", media_type="image/png")
+PIPELINE_REQUEST = ExtractionRequest(image=IMAGE, media_type="image/png")
 
 
 def use_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, **changes: object) -> Path:
@@ -1700,7 +1731,7 @@ def test_pipeline_applies_a_repair_and_audits_every_call(
     assert output.provenance.prompt_version is None
 
     (record,) = audit_records(audit)
-    assert record["image_sha256"] == hashlib.sha256(b"image").hexdigest()
+    assert record["image_sha256"] == hashlib.sha256(IMAGE).hexdigest()
     assert record["configuration"]["repair_limit"] == 3
     assert record["final_output"] == output.model_dump(mode="json")
 
@@ -2050,9 +2081,9 @@ def test_pipeline_does_not_repeat_a_setup_failure(
     setups: list[str] = []
     real = vlm_extractor.VLMExtractor
 
-    def build(model: str, version: str, timeout_seconds: float) -> VLMExtractor:
+    def build(model: str, version: str, timeout_seconds: float, temperature: float | None) -> VLMExtractor:
         setups.append(model)
-        return real(model=model, version=version, timeout_seconds=timeout_seconds)
+        return real(model=model, version=version, timeout_seconds=timeout_seconds, temperature=temperature)
 
     monkeypatch.setattr(vlm_extractor, "VLMExtractor", build)
 
@@ -2092,10 +2123,10 @@ def test_pipeline_audit_leaves_out_the_text_of_a_setup_error(
     audit = use_settings(tmp_path, monkeypatch)
     real = vlm_extractor.VLMExtractor
 
-    def build(model: str, version: str, timeout_seconds: float) -> VLMExtractor:
+    def build(model: str, version: str, timeout_seconds: float, temperature: float | None) -> VLMExtractor:
         if model == "openai/test-fallback":
             raise LMConfigurationError("bad key secret-key")
-        return real(model=model, version=version, timeout_seconds=timeout_seconds)
+        return real(model=model, version=version, timeout_seconds=timeout_seconds, temperature=temperature)
 
     monkeypatch.setattr(vlm_extractor, "VLMExtractor", build)
 
@@ -2107,3 +2138,265 @@ def test_pipeline_audit_leaves_out_the_text_of_a_setup_error(
         "error_type": "LMConfigurationError",
     }
     assert "secret-key" not in audit.read_text(encoding="utf-8")
+
+
+# EXT-08 and EXT-09: what is sent, and to whom
+
+
+@pytest.mark.parametrize("changes", [{"primary_model": "openai/unlisted"}, {"fallback_model": "openai/unlisted"}], ids=str)
+def test_ext_09_an_unlisted_provider_is_refused_at_start_up(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changes: dict[str, str]
+) -> None:
+    audit = use_settings(tmp_path, monkeypatch, retry=retry_config().model_dump() | changes)
+
+    with pytest.raises(ProviderNotRecorded, match="openai/unlisted"):
+        create()
+
+    # Without the pipeline too, and before the primary model gets the image.
+    with pytest.raises(ProviderNotRecorded, match="openai/unlisted"):
+        run(**changes)
+    assert server.requests == 0
+    assert not audit.exists()
+
+
+def test_ext_09_the_environment_cannot_redirect_a_recorded_model(
+    server: FakeServer, extractor: VLMExtractor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("OPENAI_BASE_URL", "OPENAI_API_BASE"):
+        monkeypatch.setenv(name, "http://127.0.0.1:9/v1")  # nothing listens there
+
+    assert isinstance(_extract(extractor), Extracted)
+    assert server.requests == 1
+
+
+def test_ext_08_no_call_sends_metadata_or_identifiers(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The First Extraction and its Retry, a Blind Extraction and a Repair Attempt."""
+    exif = Image.Exif()
+    exif[0x0110] = "SECRET-CAMERA"
+    file = BytesIO()
+    Image.new("RGB", (8, 8), "white").save(file, "JPEG", exif=exif, comment=b"SECRET-COMMENT")
+    photo = file.getvalue()
+    assert b"SECRET-CAMERA" in photo
+    sent: list[str] = []
+
+    def body(number: int) -> bytes:
+        sent.append(server.last_request)
+        return response_body(INVALID if number == 1 else FAILING)
+
+    monkeypatch.setitem(globals(), "numbered_body", body)
+    server.numbered = True
+    use_settings(tmp_path, monkeypatch, **(BOTH | {"blind_tries_before_repair": 2}))
+
+    create().extract(ExtractionRequest(image=photo, media_type="image/jpeg"))
+
+    assert len(sent) == 5
+    for request in sent:
+        (url,) = [part["image_url"] for part in json.loads(request)["input"][0]["content"] if part["type"] == "input_image"]
+        image = base64.b64decode(url.removeprefix("data:image/jpeg;base64,"))
+        assert b"SECRET" not in image
+        with Image.open(BytesIO(image)) as opened:
+            assert not opened.getexif()
+            assert "comment" not in opened.info
+        assert hashlib.sha256(photo).hexdigest() not in request
+        assert "SECRET" not in request
+
+
+# EXT-07: the context and the sampling parameters
+
+
+@both_calls
+@pytest.mark.parametrize("status", [200, 500])
+def test_the_context_of_every_call_is_kept_without_the_image(server: FakeServer, call: Call, status: int) -> None:
+    server.status = status
+    extractor = VLMExtractor(model="openai/test-model", version="test", timeout_seconds=5, temperature=0.0)
+
+    context = call(extractor).provenance.context
+
+    assert json.loads(server.last_request)["temperature"] == 0.0
+    assert context is not None
+    assert base64.b64encode(without_metadata(IMAGE, "image/png")).decode() not in context
+    record = json.loads(context)
+    assert record["sampling"]["temperature"] == 0.0
+    assert "Extract the Fields of a receipt" in record["system"]
+    assert "<image>" in record["messages"][0]["content"]
+    assert ("unreadable_field" in json.dumps(record["messages"])) == (call is _repair)
+
+
+def test_without_a_temperature_none_is_sent(server: FakeServer, extractor: VLMExtractor) -> None:
+    context = _extract(extractor).provenance.context
+    assert "temperature" not in json.loads(server.last_request)
+    assert context is not None
+    assert json.loads(context)["sampling"]["temperature"] is None
+
+
+def test_pipeline_requires_a_stated_temperature(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    configure_test_pipeline(tmp_path, monkeypatch)
+    settings = pipeline_settings()
+    del settings["temperature"]
+    (tmp_path / "pipeline.json").write_text(json.dumps(settings), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="temperature"):
+        create()
+
+
+# The Posting Policy and the metrics
+
+DAY = date(2026, 12, 30)
+MEALS = ExpenseCategory.MEALS
+
+
+def receipt_answer(line_amount: str = "35.000", subtotal: str = "35.000", total: str = "35.000", **fields: object) -> str:
+    """A receipt in the Plausible Range. Without changes every rule passes."""
+    answer = json.loads(one_line_receipt(line_amount).replace('"100"', '"35.000"'))
+    answer["raw_extraction"] |= {"subtotal": _read(subtotal), "total": _read(total)} | fields
+    return json.dumps(answer)
+
+
+GOOD = receipt_answer()
+WRONG_LINE = receipt_answer("36.000")
+
+
+@pytest.mark.parametrize(
+    ("answers", "reasons", "classification"),
+    [
+        ([GOOD], [], None),
+        ([WRONG_LINE, GOOD], [], "two_rules"),
+        ([receipt_answer(total="36.000"), GOOD], [ReviewReason.RISKY_REPAIR], "risky"),
+        (
+            [receipt_answer("36.000", "37.000"), GOOD],
+            [ReviewReason.REPAIRED_AMOUNT],
+            "several_fields",
+        ),
+        ([WRONG_LINE, WRONG_LINE], [ReviewReason.LINE_RULE_FAILED, ReviewReason.ARITHMETIC_FAILED], None),
+        ([WRONG_LINE, INVALID], [ReviewReason.LINE_RULE_FAILED, ReviewReason.ARITHMETIC_FAILED], None),
+        ([INVALID], [ReviewReason.SCHEMA_INVALID], None),
+        (
+            [receipt_answer(currency_marker=_read("$"))],
+            [ReviewReason.ARITHMETIC_UNCHECKABLE],
+            None,
+        ),
+        ([receipt_answer(currency_marker=_read("USD"))], [ReviewReason.UNSUPPORTED_CURRENCY], None),
+        ([receipt_answer(subtotal="35,000")], [ReviewReason.INCONSISTENT_SEPARATORS], None),
+    ],
+    ids=[
+        "full", "repaired", "risky", "several fields", "not repaired", "repair call failed", "invalid output",
+        "ambiguous currency", "unsupported currency", "separators",
+    ],
+)
+def test_pipeline_result_reaches_the_posting_policy(
+    server: FakeServer,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    answers: list[str],
+    reasons: list[ReviewReason],
+    classification: str | None,
+) -> None:
+    answer_in_order(server, monkeypatch, *answers)
+    use_settings(tmp_path, monkeypatch, repair_enabled=True, repair_limit=1)
+    pipeline = create()
+
+    result = pipeline.extract_detailed(PIPELINE_REQUEST)
+    record = pipeline.decide(result, DAY, MEALS)
+
+    decision = record.decision
+    if reasons:
+        assert decision.outcome is PostingOutcome.NEEDS_REVIEW
+        # The receipts print no date, which is listed only beside another reason (POL-03).
+        found = [reason for reason in decision.review_reasons if reason is not ReviewReason.MISSING_DATE]
+        assert set(reasons) <= set(found)
+    else:
+        assert decision.outcome is PostingOutcome.ELIGIBLE
+    assert (record.repair.classification if record.repair else None) == classification
+    assert (record.repair.source if record.repair else None) == ("repair_attempt" if classification else None)
+    if result.repair is not None:
+        assert record.arithmetic == result.repair.current.arithmetic
+
+    # Without a category nothing can be Auto-posted (CAT-05).
+    assert pipeline.decide(result, DAY, None).decision.outcome is PostingOutcome.NEEDS_REVIEW
+
+
+@pytest.mark.parametrize("kind", ["error", "timeout"])
+def test_a_failed_first_extraction_needs_review(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    retry = retry_config().model_dump() | {"timeout_seconds": TIMEOUT_SECONDS, "max_extraction_tries": 2, "max_primary_tries": 1}
+    use_settings(tmp_path, monkeypatch, retry=retry)
+    server.hang = kind == "timeout"
+    server.status = 401
+    pipeline = create()
+
+    result = pipeline.extract_detailed(PIPELINE_REQUEST)
+
+    assert isinstance(result.output, ExtractorFailure)
+    assert result.output.kind == kind
+    decision = pipeline.decide(result, DAY, MEALS).decision
+    assert decision.review_reasons == (ReviewReason.EXTRACTION_FAILED,)
+    server.release.set()
+
+
+@pytest.mark.parametrize(
+    ("changes", "source"),
+    [
+        ({}, None),
+        ({"repair_enabled": True}, "repair_attempt"),
+        ({"blind_enabled": True}, "blind_extraction"),
+        ({"blind_enabled": True, "repair_enabled": True, "blind_tries_before_repair": 2}, "blind_extraction"),
+    ],
+    ids=["off", "repair", "blind", "both"],
+)
+def test_the_metrics_of_each_experiment_configuration(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changes: dict[str, object], source: str | None
+) -> None:
+    """The harness, the pipeline, its audit file, the Posting Policy and the metrics together."""
+    dataset = tmp_path / "raw"
+    dataset.mkdir()
+    rows: list[str] = []
+    for number, shade in enumerate((0, 255)):
+        (dataset / f"{number}.png").write_bytes(png(shade))
+        label = json.dumps({"gt_parse": {"total": {"total_price": "35.000"}, "gold": "GOLD-LABEL"}})
+        rows.append(
+            json.dumps({
+                "hf_split": "validation", "row_idx": number, "image": f"{number}.png",
+                "image_sha256": hashlib.sha256(png(shade)).hexdigest(), "ground_truth": label,
+            })
+        )
+    (dataset / "dev_validation.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    split = {"sealed": False, "hf_split": "validation", "indices": [0, 1]}
+    monkeypatch.setattr(harness, "MANIFEST", {"splits_sha256": "test", "splits": {"dev_validation": split}})
+    sent: list[str] = []
+
+    def body(number: int) -> bytes:
+        sent.append(server.last_request)
+        return response_body(WRONG_LINE if number == 2 else GOOD)  # only the First Extraction of the second Receipt fails
+
+    monkeypatch.setitem(globals(), "numbered_body", body)
+    server.numbered = True
+    use_settings(tmp_path, monkeypatch, repair_limit=3, **changes)
+    out = tmp_path / "run"
+    monkeypatch.setenv("RECEIPTLENS_PIPELINE_AUDIT", str(out / "audit.jsonl"))
+    extractor, seen = harness.load_extractor("receiptlens_ai.pipeline")
+
+    harness.run(extractor, "dev_validation", dataset, out, seen)
+
+    assert not any("GOLD-LABEL" in request for request in sent)
+
+    # No categorizer is connected, so without categories no Auto-post figure is made up.
+    assert metrics.more_metrics(out, dataset)["auto_post"] is None
+
+    figures = metrics.more_metrics(out, dataset, categories=[MEALS, MEALS])["auto_post"]
+    assert figures["auto_posted"] == (1 if source is None else 2)
+    assert figures["precision_total_only"] == 1
+    if source is None:
+        assert set(figures["by_repair_source"]) == {"no_repair"}
+        assert figures["review_reasons"]["arithmetic_failed"] == 1
+    else:
+        assert figures["by_repair_source"][source]["auto_posted"] == 1
+        assert figures["by_repair_classification"]["two_rules"]["auto_posted"] == 1
+
+    # An audit file of other Receipts is refused.
+    lines = (out / "audit.jsonl").read_text(encoding="utf-8").splitlines()
+    (out / "audit.jsonl").write_text("\n".join(reversed(lines)) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="does not describe"):
+        metrics.more_metrics(out, dataset)

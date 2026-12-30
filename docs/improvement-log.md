@@ -33,6 +33,26 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E32 — A check script reported old failures as new
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent wrote a script that runs the tests in parallel and then lists the failures from the log files. It read the files with a pattern that also matched two logs of an earlier run. The list showed five failed tests, although every part of the current run had passed.
+- **Class**: `tool` — the check itself was wrong, not the code that it checked.
+- **Evidence**: the script was a temporary file and is not in the repository. The session export of 2026-12-30 shows both runs.
+- **What we did about it**: the agent compared the list with the result line of every part, found the old files, and limited the pattern to the parts of the current run.
+- **Did it work?**: yes. The next full run lists no failure and agrees with the result line of every part.
+
+### E31 — A test that did not prove what its name says
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent wrote a test for "an accepted repair starts a new round" (REP-06). In its scenario, the same trigger would have been named next with or without a new round, so the test would also pass if the rule was broken. The agent found this when it read its own tests again.
+- **Class**: `bug` — a gap in a test, as in E20.
+- **Evidence**: `test_rep_06_an_accepted_repair_starts_a_new_round` in [test_repair_rules.py](../services/ai/tests/test_repair_rules.py). The first version was never committed.
+- **What we did about it**: a new scenario, in which a trigger that failed in the first round has to be named again before a later one.
+- **Did it work?**: yes. With the new round removed from a copy of the code, the test fails. The same check was done for three other rules (currency, amount with quantity, image metadata), and tests fail for each of them.
+
 ### E27 — Five gaps found in the review of PR 2, and a `risky` repair that could pass
 
 - **Date**: 2026-12-30 (the code is from 2026-12-25)

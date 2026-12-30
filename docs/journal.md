@@ -52,6 +52,74 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-30 — Posting integration, the approved repair rules and privacy safeguards (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 12:42 |
+| End | 13:00 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Implementation and documentation |
+
+#### Planned
+
+State at the start: branch `18-m2-posting-integration` at `80ea57c`, which holds the local commits of
+`18-m2-vlm-evaluation` and `main` at `bc3c25f`. Roni's spec commit `7201a42` is only on the remote branch.
+
+- Bring Roni's commit into this branch without a force-push and without a change to `18-m2-vlm-evaluation`.
+- Implement the approved repair rules (REP-06, REP-08, REP-14 to REP-16).
+- Connect the pipeline to the receipt checks, the Posting Policy and the metrics.
+- Remove image metadata before a model call (EXT-08), and refuse providers that ADR 14 does not list (EXT-09).
+- Record the sampling parameters and the context of every model call.
+- Update ADR 3, 11, 12 and 17, the decomposition and the ADR index.
+- Verification plan: offline tests only, then `pytest`, `pyright`, strict OpenSpec validation, `uv lock --check`
+  and `git diff --check`. No live model call and no sealed data. No experiment is run, so no prediction is needed.
+
+#### Achieved
+
+- [x] Merged Roni's spec commit `7201a42` into this branch, without a conflict and without a change to `18-m2-vlm-evaluation`.
+- [x] Repair Loop: the approved rules of REP-06, REP-08 and REP-14 to REP-16. Values are compared after normalisation, equal values keep the text of the First Extraction, nothing is applied from a call with another currency, and every applied repair that passes the needed rules gets a classification. The proposed versions of these rules are removed.
+- [x] The result of the pipeline now goes through the receipt checks and the Posting Policy of the core, with the core's types for the repair. `decide` returns a Decision Record and posts nothing.
+- [x] `metrics.py` reads the repair of every Receipt from the audit file of a run. All four experiment configurations run offline with the harness and the metrics.
+- [x] EXT-08: the image is encoded again without its metadata before a call. The stored image does not change.
+- [x] EXT-09: a model that ADR 14 does not list is refused at start-up, and a call can only go to the recorded address. The list is empty, because no provider is selected.
+- [x] The prompt and the sampling parameters of a call are kept in its provenance. The configuration has to state the temperature.
+- [x] ADR 3, ADR 12 (question 9) and ADR 17 (questions 2 to 5) now record what the whole team approved. ADR 11 stores one image per Receipt, as ING-10 and ADR 14 require. The ADR index, the shared context and the `cli` and `web-gui` designs follow ADR 16.
+- [x] Updated [m2-decomposition.md](m2-decomposition.md), the [Retry and Fallback Policy](retry-fallback-policy.md) (still Proposed) and the README.
+- [x] Checks, all offline: 1637 tests pass and 2 are skipped (1516 passed before the changes), strict pyright reports 0 errors, and the strict OpenSpec validation, `uv lock --check` and `git diff --check` pass.
+- [ ] Categorizer — not integrated: [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) has open team questions and is not to be merged yet.
+- [ ] First run with a live model — not done: no provider, key or budget (ADR 9). No experiment was run, so no prediction was needed.
+- [ ] Session export — not done: it can only be made at the end of the session. Tevel exports it into `history/` and links it here.
+
+#### Blockers / Decisions
+
+- Decision (whole team, 2026-12-30): the four proposals of ADR 17, question 3, and the seven refinements of REP-08. Tevel, Shay and Aviel approved them in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), and Roni in the group chat.
+- Decision (suggested by the agent, approved by Tevel; Roni's confirmation is pending): a unit price that changes together with a quantity is `several_fields`, the stricter reading. REP-08 does not name this case, and Roni asked about it in [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27).
+- Decision (suggested by the agent, approved by Tevel): no repair call is made when the core finds no currency for the First Extraction, because REP-16 would not let any value be applied. A receipt without a Currency Marker has the Default Currency and is repaired as usual.
+- No recommendation of the agent was overruled in this session.
+- Failures of the agent: [E31 and E32](improvement-log.md). E28 to E30 are used on the branch `18-m2-agent-tools-spec`.
+- Limitation: encoding the image again was tested with generated images only, because the dataset is not on this computer. Its effect on the extraction is not measured.
+- Limitation: a discount that is written with another sign counts as another value.
+- Blocker: ADR 9, with the terms of the provider in ADR 14, blocks every live run. ADR 10 needs those runs.
+- Blocker: `19-m2-contract-freeze` adds another ADR with number 18.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Confirm or reject `several_fields` for a unit price with a quantity ([PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27)) | Roni Ostrovsky | Not set |
+| Review [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) again | Shay Hahiashvili, Roni Ostrovsky | Not set |
+| Decide ADR 9, record the terms in ADR 14, arrange the key and the budget | Whole team | Not set |
+| Approve or reject ADR 18 and the Retry and Fallback Policy | Whole team | Not set |
+| Decide what a Retry changes after a schema failure | Whole team | Not set |
+| Give one of the two ADRs with number 18 another number | Tevel Schlezinger, Aviel Pertsovsky | Not set |
+| Write a prediction, then run the four configurations on `dev` | Tevel Schlezinger | After ADR 9 |
+| Update the rows of ADR 17 and ADR 5 in `verifiability.md`, and add REP-14 to REP-16 | Aviel Pertsovsky | Not set |
+
+#### Personal reflection
+
+
 ### 2026-12-30 — Approvals on PR #23, the review of PR #27, and the fixes from Tevel's review of PR 2 (#17)
 
 | Field | Value |

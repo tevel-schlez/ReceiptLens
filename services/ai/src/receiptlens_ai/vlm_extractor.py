@@ -1,6 +1,7 @@
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
 
 import base64
+import json
 from concurrent.futures import Future, wait
 from threading import Thread
 from time import perf_counter
@@ -19,7 +20,9 @@ from opentelemetry import context as otel_context
 from opentelemetry import trace
 from opentelemetry.trace import Span, SpanKind, StatusCode
 
+from receiptlens_ai.image_privacy import without_metadata
 from receiptlens_ai.modules import ExtractionModule, RepairModule
+from receiptlens_ai.recorded_providers import require_recorded
 from receiptlens_ai.retry_fallback import (
     CallNotStarted,
     FailedCall,
@@ -93,8 +96,10 @@ class _GatedLM(dspy.LM):
     """
 
     gate: StartGate | None = None
+    context: str | None = None  # of the only call of this copy
 
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        self.context = _sent_context(args[0]) if args else None
         if self.gate is not None:
             self.gate.start()
 
@@ -144,6 +149,19 @@ class _GatedLM(dspy.LM):
         span.set_attribute("receiptlens.model.latency_seconds", perf_counter() - start)
 
 
+def _sent_context(request: Any) -> str:
+    """What the model is sent, with its sampling parameters (`Provenance.context`). The image is left out.
+
+    A parameter that is None is not sent, so the provider uses its own default.
+    """
+    messages = [
+        {"role": message.role, "content": [getattr(part, "text", None) or f"<{part.type}>" for part in message.parts]}
+        for message in request.messages
+    ]
+    sampling = {name: getattr(request.config, name) for name in ("temperature", "top_p", "top_k", "seed", "max_tokens")}
+    return json.dumps({"system": request.system, "messages": messages, "sampling": sampling}, ensure_ascii=False, default=str)
+
+
 def _last_entry(lm: dspy.BaseLM) -> dict[str, object]:
     """The history of the only call of this LM copy, or nothing if no response arrived."""
     history = cast(list[dict[str, object]], lm.history)
@@ -168,7 +186,10 @@ class VLMExtractor:
         model: str,
         version: str,
         timeout_seconds: float,
+        temperature: float | None = None,
     ) -> None:
+        """Refuses a model that is not recorded (EXT-09). Without a temperature, the provider uses its own default."""
+        recorded = require_recorded(model)
         self._model = model
 
         self._descriptor = ExtractorDescriptor(
@@ -184,6 +205,8 @@ class VLMExtractor:
             cache=False,
             timeout=timeout_seconds,
             n=1,
+            temperature=temperature,
+            api_base=recorded.endpoint,
         )
 
         self._adapter = dspy.JSONAdapter()
@@ -230,7 +253,8 @@ class VLMExtractor:
         request: ExtractionRequest | RepairRequest,
         gate: StartGate | None = None,
     ) -> SingleCallResult:
-        encoded = base64.b64encode(request.image).decode("ascii")
+        sent_image = without_metadata(request.image, request.media_type)
+        encoded = base64.b64encode(sent_image).decode("ascii")
 
         image = dspy.Image(
             url=f"data:{request.media_type};base64,{encoded}"
@@ -312,6 +336,7 @@ class VLMExtractor:
             version=self.descriptor.version,
             model=self._model,
             prompt_version=self.prompt_version(request),
+            context=lm.context if isinstance(lm, _GatedLM) else None,
             raw_output=read_raw_output(entry),
             input_tokens=usage.input_tokens,
             output_tokens=usage.output_tokens,
@@ -436,8 +461,14 @@ def run_vlm_first_extraction(
     request: ExtractionRequest,
     config: RetryFallbackConfig,
     version: str,
+    temperature: float | None = None,
 ) -> FirstExtractionResult:
     _WORKERS.require_configured()
+
+    # Both before the first call, so that no image is sent under a configuration that is refused later (EXT-09).
+    for model in (config.primary_model, config.fallback_model):
+        if model is not None:
+            require_recorded(model)
 
     def call(
         model: str,
@@ -451,6 +482,7 @@ def run_vlm_first_extraction(
                 model=model,
                 version=version,
                 timeout_seconds=timeout_seconds,
+                temperature=temperature,
             )
         except (LMConfigurationError, ValueError) as error:
             if isinstance(error, ValueError) and not _has_no_model_id(model):

@@ -1,11 +1,16 @@
+"""The Repair Loop: bounded repair calls, and the deterministic code that decides what they may change (REP-01 to REP-16)."""
+
 import re
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from fractions import Fraction
 from typing import Literal, cast
 
+from receiptlens_core.amounts import Amount
 from receiptlens_core.arithmetic import (
     ArithmeticResult,
+    NoAmount,
     NormalisedReceipt,
     RuleResult,
     normalise,
@@ -22,6 +27,7 @@ from receiptlens_core.extraction import (
     FieldState,
     FieldValue,
     LineItem,
+    LineItems,
     RawExtraction,
     RepairCapableExtractor,
     RepairRequest,
@@ -30,19 +36,17 @@ from receiptlens_core.extraction import (
     ViolatedRule,
     complete,
 )
-from receiptlens_core.posting_policy import RepairClassification
+from receiptlens_core.posting_policy import Repair, RepairClassification, RepairSource
+from receiptlens_core.receipt_checks import CheckSettings, CurrencyCheck, determine_currency
 
 from receiptlens_ai.retry_fallback import FailedCall, SingleCallResult, call_not_started
 from receiptlens_ai.telemetry import CallMetadata, extraction_span
 from receiptlens_ai.vlm_extractor import VLMExtractor
 
 
-# The Fields that take part in Arithmetic Validation, without their Line Item.
-ARITHMETIC_FIELDS = frozenset({
-    "quantity",
-    "unit_price",
-    "line_discount",
-    "line_amount",
+# The Fields that take part in Arithmetic Validation. A repair can change only these, and whether a line is voided (REP-16).
+LINE_AMOUNTS = ("unit_price", "line_discount", "line_amount")
+RECEIPT_AMOUNTS = (
     "subtotal",
     "discount",
     "tax",
@@ -50,7 +54,8 @@ ARITHMETIC_FIELDS = frozenset({
     "other_charge",
     "printed_rounding",
     "total",
-})
+)
+ARITHMETIC_FIELDS = frozenset({"quantity", *LINE_AMOUNTS, *RECEIPT_AMOUNTS})
 
 
 @dataclass(frozen=True)
@@ -58,24 +63,39 @@ class ValidatedExtraction:
     extraction: ExtractionResult
     normalised: NormalisedReceipt
     arithmetic: ArithmeticResult
+    currency: CurrencyCheck
+
+
+def validate_result(extraction: ExtractionResult, settings: CheckSettings) -> ValidatedExtraction:
+    """Find the currency, normalise and validate, with the same functions as the Posting Policy's `check_receipt`."""
+    currency = determine_currency(extraction, settings)
+    normalised = normalise(extraction, currency.currency.code if currency.currency else None)
+
+    return ValidatedExtraction(
+        extraction=extraction,
+        normalised=normalised,
+        arithmetic=validate_arithmetic(normalised),
+        currency=currency,
+    )
 
 
 def validate_extraction(
     raw: RawExtraction,
     descriptor: ExtractorDescriptor,
-    currency: str,
+    settings: CheckSettings,
 ) -> ValidatedExtraction:
     """Complete, normalise and validate a schema-valid extraction."""
 
-    extraction = complete(raw, descriptor)
-    normalised = normalise(extraction, currency)
-    arithmetic = validate_arithmetic(normalised)
+    return validate_result(complete(raw, descriptor), settings)
 
-    return ValidatedExtraction(
-        extraction=extraction,
-        normalised=normalised,
-        arithmetic=arithmetic,
-    )
+
+def same_currency(first: ValidatedExtraction, other: ValidatedExtraction) -> bool:
+    """Whether both have one clear currency, and it is the same one (REP-16). An ambiguous currency equals none."""
+    if first.currency.currency is None or other.currency.currency is None:
+        return False
+
+    return first.currency.currency.code == other.currency.currency.code
+
 
 @dataclass
 class RepairLimit:
@@ -103,9 +123,10 @@ class RepairLimit:
 @dataclass(frozen=True)
 class RepairCallRecord:
     attempt_number: int
-    source: Literal["blind_extraction", "repair_attempt"]
+    source: RepairSource
     trigger: RepairTrigger | None
     output: ExtractorOutput
+    # The complete answer of this call, also the part that was not applied.
     validated: ValidatedExtraction | None
     applied_changes: tuple["FieldChange", ...] = ()
     # False after an error that permits no Retry. The Repair Loop then stops (REP-13).
@@ -125,7 +146,7 @@ def run_repair_attempt(
     extractor: RepairCapableExtractor,
     request: ExtractionRequest,
     trigger: RepairTrigger,
-    currency: str,
+    settings: CheckSettings,
     repair_limit: RepairLimit,
 ) -> RepairCallRecord | None:
     """Execute and record one bounded repair call."""
@@ -157,7 +178,7 @@ def run_repair_attempt(
         validate_extraction(
             raw=output.raw,
             descriptor=extractor.descriptor,
-            currency=currency,
+            settings=settings,
         )
         if isinstance(output, Extracted)
         else None
@@ -165,7 +186,7 @@ def run_repair_attempt(
 
     return RepairCallRecord(
         attempt_number=repair_limit.used,
-        source="repair_attempt",
+        source=RepairSource.REPAIR_ATTEMPT,
         trigger=trigger,
         output=output,
         validated=validated,
@@ -175,7 +196,7 @@ def run_repair_attempt(
 def run_blind_extraction(
     extractor: Extractor,
     request: ExtractionRequest,
-    currency: str,
+    settings: CheckSettings,
     repair_limit: RepairLimit,
 ) -> RepairCallRecord | None:
     """Execute one bounded Blind Extraction."""
@@ -197,7 +218,7 @@ def run_blind_extraction(
         validate_extraction(
             raw=output.raw,
             descriptor=extractor.descriptor,
-            currency=currency,
+            settings=settings,
         )
         if isinstance(output, Extracted)
         else None
@@ -205,7 +226,7 @@ def run_blind_extraction(
 
     return RepairCallRecord(
         attempt_number=repair_limit.used,
-        source="blind_extraction",
+        source=RepairSource.BLIND_EXTRACTION,
         trigger=None,
         output=output,
         validated=validated,
@@ -299,126 +320,50 @@ def classify_repair(
     *,
     needed_rules_pass: bool,
 ) -> RepairClassification | None:
-    """Classify the evidence for changes from the First Extraction."""
+    """The evidence for what changed since the First Extraction (REP-07, REP-08).
 
-    if not needed_rules_pass:
+    None only if nothing changed or the needed rules do not pass. Otherwise a repair always gets a classification: the
+    strictest that applies, and `risky` if no other one fits.
+    """
+
+    changes = detect_changes(first.extraction, repaired.extraction)
+
+    if not needed_rules_pass or not changes:
         return None
 
-    changes = detect_changes(
-        first.extraction,
-        repaired.extraction,
-    )
+    amounts = [change for change in changes if change.path.rsplit(".", 1)[-1] in (*LINE_AMOUNTS, *RECEIPT_AMOUNTS)]
+    quantities = [change for change in changes if change.path.endswith(".quantity")]
 
-    if not changes:
-        return None
+    if len(amounts) + len(quantities) != len(changes):
+        # A voided status, or Line Items that were Unreadable as a whole.
+        return RepairClassification.RISKY
 
-    # Risky changes take precedence over all other classifications.
     for change in changes:
         if change.path == "total":
             return RepairClassification.RISKY
 
-        if isinstance(change.before, LineItem) and change.after is None:
+        if isinstance(change.after, FieldValue) and change.after.state is FieldState.NOT_PRINTED:
             return RepairClassification.RISKY
 
-        if change.after is FieldState.NOT_PRINTED:
-            return RepairClassification.RISKY
-
-        if (
-            isinstance(change.after, FieldValue)
-            and change.after.state is FieldState.NOT_PRINTED
-        ):
-            return RepairClassification.RISKY
-
-    # Count changes to Amount Fields.
-    amount_fields = {
-        "subtotal",
-        "discount",
-        "tax",
-        "service_charge",
-        "other_charge",
-        "printed_rounding",
-        "total",
-    }
-
-    amount_changes = [
-        change
-        for change in changes
-        if change.path in amount_fields
-        or change.path.endswith(
-            (".unit_price", ".line_discount", ".line_amount")
-        )
-    ]
-
-    if len(amount_changes) > 1:
+    # A unit price is an Amount too, so with a quantity it is `several_fields`, the stricter of the two that apply.
+    # REP-08 does not name this case: Roni's confirmation is pending (PR #27).
+    if len(amounts) > 1 or (amounts and quantities):
         return RepairClassification.SEVERAL_FIELDS
 
     before = first.arithmetic
     after = repaired.arithmetic
 
-    # Only quantity or unit price changed, without changing B or C.
     if (
-        all(
-            change.path.endswith((".quantity", ".unit_price"))
-            for change in changes
-        )
+        all(change.path.endswith((".quantity", ".unit_price")) for change in changes)
         and before.subtotal_rule == after.subtotal_rule
         and before.total_rule == after.total_rule
     ):
         return RepairClassification.NON_POSTED_FIELD
 
-    # Classify a single, isolated Amount change.
-    if len(amount_changes) != 1 or len(changes) != 1:
-        return None
+    if not amounts:
+        return RepairClassification.RISKY
 
-    path = amount_changes[0].path
-    evidence = 0
-
-    if path == "subtotal":
-        evidence = (
-            int(after.subtotal_rule is RuleResult.PASS)
-            + int(after.total_rule is RuleResult.PASS)
-        )
-
-    elif path in {
-        "tax",
-        "service_charge",
-        "discount",
-        "other_charge",
-        "printed_rounding",
-    }:
-        evidence = int(after.total_rule is RuleResult.PASS)
-
-    else:
-        match = re.fullmatch(
-            r"line_items\[(\d+)\]\.(line_amount|line_discount|unit_price)",
-            path,
-        )
-
-        if match is not None:
-            index = int(match.group(1))
-            field = match.group(2)
-
-            if index < len(after.line_results):
-                evidence = int(
-                    after.line_results[index] is RuleResult.PASS
-                )
-
-            if (
-                field == "line_amount"
-                and index < len(repaired.extraction.line_items.items)
-                and not repaired.extraction.line_items.items[index].is_voided
-            ):
-                if (
-                    repaired.extraction.subtotal.state
-                    is FieldState.NOT_PRINTED
-                ):
-                    evidence += int(
-                        after.total_rule is RuleResult.PASS
-                    )
-                else:
-                    evidence += int(
-                        after.subtotal_rule is RuleResult.PASS
-                    )
+    evidence = confirming_rules(repaired, amounts[0].path)
 
     if evidence >= 2:
         return RepairClassification.TWO_RULES
@@ -426,7 +371,102 @@ def classify_repair(
     if evidence == 1:
         return RepairClassification.ONE_RULE
 
-    return None
+    return RepairClassification.RISKY
+
+
+def confirming_rules(repaired: ValidatedExtraction, path: str) -> int:
+    """How many independent rules confirm this one changed Amount (the table in ADR 3)."""
+    after = repaired.arithmetic
+    index, field = split_path(path)
+
+    if index is None:
+        rules = [after.total_rule]
+        if field == "subtotal":
+            rules.append(after.subtotal_rule)
+    else:
+        rules = [after.line_results[index]]
+        if field == "line_amount" and not repaired.extraction.line_items.items[index].is_voided:
+            no_subtotal = repaired.extraction.subtotal.state is FieldState.NOT_PRINTED
+            rules.append(after.total_rule if no_subtotal else after.subtotal_rule)
+
+    return sum(rule is RuleResult.PASS for rule in rules)
+
+
+def split_path(path: str) -> tuple[int | None, str]:
+    """`subtotal` gives (None, "subtotal"), and `line_items[2].quantity` gives (2, "quantity")."""
+    match = re.fullmatch(r"line_items\[(\d+)\]\.(\w+)", path)
+    return (None, path) if match is None else (int(match[1]), match[2])
+
+
+def field_value(extraction: ExtractionResult, path: str) -> FieldValue | None:
+    """The Field at a path, or None for a line that the extraction does not have."""
+    index, field = split_path(path)
+
+    if index is None:
+        return getattr(extraction, field)
+
+    items = extraction.line_items.items
+    return getattr(items[index], field) if index < len(items) else None
+
+
+def arithmetic_value(validated: ValidatedExtraction, path: str) -> Amount | Fraction | NoAmount:
+    """The normalised value at a path. A line that does not exist is Not Extracted."""
+    receipt = validated.normalised
+    index, field = split_path(path)
+
+    if index is not None:
+        lines = receipt.line_items
+        if not isinstance(lines, tuple) or index >= len(lines):
+            return FieldState.NOT_EXTRACTED
+        return getattr(lines[index], field)
+
+    value = getattr(receipt, field)
+    return FieldState.READ if isinstance(value, tuple) else value  # `line_items` as a whole
+
+
+def merge_repair(
+    first: ValidatedExtraction,
+    current: ValidatedExtraction,
+    repaired: ValidatedExtraction,
+) -> ExtractionResult:
+    """What the current result becomes if this repair is applied (REP-16).
+
+    Only a Field of Arithmetic Validation with another normalised value changes. An equal value keeps its earlier text,
+    of the First Extraction where possible. Text that cannot be normalised is equal only to the same text. All three
+    must have the same currency (`same_currency`), so that their Amounts can be compared.
+    """
+
+    def merged(path: str, new: FieldValue) -> FieldValue:
+        value = arithmetic_value(repaired, path)
+        for earlier in (first, current):
+            old = field_value(earlier.extraction, path)
+            if old is None:
+                continue
+            if old == new or (isinstance(value, (Amount, Fraction)) and arithmetic_value(earlier, path) == value):
+                return old
+        return new
+
+    fields: dict[str, FieldValue | LineItems] = {
+        name: merged(name, getattr(repaired.extraction, name)) for name in RECEIPT_AMOUNTS
+    }
+    before, after = current.extraction.line_items, repaired.extraction.line_items
+
+    if before.state is FieldState.READ and len(before.items) == len(after.items):
+        fields["line_items"] = LineItems(
+            state=FieldState.READ,
+            items=[
+                old.model_copy(
+                    update={"is_voided": new.is_voided}
+                    | {name: merged(f"line_items[{index}].{name}", getattr(new, name)) for name in ("quantity", *LINE_AMOUNTS)}
+                )
+                for index, (old, new) in enumerate(zip(before.items, after.items, strict=True))
+            ],
+        )
+    else:
+        fields["line_items"] = after  # read for the first time, or lines were added or removed, which is not accepted
+
+    return current.extraction.model_copy(update=fields)
+
 
 def read_fields(result: ExtractionResult) -> dict[str, str]:
     """Return the original text of every readable scalar field."""
@@ -461,13 +501,17 @@ def read_fields(result: ExtractionResult) -> dict[str, str]:
     return fields
 
 def collect_candidate_values(
-    first: ExtractionResult,
-    blind_extractions: Sequence[ExtractionResult],
+    first: ValidatedExtraction,
+    blind_extractions: Sequence[ValidatedExtraction],
     *,
     min_occurrences: int,
     max_candidates_per_field: int,
 ) -> dict[str, tuple[str, ...]] | None:
-    """Collect observed alternative values that satisfy REP-04."""
+    """The values that enough Blind Extractions read and that differ from the First Extraction (REP-04, REP-16).
+
+    Values are compared after normalisation. Each one is returned as the text that was printed most often, and the
+    earliest of several.
+    """
 
     if min_occurrences < 1:
         raise ValueError("min_occurrences must be positive")
@@ -475,38 +519,40 @@ def collect_candidate_values(
     if max_candidates_per_field < 1:
         raise ValueError("max_candidates_per_field must be positive")
 
-    counts: dict[str, Counter[str]] = {}
-    original = read_fields(first)
+    found: dict[str, dict[Amount | Fraction, Counter[str]]] = {}
 
-    for result in (first, *blind_extractions):
-        lines_match = matching_line_items(first, result)
+    for result in blind_extractions:
+        if not same_currency(first, result):
+            continue
 
-        for path, text in read_fields(result).items():
-            if path.rsplit(".", 1)[-1] not in ARITHMETIC_FIELDS:
+        lines_match = matching_line_items(first.extraction, result.extraction)
+
+        for path, text in read_fields(result.extraction).items():
+            index, field = split_path(path)
+
+            if field not in ARITHMETIC_FIELDS or (index is not None and not lines_match):
                 continue
 
-            if path.startswith("line_items[") and not lines_match:
-                continue
+            value = arithmetic_value(result, path)
 
-            counts.setdefault(path, Counter())[text] += 1
+            # The First Extraction's own value is never a change, however it is written.
+            if isinstance(value, (Amount, Fraction)) and value != arithmetic_value(first, path):
+                found.setdefault(path, {}).setdefault(value, Counter())[text] += 1
 
     candidates: dict[str, tuple[str, ...]] = {}
 
-    for path, values in sorted(counts.items()):
-        eligible = tuple(
-            sorted(
-                text
-                for text, count in values.items()
-                if count >= min_occurrences
-                and text != original.get(path)
-            )
+    for path, values in sorted(found.items()):
+        eligible = sorted(
+            texts.most_common(1)[0][0]
+            for texts in values.values()
+            if texts.total() >= min_occurrences
         )
 
         if len(eligible) > max_candidates_per_field:
             return None
 
         if eligible:
-            candidates[path] = eligible
+            candidates[path] = tuple(eligible)
 
     return candidates
 
@@ -514,24 +560,13 @@ def matching_line_items(
     first: ExtractionResult,
     other: ExtractionResult,
 ) -> bool:
+    """Whether a line index means the same Line Item in both. A different description does not matter (REP-16)."""
     if first.line_items.state is not FieldState.READ:
         return False
 
-    if other.line_items.state is not FieldState.READ:
-        return False
-
-    if len(first.line_items.items) != len(other.line_items.items):
-        return False
-
-    return all(
-        a.description == b.description
-        and a.is_sub_item == b.is_sub_item
-        and a.is_voided == b.is_voided
-        for a, b in zip(
-            first.line_items.items,
-            other.line_items.items,
-        )
-    )
+    return [item.is_voided for item in first.line_items.items] == [
+        item.is_voided for item in other.line_items.items
+    ]
 
 def arithmetic_eligible(
     validated: ValidatedExtraction,
@@ -569,11 +604,14 @@ def repair_eligible(
 ) -> bool:
     """Whether repair may start or continue (REP-01).
 
-    A `not_applicable` Total Rule is not arithmetically eligible, but it has nothing to repair.
+    A `not_applicable` Total Rule is not arithmetically eligible, but it has nothing to repair. A receipt without a
+    marker has the Default Currency and can be repaired. Only if the core finds no currency (ambiguous, Unreadable,
+    unsupported or in conflict) is no call made, because no value of it could be applied (REP-16).
     """
 
     return (
-        validated.arithmetic.total_rule is not RuleResult.NOT_APPLICABLE
+        validated.currency.currency is not None
+        and validated.arithmetic.total_rule is not RuleResult.NOT_APPLICABLE
         and not arithmetic_eligible(validated)
     )
 
@@ -606,7 +644,7 @@ def replace_candidate_value(
 def select_candidate_repair(
     first: ValidatedExtraction,
     blind_extractions: Sequence[ValidatedExtraction],
-    currency: str,
+    settings: CheckSettings,
     *,
     min_occurrences: int,
     max_candidates_per_field: int,
@@ -616,8 +654,8 @@ def select_candidate_repair(
         return None
 
     candidates = collect_candidate_values(
-        first.extraction,
-        [result.extraction for result in blind_extractions],
+        first,
+        blind_extractions,
         min_occurrences=min_occurrences,
         max_candidates_per_field=max_candidates_per_field,
     )
@@ -635,16 +673,9 @@ def select_candidate_repair(
                 text,
             )
 
-            normalised = normalise(extraction, currency)
-            arithmetic = validate_arithmetic(normalised)
+            repaired = validate_result(extraction, settings)
 
-            repaired = ValidatedExtraction(
-                extraction=extraction,
-                normalised=normalised,
-                arithmetic=arithmetic,
-            )
-
-            if arithmetic_eligible(repaired):
+            if same_currency(first, repaired) and arithmetic_eligible(repaired):
                 if solution is not None:
                     return None
 
@@ -667,7 +698,7 @@ def run_blind_phase(
     extractor: Extractor,
     request: ExtractionRequest,
     first: ValidatedExtraction,
-    currency: str,
+    settings: CheckSettings,
     repair_limit: RepairLimit,
     *,
     min_occurrences: int,
@@ -688,7 +719,7 @@ def run_blind_phase(
         record = run_blind_extraction(
             extractor,
             request,
-            currency,
+            settings,
             repair_limit,
         )
 
@@ -706,15 +737,12 @@ def run_blind_phase(
             repaired = select_candidate_repair(
                 first,
                 observations,
-                currency,
+                settings,
                 min_occurrences=min_occurrences,
                 max_candidates_per_field=max_candidates_per_field,
             )
 
-            if (
-                repaired is not None
-                and can_apply_final_repair(first, repaired)
-            ):
+            if repaired is not None:
                 calls[-1] = replace(
                     record,
                     applied_changes=detect_changes(
@@ -741,33 +769,16 @@ def arithmetic_field_state(
     validated: ValidatedExtraction,
     path: str,
 ) -> FieldState:
-    receipt = validated.normalised
+    value = arithmetic_value(validated, path)
+    return value if isinstance(value, FieldState) else FieldState.READ
 
-    if path.startswith("line_items["):
-        index_text, field = path.removeprefix(
-            "line_items["
-        ).split("].")
-
-        index = int(index_text)
-        lines = receipt.line_items
-
-        if not isinstance(lines, tuple) or index >= len(lines):
-            return FieldState.NOT_EXTRACTED
-
-        value = getattr(lines[index], field)
-
-    else:
-        value = getattr(receipt, path)
-
-    if isinstance(value, FieldState):
-        return value
-
-    return FieldState.READ
-
-def proposed_repair_triggers(
+def repair_triggers(
     validated: ValidatedExtraction,
 ) -> tuple[RepairTrigger, ...]:
-    """Proposed trigger ordering from ADR 17, Q3."""
+    """What a round of Repair Attempts names, in order (REP-06, REP-14).
+
+    An Unreadable Field takes the place of the rule it blocks. A quantity, unit price or line discount is never named.
+    """
 
     if arithmetic_eligible(validated):
         return ()
@@ -942,6 +953,11 @@ def no_information_loss(
     before = current.extraction
     after = repaired.extraction
 
+    # Line Items that were Unreadable as a whole may be read, but none may be added or removed (REP-15).
+    if before.line_items.state is FieldState.NOT_PRINTED:
+        if after.line_items.state is FieldState.READ:
+            return False
+
     if before.line_items.state is FieldState.READ:
         if after.line_items.state is not FieldState.READ:
             return False
@@ -972,12 +988,12 @@ def no_information_loss(
 
     return True
 
-def proposed_accept_repair(
+def accept_repair(
     current: ValidatedExtraction,
     repaired: ValidatedExtraction,
     trigger: RepairTrigger,
 ) -> bool:
-    """Proposed repair acceptance policy from ADR 17, Q3."""
+    """Whether a Repair Attempt replaces the current result (REP-15). `repaired` is the merged result (REP-16)."""
 
     return (
         trigger_resolved(trigger, repaired)
@@ -995,11 +1011,10 @@ def run_repair_phase(
     extractor: RepairCapableExtractor,
     request: ExtractionRequest,
     current: ValidatedExtraction,
-    currency: str,
+    settings: CheckSettings,
     repair_limit: RepairLimit,
     *,
     first: ValidatedExtraction,
-    rotate_triggers: bool,
 ) -> RepairPhaseResult:
 
     calls: list[RepairCallRecord] = []
@@ -1009,65 +1024,47 @@ def run_repair_phase(
         if not repair_eligible(current):
             break
 
-        triggers = proposed_repair_triggers(current)
+        triggers = repair_triggers(current)
 
         if not triggers:
             break
 
-        if rotate_triggers:
-            remaining = [
-                trigger
-                for trigger in triggers
-                if trigger not in attempted
-            ]
+        # A round names each trigger once. Then a new round starts (REP-06).
+        remaining = [trigger for trigger in triggers if trigger not in attempted]
 
-            if not remaining:
-                attempted.clear()
-                remaining = list(triggers)
+        if not remaining:
+            attempted.clear()
+            remaining = list(triggers)
 
-            trigger = remaining[0]
-
-        else:
-            trigger = triggers[0]
+        trigger = remaining[0]
 
         record = run_repair_attempt(
             extractor,
             request,
             trigger,
-            currency,
+            settings,
             repair_limit,
         )
 
         if record is None:
             break
 
-        validated = record.validated
+        applied = applied_result(first, current, record, trigger, settings)
 
-        if validated is not None:
-            if (
-                proposed_accept_repair(
-                    current,
-                    validated,
-                    trigger,
-                )
-                and can_apply_final_repair(first, validated)
-            ):
-                record = replace(
-                    record,
-                    applied_changes=detect_changes(
-                        current.extraction,
-                        validated.extraction,
-                    ),
-                )
-
-                current = validated
-                attempted.clear()
-
-            else:
-                attempted.append(trigger)
+        if applied is None:
+            attempted.append(trigger)
 
         else:
-            attempted.append(trigger)
+            record = replace(
+                record,
+                applied_changes=detect_changes(
+                    current.extraction,
+                    applied.extraction,
+                ),
+            )
+
+            current = applied
+            attempted.clear()
 
         calls.append(record)
 
@@ -1079,6 +1076,24 @@ def run_repair_phase(
         calls=tuple(calls),
     )
 
+def applied_result(
+    first: ValidatedExtraction,
+    current: ValidatedExtraction,
+    record: RepairCallRecord,
+    trigger: RepairTrigger,
+    settings: CheckSettings,
+) -> ValidatedExtraction | None:
+    """The new current result, or None if the Repair Attempt is not accepted."""
+    if record.validated is None or not same_currency(first, record.validated):
+        return None
+
+    merged = validate_result(merge_repair(first, current, record.validated), settings)
+
+    if same_currency(first, merged) and accept_repair(current, merged, trigger):
+        return merged
+
+    return None
+
 @dataclass(frozen=True)
 class RepairLoopResult:
     first: ValidatedExtraction
@@ -1086,21 +1101,28 @@ class RepairLoopResult:
     calls: tuple[RepairCallRecord, ...]
     changes: tuple[FieldChange, ...]
     classification: RepairClassification | None
-    source: Literal["blind_extraction", "repair_attempt"] | None
+    source: RepairSource | None
     repair_limit_used: int
+
+    @property
+    def repair(self) -> Repair | None:
+        """What the Posting Policy gets. None if no repair made the needed rules pass (REP-08)."""
+        if self.classification is None or self.source is None:
+            return None
+
+        return Repair(self.classification, self.source)
 
 def run_repair_loop(
     extractor: Extractor,
     request: ExtractionRequest,
     first: ValidatedExtraction,
-    currency: str,
+    settings: CheckSettings,
     repair_limit: RepairLimit,
     *,
     blind_enabled: bool,
     repair_enabled: bool,
     min_occurrences: int,
     max_candidates_per_field: int,
-    rotate_triggers: bool,
     switch_policy: SwitchPolicy | None = None,
 ) -> RepairLoopResult:
 
@@ -1124,7 +1146,7 @@ def run_repair_loop(
             extractor,
             request,
             first,
-            currency,
+            settings,
             repair_limit,
             min_occurrences=min_occurrences,
             max_candidates_per_field=max_candidates_per_field,
@@ -1151,10 +1173,9 @@ def run_repair_loop(
                 cast(RepairCapableExtractor, extractor),
                 request,
                 current,
-                currency,
+                settings,
                 repair_limit,
                 first=first,
-                rotate_triggers=rotate_triggers,
             )
 
             current = repair_result.current
@@ -1172,9 +1193,7 @@ def run_repair_loop(
         needed_rules_pass=arithmetic_eligible(current),
     )
 
-    source: Literal[
-        "blind_extraction", "repair_attempt"
-    ] | None = None
+    source: RepairSource | None = None
 
     for call in reversed(calls):
         if call.applied_changes:
@@ -1190,16 +1209,3 @@ def run_repair_loop(
         source=source,
         repair_limit_used=repair_limit.used,
     )
-
-def can_apply_final_repair(
-    first: ValidatedExtraction,
-    repaired: ValidatedExtraction,
-) -> bool:
-    if not arithmetic_eligible(repaired):
-        return True
-
-    return classify_repair(
-        first,
-        repaired,
-        needed_rules_pass=True,
-    ) is not None

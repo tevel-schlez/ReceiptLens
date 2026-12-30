@@ -2,21 +2,20 @@
 
 Issue [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18). Structure: [M2 brief](https://github.com/melhadad/llm-se-2027/blob/main/M2/milestone_2.md) §4.1 and [W5 lab](https://github.com/melhadad/llm-se-2027/blob/main/W5/lab.md), Part 1. Terms follow [glossary.md](glossary.md). The decision and its alternatives are in [ADR 18](adr/0018-ai-decomposition.md).
 
-**Status labels**, as of 2026-12-30, code at `2a3cf68`:
+**Status labels**, as of 2026-12-30, on branch `18-m2-posting-integration`:
 
 | Label | Meaning |
 | --- | --- |
 | **Implemented** | In `services/`, with offline tests that use a stub model or a local fake server |
-| **Approved, not merged** | Approved by the whole team, but the text is only on an open PR branch |
 | **Proposed** | Waiting for team approval, even if code for it exists |
 | **Not connected** | Built by another member on an open PR, and not integrated here |
-| **Not built** | No implementation on any pushed branch |
+| **Not built** | No implementation yet |
 
 No live model has been called. No provider or model is selected ([ADR 9](adr/0009-provider-and-model.md)), and the Repair Limit is not decided ([ADR 10](adr/0010-repair-limit.md)).
 
 ## 1. Steps
 
-**(D)** is deterministic and **(L)** calls an LLM or VLM. Dashed arrows are not integrated yet.
+**(D)** is deterministic and **(L)** calls an LLM or VLM. Dashed arrows are not integrated yet. Until the categorizer is, the Posting Policy gets the category from its caller.
 
 ```mermaid
 flowchart TD
@@ -38,7 +37,7 @@ flowchart TD
     SEL -->|"none found, calls left"| BE
     SEL -->|"4. both: switching rule reached"| TR["(D) Choice of trigger"]
     TR --> RA["(L2) Repair Attempt"]
-    RA --> ACC{"(D) Validation: is this<br/>trigger resolved and<br/>nothing made worse?"}
+    RA --> ACC{"(D) Validation: same currency,<br/>trigger resolved and<br/>nothing made worse?"}
     ACC -->|"yes: becomes the current result"| MORE{"(D) Does the current result<br/>still need repair?"}
     ACC -->|"no: current result stays"| MORE
     MORE -->|"yes, calls left"| TR
@@ -49,7 +48,8 @@ flowchart TD
   CLS --> OK["Extracted"]
   OK -.-> CAT["(L3) Categorization"]
   CAT -.-> PP["(D) Receipt checks and<br/>Posting Policy"]
-  FAIL -.-> PP
+  OK --> PP
+  FAIL --> PP
   E1 -->|"no model call could start"| TECH["Technical error, no result:<br/>CallNotStarted, or the setup<br/>error of a repair call"]
   BE -->|"setup failure"| TECH
   RA -->|"setup failure"| TECH
@@ -62,14 +62,15 @@ The numbers 1 to 4 are the four repair configurations. "Stopped" means that the 
 
 | Step | Kind | Code | Status |
 | --- | --- | --- | --- |
+| Provider check, metadata removal | D | [recorded_providers.py](../services/ai/src/receiptlens_ai/recorded_providers.py), [image_privacy.py](../services/ai/src/receiptlens_ai/image_privacy.py) | Implemented (EXT-08, EXT-09). No provider is recorded, so no live call is possible yet |
 | Extraction | L1 | [signatures.py](../services/ai/src/receiptlens_ai/signatures.py), [vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py) | Implemented |
-| Retry and Fallback | D | [retry_fallback.py](../services/ai/src/receiptlens_ai/retry_fallback.py) | Implemented. The [policy](retry-fallback-policy.md) is Proposed, except its early end and last-failure rule (EXT-04): Approved, not merged |
+| Retry and Fallback | D | [retry_fallback.py](../services/ai/src/receiptlens_ai/retry_fallback.py) | Implemented. The [policy](retry-fallback-policy.md) is Proposed, except its early end and last-failure rule, which the team approved (EXT-04) |
 | Boundary validation, completion | D | [extraction.py](../services/core/src/receiptlens_core/extraction.py) | Implemented (core: Shay, #17) |
 | Normalisation, Arithmetic Validation | D | [arithmetic.py](../services/core/src/receiptlens_core/arithmetic.py) | Implemented (core: Shay, #17) |
-| Repair Loop | D, calls L1 and L2 | [repair.py](../services/ai/src/receiptlens_ai/repair.py) | Implemented; some rules are Proposed (§6) |
+| Repair Loop | D, calls L1 and L2 | [repair.py](../services/ai/src/receiptlens_ai/repair.py) | Implemented (§6) |
 | Repair Attempt | L2 | [signatures.py](../services/ai/src/receiptlens_ai/signatures.py) | Implemented |
-| Categorization | L3 | Only the closed list, [expense_category.py](../services/core/src/receiptlens_core/expense_category.py) | Not built, so there is also nothing to integrate yet. Owner: Roni, [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20) |
-| Receipt checks, Posting Policy | D | [PR #26](https://github.com/tevel-schlez/ReceiptLens/pull/26), open | Not connected. Owner: Shay, [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17) |
+| Categorization | L3 | [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29), open. Here only the closed list, [expense_category.py](../services/core/src/receiptlens_core/expense_category.py) | Not connected: the PR has open team questions. Owner: Roni, [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20) |
+| Receipt checks, Posting Policy | D | [receipt_checks.py](../services/core/src/receiptlens_core/receipt_checks.py), [posting_policy.py](../services/core/src/receiptlens_core/posting_policy.py), called by `VLMExtractionPipeline.decide` | Implemented (core: Shay, #17) and connected. It returns a Decision Record and posts nothing |
 | Worker, persistence, Ledger | D | None | Not built ([ADR 11](adr/0011-asynchronous-receipt-processing.md), [ADR 12](adr/0012-event-sourced-ledger.md)) |
 
 ## 2. Why the split falls here
@@ -111,7 +112,7 @@ A step is separate where its **evidence** or its **verification** changes.
 | **Consistency:** text if and only if `read`, and never blank; Line Items if and only if `read` | `validate_raw` | Implemented |
 | **Complete answer:** a cut-off answer is invalid, even if its JSON can be completed | Finish reason | Implemented |
 | **Grounding:** every text with state `read` is printed on the image | **Not checked at run time** (below) | Known limitation |
-| **Provenance:** extractor, model, prompt version, raw output, usage and latency | `Provenance` | Implemented; sampling parameters are not recorded |
+| **Provenance:** extractor, model, prompt version, raw output, usage and latency | `Provenance` | Implemented. `context` also holds the prompt and the sampling parameters, without the image. It is empty for a call abandoned at its time limit, and for a final result that a repair changed: the audit file has the context of each call |
 
 **Known limitation: no grounding check at run time.** The W5 lab asks for grounding of quoted evidence. Here the evidence is an image, so there is no source text to compare a value with. The Signatures tell the model to copy and never to calculate or guess, but an instruction is not a check. Nothing below proves grounding:
 
@@ -119,9 +120,9 @@ A step is separate where its **evidence** or its **verification** changes.
 - **Candidate Values** must have been returned by a configured number of Extractions and are never calculated (REP-04). Several Extractions can still make the same mistake.
 - **Labels** measure correctness offline, with Total Exact Match and Field-level F1, but not for a new Receipt.
 
-### L3: Categorization (not built, owner: Roni)
+### L3: Categorization (not connected, owner: Roni)
 
-There is no Signature yet, and this document does not define one. The requirements are CAT-01 to CAT-07 in [expense-categorization](../openspec/changes/receiptlens-core-flow/specs/expense-categorization/spec.md):
+The Signature is Roni's, in [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29), and can still change, so this document does not describe it. When it is integrated, it needs the provider check, the fixed endpoint and the telemetry of the other calls (EXT-09). The requirements are CAT-01 to CAT-07 in [expense-categorization](../openspec/changes/receiptlens-core-flow/specs/expense-categorization/spec.md):
 
 - **Input:** item descriptions with line amounts, and the Merchant name if known (CAT-04).
 - **Vocabulary:** exactly one category from the closed list (CAT-01, CAT-02).
@@ -143,23 +144,25 @@ There is no Signature yet, and this document does not define one. The requiremen
 - **Retry after a schema failure:** the model did answer, and the request is the same again, without the validation error. Only the later switch to a Fallback changes the model. **This does not clearly meet the requirement.**
 - **Repair Attempt:** not a Retry. The answer was valid but its values fail a rule, and the request changes: it names the trigger.
 
-**Open point.** The cache is off, which guarantees a new model invocation, not a different response. The code sets no sampling parameters, and the draft [contract](../eval/contract.yaml) has temperature 0, where the same response is more likely. This affects the Retry after a schema failure and Blind Extractions. The team has to settle it before live runs.
+**Open point.** The cache is off, which guarantees a new model invocation, not a different response. The temperature has to be stated in the configuration, with `null` for the provider's own default, and it is recorded. The draft [contract](../eval/contract.yaml) has temperature 0, where the same response is more likely. This affects the Retry after a schema failure and Blind Extractions. What a Retry changes is a team decision, to be made before live runs.
 
 ## 4. Validation at every boundary
 
 | Boundary | What is validated | If it fails |
 | --- | --- | --- |
-| Configuration → component | Limits, model names, repair settings | Rejected before any call |
-| Image → L1 | Request type and media type | Technical error; no call |
+| Configuration → component | Limits, repair settings, temperature, and that ADR 14 records the primary model and the Fallback (EXT-09) | Rejected before any call |
+| Image → L1 or L2 | Request type and media type. The image is decoded and encoded again without its metadata (EXT-08) | Technical error; no call |
 | Model answer → typed output | JSON structure, finish reason | `schema_invalid`; nothing from the answer is used |
 | Typed output → core | `validate_raw`: the postconditions of §3 | `schema_invalid`; nothing from the answer is used |
 | Raw → completed result | Exactly the undeclared Fields are Not Extracted | A defect in our code: technical error, never `schema_invalid` |
 | Printed text → Amount | Supported number format | The Field becomes Unreadable |
+| Currency Marker → Currency | One currency per Receipt; the Default Currency if none is printed | Without a currency, no Amount can be checked, no repair call is made, and the Receipt Needs Review |
 | Amounts → Rule Results | Line Rule, Subtotal Rule, Total Rule, compared exactly | Repair starts if it can help (REP-01) |
 | Repair Loop → L2 | Triggers hold valid Field paths and no values | Cannot be built, so no call |
-| L1 or L2 → Repair Loop | The same schema and arithmetic checks, then the conditions for applying a repair | The repair is not applied; the current result stays |
+| L1 or L2 → Repair Loop | The same schema and arithmetic checks, the same currency (REP-16), then the conditions for applying a repair (REP-05, REP-15) | The repair is not applied; the current result stays |
 | Component → caller | `validate_raw` again on the final result | A defect in our code: technical error |
-| Result → L3 → Posting Policy | Closed category list; receipt checks | L3 is not built; the checks and the Posting Policy are not connected |
+| Result → Posting Policy | Receipt checks: currency, separators, Plausible Range, date | A Review Reason |
+| L3 → Posting Policy | Closed category list | `no_category`. L3 is not connected |
 
 The core imports no LLM library, and a test enforces it. Arithmetic Validation never calls a model.
 
@@ -167,7 +170,7 @@ The core imports no LLM library, and a test enforces it. Arithmetic Validation n
 
 The type `ExtractorOutput = Extracted | ExtractorFailure` makes every caller handle both cases. *Which* path led to an `Extracted` is not in that type: it is in `PipelineResult` and in the audit file.
 
-A Retry that succeeds gives the same result as *Full*; only the tries show it. The last column is what the requirements say. **The Posting Policy is not connected, so no part of it is tested end to end.**
+A Retry that succeeds gives the same result as *Full*; only the tries show it. The last column is what the Posting Policy decides. Tests run it on the result of the whole component, with a local fake server, for *Full*, *Repaired*, *Not repaired*, *Repair call failed*, *Invalid output* and *Extraction failed*. They give it a category, because the categorizer is not connected. The other consequences are tested in the core only.
 
 | Mode | Trigger | What is produced | Consequence for the Receipt |
 | --- | --- | --- | --- |
@@ -181,36 +184,37 @@ A Retry that succeeds gives the same result as *Full*; only the tries show it. T
 | **Invalid output** | The last failure of the First Extraction is a schema failure | `ExtractorFailure("schema_invalid")` | Needs Review, `schema_invalid` |
 | **Extraction failed** | The last failure is an error or a timeout | `ExtractorFailure("error")` or `("timeout")` | Needs Review, `extraction_failed` |
 | **Call not started** | No call of the First Extraction could start (setup failure, no free worker), or a repair call has a setup failure | A technical error, not a result: `CallNotStarted`, or the setup error itself for a repair call | The evaluation run stops. Not built: a failed Delivery Attempt, then `processing_failed` |
-| **No category** (not built) | No valid category after the configured tries | No Expense Category | Needs Review, `no_category` |
+| **No category** (L3 not connected) | No valid category after the configured tries | No Expense Category | Needs Review, `no_category` |
 
 ## 6. Repair Loop: what is decided
 
 | Rule | Status |
 | --- | --- |
 | Shared Repair Limit; Blind Extractions before Repair Attempts; each can be switched off | Accepted ([ADR 3](adr/0003-repairing-a-failed-receipt.md), [ADR 11](adr/0011-asynchronous-receipt-processing.md)) |
-| Outcome of a failed repair call, order of violated rules, no earlier values, no Blind Extraction with the Baseline, early stop (REP-13) | Approved, not merged ([PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23)). Implemented. ADR 17 is not updated yet |
-| When a repair is accepted, moving to the next trigger, order of Unreadable Fields, no valid trigger | Proposed ([ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 3). A version is implemented for testing |
-| Comparing amounts by value instead of printed text (REP-08) | Proposed in PR #23, not implemented. Today a correct repair can be rejected or classified too strictly because of a different spelling |
+| Outcome of a failed repair call, order of violated rules, no earlier values, no Blind Extraction with the Baseline, early stop (REP-03, REP-06, REP-12, REP-13) | Approved by the whole team on 2026-12-30 ([PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23)). Implemented |
+| When a repair is accepted, rounds of triggers, Unreadable Fields, no trigger (REP-06, REP-14, REP-15) | Approved by the whole team on 2026-12-30 ([ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 3). Implemented |
+| Comparing by value, what a repair may change, one currency, a classification for every repair (REP-08, REP-16) | Approved by the whole team on 2026-12-30. Implemented |
+| A unit price that changes together with a quantity | Not named in REP-08. The code uses `several_fields`, the stricter reading. Tevel approved this on 2026-12-30; Roni's confirmation is pending |
+| No repair call when the core finds no currency: ambiguous, Unreadable, unsupported or in conflict. A receipt without a marker has the Default Currency and is repaired as usual | Follows from REP-16, because no repair value could be applied. Approved by Tevel on 2026-12-30. Implemented |
 | Repair Limit value and switching rule | Open ([ADR 10](adr/0010-repair-limit.md)) |
 
 ## 7. Telemetry and evaluation
 
 - **Spans** (Implemented): one span per model call, with model, tokens, cost and latency, inside a span for the extraction call with its type, index and outcome. Unknown usage is left out, never 0. Spans hold no receipt text, image, prompt or error message. **Not built:** exporting them, and the attribute names of [verifiability.md §7.3](verifiability.md#73-token-cost--latency-telemetry-ext-07-rep-10).
-- **Evaluation Harness** (Implemented): [pipeline.py](../services/ai/src/receiptlens_ai/pipeline.py) runs through the unchanged [harness](../eval/README.md) in four configurations: no repair, Blind Extractions only, Repair Attempts only, both. An audit file keeps every call, Rule Result and applied change. A test confirms that no gold label reaches the model. No configuration has been run with a live model.
+- **Evaluation Harness** (Implemented): [pipeline.py](../services/ai/src/receiptlens_ai/pipeline.py) runs through the unchanged [harness](../eval/README.md) in four configurations: no repair, Blind Extractions only, Repair Attempts only, both. An audit file keeps every call, Rule Result and applied change. A test runs all four with the harness and the metrics, and confirms that no gold label reaches the model. No configuration has been run with a live model.
 
 ## 8. Before this is complete
 
 | Item | Owner |
 | --- | --- |
-| Provider and model (ADR 9), then the first live `dev` run | Whole team |
-| Sampling parameters: set them, record them, and decide what a Retry changes | Not assigned |
-| Approval of the Proposed rules in §6 and of the Retry and Fallback Policy | Whole team |
-| Connect the Posting Policy: pass on the Repair Classification and Repair Source, use one shared `RepairClassification`, and use the currency found on the Receipt. The component uses a configured currency (IDR) today | Shay and Tevel |
+| Provider and model (ADR 9), their terms in [ADR 14](adr/0014-image-retention-and-privacy.md), then the first live `dev` run | Whole team |
+| What a Retry changes after a schema failure, and the temperature | Whole team |
+| Approval of the Retry and Fallback Policy and of ADR 18 | Whole team |
 | Freeze the evaluation contract: it is `0.1-draft`, and the tag `m2-contract` does not exist | Aviel (#19) |
-| Build the categorizer, then integrate it | Roni builds it; integration is not assigned |
+| Settle the open questions of [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29), then integrate the categorizer | Roni, with the team; integration is not assigned |
 | Hard deadline for repair calls | Not assigned |
 | Stored results, and a Repair Limit that survives a restart (REP-11) | Not assigned |
 
 ## 9. Tests
 
-All tests run offline. The modes of §5 are covered in [test_vlm_extractor_server.py](../services/ai/tests/test_vlm_extractor_server.py) (whole component), [test_vlm_extractor.py](../services/ai/tests/test_vlm_extractor.py) (repair) and [test_retry_fallback.py](../services/ai/tests/test_retry_fallback.py) (First Extraction). The deterministic core has its own tests in [services/core/tests](../services/core/tests). *No category* and the consequences in the last column of §5 are not covered here.
+All tests run offline. The modes of §5 are covered in [test_vlm_extractor_server.py](../services/ai/tests/test_vlm_extractor_server.py) (whole component, up to the Posting Policy), [test_repair_rules.py](../services/ai/tests/test_repair_rules.py) and [test_vlm_extractor.py](../services/ai/tests/test_vlm_extractor.py) (repair), and [test_retry_fallback.py](../services/ai/tests/test_retry_fallback.py) (First Extraction). [test_privacy.py](../services/ai/tests/test_privacy.py) covers EXT-08 and EXT-09. The deterministic core has its own tests in [services/core/tests](../services/core/tests). The categorizer itself, the worker and *Call not started* as a failed Delivery Attempt are not covered, because they are not built here.

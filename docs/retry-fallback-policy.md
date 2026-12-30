@@ -2,6 +2,8 @@
 
 **Status:** Proposed — Milestone 2, Issue [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18), pending team approval.
 
+Two parts are already approved: the whole team approved EXT-04 on 2026-12-30 ([PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23)). They are the early end of the First Extraction when a failure permits neither a further try nor the fallback (§4), and the last actual failure as the result (§7). The classification in §3, the waiting rules in §5 and the rest are still Proposed.
+
 Terms follow [glossary.md](glossary.md). Related requirements: [EXT-04](../openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md) and [REP-12](../openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md).
 
 ## 1. Purpose and Scope
@@ -126,7 +128,7 @@ Record for every actual model call, including failed calls:
 - input and output tokens;
 - cost.
 
-Unknown usage and cost are never recorded as zero. Total extraction cost accounts for failed calls, and overall execution time includes waiting periods. The public `Provenance` interface stays unchanged.
+Unknown usage and cost are never recorded as zero. Total extraction cost accounts for failed calls, and overall execution time includes waiting periods. The public `Provenance` interface stays unchanged. Its `context` holds the prompt and the sampling parameters that were sent, without the image. It is empty for a call that was abandoned at its time limit.
 
 ## 9. Alternatives Considered
 
