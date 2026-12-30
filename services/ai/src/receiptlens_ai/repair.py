@@ -345,8 +345,7 @@ def classify_repair(
         if isinstance(change.after, FieldValue) and change.after.state is FieldState.NOT_PRINTED:
             return RepairClassification.RISKY
 
-    # A unit price is an Amount too, so with a quantity it is `several_fields`, the stricter of the two that apply.
-    # REP-08 does not name this case: Roni's confirmation is pending (PR #27).
+    # A unit price is an Amount too, so with a quantity it is `several_fields` (REP-08).
     if len(amounts) > 1 or (amounts and quantities):
         return RepairClassification.SEVERAL_FIELDS
 
@@ -606,7 +605,7 @@ def repair_eligible(
 
     A `not_applicable` Total Rule is not arithmetically eligible, but it has nothing to repair. A receipt without a
     marker has the Default Currency and can be repaired. Only if the core finds no currency (ambiguous, Unreadable,
-    unsupported or in conflict) is no call made, because no value of it could be applied (REP-16).
+    unsupported or in conflict) is no call made, because no value of it could be applied (REP-01, REP-16).
     """
 
     return (

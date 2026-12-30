@@ -194,8 +194,8 @@ A Retry that succeeds gives the same result as *Full*; only the tries show it. T
 | Outcome of a failed repair call, order of violated rules, no earlier values, no Blind Extraction with the Baseline, early stop (REP-03, REP-06, REP-12, REP-13) | Approved by the whole team on 2026-12-30 ([PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23)). Implemented |
 | When a repair is accepted, rounds of triggers, Unreadable Fields, no trigger (REP-06, REP-14, REP-15) | Approved by the whole team on 2026-12-30 ([ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 3). Implemented |
 | Comparing by value, what a repair may change, one currency, a classification for every repair (REP-08, REP-16) | Approved by the whole team on 2026-12-30. Implemented |
-| A unit price that changes together with a quantity | Not named in REP-08. The code uses `several_fields`, the stricter reading. Tevel approved this on 2026-12-30; Roni's confirmation is pending |
-| No repair call when the core finds no currency: ambiguous, Unreadable, unsupported or in conflict. A receipt without a marker has the Default Currency and is repaired as usual | Follows from REP-16, because no repair value could be applied. Approved by Tevel on 2026-12-30. Implemented |
+| A unit price that changes together with a quantity is `several_fields` (REP-08) | Confirmed by Tevel and Roni on 2026-12-30. Implemented |
+| No repair call when the core finds no currency: ambiguous, Unreadable, unsupported or in conflict. A receipt without a marker has the Default Currency and is repaired as usual | REP-01. Agreed by Tevel and Roni on 2026-12-30. Implemented |
 | Repair Limit value and switching rule | Open ([ADR 10](adr/0010-repair-limit.md)) |
 
 ## 7. Telemetry and evaluation

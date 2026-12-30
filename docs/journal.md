@@ -95,8 +95,8 @@ State at the start: branch `18-m2-posting-integration` at `80ea57c`, which holds
 #### Blockers / Decisions
 
 - Decision (whole team, 2026-12-30): the four proposals of ADR 17, question 3, and the seven refinements of REP-08. Tevel, Shay and Aviel approved them in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), and Roni in the group chat.
-- Decision (suggested by the agent, approved by Tevel; Roni's confirmation is pending): a unit price that changes together with a quantity is `several_fields`, the stricter reading. REP-08 does not name this case, and Roni asked about it in [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27).
-- Decision (suggested by the agent, approved by Tevel): no repair call is made when the core finds no currency for the First Extraction, because REP-16 would not let any value be applied. A receipt without a Currency Marker has the Default Currency and is repaired as usual.
+- Decision (suggested by the agent, approved by Tevel, confirmed by Roni): a unit price that changes together with a quantity is `several_fields`, the stricter reading. Roni had asked about it in [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) and added the case to REP-08 (`5957b0a`).
+- Decision (suggested by the agent, approved by Tevel, agreed by Roni, now in REP-01): no repair call is made when the core finds no currency for the First Extraction, because REP-16 would not let any value be applied. A receipt without a Currency Marker has the Default Currency and is repaired as usual.
 - No recommendation of the agent was overruled in this session.
 - Failures of the agent: [E31 and E32](improvement-log.md). E28 to E30 are used on the branch `18-m2-agent-tools-spec`.
 - Limitation: encoding the image again was tested with generated images only, because the dataset is not on this computer. Its effect on the extraction is not measured.
@@ -108,8 +108,7 @@ State at the start: branch `18-m2-posting-integration` at `80ea57c`, which holds
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Confirm or reject `several_fields` for a unit price with a quantity ([PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27)) | Roni Ostrovsky | Not set |
-| Review [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) again | Shay Hahiashvili, Roni Ostrovsky | Not set |
+| Review [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) again (Roni approved it on 2026-12-30) | Shay Hahiashvili | Not set |
 | Decide ADR 9, record the terms in ADR 14, arrange the key and the budget | Whole team | Not set |
 | Approve or reject ADR 18 and the Retry and Fallback Policy | Whole team | Not set |
 | Decide what a Retry changes after a schema failure | Whole team | Not set |

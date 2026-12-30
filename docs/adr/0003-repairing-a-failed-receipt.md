@@ -33,7 +33,7 @@ A repair is classified by the **evidence** for what it changed, whichever step p
 | `non_posted_field` | Only quantity or unit price; B and C unchanged | Auto-posted |
 | `two_rules` | One Amount, satisfying two independent rules | Auto-posted |
 | `one_rule` | One Amount, satisfying one rule | Needs Review (`repaired_amount`) |
-| `several_fields` | More than one Amount, or an Amount together with a quantity | Needs Review (`repaired_amount`) |
+| `several_fields` | More than one Amount, or an Amount (also a unit price) together with a quantity | Needs Review (`repaired_amount`) |
 | `risky` | The total, a voided status, an Unreadable Field that became Not Printed, Line Items that were Unreadable as a whole, or anything that fits no other row | Needs Review (`risky_repair`) |
 
 The last two rows were extended on 2026-12-30 (REP-08, approved by the whole team). A repair that removes a line, or changes a read Field to Not Printed, is no longer classified, because it is not accepted (REP-15).
@@ -99,7 +99,6 @@ They concern the points added on 2026-12-28:
 ## Open points
 
 - The Repair Limit value and the rule for switching from Blind Extractions to Repair Attempts (ADR 10). The shared limit itself is decided.
-- A unit price that changes together with a quantity: REP-08 does not name this case. Roni asked about it in [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27). The code uses `several_fields`, the stricter reading. Tevel approved this on 2026-12-30; Roni's confirmation is pending.
 
 ## If the team decides differently
 
