@@ -801,11 +801,7 @@
 
   Please check
 
-  1. ChatGPT: I included one paragraph on its help, using what you told the
-     agent to record in the earlier session. You later said not to add ChatGPT
-     to step 7 of the older draft, which was about the final consistency review,
-     so I left that part out. Is the paragraph accurate?
-  2. "Written by Tevel": this rests on your own statements and the commits.
+  1. "Written by Tevel": this rests on your own statements and the commits.
      Correct it if you had other help with the first versions.
 
   Before you merge
