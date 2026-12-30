@@ -2,10 +2,10 @@
 
 ## Context
 
-See [proposal.md](proposal.md) for why, and for which points are accepted, decided by Tevel or still proposed. The IDs T1 to T4, R1 to R5, W1 to W4 and S1 to S3 are defined there. Current state:
+See [proposal.md](proposal.md) for why, and for which points are accepted, decided by Tevel or still proposed. The IDs T1 to T4, R1 to R5, W1 to W4 and S1 to S4 are defined there. Current state:
 
 - There is no application API, CLI package or MCP server. The repository has `services/core` and `services/ai` ([ADR 16](../../../docs/adr/0016-technology-stack.md)).
-- ADR 16 on `main` leaves the CLI's language open. [PR #26](https://github.com/tevel-schlez/ReceiptLens/pull/26), not merged on 2026-12-30, adds Python for the CLI in `services/cli/`. Neither version has an MCP server.
+- ADR 16 decides Python for the CLI, in `services/cli/`, and Next.js for the web front end, in `apps/web/` (approved by the group on 2026-12-29). It has no MCP server.
 - [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) decides what an Agent may do. [ADR 14](../../../docs/adr/0014-image-retention-and-privacy.md) records that what an Agent reads goes to the Agent's own model provider, and leaves the limits to this change.
 
 ## Goals / Non-Goals
@@ -22,7 +22,7 @@ See [proposal.md](proposal.md) for why, and for which points are accepted, decid
 
 ## Decisions
 
-The decisions and positions T, R, W, S1 and S2 are Tevel's. **Every reason, alternative and condition for switching below is proposed.** The coding agent drafted them, and Tevel has not approved them, so none of them is Tevel's own reasoning until this line is removed (task 1.6). R, S1 and W are also still open for Roni or the whole team.
+The decisions and positions T, R, W, S1 and S2 are Tevel's. **Every reason, alternative and condition for switching below is proposed.** The coding agent drafted them, and Tevel has not approved them, so none of them is Tevel's own reasoning until this line is removed (task 1.6). Two points are Tevel's own (2026-12-30): the condition for a remote MCP server over HTTP, given with W3, and the reasons for the [CLI names](#agent-commands-in-the-cli). R, S1 and W are also still open for Roni or the whole team.
 
 ### Contracts of the Agent Tools
 
@@ -47,8 +47,8 @@ Every result also has `schema_version: integer`, starting at 1.
 | `RuleResults` | `line_rule`, `line_results[]`, `subtotal_rule`, `total_rule`, each a Rule Result |
 | `OutcomeResult` | `receipt_id`, `status: received \| auto_posted \| posted`, and for the last two `active_posting`: `entry_id`, `total: Amount`, `receipt_date?`, `expense_category`, `posted_at` |
 | `ProposalResult` | `dry_run: boolean`, `outcome: created \| existing \| would_create`, `proposal_id?: string` (not for `would_create`), `receipt_id`, `changes[]` with `kind`, `field?`, `current` and `proposed` (a `Field`, or an Expense Category, which can be missing in `current`), `rule_results: RuleResults` |
-| `ReceiptResult` | `receipt_id`, `status`, `version`, `uploaded_at`, `duplicate_of?`, `fields`, `line_items[]` with `total_count` and `next_cursor?`, `expense_category?`, `rule_results?`, `review_reasons[]`, `repair_changes[]` with `field`, `first_extracted`, `repaired` and `repair_source`, `corrections[]` with `field`, `old` and `new`, `proposed_corrections[]` with `proposal_id` and `changes[]`, `image` with `available: boolean`, `deleted_at?` and, on request, the copy |
-| `ReviewQueueResult` | `total_count`, `next_cursor?`, `items[]` with `receipt_id`, `uploaded_at`, `review_reasons[]` and `total?: Amount` (the data of CLI-10) |
+| `ReceiptResult` | `receipt_id`, `status`, `version`, `uploaded_at`, `duplicate_of?`, `fields?` and `line_items?` with `total_count` and `next_cursor?` (both missing when no Extraction is stored, as for a Duplicate), `expense_category?`, `rule_results?`, `review_reasons[]`, `repair_changes[]` with `field`, `first_extracted`, `repaired` and `repair_source`, `corrections[]` with `field`, `old` and `new`, `proposed_corrections[]` with `proposal_id` and `changes[]`, `image` with `available: boolean`, `deleted_at?` and, on request, the copy |
+| `ReviewQueueResult` | `total_count`, `next_cursor?`, `items[]` with `receipt_id`, `uploaded_at`, `review_reasons[]` and `total?: Field` (the data of CLI-10). A total that was read without a known currency has its text and no `amount` |
 | `UploadResult` | `dry_run: boolean`, `outcome: created \| existing \| would_create`, `receipt_id?`, `status?`, `review_reasons[]` |
 | `MonthlyTotalsResult` | `month`, `totals[]` of `Amount`, `undated[]` with `currency`, `count` and `total: Amount` |
 
@@ -93,7 +93,7 @@ A receipt with two misread values has no single change that makes every rule pas
 
 A Proposed Correction that leaves a rule failing can still be stored. REV-09 does not require it to pass, and a Reviewer sees the Rule Results. One that cannot be normalised is refused as a whole.
 
-**Alternative:** one Field per Proposed Correction. *The agent proposed one Field per proposal, because the glossary and GUI-09 describe a single Field; Tevel chose several changes, each recorded separately and validated together.* It would win if Reviewers mostly want to apply only part of a proposal.
+**Alternative:** one Field per Proposed Correction. *The agent proposed one Field per proposal, because the glossary and GUI-09 describe a single Field; Tevel chose several changes, each recorded separately and validated together.*
 
 **Expense Category.** It can be one of the changes, because a Correction can already change it (LED-09) and a Receipt can Need Review only for `no_category`. The value has to be on the list of CAT-01. It takes part in no arithmetic rule, so it never changes a Rule Result. The glossary's *Field* does not include it, so the contract names it as its own kind of change.
 
@@ -130,13 +130,13 @@ R1 fits GUI-09, where a Proposed Correction is listed until the Receipt is confi
 
 ### Proposals stay
 
-An Agent that made a mistake makes a second Proposed Correction, and both stay (R3). GUI-09 already says that a Reviewer cannot dismiss one. The brief asks for "reversibility for mutations": a Proposed Correction changes no Receipt, so there is nothing to reverse.
+An Agent that made a mistake makes a second Proposed Correction, and both stay (R3). GUI-09 already says that a Reviewer cannot dismiss one. The brief asks for "reversibility for mutations". A Proposed Correction changes no Receipt, so there is nothing to reverse. An upload is different: an Agent cannot undo it. A Reviewer can reject the Receipt while it Needs Review (REV-06), but nobody can remove one that was Auto-posted (ADR 12, question 2). `dry_run` shows beforehand whether a Receipt would be created.
 
 **Alternative:** let an Agent withdraw its own proposal and keep it in the history as withdrawn. It would keep the review screen shorter. Not chosen (R3): it needs a new state and a change to GUI-09. **Condition for switching:** Reviewers report that wrong proposals which nobody can remove slow down their work.
 
 ### Repeated and outdated proposals
 
-`receipt_version` is the version that ADR 12 §4 already uses for Reviewer actions (S1). A repeated call is recognised by its content: the same Receipt, version and set of changes, in any order. The reason and the actor do not count, so the first actor and reason stay on record, and the caller is not told whose proposal it is (AGT-12). An Agent does not have to invent a key.
+`receipt_version` is the version that ADR 12 §4 already uses for Reviewer actions (S1). A repeated call is recognised by its content: the same Receipt, version and set of changes, in any order. The reason and the actor do not count, so the first actor and reason stay on record, and the caller is not told whose proposal it is (AGT-12). An Agent does not have to invent a key. Storing a Proposed Correction does not change the Receipt (REV-09), so it does not raise the version, and several proposals can be made for one version.
 
 A stored Proposed Correction is never removed (R3). It is validated again before it is applied (AGT-25). If a value it names was corrected in the meantime, that change can no longer be applied, but its history stays.
 
@@ -155,20 +155,20 @@ The rule is least privilege (W1): a value is returned only if a supported task n
 | Not returned | Why |
 | --- | --- |
 | Who made a Correction, a Proposed Correction or a posting | Identity of a person. A Proposed Correction can be a Reviewer's (Personal CLI Token), so its maker is left out for every one |
-| Reasons and Rejection Reason texts | Free text by a Reviewer can name people |
+| The reason of a Correction or a Proposed Correction, and the text of a Rejection Reason | Free text can name people, and the wording can show who made a proposal |
 | User accounts, email addresses, token names, tokens | Identity and credentials |
 | Extractor, model, prompt version, raw output, tokens, cost, content hash | No supported task needs them |
 | Single postings | T2 |
 
 The application API leaves these out before it answers. The MCP server and the CLI do not filter, so a client with a bug cannot leak them.
 
-US-A1 in the core-flow proposal describes the scope as "everything a Reviewer sees except people". W1 is narrower. The three acceptance criteria of US-A1 are still met.
+US-A1 in the core-flow proposal and the [cli design](../cli/design.md#review-queue-listing) describe the agreed scope as "everything a Reviewer sees except people". W1 is narrower, so approving it replaces that agreement. The three acceptance criteria of US-A1 are still met.
 
 **Alternative:** the wider scope of US-A1. Not chosen (W1). Drafted reason: everything an Agent reads reaches a model provider that EXT-08 and EXT-09 do not control. **Condition for switching:** a task of the M3 task suite fails because a value is missing. That value is then added on its own.
 
 ### Image on request, without metadata
 
-`get_receipt` returns the image only with `include_image` (W2). The copy is made as for a model request (EXT-08): re-encoded without metadata, made on the way out, with the stored bytes unchanged. A copy larger than the size limit is made smaller and marked.
+`get_receipt` returns the image only with `include_image` (W2). The copy is made as for a model request (EXT-08): re-encoded without metadata, made on the way out, with the stored bytes unchanged. `services/ai` has code for this since PR #27 ([image_privacy.py](../../../services/ai/src/receiptlens_ai/image_privacy.py)). Whether the application API uses it or gets its own is decided in M3. A copy larger than the size limit is made smaller and marked.
 
 Removing metadata does not remove what is printed. A customer name or the last digits of a card number stay visible, as ADR 14 accepts for our own provider. For an Agent's provider this is a risk that the team has to accept with W2.
 
@@ -192,11 +192,11 @@ With a local server, `ingest_receipt` can take a path and read the file itself. 
 
 | Alternative | Why not | When it would win |
 | --- | --- | --- |
-| A remote server over HTTP | It needs its own login, is reachable over the network, and cannot read a local file | Agents have to connect without a local installation |
+| A remote server over HTTP | It needs its own login, is reachable over the network, and cannot read a local file | Agents have to connect without a local installation (Tevel's condition) |
 | MCP inside the application API | It joins the agent interface to the API unit, and has the limits of a remote server | The remote server above is needed and a separate unit is too much to run |
 | MCP that runs the CLI | The agreed split says that MCP does not depend on the CLI | Not while the split holds |
 | No MCP, only the CLI for Agents | The brief accepts "MCP server or CLI" in one place, but names a tool server in the table of required properties | The M3 task suite shows that Agents do better with the CLI |
-| TypeScript | The team works in Python for the rest of the back end | The MCP server has to share code with the web front end |
+| TypeScript | ADR 16 chose Python for the core, the AI component and the CLI | The MCP server has to share code with the web front end |
 
 ### Agent commands in the CLI
 
@@ -209,13 +209,13 @@ Checked against the [cli design](../cli/design.md): they use its two entry point
 | `ingest_receipt` | `receipts ingest <path>` | `cli` | GUI-14 |
 | `list_review_queue` | `receipts review list` | `cli` | GUI-03 |
 | `get_receipt` | `receipts get <receipt_id> [--image <file>]` | `agent-tools` | GUI-04, GUI-05 |
-| `propose_correction` | `receipts review propose <receipt_id> --version <n> [--change <field>=<text> ...] [--category <category>] [--reason <text>] [--dry-run]` | `agent-tools` | GUI-06: a Reviewer previews and makes the Correction directly |
+| `propose_correction` | `receipts review propose <receipt_id> --version <n> [--change <field>=<text> ...] [--category <category>] [--reason <text>] [--dry-run]` | `agent-tools` | GUI-06: a Reviewer previews and makes the Correction directly. GUI-06 names only a Field, so the Expense Category is missing there (task 2.4) |
 | `post_to_ledger` | `ledger posting-status <receipt_id>` | `agent-tools` | The Receipt Status on the review screen and after an upload (GUI-14). The parity row has to be updated (task 2.4) |
 | `query_ledger` | `ledger query --month <YYYY-MM>` | `agent-tools` | GUI-12 |
 
 `--image` writes the same copy without metadata to a file. The CLI returns whole lists, and MCP returns pages: AGT-24 allows this difference. `ledger posting-status` says what the tool does better than `post_to_ledger`. It is not the Receipt Status of the glossary, although its result contains it.
 
-**Alternative:** `receipts show`, `receipts propose` and `ledger outcome`, the agent's first proposal. *The agent proposed these; Tevel chose the names above.* The reason is not recorded yet. **Condition for switching:** Roni finds a conflict with the CLI.
+**Alternative:** `receipts show`, `receipts propose` and `ledger outcome`, the agent's first proposal. *The agent proposed these; Tevel chose the names above because they describe each operation explicitly and keep the existing command hierarchy. They also separate proposing a Correction from applying it, and reporting the posting status from executing a posting.* The names still need Roni's agreement. **Condition for switching:** Roni finds a conflict with the CLI.
 
 ### Untrusted text
 
@@ -233,7 +233,7 @@ These are settings. The first values are suggestions of the coding agent, to be 
 
 `ingest_receipt` follows CLI-09 (S2): it computes the SHA-256 of the file's bytes, asks the application API for a Receipt with that hash, and uploads only if there is none. The check of the system at upload (ING-05, ING-09) stays the one that decides what is a Duplicate, and only an exact match counts (ADR 15). No model is called for any of this.
 
-**Alternative:** always upload, and let the system make a Duplicate. Not chosen (S2): a repeated call would add a Duplicate to the Review Queue, and the CLI and MCP would differ. **Condition for switching:** only together with CLI-09.
+**Alternative:** always upload, and let the system make a Duplicate. Not chosen (S2): a repeated call would add a Duplicate to the Review Queue, and the CLI and MCP would differ. **Condition for switching:** a caller needs a second Receipt for the same bytes. CLI-09 then has to change too.
 
 ### What the tools need from `application-api`
 
@@ -265,7 +265,11 @@ None. There is no existing agent interface.
 
 ## Open Questions
 
-The open decisions R1 to R5, W1 to W4, S1, S3 and the CLI command names are listed in the [proposal](proposal.md#basis-of-each-requirement), and the spec marks the requirements that depend on them. They can change requirements, so each has to be closed before its implementation tasks start (tasks, group 1). These can wait for M3 without changing a requirement:
+The open decisions R1 to R5, W1 to W4, S1, S3, S4 and the CLI command names are listed in the [proposal](proposal.md#basis-of-each-requirement), and the spec marks the requirements that depend on them. They can change requirements, so each has to be closed before its implementation tasks start (tasks, group 1).
+
+**S4, Receipts without an Extraction.** A Duplicate is never extracted (ING-05), and a failed Extraction leaves no Fields, but both Need Review, so R1 alone would allow a Proposed Correction. AGT-07 asks for an existing Field, and no accepted requirement says whether a Reviewer can enter values on such a Receipt. Recommended by the coding agent and by Tevel (2026-12-30), and still pending with Roni: support no Proposed Correction for such a Receipt, and return a structured error, until the core requirements define this. **Condition for switching:** the core flow lets a Reviewer enter the values of a Receipt that has no Extraction.
+
+These can wait for M3 without changing a requirement:
 
 - the MCP library and its version;
 - the values of the output bounds.

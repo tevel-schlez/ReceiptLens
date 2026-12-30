@@ -33,6 +33,17 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E35 — A spec draft that did not match the texts it cites
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The first version of the `agent-tools` change had five errors. AGT-12 forbade free text by a Reviewer, but its own scenario returns the value of a Reviewer's Correction. AGT-05 named only a part of the CLI shell. `ReceiptResult` required Fields, although a Duplicate is never extracted (ING-05). `ReviewQueueResult` could not show a total without a known currency (CLI-10). The design also said that the agent drafted every condition for switching, although Tevel had given the one for HTTP.
+- **Class**: `bug` — ordinary inconsistencies between a draft and the documents that it cites.
+- **Evidence**: commit a621ea9, [spec](../openspec/changes/agent-tools/specs/agent-tools/spec.md) and [design](../openspec/changes/agent-tools/design.md) of the `agent-tools` change.
+- **How it was found**: the agent compared each contract with the full text of the cited requirements in a later session. The strict validation and the check of requirement IDs had passed.
+- **What we did about it**: corrected all five. The question that the Duplicate case raises, S4, is open.
+- **Did it work?**: yes for these five. No check finds this automatically. Lesson: read a cited requirement in full, and try each contract on a Duplicate and on a Receipt whose Extraction failed.
+
 ### E32 — A check script reported old failures as new
 
 - **Date**: 2026-12-30

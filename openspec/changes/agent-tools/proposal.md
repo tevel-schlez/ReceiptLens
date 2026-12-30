@@ -24,11 +24,12 @@ Three kinds of basis are kept apart. A requirement with an **Open decision** lin
 
 | What | Where | Used by |
 | --- | --- | --- |
-| `post_to_ledger` only reports the outcome of a Receipt and never posts (whole team, PR #23, 2026-12-30) | LED-02, [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) | AGT-06 |
+| `post_to_ledger` only reports the outcome of a Receipt and never posts (whole team, PR #23, 2026-12-30) | LED-02, [ADR 5](../../../docs/adr/0005-reviewer-authorization.md), [ADR 12](../../../docs/adr/0012-event-sourced-ledger.md#open-questions) question 9 | AGT-06 |
 | An Agent can make a Proposed Correction and preview it, and only a Reviewer applies it | REV-09, ADR 5 | AGT-07, AGT-08 |
 | Confirming, rejecting and applying a Correction are possible only in the GUI, and an Agent never reverses a posting | REV-07, LED-10, ADR 5 | AGT-01 |
 | `cli` owns the CLI shell and its three commands. `agent-tools` owns the Agent commands in MCP and in the CLI. Both call the same application services (Tevel and Roni, 2026-12-28, PR #23) | [cli proposal](../cli/proposal.md#split-with-agent-tools) | AGT-01, AGT-05 |
 | A Reviewer can run the Agent commands of the CLI with a Personal CLI Token, under the limits of an Agent | same, CLI-15 | AGT-05 |
+| The CLI is written in Python, in `services/cli/`, and depends on no other package of the repository (group, 2026-12-29) | [ADR 16](../../../docs/adr/0016-technology-stack.md) | AGT-05 |
 | Validation, normalisation and posting are deterministic and call no model | VAL-01, LED-01, [AGENTS.md](../../../AGENTS.md) | AGT-04, AGT-08 |
 | One result through every interface, structured errors, `--dry-run` on every mutation | course brief §1.4 | AGT-17, AGT-21, AGT-24 |
 
@@ -58,20 +59,23 @@ Three kinds of basis are kept apart. A requirement with an **Open decision** lin
 
 | ID | Position | Requirements |
 | --- | --- | --- |
-| W1 | Least privilege: an Agent reads only the business information that its supported tasks need, and no human identity, credential or unnecessary sensitive information | AGT-12 |
+| W1 | Least privilege: an Agent reads only the business information that its supported tasks need, and no human identity, credential or unnecessary sensitive information. Approving it replaces the wider scope that US-A1 and the [cli design](../cli/design.md#review-queue-listing) call agreed: everything a Reviewer sees except people | AGT-12 |
 | W2 | An image is returned only on explicit request, without metadata, and only while ING-10 keeps it. The stored original does not change | AGT-13 |
 | W3 | A Python MCP server in `services/mcp/`, run locally over stdio, that reaches the system only through the application API | AGT-04, [design](design.md#a-local-mcp-server-in-python) |
 | W4 | The dependency on `application-api` is documented. Its implementation and its owner are left for M3, with no temporary or duplicated business logic | AGT-04 |
 
-### Suggested by the coding agent, decided by nobody yet
+### Suggestions, decided by nobody yet
 
 | ID | Suggestion | Requirements |
 | --- | --- | --- |
-| S3 | What counts as "incompatible". Suggested: each change is checked on its own, and is incompatible when the Receipt's value for it is no longer the one recorded. **Pending until ADR 12 question 3 is resolved** (Tevel, 2026-12-30), because comparing only the version would decide that question ([design](design.md#effect-on-the-accepted-correction-rules)) | AGT-25 |
+| S3 | What counts as "incompatible". Suggested by the coding agent: each change is checked on its own, and is incompatible when the Receipt's value for it is no longer the one recorded. **Pending until ADR 12 question 3 is resolved** (Tevel, 2026-12-30), because comparing only the version would decide that question ([design](design.md#effect-on-the-accepted-correction-rules)) | AGT-25 |
+| S4 | Whether an Agent can propose values for a Receipt that Needs Review but has no stored Extraction: a Duplicate, or one whose Extraction or processing failed. Recommended by the coding agent and by Tevel (2026-12-30), pending with Roni: no, until the core requirements define this ([design](design.md#open-questions)) | AGT-07, AGT-09 |
 
 ### Target dates
 
-2026-12-30 is Tevel's proposed target for the decisions above that complete M2 and F3: R1 to R5, S1, W1 to W4 and the CLI command names. The other members have not agreed to it. For W4, the decision is to leave the application API to M3. The implementation of the MCP server and of the application API, and the choice of the API's owner, belong to M3 and have no date. S3 has no date either: it waits for ADR 12 question 3.
+2026-12-30 is Tevel's proposed target for the decisions above that complete M2 and F3: R1 to R5, S1, W1 to W4 and the CLI command names. The other members have not agreed to it. For W4, the decision is to leave the application API to M3. The implementation of the MCP server and of the application API, and the choice of the API's owner, belong to M3 and have no date. S3 has no date either: it waits for ADR 12 question 3. S4 has to be decided before task 4.2.
+
+On 2026-12-30 at 21:30 nobody had answered in [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28), so R1 to R5, S1, W1 to W4 and the names are all still open.
 
 ## Capabilities
 
@@ -108,11 +112,11 @@ Proposed entry, pending coordination with Roni (R5). It is not in [glossary.md](
 >
 > **Status:** Proposed by Tevel on 2026-12-30 (#18), pending coordination with Roni.
 >
-> **Definition:** One operation that ReceiptLens offers to an Agent through MCP. There are six: `ingest_receipt`, `get_receipt`, `list_review_queue`, `propose_correction`, `post_to_ledger` and `query_ledger`. Each has a CLI command that gives the same result.
+> **Definition:** One operation that ReceiptLens offers to an Agent through MCP. There are six: `ingest_receipt`, `get_receipt`, `list_review_queue`, `propose_correction`, `post_to_ledger` and `query_ledger`. Each has a CLI command that gives the same data. The CLI commands of `get_receipt`, `propose_correction`, `post_to_ledger` and `query_ledger` are called Agent commands.
 >
 > **Not to be confused with:** *Agent* — the Agent is the software that calls an Agent Tool. An Agent Tool never decides a Receipt.
 >
-> **Avoid:** function, plugin, action, skill
+> **Avoid:** function, plugin
 >
 > **Code name:** the six names above (from the project brief)
 >
@@ -121,6 +125,8 @@ Proposed entry, pending coordination with Roni (R5). It is not in [glossary.md](
 > **Related:** [[Agent]], [[Agent Token]], [[Proposed Correction]]
 >
 > **Source / decision:** course brief (§1.4 and P1), OpenSpec AGT-01
+
+*Avoid* no longer lists "action" and "skill". ADR 5 and CLI-15 use "action" for anything an actor does, and the agent skill of the brief (T4) is something else than an Agent Tool.
 
 R2 also needs two other entries to change: *Proposed Correction* says "a change to a Field", and *Correction* says "one extracted Field" but then names the Expense Category, which *Field* does not include. Task 2.1 covers both.
 
@@ -140,7 +146,7 @@ R2 also needs two other entries to change: *Proposed Correction* says "a change 
 
 - **Code (M3):** a new package `services/mcp/` (W3) and four commands in the CLI package.
 - **Depends on:** `application-api`, which has no change and no owner yet (W4). The [design](design.md#what-the-tools-need-from-application-api) lists what the tools need from it.
-- **Other changes:** LED-02, LED-08, REV-03, REV-09, GUI-09, ING-01 and the parity table of `web-gui` need follow-ups. Each is a task for its owner, not a change made here.
-- **ADRs:** ADR 16 has no MCP server, and ADR 12 question 9 still says that `post_to_ledger` is open.
+- **Other changes:** LED-02, LED-08, REV-03, REV-09, GUI-06, GUI-09, ING-01, the parity table of `web-gui` and the `cli` design need follow-ups. Each is a task for its owner, not a change made here.
+- **ADRs:** ADR 16 has no MCP server (task 1.4). ADR 12 question 9 is decided and agrees with AGT-06. ADR 14 keeps its open point about what an Agent reads until W1 and W2 are answered (task 2.8).
 - **Documents:** claims for AGT-01 to AGT-25 in `docs/verifiability.md` (Aviel).
 - **Feedback:** F3 of M1 (#18).

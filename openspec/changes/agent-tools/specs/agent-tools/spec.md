@@ -79,7 +79,7 @@ The MCP server SHALL reach ReceiptLens only through the application API. It SHAL
 - **THEN** they include no database driver, object store client, LLM library or other package of the repository
 
 ### Requirement: AGT-05 Agent commands of the CLI
-The CLI SHALL offer an Agent command for each of `get_receipt`, `propose_correction`, `post_to_ledger` and `query_ledger` that MCP offers, with the same contract. The commands SHALL follow the CLI shell (CLI-01 to CLI-07) and SHALL give a Personal CLI Token the same results and limits as an Agent Token.
+The CLI SHALL offer an Agent command for each of `get_receipt`, `propose_correction`, `post_to_ledger` and `query_ledger` that MCP offers, with the same contract. The commands SHALL follow the CLI shell (CLI-01 to CLI-07, CLI-12 and CLI-14 to CLI-16) and SHALL give a Personal CLI Token the same results and limits as an Agent Token.
 
 **Type:** functional.
 
@@ -131,7 +131,7 @@ The CLI SHALL offer an Agent command for each of `get_receipt`, `propose_correct
 
 **Priority:** Should.
 
-**Open decision:** R2 (Tevel with Roni, target 2026-12-30).
+**Open decision:** R2 (Tevel with Roni, target 2026-12-30); S4, a Receipt without a stored Extraction (Tevel with Roni, before task 4.2).
 
 #### Scenario: Two Fields and the Expense Category
 - **GIVEN** R-0042 Needs Review with a misread subtotal, a misread total and no Expense Category
@@ -266,7 +266,7 @@ Before any change of a stored Proposed Correction is applied, the system SHALL v
 - **THEN** normalisation and Arithmetic Validation run again on the current Receipt before a Correction is stored, and no model is called
 
 ### Requirement: AGT-12 What an Agent may read of a Receipt
-`get_receipt` SHALL return only the Receipt's status, version, upload time, Fields, Expense Category, Rule Results, review reasons, repair changes, the original of a Duplicate, and the changes of its Corrections and Proposed Corrections. It SHALL NOT return the identity of a person, a credential, or free text that a Reviewer wrote.
+`get_receipt` SHALL return only the Receipt's status, version, upload time, Fields, Expense Category, Rule Results, review reasons, repair changes, the original of a Duplicate, and the changes of its Corrections and Proposed Corrections. It SHALL NOT return the identity of a person, a credential, or the text of a reason that someone wrote.
 
 **Type:** quality attribute (privacy).
 
