@@ -22,7 +22,7 @@ See [proposal.md](proposal.md) for why, and for which points are accepted, decid
 
 ## Decisions
 
-The decisions and positions T, R, W, S1 and S2 are Tevel's. The coding agent drafted most of the reasons, alternatives and conditions for switching below. Tevel reviewed and approved them on 2026-12-30, with changes to six of them (task 1.6). The condition for a remote MCP server over HTTP and the reasons for the [CLI names](#agent-commands-in-the-cli) are Tevel's own. **This approval covers only the reasoning.** Roni approved R1 to R5, S1, S4, the CLI names and W1 to W4 on 2026-12-30 ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318)). W1 to W4 also need Shay and Aviel, and S3 waits for ADR 12 question 3.
+The decisions and positions T, R, W, S1 and S2 are Tevel's. The coding agent drafted most of the reasons, alternatives and conditions for switching below. Tevel reviewed and approved them on 2026-12-30, with changes to six of them (task 1.6). The condition for a remote MCP server over HTTP and the reasons for the [CLI names](#agent-commands-in-the-cli) are Tevel's own. **This approval covers only the reasoning.** Roni approved R1 to R5, S1, S4, the CLI names and W1 to W4 on 2026-12-30 ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318)), and Shay approved W1 to W4 on the same day ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8234082029)). W1 to W4 also need Aviel, and S3 waits for ADR 12 question 3.
 
 ### Contracts of the Agent Tools
 
@@ -193,7 +193,7 @@ AGT-18 is Should, as LED-11 and LED-12 are. AGT-01 and AGT-05 therefore do not r
 
 ### A local MCP server in Python
 
-W3, pending team approval. The Agent's program starts the server as a local process and talks to it over standard input and output. The server is a separate package, `services/mcp/`, and a thin client of the application API over HTTP, like the CLI. It reads the API address and the Agent Token as the CLI does (`RECEIPTLENS_API_URL`, `RECEIPTLENS_AGENT_TOKEN`, or the configuration file). If only `RECEIPTLENS_PERSONAL_TOKEN` is set, it reports that an Agent Token is missing (T1).
+W3, pending Aviel's approval. The Agent's program starts the server as a local process and talks to it over standard input and output. The server is a separate package, `services/mcp/`, and a thin client of the application API over HTTP, like the CLI. It reads the API address and the Agent Token as the CLI does (`RECEIPTLENS_API_URL`, `RECEIPTLENS_AGENT_TOKEN`, or the configuration file). If only `RECEIPTLENS_PERSONAL_TOKEN` is set, it reports that an Agent Token is missing (T1).
 
 With a local server, `ingest_receipt` can take a path and read the file itself. A model cannot send the bytes of a photo as a tool input at a reasonable cost. Standard output carries the protocol, so diagnostics go to standard error and never contain receipt text or the token.
 

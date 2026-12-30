@@ -68,7 +68,7 @@ The MCP server SHALL reach ReceiptLens only through the application API. It SHAL
 
 **Priority:** Must.
 
-**Open decision:** W3 and W4: the MCP server and its dependency on `application-api` (whole team; Shay and Aviel have not answered).
+**Open decision:** W3 and W4: the MCP server and its dependency on `application-api` (whole team; Aviel has not answered).
 
 #### Scenario: No other credentials needed
 - **WHEN** the MCP server runs on a machine that has only the API address and an Agent Token
@@ -270,7 +270,7 @@ Before any change of a stored Proposed Correction is applied, the system SHALL v
 
 **Priority:** Must.
 
-**Open decision:** W1 (whole team; Shay and Aviel have not answered).
+**Open decision:** W1 (whole team; Aviel has not answered).
 
 #### Scenario: Receipt with a repaired value
 - **WHEN** an Agent reads a Receipt whose subtotal was changed by repair
@@ -301,7 +301,7 @@ The system SHALL return a receipt image to an Agent only when the call asks for 
 
 **Priority:** Must.
 
-**Open decision:** W2 (whole team; Shay and Aviel have not answered).
+**Open decision:** W2 (whole team; Aviel has not answered).
 
 #### Scenario: Not asked for
 - **WHEN** an Agent calls `get_receipt` without asking for the image

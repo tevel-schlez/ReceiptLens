@@ -52,6 +52,53 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-30 — Shay's approval of W1 to W4 recorded, PR #28 (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 22:51 |
+| End | 22:53 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Review |
+
+#### Planned
+
+- Finish the [agent-tools](../openspec/changes/agent-tools/proposal.md) change of [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28), so that it can be merged.
+- Record the new answers on W1 to W4, and check the earlier approvals of Roni and Tevel against the documents.
+- Limits: no approval is assumed, S3 stays open, no M3 work, and no merge.
+
+#### Achieved
+
+- [x] Read all comments of PR #28. New since the last session: [Shay's approval](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8234082029) of W1 to W4. Aviel has not answered there. The PR has no review and no inline comment.
+- [x] Recorded Shay's approval in the proposal, the design, the open-decision lines of AGT-04, AGT-12 and AGT-13, and the tasks. Task 1.4 now names Shay's request to record the MCP server in ADR 16 before the work in M3 starts.
+- [x] Compared Roni's [answers](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318) with the documents: R1 to R5, S1, S4, the CLI names, "function" in the glossary and the row of the `cli` proposal are recorded as approved.
+- [x] Corrected one outdated sentence in the proposal: it said that nothing outside its folder was changed, although the glossary and one row of the `cli` proposal are.
+- [x] `main` is still at `ac3526f`, which this branch already contains.
+- [x] Checks: `openspec validate --all --strict` passes for all four changes, no relative link or anchor in the changed documents is broken, every requirement ID that the change cites exists, and `git diff --check` reports nothing. Tests were not run, because no code changed.
+- [ ] W1 to W4 as decided, and the changes that follow from them (tasks 1.2, 2.3, 2.6 and 2.8) — not done: Aviel's answer is missing.
+- [ ] New wording in Roni's documents (tasks 2.2 and 2.4) — not done: it belongs to Roni and does not block the merge.
+- [ ] Session exports of this session and of the session of 22:04 — not done: this session has to end first, and Tevel has not exported the earlier one yet.
+
+#### Blockers / Decisions
+
+- Decision (Shay): W1 to W4 are approved. With Roni and Tevel, three of four members approve.
+- Blocker for the merge: Aviel's answer on W1 to W4.
+- S3 stays open until ADR 12 question 3 is resolved. It does not block the merge.
+- Trial merges with PRs [#29](https://github.com/tevel-schlez/ReceiptLens/pull/29) and [#32](https://github.com/tevel-schlez/ReceiptLens/pull/32) conflict only in this file. [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) also conflicts in the improvement log, where both sides add entries with different numbers, and in the ADR index, where it already conflicts with `main`. All entries have to be kept.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Answer W1 to W4 | Aviel Pertsovsky | Before the merge of PR #28 |
+| Record the answer, mark W1 to W4 as decided and take PR #28 out of draft | Tevel Schlezinger | After Aviel's answer |
+| Write the new wording of the core-flow and `web-gui` requirements (tasks 2.2 to 2.4 and 2.6) | Roni Ostrovsky | Not set |
+| Record the MCP server in ADR 16 (task 1.4) | Tevel Schlezinger, Shay Hahiashvili | Before the work in M3 starts |
+
+#### Personal reflection
+
+
 ### 2026-12-30 — Roni's answers on PR #28 recorded, and PR #29 approved (#18, #20)
 
 | Field | Value |

@@ -60,7 +60,7 @@ Tevel's positions. Roni approved all of them in [PR #28](https://github.com/teve
 
 ### Tevel's positions, pending whole-team approval
 
-Roni approved W1 to W4 on 2026-12-30 ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318)), W2 including the risk that printed personal data reaches the Agent's model provider. They stay open until Shay and Aviel answer too.
+Roni ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318)) and Shay ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8234082029)) approved W1 to W4 on 2026-12-30, Roni's approval of W2 including the risk that printed personal data reaches the Agent's model provider. Shay asks that W3 is recorded in ADR 16 before the work in M3 starts (task 1.4). W1 to W4 stay open until Aviel answers too.
 
 | ID | Position | Requirements |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Roni approved W1 to W4 on 2026-12-30 ([PR #28](https://github.com/tevel-schlez/R
 
 ### Target dates
 
-2026-12-30 was Tevel's proposed target for the decisions that complete M2 and F3. W1 to W4 still need the answers of Shay and Aviel before the merge. For W4, the decision is to leave the application API to M3. The implementation of the MCP server and of the application API, and the choice of the API's owner, belong to M3 and have no date. S3 has no date either: it waits for ADR 12 question 3.
+2026-12-30 was Tevel's proposed target for the decisions that complete M2 and F3. W1 to W4 still need Aviel's answer before the merge. For W4, the decision is to leave the application API to M3. The implementation of the MCP server and of the application API, and the choice of the API's owner, belong to M3 and have no date. S3 has no date either: it waits for ADR 12 question 3.
 
 ## Capabilities
 
@@ -87,7 +87,7 @@ Roni approved W1 to W4 on 2026-12-30 ([PR #28](https://github.com/tevel-schlez/R
 
 ### Modified Capabilities
 
-None. `openspec/specs/` is still empty: the core-flow change is not archived, so there is no requirement to modify here. Where a position above needs a change in another document, [tasks.md](tasks.md) lists it as a follow-up for its owner. Nothing outside this folder was changed.
+None. `openspec/specs/` is still empty: the core-flow change is not archived, so there is no requirement to modify here. Where a position above needs a change in another document, [tasks.md](tasks.md) lists it as a follow-up for its owner. Outside this folder, this change edits only the [glossary](#glossary) and one row of the [cli proposal](../cli/proposal.md#split-with-agent-tools), both approved by Roni.
 
 ### Requirement IDs, types and priorities
 
