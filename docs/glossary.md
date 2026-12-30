@@ -120,6 +120,24 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Source / decision:** OpenSpec CLI-01, CLI-15, REV-07
 
+### Agent Tool
+
+**Status:** Proposed by Tevel on 2026-12-30 (#18), and approved by Roni on the same day ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318)).
+
+**Definition:** One operation that ReceiptLens offers to an Agent through MCP. There are six: `ingest_receipt`, `get_receipt`, `list_review_queue`, `propose_correction`, `post_to_ledger` and `query_ledger`. Each has a CLI command that gives the same data. The CLI commands of `get_receipt`, `propose_correction`, `post_to_ledger` and `query_ledger` are called Agent commands.
+
+**Not to be confused with:** *Agent* — the Agent is the software that calls an Agent Tool. An Agent Tool never decides a Receipt.
+
+**Avoid:** plugin
+
+**Code name:** the six names above (from the project brief)
+
+**Example:** Claude Code calls `get_receipt` for R-0042 and then `propose_correction` with `dry_run`.
+
+**Related:** [[Agent]], [[Agent Token]], [[Proposed Correction]]
+
+**Source / decision:** course brief (§1.4 and P1), OpenSpec AGT-01
+
 ### Amount
 
 **Definition:** A sum of money: an integer in the smallest unit of its currency, plus an ISO 4217 currency code. Deterministic code converts receipt text such as `"45,500"` into an Amount (currency normalisation). AI is not used for this.
@@ -307,7 +325,9 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Correction
 
-**Definition:** A recorded change by a Reviewer to one extracted Field of a Receipt, storing the old value, the new value, who changed it and when. It is never edited or deleted. If the Receipt is already posted and the Correction changes what its Active Posting records (the total, currency, receipt date or Expense Category), it causes a reversal Ledger Entry and a new posting Ledger Entry, written together with the Correction. A Correction that changes only evidence, such as a quantity, causes no Ledger Entry.
+**Status:** That a Correction can also change the Expense Category was already in LED-09. The wording was approved by Tevel and Roni on 2026-12-30 ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318)).
+
+**Definition:** A recorded change by a Reviewer to one extracted Field of a Receipt, or to its Expense Category, storing the old value, the new value, who changed it and when. It is never edited or deleted. If the Receipt is already posted and the Correction changes what its Active Posting records (the total, currency, receipt date or Expense Category), it causes a reversal Ledger Entry and a new posting Ledger Entry, written together with the Correction. A Correction that changes only evidence, such as a quantity, causes no Ledger Entry.
 
 **Not to be confused with:** *Repair Attempt* — a Repair Attempt is the system asking the VLM again. A Correction is a human's decision.
 
@@ -934,21 +954,21 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 ### Proposed Correction
 
-**Status:** Term proposed. That an Agent can only propose, and only a Reviewer can apply, was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
+**Status:** Term proposed. That an Agent can only propose, and only a Reviewer can apply, was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26. Several changes in one, and only while the Receipt Needs Review: Tevel and Roni, 2026-12-30 ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318)).
 
-**Definition:** A change to a Field suggested by an Agent or a Reviewer that has not been applied. It changes nothing until a Reviewer makes it a Correction.
+**Definition:** One or more changes to the Fields or the Expense Category of a Receipt, suggested together by an Agent or a Reviewer and not applied. It can be made only while the Receipt Needs Review. It changes nothing until a Reviewer applies it. Each applied change is then its own Correction.
 
 **Not to be confused with:** *Correction* — a Correction has been made by a Reviewer.
 
 **Avoid:** draft, suggestion, pending edit
 
-**Code name:** `propose_correction` (agent tool name from the project brief)
+**Code name:** `propose_correction` (Agent Tool name from the project brief)
 
 **Example:** An Agent proposes changing `line_items[2].line_amount` to Rp 24,000.
 
-**Related:** [[Correction]], [[Agent]], [[Reviewer]]
+**Related:** [[Correction]], [[Agent]], [[Agent Tool]], [[Reviewer]]
 
-**Source / decision:** [ADR 5](adr/0005-reviewer-authorization.md)
+**Source / decision:** [ADR 5](adr/0005-reviewer-authorization.md), OpenSpec AGT-07, AGT-09
 
 ### Provisionally Posted
 

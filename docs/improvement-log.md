@@ -33,6 +33,17 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E35 — A spec draft that did not match the texts it cites
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The first version of the `agent-tools` change had five errors. AGT-12 forbade free text by a Reviewer, but its own scenario returns the value of a Reviewer's Correction. AGT-05 named only a part of the CLI shell. `ReceiptResult` required Fields, although a Duplicate is never extracted (ING-05). `ReviewQueueResult` could not show a total without a known currency (CLI-10). The design also said that the agent drafted every condition for switching, although Tevel had given the one for HTTP.
+- **Class**: `bug` — ordinary inconsistencies between a draft and the documents that it cites.
+- **Evidence**: commit a621ea9, [spec](../openspec/changes/agent-tools/specs/agent-tools/spec.md) and [design](../openspec/changes/agent-tools/design.md) of the `agent-tools` change.
+- **How it was found**: the agent compared each contract with the full text of the cited requirements in a later session. The strict validation and the check of requirement IDs had passed.
+- **What we did about it**: corrected all five. The question that the Duplicate case raises, S4, is open.
+- **Did it work?**: yes for these five. No check finds this automatically. Lesson: read a cited requirement in full, and try each contract on a Duplicate and on a Receipt whose Extraction failed.
+
 ### E32 — A check script reported old failures as new
 
 - **Date**: 2026-12-30
@@ -52,6 +63,39 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 - **Evidence**: `test_rep_06_an_accepted_repair_starts_a_new_round` in [test_repair_rules.py](../services/ai/tests/test_repair_rules.py). The first version was never committed.
 - **What we did about it**: a new scenario, in which a trigger that failed in the first round has to be named again before a later one.
 - **Did it work?**: yes. With the new round removed from a copy of the code, the test fails. The same check was done for three other rules (currency, amount with quantity, image metadata), and tests fail for each of them.
+
+### E30 — Must requirements that depended on Should tools
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: In the first draft of the `agent-tools` spec, two Must requirements needed tools that are only Should. A scenario of AGT-01 expected "exactly the six Agent Tools", and AGT-05 required the CLI form of `propose_correction`. Leaving out a Should tool would have broken a Must.
+- **Class**: `bug` — an ordinary inconsistency between two parts of one document.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-30 on the `agent-tools` change (#18). The text was never committed.
+- **How it was found**: the agent noticed it when Tevel changed `query_ledger` from Must to Should. The strict validation does not compare priorities.
+- **What we did about it**: AGT-01 now forbids tools outside the six, and AGT-05 and AGT-24 cover only the tools that are offered.
+- **Did it work?**: yes for these three. No check finds this automatically. Lesson: after setting priorities, look in every Must for the Should items that it needs.
+
+### E29 — Requirement texts over the OpenSpec limit again
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: AGT-07, AGT-08, AGT-11 and AGT-12 were longer than 500 characters in the first draft. Later in the session an addition to the marker of AGT-06 and the rewritten AGT-25 went over the limit too. This repeats E16, although the agent had read the limit before writing.
+- **Class**: `capability` — the agent knew the limit this time, but does not count characters while it writes.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-30 on the `agent-tools` change (#18). The long texts were never committed.
+- **How it was found**: by `openspec validate --strict`.
+- **What we did about it**: shortened the six texts and left the details to scenarios and the design.
+- **Did it work?**: partly. All texts are now within the limit, but the error came back twice after the first correction. The lesson of E16 did not prevent it. Only its check caught it each time: validate after each edit of a requirement.
+
+### E28 — Reasons written as if a member had given them
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: Tevel gave decisions for the `agent-tools` change, mostly without reasons. The agent's draft of the design added reasons and worded several as Tevel's, such as "Tevel chose several changes, because …" and "Not chosen by Tevel: …". It also said that AGENTS.md rules out calculated values. That rule is in ADR 3, not in AGENTS.md.
+- **Class**: `spec` — the request gave decisions without reasons, and the agent filled the gap by guessing.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-30 on the `agent-tools` change (#18). The text was never committed.
+- **How it was found**: the agent found the false source and one of the sentences when it checked its own draft. The others were reworded in the next round, after Tevel asked not to mark unreviewed reasons as approved.
+- **What we did about it**: the source is corrected. The design says that every reason, alternative and condition for switching is proposed, and task 1.6 asks Tevel to confirm or rewrite each.
+- **Did it work?**: yes for this change, until the review of task 1.6. It is close to E17. Lesson: record a decision with the reason its owner gave, and mark every other reason as drafted by the agent.
 
 ### E27 — Five gaps found in the review of PR 2, and a `risky` repair that could pass
 
