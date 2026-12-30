@@ -23,7 +23,7 @@ From Tevel ([#18](https://github.com/tevel-schlez/ReceiptLens/issues/18)) to Avi
 | Repair Limit (ADR 10) | [repair_sweep.py](../eval/repair_sweep.py) | Read the sweep with me, and propose a value to the team |
 | `test` run | Nothing | See point 2 above |
 
-I run the comparison of the two finalists (ADR 9). Your runs start after it, because they use the chosen model.
+The comparison of the two finalists (ADR 9) comes first, because the other runs use the chosen model. On 2026-12-30 Tevel handed this run over to Aviel too.
 
 The commands, their order and the estimated cost are in the [run order](../eval/experiments/README.md). Start with `experiment.py check`: it calls no model and lists what is still missing.
 

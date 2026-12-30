@@ -58,7 +58,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-30 |
 | Start | 13:09 |
-| End | 14:30 |
+| End | 14:35 |
 | Members | Tevel Schlezinger (individual session with Claude Code) |
 | Type | Research, implementation and documentation |
 
@@ -94,15 +94,17 @@ At about 13:31 it became active again on this branch: it pulled Roni's commit `5
 - [x] Reviewed the work before the commit. The tests of the sweep did not cover several triggers, and the text claimed too much. Both are fixed ([E33](improvement-log.md)). E34 records a wrong statement in a draft of ADR 9.
 - [x] Moved the work to the branch `18-m2-experiment-tools`, from `main` at `7cc83de`, with the code and the documentation in separate commits. The files were compared with a backup.
 - [x] Wrote the [handover for Aviel](m2-aviel-handover.md).
-- [ ] Push and PR — not done: they wait for Tevel's approval.
+- [x] Wrote temporary [instructions for Aviel](aviel-instructions.md), who takes over the remaining evaluation work. The file is deleted when its checklist is done.
+- [x] Pushed the branch and opened the PR against `main`, with Tevel's approval. Aviel, Shay and Roni are asked to review it.
 - [ ] Compiled program, hook experiment and `test` run — not done: they need a live model. The harness also cannot open `test_official` yet.
 - [ ] The experiment — not run: it waits for the approvals in [ADR 9](adr/0009-provider-and-model.md#approvals-needed-before-the-experiment).
 - [ ] Prediction — not written: a member writes it before the run. The template is in the experiment plan.
-- [ ] Session export into `history/` — not done: Tevel exports the session.
+- [ ] Session export into `history/` — not done: the file did not exist yet at the push. Tevel exports the session and links it here.
 
 #### Blockers / Decisions
 
 - Decision (Tevel): the choice of the provider and the model is postponed until the course staff answer, the student credits are checked and the team approves. ADR 9 stays proposed.
+- Decision (Tevel): Aviel continues the remaining evaluation work of #18 and #19.
 - No team decision was made in this session. Every recommendation below is the agent's, and approval is pending.
 - Decision (Tevel): PR #27 was merged into `main` during this session, so this work goes into a new branch and not into the old one.
 - Recommendation: the finalists are `gpt-5.4-mini-2026-03-17` and `claude-haiku-4-5-20251001`. They meet the dated version and temperature 0 with configuration only. Newer and cheaper models, such as Claude Haiku 5.5 and GPT-6 Luna, do not have a dated ID.
@@ -122,9 +124,10 @@ At about 13:31 it became active again on this branch: it pulled Roni's commit `5
 | Merge the frozen contract and set the tag `m2-contract` | Aviel Pertsovsky | Before the run |
 | Decide what a Retry changes after a schema failure, and approve ADR 19 and the Retry and Fallback Policy | Whole team | Before the `m2` tag |
 | Let the harness open `test_official` once | Shay Hahiashvili, Aviel Pertsovsky | Before the `test` run |
-| Approve the push and the PR of `18-m2-experiment-tools` | Tevel Schlezinger | Before the `m2` tag |
+| Review the PR of `18-m2-experiment-tools` | Aviel Pertsovsky, Shay Hahiashvili, Roni Ostrovsky | Before the `m2` tag |
+| Export this session into `history/` and link it | Tevel Schlezinger | Before the `m2` tag |
 | Hold the handover talk and record it in the [handover](m2-aviel-handover.md) | Tevel Schlezinger, Aviel Pertsovsky | Before the first run |
-| Write the prediction, then run the smoke test and the experiment | Tevel Schlezinger | After the approvals |
+| Write the prediction, then run the smoke test and the experiment | Aviel Pertsovsky | After the approvals |
 | Record the decision in ADR 9 | Whole team | After the run |
 
 #### Personal reflection
