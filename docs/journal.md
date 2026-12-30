@@ -90,7 +90,7 @@ State at the start: branch `18-m2-posting-integration` at `80ea57c`, which holds
 - [x] Checks, all offline: 1637 tests pass and 2 are skipped (1516 passed before the changes), strict pyright reports 0 errors, and the strict OpenSpec validation, `uv lock --check` and `git diff --check` pass.
 - [ ] Categorizer — not integrated: [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) has open team questions and is not to be merged yet.
 - [ ] First run with a live model — not done: no provider, key or budget (ADR 9). No experiment was run, so no prediction was needed.
-- [ ] Session export — not done: it can only be made at the end of the session. Tevel exports it into `history/` and links it here.
+- [x] Session export: [posting-integration-tevel.md](../history/posting-integration-tevel.md). It starts in the middle of the session, after the implementation, and long outputs are shortened.
 
 #### Blockers / Decisions
 
