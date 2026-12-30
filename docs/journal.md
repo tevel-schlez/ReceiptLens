@@ -52,6 +52,60 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-30 — Tevel's confirmation of the group decisions (F2, #18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 22:36 |
+| End | 22:38 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Individual work session |
+
+#### Planned
+
+- Record Tevel's own position on the group decisions (M1 feedback F2, [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18)), after checking it against the ADRs and this journal.
+- Limits: no change to a requirement, an ADR or the code.
+
+#### Achieved
+
+- [x] Tevel reviewed the decisions and gave the confirmation below. Claude Code compared it with the recorded status of each ADR and wrote it down.
+- [x] Checks: `openspec validate --all --strict` passes, and no relative link outside `history/` is broken. The tests were not run, because no code changed.
+
+#### Blockers / Decisions
+
+**Confirmation of the group decisions (F2) — Tevel Schlezinger, 2026-12-30.** This is only Tevel's position on the date of this entry. It does not say who took part when a decision was made.
+
+Tevel agrees with these accepted decisions:
+
+- The group decisions of 2026-12-05: two posting outcomes, one Expense Category per Receipt, exact arithmetic (Tolerance 0), AP-1 to AP-8, and, with the reservation below, that a Baseline miss is Unreadable.
+- ADR 2 to 8 and ADR 11 to 18, with their accepted updates and the questions marked there as decided. ADR 18 is the [threshold derivation](adr/0018-threshold-derivation.md).
+- The frozen [evaluation contract](../eval/contract.yaml), version 1.0.0, and its evaluation methodology.
+
+Not part of this confirmation:
+
+- [ADR 9](adr/0009-provider-and-model.md) and [ADR 10](adr/0010-repair-limit.md), which are Pending. The model and the Repair Limit of 4 in the contract are a placeholder and a proposed default.
+- The [decomposition of the AI component](adr/0018-ai-decomposition.md), which is Proposed. It is also numbered 18 on `main`, and [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) renumbers it to ADR 19.
+- Every question or point that an accepted ADR leaves open.
+
+**Personal reservation — Baseline failures.** Tevel agrees that a printed Field whose value cannot be extracted is Unreadable. If there is evidence that the Field is absent from the receipt, it should be Not Printed. A failed extraction alone is not such evidence. The accepted rule is unchanged: the Baseline reports a declared Field that it does not find as Unreadable, never Not Printed (EXT-03, [ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 1).
+
+**Tevel's proposals for later.** The team has not discussed or approved them, and nothing is implemented:
+
+- **Name of `post_to_ledger`:** Tevel agrees that it only reports the outcome and never posts ([ADR 12](adr/0012-event-sourced-ledger.md#open-questions), question 9). In M3, consider the name `get_posting_status`, if the course requirements permit it.
+- **The same receipt posted twice:** Tevel agrees with the current duplicate detection ([ADR 15](adr/0015-duplicate-receipts.md)). Later, consider letting a Reviewer reverse one of the postings when both Receipts are already posted, with the Ledger history kept and the reason recorded. This is the subject of [ADR 12](adr/0012-event-sourced-ledger.md#open-questions), question 2, which stays open.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Tick the F2 task in [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18) | Tevel Schlezinger | After this entry is in `main` |
+| Export this session to `history/` | Tevel Schlezinger | 2026-12-30 |
+| Raise the two proposals with the team | Tevel Schlezinger | M3 |
+
+#### Personal reflection
+
+
 ### 2026-12-30 — Separate commits for the M2 readiness documentation and the labelling files (#18, #20)
 
 | Field | Value |
