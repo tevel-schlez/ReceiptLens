@@ -1,0 +1,59 @@
+{
+  "started": "2026-12-25T06:58:17+00:00",
+  "split": "dev_validation",
+  "extractor": {
+    "extractor_id": "baseline:tesseract-regex",
+    "version": "tesseract-5.4.0.20240606/regex-1",
+    "declared_fields": [
+      "receipt_date",
+      "total"
+    ],
+    "supports_repair_attempts": false
+  },
+  "git_sha": "f01e1612d25a9979b109891fc96cd38c92b41e02",
+  "uncommitted_files": [
+    "M docs/journal.md",
+    "?? eval/runs/"
+  ],
+  "dataset_sha256": "4e97d6b85848470474b7ae3930edcfb30752b1f3cc3caf533a13947b014aceb3",
+  "splits_sha256": "1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f",
+  "python": "3.13.0",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "all": {
+    "receipts": 100,
+    "correct": 48,
+    "wrong": 13,
+    "not_found": 37,
+    "failed": 0,
+    "no_label": 2,
+    "with_label": 98,
+    "total_exact_match": 0.4897959183673469,
+    "wilson95": [
+      0.3930904002751632,
+      0.5872712594002543
+    ]
+  },
+  "held_out": {
+    "receipts": 99,
+    "correct": 48,
+    "wrong": 12,
+    "not_found": 37,
+    "failed": 0,
+    "no_label": 2,
+    "with_label": 97,
+    "total_exact_match": 0.4948453608247423,
+    "wilson95": [
+      0.3974565165320966,
+      0.5926269410885678
+    ]
+  },
+  "seen_during_development": [
+    "dev_validation/0"
+  ],
+  "unparseable_labels": [],
+  "latency_seconds": {
+    "p50": 0.5877015999867581,
+    "p95": 4.151988600031473
+  },
+  "cost_usd": 0.0
+}

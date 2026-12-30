@@ -33,6 +33,43 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E27 — Five gaps found in the review of PR 2, and a `risky` repair that could pass
+
+- **Date**: 2026-12-30 (the code is from 2026-12-25)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: Tevel's review of PR #26 found five gaps in code that the agent wrote:
+  1. A clear date with a weekday or a time beside it, such as `25/12/2026 14:30`, or with `Nop` for November, gave `missing_date`. The Receipt could still be posted, without its date, and nobody was asked.
+  2. A configured meaning of an ambiguous marker sets the currency, but the amount parser does not know it.
+  3. A short word beside an amount, such as `CUP` or `TTL`, can remove the currency of the whole Receipt.
+  4. The Baseline can return a tax line as the total.
+  5. `compare.py` can show a gain that comes only from a change of the amount parser.
+
+  A sixth gap was found the night before, while Claude Code checked Tevel's PR #27 with our code. `decide_posting` compared the classification with `is RepairClassification.RISKY`. PR #27 has a type of its own with the same values, so its `risky` repair counted as eligible for Auto-posted. This line was already in Shay's first version (5262f01). The agent's critique of that version found no error in it, because its tests used only our own type.
+- **Class**: `bug` — ordinary defects: inputs that the code and its tests did not cover.
+- **Evidence**: [Tevel's review](https://github.com/tevel-schlez/ReceiptLens/pull/26#pullrequestreview-6557495462), and point 2 of [Shay's review of PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27#pullrequestreview-6552506828)
+- **What we did about it**: all of them were reproduced first. The dates and the `risky` comparison are fixed, test first (fcc726a). Claude suggested letting only `non_posted_field` and `two_rules` pass, as AP-8 says, and Shay approved it. An unknown value now Needs Review too. Points 2 to 5 have no code change. They are recorded as known limitations in [ADR 6](adr/0006-currency-and-amount-normalisation.md), the [Baseline README](../eval/baseline/README.md#known-limits-1) and the [harness README](../eval/README.md#compare-two-runs) (ee69b36). The agent had told Shay about the `CUP` case on 2026-12-25, but it was not written in ADR 6 then.
+- **Did it work?**: yes for the two fixes. Tevel's four example dates are read, two-digit years stay Unreadable, and a `risky` repair with the type of PR #27 gives `risky_repair`. No saved result changes: the saved Baseline runs contain no date text. Tevel has not checked the fixes yet.
+
+### E26 — A note in our code reached the model and contradicted its prompt
+
+- **Date**: 2026-12-29 (the note is from 2026-12-28)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: The agent wrote in the docstring of `RawExtraction` that null is accepted for some Fields. DSPy sends this docstring to the model with the schema. The prompt in Tevel's PR #24 forbids null, so the model would have received two instructions that contradict each other.
+- **Class**: `context` — when the agent wrote the note, it did not take into account that DSPy sends it to the model.
+- **Evidence**: 34097a0, and the entry of 2026-12-29 on the reviews of PR #23 and PR #24 in the [journal](journal.md#2026-12-29--reviews-of-pr-23-and-pr-24-and-preparing-pr-2-17)
+- **What we did about it**: the agent found it while checking PR #24 against a fake model server. The docstring is now one short sentence, and the explanation is a code comment (3cad533). A failing test came first.
+- **Did it work?**: yes. The fake server confirmed that the note is no longer sent. It never reached a real model.
+
+### E25 — Four gaps in the agent's code, found in the review of PR 1
+
+- **Date**: 2026-12-29 (the review and the fixes are from 2026-12-28 and the code is from 2026-12-25, so this entry was written after the day of the review)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: Tevel's review of PR #21 found four gaps in code that the agent wrote. A repair request accepted free text such as `total=45000` as a Field path, which REP-06 forbids. The harness sent every image as JPEG. A split with missing or repeated receipts was scored without a warning. Blank text in the state `read` was accepted.
+- **Class**: `bug` — ordinary defects: checks that were missing in the code.
+- **Evidence**: [Tevel's review](https://github.com/tevel-schlez/ReceiptLens/pull/21#pullrequestreview-6529760350), and the entry of 2026-12-28 on it in the [journal](journal.md#2026-12-28--tevels-review-of-pr-1-its-four-fixes-and-the-review-of-pr-22-17)
+- **What we did about it**: all four were reproduced and then fixed, test first, with one commit per finding (57857d6, 4640e50, b1a6caa and 34097a0).
+- **Did it work?**: yes. Tevel [confirmed](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8149863306) that all four are resolved. No reported number changes: all 600 open receipts are JPEG, both open splits are complete, and the saved Baseline runs hold no blank text.
+
 ### E20 — A moved test checked less than the original
 
 - **Date**: 2026-12-29
@@ -104,6 +141,158 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 - **What we did about it**: restored the five links, and compared every in-page link of the five renamed files with commit `7c3cf33`. Also checked where every in-page link of the extracted ADRs points now.
 - **Did it work?**: yes. The in-page links of the renamed files are identical to the originals. Lesson: after moving text between files, compare the links with the original as well, because a link check cannot see a link that works but points to the wrong place.
 
+### E14 — Shay predicted far more fractional amounts than the receipts have
+
+- **Date**: 2026-12-26 (the prediction and the count are from 2026-12-25, so this entry was written after the day of the run)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: This is a wrong prediction by Shay, not a mistake of the agent. Before the IDR decimal places were chosen (ADR 6), Shay predicted how many `dev` receipts have at least one amount with a meaningful fractional part.
+
+| `dev`, 600 receipts | Predicted | Observed |
+| --- | ---: | ---: |
+| With a meaningful fractional amount | about 300 | 5 |
+
+Another 28 receipts have only zero decimals, such as `42000.00`. They were counted separately and are not part of the prediction. What Shay believed, from the journal:
+
+> My prediction was influenced by my experience with Israeli receipts, where it is not unusual to encounter amounts with decimal fractions. I assumed this would also be relatively common in Indonesian receipts. The measurement showed that this assumption was wrong: meaningful fractional amounts are much less common in the Indonesian receipts we examined.
+
+- **Class**: `context` — the prediction came from experience with Israeli receipts, and the `dev` receipts are Indonesian.
+- **Evidence**: prediction `dd3277c`, count `ccdaf15` ([idr_fraction_check.py](analysis/idr_fraction_check.py)), and the [journal entry](journal.md#2026-12-25--m2-start-decisions-predictions-and-project-setup-17) of 2026-12-25
+- **What we did about it**: after the count, Shay chose 0 decimal places for IDR, rounded half up, and the group agreed on the same day ([ADR 6](adr/0006-currency-and-amount-normalisation.md)). VAL-02 now has a scenario for `Rp 5272.73`, which becomes 5273.
+- **Did it work?**: yes on the open labels. With 0 and with 2 decimal places the results are the same: of the 5 receipts, 1 passes, 3 fail and 1 is not checkable, and `dev_validation` gives 90 pass, 8 fail and 2 not checkable. ADR 6 states when to [reconsider 2 decimal places](adr/0006-currency-and-amount-normalisation.md#condition-for-reconsidering-idr-precision).
+
+### E13 — Shay predicted too many passing receipts in the gold-label run
+
+- **Date**: 2026-12-26 (the prediction and the run are from 2026-12-25, so this entry was written after the day of the run)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: This is a wrong prediction by Shay, not a mistake of the agent. Shay predicted how many receipts pass the ADR 2 rules when the CORD labels are the input, and used the 90% of `dev_validation` for `dev_train` as well. The prediction was 42 receipts too high.
+
+| Receipts | Predicted to pass | Passed | Pass rate (95% interval) |
+| --- | ---: | ---: | --- |
+| `dev_train` (500) | 450 | 408 | 81.6% (78.0% to 84.8%) |
+| All open receipts (600) | 540 | 498 | 83.0% (79.8% to 85.8%) |
+
+What Shay believed, from the journal:
+
+> I expected the rules to achieve a similar pass rate on dev_train as on dev_validation. I didn’t account enough for the fact that the rules had been refined using dev_validation, so its 90% result was likely an optimistic estimate of how well they would generalize to dev_train.
+
+- **Class**: `context` — the prediction used only the pass rate of `dev_validation`, the 100 receipts on which the rules had been refined.
+- **Evidence**: prediction `ccd6d8c`, the [gold-label run](../eval/runs/gold-dev-2026-12-25/run.json), and the [journal entry](journal.md#2026-12-25--m2-start-decisions-predictions-and-project-setup-17) of 2026-12-25
+- **What we did about it**: the [datasheet](../eval/datasheet.md) lists the refinement on `dev_validation` as known leakage. It warns that the 90% can be too optimistic for other receipts, and gives the 81.6% of `dev_train` next to it. The [domain model](domain-model.md#10-evidence-from-cord-v2-dev-labels) and the [README](../README.md) now also give the 83% of all 600 open receipts.
+- **Did it work?**: partly. These three documents no longer give the 90% alone, but the verification plan and ADR 7 still do. There is no second measurement, because the rules were applied once. The cause is only partly known. `dev_train` passes 8.4 percentage points less than `dev_validation`: 5.0 points are receipts that are not checkable (7.0% against 2.0%), and 3.4 points are receipts that fail (11.4% against 8.0%). The receipts that fail were not looked at one by one.
+
+### E12 — The metrics of a saved run depended on the day they were calculated
+
+- **Date**: 2026-12-26 (the error is from 2026-12-25)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: The Posting Policy figures are calculated from the saved outputs of a run. The agent's code measured the age of a receipt from the day of the calculation, not from the day of the run. A date can be at most 365 days old, so the same saved run could later give more `missing_date` reasons.
+- **Class**: `bug` — an ordinary defect. A function that reads saved data used today's date.
+- **Evidence**: `date.today()` in f78ee28, and `test_a_saved_run_gives_the_same_dates_whenever_its_metrics_are_calculated` in [test_metrics.py](../eval/test_metrics.py)
+- **What we did about it**: the agent found it while reviewing the diff of PR 2, and wrote a failing test first. [metrics.py](../eval/metrics.py) now uses the start date saved in `run.json`.
+- **Did it work?**: yes. The test failed before the change and passes now. The Auto-post figures of both saved Baseline runs are the same as before, so no reported number changes. Lesson: a calculation on saved data takes its date from the saved data.
+
+### E11 — A case that the requirements did not settle was decided in the code
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: No scenario says what the Total Rule gives for a receipt that prints neither a subtotal nor Line Items. The agent chose `uncheckable` in the code, with a test, and did not ask. Later it proposed a second test for this result. That test only repeated what the code does. The general wording of VAL-07 gives `not_applicable`.
+- **Class**: `spec` — VAL-12 had no scenario for this case, and the agent guessed.
+- **Evidence**: `test_no_line_items_and_no_subtotal_cannot_be_checked` in 0c26f88, and point 3 of the critique in [m2-first-versions.md](m2-first-versions.md)
+- **What we did about it**: Shay asked for the exact wording of VAL-07 before deciding, and the agent withdrew its test. Shay chose `not_applicable` with the new Review Reason `arithmetic_not_applicable`. VAL-12 and POL-04 now have scenarios for it. The new tests take their expected results from the requirements.
+- **Did it work?**: yes. Six new test cases failed before the change and pass now. In a comparison of the old and the new code on 1,125,000 combinations of values, only this case changed. Such a Receipt went to Needs Review before as well, so none was Auto-posted wrongly. Lesson: when a case has no scenario, quote the requirement and ask before a test fixes the answer.
+
+### E10 — Decisions attributed to the wrong people
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: In the ADR texts prepared for a commit, the agent wrote that "the group agreed on the decisions of this ADR" about all of ADR 6. The group had agreed to only some of them. The default currency, the ambiguous markers and the Plausible Ranges were Shay's individual decisions. In ADR 4 the agent called keeping the accepted date formats Shay's individual decision, but the records do not say who decided it. In the draft of ADR 5 it gave the change of REV-07 to Roni, although #17 gives it to Shay.
+- **Class**: `context` — the journal and #17 had the right information, but the agent did not check every attribution against them.
+- **Evidence**: the final texts in e50daa7, and the group agreements of 2026-12-25 in the [journal](journal.md)
+- **What we did about it**: Shay found the mistakes while reviewing the diffs. ADR 6 now lists the group decisions and Shay's individual decisions separately, ADR 4 names nobody for the date formats, and the draft of ADR 5 gives REV-07 to Shay.
+- **Did it work?**: yes for these texts. The two ADR mistakes were corrected before the commit. Lesson: check each attribution against the journal before showing a diff.
+
+### E9 — One cause reported for eight receipts without checking them
+
+- **Date**: 2026-12-25 (the error is from 2026-12-02)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: In M1 the agent counted the CORD receipts whose line amounts do not add up to the subtotal. It reported that 8 of 66 fail "because line prices already include tax". The session export shows no check of the individual receipts. The claim went into E1 and, in two places, into [m1-decisions.md](adr/m1-shared-context.md).
+- **Class**: `context` — the labels that show the real causes were already downloaded, but the agent gave one plausible cause for all of them.
+- **Evidence**: the claim in [history/2026-12-02-shay-issue3.md](../history/2026-12-02-shay-issue3.md); the saved results of the [gold-label run](../eval/runs/gold-dev-2026-12-25/results.jsonl), and the labels of the six receipts below
+- **What we did about it**: corrected the texts from the saved results. The M1 script was not run again. With the ADR 2 rules, 67 of the 100 `dev_validation` receipts have a subtotal, and the line amounts of 6 differ from it:
+
+  | Receipt number in `dev_validation` | Cause |
+  | --- | --- |
+  | 5 | Line prices include tax. It passes with the Tax Treatment `lines_include_tax` |
+  | 2 | Line prices include tax, but subtotal and tax add up to 1 rupiah less |
+  | 13 | The lines are 1 rupiah below the subtotal, because of rounding. They do not include tax |
+  | 8 | A line discount is printed after the line amount |
+  | 86 | A Sub-item repeats the price of its parent |
+  | 96 | The only line has a unit price and no line amount |
+
+- **Did it work?**: yes for the claim: tax-inclusive line prices explain 2 receipts, not 8. Not explained is how the 8 was counted, because the command was not saved in the export. No rule changes. The evidence for `lines_include_tax` is weaker than M1 said: 3 of the 600 open receipts pass with it, and none with `lines_include_tax_and_service`. Lesson: open every receipt before giving a cause for a count.
+
+### E8 — A clear currency marker hid an ambiguous one beside it
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: The agent wrote `determine_currency` so that one recognised marker was enough for each printed text. A marker read as `Rp $` therefore gave IDR, and the `$` was ignored, so the Receipt could be Auto-posted. With `Rp` in one Field and `$` in another, the same Receipt already went to Needs Review.
+- **Class**: `bug` — an ordinary defect. The tests had ambiguous markers only alone in a text, or beside a clear one with a configured meaning.
+- **Evidence**: [test_receipt_checks.py](../services/core/tests/test_receipt_checks.py), `test_val_03_a_clear_marker_does_not_hide_an_ambiguous_one_beside_it`, whose five cases failed before the fix. It was found while checking the code against Shay's decision on ambiguous markers.
+- **What we did about it**: an ambiguous marker without a configured meaning now makes the marker Unreadable wherever it stands.
+- **Did it work?**: yes. The five cases pass. None of the 8,248 label texts of the 600 open receipts has an ambiguous marker, so no result on them changes. How often a VLM reads one is not measured.
+
+### E7 — The Baseline ignored total labels that lost their last letter
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: On `dev_validation/26` and `/79`, OCR read the total correctly but lost the last letter of its label (`Tota Rp, 35.000`, `OTA 72.000`). The patterns of version 1 accepted a missing first letter, but not a missing last one, so both totals were not found.
+- **Class**: `bug` — an ordinary gap in the patterns.
+- **Evidence**: [version 1](../eval/runs/baseline-dev-2026-12-25/run.json), [version 2](../eval/runs/baseline-v2-dev-2026-12-25/run.json) and the [comparison](../eval/runs/baseline-v1-against-v2-field-f1-dev-2026-12-25.json)
+- **What we did about it**: version 2 (`f0c5cba`). Shay wrote a weaker label for `TOTAL` without its last letter. The agent suggested the word boundary and a wider exclusion of item counts, and Shay approved them. The prediction was committed before the run (`d853a0f`).
+
+| `dev_validation` | Before (version 1) | After (version 2) |
+| --- | --- | --- |
+| **Receipts whose total was read correctly, out of all 100** (95% interval) | 48.0% (38.5% to 57.7%) | 50.0% (40.4% to 59.6%) |
+| Total Exact Match, supplementary (95% interval) | 48 of 98, 49.0% (39.3% to 58.7%) | 50 of 98, 51.0% (41.3% to 60.7%) |
+| Wrong / not found / failed | 13 / 37 / 0 | 13 / 35 / 0 |
+| Field-level F1 (95% interval) | 9.6% (7.4% to 12.0%) | 10.0% (7.8% to 12.3%) |
+| Time per receipt, 95th percentile | 4.15 s | 4.40 s |
+| Cost | 0 | 0 |
+
+- **Did it work?**: yes for these two receipts, and no correct receipt was lost. It is not evidence of a general improvement:
+  - The pattern was written after seeing these two failures, so this is not an independent evaluation.
+  - The difference is +2.0 percentage points (paired 95% interval 0.0 to 5.0), and the exact McNemar test gives p = 0.5.
+  - Every number of the prediction was right. That proves little, because OCR gives the same text each time and the failures were known.
+  - 48 failures are left ([listed by receipt](../eval/baseline/README.md#failures-left-in-version-2)). 25 have no total label in the OCR text, in 10 a label pattern matches but no usable amount stands beside it, 9 have misread or lost digits, and 4 are unclear. More label patterns can fix few of these. OCR is the limit.
+  - Correction: the agent first wrote that in 6 receipts the rules "did not connect" the label and the right amount. Reading the lines again showed that this holds for only one of them (41). In 4 the amount beside the label is damaged, and in 1 the matched label is noise. The prediction of version 2 repeats the first description and is not edited.
+
+### E6 — The Baseline missed more totals than predicted
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: The prediction for version 1 was close for correct totals and wrong about the kind of failure.
+
+| `dev_validation`, 98 receipts with a labelled total | Predicted | Observed |
+| --- | ---: | ---: |
+| Correct | 49 | 48 |
+| Wrong | 24 | 13 |
+| Not found | 24 | 37 |
+| Failed | 1 | 0 |
+
+- **Class**: `context` — the only evidence before the run was a check of 20 photos, with 5 wrong and 5 not found.
+- **Evidence**: prediction `f01e161`, run `4db13fe`, and the [journal entry](journal.md) of 2026-12-25 with what Shay believed that was wrong
+- **What we did about it**: grouped the 50 failures by cause from the saved OCR text. Most of the missing totals have no total label in the text. Version 2 addresses the small group in which only the last letter of the label was lost (E7).
+- **Did it work?**: partly. The totals not found went from 37 to 35. The main cause, OCR that does not read the label or the amount, is unchanged.
+
+### E5 — The amount parser crashed on a very long number
+
+- **Date**: 2026-12-25
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: The agent wrote `parse_amount` and `parse_quantity` so that they convert every matched digit. Python refuses to convert more than 4,300 digits, so such a text raised an error instead of becoming Unreadable (VAL-02). A model that repeats one digit could return such a text, and the error would have stopped the processing of the Receipt.
+- **Class**: `bug` — an ordinary defect. The hand-written tests used only texts that a receipt could print.
+- **Evidence**: [test_properties.py](../services/core/tests/test_properties.py), `test_val_02_no_text_raises_an_error`, which failed before the fix
+- **What we did about it**: added the randomised tests of the verification plan (§4.3) for the Core. A number that Python cannot convert is now Unreadable (`40594d5`).
+- **Did it work?**: yes. The failing test passes, and all 1,326 amount and quantity texts in the open CORD labels are read as before.
+
 ### E4 — Requirement IDs and a group rationale written from memory
 
 - **Date**: 2026-12-05
@@ -138,7 +327,7 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 - **Date**: 2026-12-02
 - **Author**: Shay Hahiashvili (Claude Code session, #3)
-- **What happened**: The first domain model draft (commit 192c4c9) took the P1 brief's rules as given: Σ lines = subtotal; subtotal + tax + service = total. Missing Amounts counted as a violation. A self-review asked whether every receipt has a subtotal. Measuring the 100 CORD dev labels showed that only 53/100 *correctly labelled* receipts pass these rules: 33 have no subtotal, 8 have tax-inclusive line prices, 6 have a discount. Even perfect extraction could never auto-post more than about half the receipts.
+- **What happened**: The first domain model draft (commit 192c4c9) took the P1 brief's rules as given: Σ lines = subtotal; subtotal + tax + service = total. Missing Amounts counted as a violation. A self-review asked whether every receipt has a subtotal. Measuring the 100 CORD dev labels showed that only 53/100 *correctly labelled* receipts pass these rules: 33 have no subtotal, 8 have tax-inclusive line prices *(wrong, corrected in E9)*, 6 have a discount. Even perfect extraction could never auto-post more than about half the receipts.
 - **Class**: `context` — the agent had no view of the dataset when it wrote the rules. Once given the data, it found the problem immediately.
 - **Evidence**: commits 192c4c9 (before) and ab69b8b (after); `docs/analysis/cord_contract_check.py`; domain-model.md §10
 - **What we did about it**: proposed refinements (Q1, Q2, Q7). A missing subtotal falls back to the line sum, discounts are subtracted, tax-inclusive prices are accepted, and a tolerance of 1 rupiah is allowed. Re-measured: 90/100 pass. The final decision goes to the OpenSpec requirements (#1).

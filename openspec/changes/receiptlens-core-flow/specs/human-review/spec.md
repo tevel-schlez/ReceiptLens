@@ -28,8 +28,6 @@ The system SHALL show a Reviewer the image (or, once it was deleted under ING-10
 
 **Priority:** Must.
 
-**Open decision:** ADR 6: telling the user about an unsupported currency (Shay, 2026-12-25).
-
 #### Scenario: Repaired Receipt
 - **WHEN** a Reviewer opens a repaired Receipt
 - **THEN** the first extracted value, the repaired value and whether it came from a Blind Extraction or a Repair Attempt are shown with the image

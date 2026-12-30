@@ -58,7 +58,7 @@ Make sure `AGENTS.md` or `CLAUDE.md` references this file so coding agents can u
 
 ## Official Glossary
 
-Owner: Shay Hahiashvili ([#3](https://github.com/tevel-schlez/ReceiptLens/issues/3)). The diagrams, invariants (INV-n) and open questions (Q-n) referred to below are in [domain-model.md](domain-model.md).
+Owner: Roni Ostrovsky ([#20](https://github.com/tevel-schlez/ReceiptLens/issues/20)), since the [handover](m2-ownership.md) of 2026-12-29. Owner until then: Shay Hahiashvili ([#3](https://github.com/tevel-schlez/ReceiptLens/issues/3)). The diagrams, invariants (INV-n) and open questions (Q-n) referred to below are in [domain-model.md](domain-model.md).
 
 Terms already used in the team's issues are kept as written: *arithmetic validation*, *arithmetic contract*, *repair loop*, *repair attempt*, *repair limit*, *automatic posting*, *human review*. Where two issues use different words for one concept, the glossary picks one and lists the other under **Avoid**.
 
@@ -337,13 +337,13 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Amount]], [[Auto-posted]], [[Supported Currency]]
 
-**Source / decision:** OpenSpec EXT-01, VAL-03. The group agreed on 2026-12-25 that a recognised currency we do not support Needs Review and never gets the default. The list, the marker position, the rules for damaged, Unreadable and Not Extracted markers, and leaving ambiguous markers without a meaning are Shay's decisions of the same date, not confirmed by the group ([ADR 6](adr/0006-currency-and-amount-normalisation.md#markers-without-a-supported-currency)).
+**Source / decision:** OpenSpec EXT-01, VAL-03. The group agreed on 2026-12-25 that a recognised currency we do not support Needs Review and never gets the default. The list, the marker position, the rules for damaged, Unreadable and Not Extracted markers, and leaving ambiguous markers without a meaning are Shay's decisions of the same date, approved by the group later (exact date not recorded, [ADR 6](adr/0006-currency-and-amount-normalisation.md#markers-without-a-supported-currency)).
 
 ### Dataset Split
 
-**Status:** Decided by the group on 2026-12-24: the use of `dev_validation` and `dev_train`. Which sealed splits the precision gate uses is still open ([ADR 7](adr/0007-dataset-split-and-thresholds.md), accepted on 2026-12-26 with this point open).
+**Status:** Decided. The group decided the use of `dev_validation` and `dev_train` on 2026-12-24. The precision gate uses only `test_official`, and `test_extended` is not used in Milestone 2 ([ADR 7](adr/0007-dataset-split-and-thresholds.md), updated on 2026-12-29).
 
-**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. Dev is `dev_validation` (CORD's 100 validation receipts). The optimizer trains on a fixed slice of `dev_train` (500 train receipts); the other ~400 stay in reserve, and are added only by a recorded amendment if a result is inconclusive. `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option, and they are scored once.
+**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. Dev is `dev_validation` (CORD's 100 validation receipts). The optimizer trains on a fixed slice of 100 receipts of `dev_train` (500 train receipts), listed in `eval/optimizer_slice.json`; the other 400 stay in reserve, and are added only by a recorded amendment if a result is inconclusive. `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option. `test_official` is scored once. `test_extended` stays sealed and is not scored in Milestone 2.
 
 **Not to be confused with:** *CORD's own splits* — CORD ships `train` / `validation` / `test`. Our `dev_validation` is CORD `validation`, and our `dev_train` is 500 of CORD's 800 `train` receipts. *`dev` in the manifest, the fetch script and the contract draft* — there it still means both open splits together (600).
 
@@ -351,7 +351,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Code name:** `data/manifests/cord_v2_splits.json`, `data/fetch_cord.py`
 
-**Example:** The upper bound in domain-model.md §10 was measured on `dev_validation`; the contract draft gates Auto-post Precision on `test_official` + `test_extended`.
+**Example:** The upper bound in domain-model.md §10 was measured on `dev_validation`; the contract draft gates Auto-post Precision on `test_official` only.
 
 **Related:** [[Auto-post Precision]], [[Total Exact Match]], [[Baseline]]
 
@@ -395,7 +395,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Default Currency
 
-**Status:** Term proposed. The value IDR is Shay's decision of 2026-12-25, not confirmed by the group.
+**Status:** Term proposed. The value IDR is Shay's decision of 2026-12-25, approved by the group later (exact date not recorded).
 
 **Definition:** The configured currency that a Receipt gets when it prints no Currency Marker. It is an assumption, not a fact about the Receipt, so its source is recorded as `default`. It is never used when a marker is printed but is unsupported or Unreadable, or when the marker is Not Extracted.
 
@@ -723,16 +723,16 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 | --- | --- | --- |
 | `extraction_failed` | AP-1: the model returned no output (error or timeout) after the configured tries and Fallback | Posting Policy |
 | `schema_invalid` | AP-1: output does not pass schema validation | Posting Policy |
-| `missing_total` | AP-2: the total is Not Printed, Unreadable or Not Extracted. Not when the total is clearly read and only its currency is unknown *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `missing_total` | AP-2: the total is Not Printed, Unreadable or Not Extracted. Not when the total is clearly read and only its currency is unknown *(Shay, 2026-12-25, approved by the group later)* | Posting Policy |
 | `arithmetic_failed` | AP-3: the Subtotal or Total Rule still gives `fail` when the Repair Limit is reached | Posting Policy |
-| `arithmetic_uncheckable` | AP-3: the Subtotal or Total Rule gives `uncheckable`. An Unreadable line amount gives it only through one of these two rules. Also when the currency cannot be read or normalised, which gets no reason of its own *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `arithmetic_uncheckable` | AP-3: the Subtotal or Total Rule gives `uncheckable`. An Unreadable line amount gives it only through one of these two rules. Also when the currency cannot be read or normalised, which gets no reason of its own *(Shay, 2026-12-25, approved by the group later)* | Posting Policy |
 | `arithmetic_not_applicable` | AP-3: the Total Rule gives `not_applicable`, because the receipt prints neither a subtotal nor Line Items. The same result of the Subtotal Rule or the Line Rule adds no reason *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)* | Posting Policy |
 | `unreadable_line_amount` | AP-3: a line amount is Unreadable or Not Extracted, or the Line Items are Unreadable as a whole. Not for a Voided Line Item *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)*, and not when the Line Items are Not Extracted as a whole, as with the Baseline. The two rules for Line Items as a whole are Shay's decision of 2026-12-25, *not confirmed by the group* | Posting Policy |
 | `line_rule_failed` | AP-3: the Line Rule gives `fail` | Posting Policy |
 | `duplicate` | AP-4: set at upload. The Receipt is never processed. | Ingestion |
 | `no_category` | AP-5 | Posting Policy |
 | `currency_conflict` | AP-6: Amounts with different currencies | Posting Policy |
-| `unsupported_currency` | AP-6: a recognised Currency Marker of a currency that is not a Supported Currency. Never for a marker that cannot be recognised. The user is told that the printed currency is not supported *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `unsupported_currency` | AP-6: a recognised Currency Marker of a currency that is not a Supported Currency. Never for a marker that cannot be recognised. The user is told that the printed currency is not supported *(Shay, 2026-12-25, approved by the group later)* | Posting Policy |
 | `inconsistent_separators` | AP-6: separators used with different meanings on one Receipt | Posting Policy |
 | `total_out_of_range` | AP-7 | Posting Policy |
 | `risky_repair` | AP-8: repair classified `risky` | Posting Policy |
@@ -830,7 +830,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 ### Plausible Range
 
-**Status:** Decided by the group on 2026-12-05 (ADR 6, AP-7). The bounds are Shay's decision of 2026-12-25, not confirmed by the group.
+**Status:** Decided by the group on 2026-12-05 (ADR 6, AP-7). The bounds are Shay's decision of 2026-12-25, approved by the group later (exact date not recorded).
 
 **Definition:** The configured lowest and highest believable total for a currency. The initial settings are Rp 1,000 to 5,000,000 and ₪1 to ₪10,000. A Receipt whose total is outside it Needs Review, because arithmetic rules cannot see a scale error.
 
@@ -1360,7 +1360,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** The state of a Field that is printed on the receipt but cannot be read or normalised. A rule that needs it is `uncheckable`. An amount whose number is clear is not Unreadable only because the Receipt has no currency. It stays read but gives no Amount, and a rule that needs it is still `uncheckable` *(Shay, 2026-12-25, not confirmed by the group)*. When the Baseline finds no value for one of its Declared Fields, that Field is Unreadable: the Baseline cannot tell a missing value from one it failed to read.
+**Definition:** The state of a Field that is printed on the receipt but cannot be read or normalised. A rule that needs it is `uncheckable`. An amount whose number is clear is not Unreadable only because the Receipt has no currency. It stays read but gives no Amount, and a rule that needs it is still `uncheckable` *(Shay, 2026-12-25, approved by the group later)*. When the Baseline finds no value for one of its Declared Fields, that Field is Unreadable: the Baseline cannot tell a missing value from one it failed to read.
 
 **Not to be confused with:** *Not Printed* and *Not Extracted* — see those entries.
 
