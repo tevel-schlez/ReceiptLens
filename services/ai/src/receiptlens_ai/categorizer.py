@@ -28,7 +28,7 @@ from opentelemetry.trace import SpanKind, StatusCode
 from pydantic import BaseModel, ConfigDict
 from receiptlens_core.amounts import Amount
 from receiptlens_core.arithmetic import NormalisedReceipt
-from receiptlens_core.expense_category import ExpenseCategory
+from receiptlens_core.expense_category import CATEGORY_LIST_VERSION, ExpenseCategory
 from receiptlens_core.extraction import ExtractionResult, FieldState, FieldValue
 
 from receiptlens_ai.recorded_providers import require_recorded
@@ -209,12 +209,9 @@ class LLMCategorizer:
         timeout_seconds: float,
         initial_backoff_seconds: float,
         max_backoff_seconds: float,
-        category_list_version: str,
         temperature: float = 0.0,  # `conditions.temperature` in eval/contract.yaml
     ) -> None:
         recorded = require_recorded(model)
-        if not category_list_version.strip():
-            raise ValueError("category_list_version is required")
         if max_tries < 1:
             raise ValueError("max_tries must be at least 1")
         if not (isfinite(timeout_seconds) and timeout_seconds > 0):
@@ -225,7 +222,6 @@ class LLMCategorizer:
         self._max_tries = max_tries
         self._initial_backoff_seconds = initial_backoff_seconds
         self._max_backoff_seconds = max_backoff_seconds
-        self._category_list_version = category_list_version
         self._prompt_version = signature_version(CategorizationSignature)
         # The tries are counted here, so DSPy must neither call again on its own nor answer from its cache.
         self._lm = _GatedLM(
@@ -263,7 +259,7 @@ class LLMCategorizer:
                 if policy.requires_backoff:
                     backoff = next_backoff(backoff, self._max_backoff_seconds)
         return Categorization(
-            expense_category=category, category_list_version=self._category_list_version, calls=tuple(calls)
+            expense_category=category, category_list_version=CATEGORY_LIST_VERSION, calls=tuple(calls)
         )
 
     def _call(

@@ -2,6 +2,8 @@
 
 from enum import StrEnum
 
+CATEGORY_LIST_VERSION = "v1"  # stored with each category (CAT-07); a changed list or order needs a new version
+
 
 class ExpenseCategory(StrEnum):
     """In the order that settles a tie on a mixed Receipt (CAT-06)."""

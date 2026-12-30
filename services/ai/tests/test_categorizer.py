@@ -23,7 +23,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import StatusCode
 from pydantic import ValidationError
 from receiptlens_core.arithmetic import normalise
-from receiptlens_core.expense_category import ExpenseCategory
+from receiptlens_core.expense_category import CATEGORY_LIST_VERSION, ExpenseCategory
 from receiptlens_core.extraction import ExtractionResult, FieldName
 from receiptlens_core.posting_policy import PostingDecision, PostingOutcome, check_receipt, decide_posting
 from receiptlens_core.receipt_checks import INITIAL_SETTINGS, ReviewReason
@@ -151,7 +151,6 @@ def make_categorizer(
     timeout_seconds: float = TIMEOUT_SECONDS,
     initial_backoff_seconds: float = 0,
     max_backoff_seconds: float = 0,
-    category_list_version: str = "test-list-1",
 ) -> LLMCategorizer:
     return LLMCategorizer(
         model=model,
@@ -159,7 +158,6 @@ def make_categorizer(
         timeout_seconds=timeout_seconds,
         initial_backoff_seconds=initial_backoff_seconds,
         max_backoff_seconds=max_backoff_seconds,
-        category_list_version=category_list_version,
     )
 
 
@@ -630,12 +628,15 @@ def test_amounts_of_another_receipt_are_refused() -> None:
 # --- CAT-07: list version ---
 
 
-def test_cat_07_the_list_version_is_stored_with_the_category(stub: StubModel) -> None:
-    old = make_categorizer(category_list_version="test-list-1").categorize(request(RESTAURANT))
+def test_cat_07_the_list_version_is_stored_with_the_category(
+    stub: StubModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old = make_categorizer().categorize(request(RESTAURANT))
+    monkeypatch.setattr(categorizer, "CATEGORY_LIST_VERSION", "test-list-2")
     stub.replies = [answer("other")]
-    new = make_categorizer(category_list_version="test-list-2").categorize(request(RESTAURANT))
+    new = make_categorizer().categorize(request(RESTAURANT))
 
-    assert (old.expense_category, old.category_list_version) == (ExpenseCategory.MEALS, "test-list-1")
+    assert (old.expense_category, old.category_list_version) == (ExpenseCategory.MEALS, CATEGORY_LIST_VERSION)
     assert (new.expense_category, new.category_list_version) == (ExpenseCategory.OTHER, "test-list-2")
     with pytest.raises(ValidationError):
         old.category_list_version = "test-list-2"  # pyright: ignore[reportAttributeAccessIssue]
@@ -834,7 +835,6 @@ def test_the_text_of_a_provider_error_is_not_recorded(stub: StubModel) -> None:
         {"max_backoff_seconds": float("inf")},
         {"initial_backoff_seconds": 2, "max_backoff_seconds": 1},
         {"model": " "},
-        {"category_list_version": ""},
     ],
 )
 def test_an_invalid_configuration_is_rejected(setting: dict[str, Any]) -> None:
