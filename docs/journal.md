@@ -52,6 +52,55 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-30 — Submission of M2: merges without Aviel's confirmation, index and report (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 23:01 |
+| End | 23:14 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Review and submission |
+
+#### Planned
+
+- Find out what can be merged without Aviel, who is not available, and submit M2 in a coherent state before the deadline.
+- Merge [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29), [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28) and [PR #32](https://github.com/tevel-schlez/ReceiptLens/pull/32) in this order, and adapt [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) to the categorizer.
+- Limits: no paid run, no new feature, no decision in Aviel's name, no reflection written for a member, and no `m2` tag.
+
+#### Achieved
+
+- [x] Checked the rules: no document asks for the approval of all four members before a merge. The condition was only in PRs #28 and #29.
+- [x] Merged PR #29 (`1666ef3`) and PR #28 (`4a3305f`). The approvals and the missing confirmation are written in both PRs, in [ADR 8](adr/0008-expense-categories.md#open-points) and in the [agent-tools proposal](../openspec/changes/agent-tools/proposal.md).
+- [x] Resolved the conflicts in this journal entry by entry. A script checked that every entry of both sides is kept.
+- [x] Wrote the [M2 index](m2-index.md) and an [evaluation report](m2-eval-report.md) that has only the Baseline results and says "not measured" for everything else.
+- [x] Adapted PR #30 (`ad6fb47`): `"categorization": null` in the seven configurations, the check of the audit file that Shay asked for, the categorizer in `experiment.py check`, and a refusal in `repair_sweep.py` for runs whose cost it would report too low. 1825 tests pass and 2 are skipped, and pyright reports 0 errors.
+- [x] Corrected the project status in the README and the outdated rows in §8 of the [decomposition](m2-decomposition.md#8-before-this-is-complete).
+- [ ] Live runs, compiled program, hook experiment, labelling, agreement, judge, calibration and the single `test` run — not done: no provider, key or budget is approved, and there are no labels.
+- [ ] Reflections of Tevel, Roni and Aviel — not done: each member writes their own.
+- [ ] Session exports of Tevel's sessions of this evening — not done: this session has to end first.
+
+#### Blockers / Decisions
+
+- Decision (Roni, Shay and Tevel, reported by Tevel): go on without waiting for Aviel, because of the deadline. Tevel also reports that the course staff told the team to give priority to the most urgent deliverables, and that M2 is submitted incomplete.
+- **Provisional until Aviel confirms:** the ten questions of PR #29, and W1 to W4 of PR #28. Roni, Shay and Tevel approve them. Aviel has not answered, and no decision is attributed to Aviel.
+- Not decided: ADR 9, ADR 10, the decomposition ADR, the [Retry and Fallback Policy](retry-fallback-policy.md), what a Retry changes after a schema failure, and S3. So the aim that no ADR stays Proposed is not met.
+- PR #32 has no review by another member.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review PR #30 | Shay Hahiashvili | 2026-12-30 |
+| Confirm or reject the provisional decisions, and check the evaluation report | Aviel Pertsovsky | When available |
+| Write the own reflection | Tevel Schlezinger, Roni Ostrovsky, Aviel Pertsovsky | Before the `m2` tag |
+| Export the sessions of this evening | Tevel Schlezinger | Before the `m2` tag |
+| Write the rubric, then label at least 100 Receipts | Roni Ostrovsky, Tevel Schlezinger | After the submission |
+| Decide ADR 9 and the budget, then start the live runs | Whole team | After the submission |
+
+#### Personal reflection
+
+
 ### 2026-12-30 — Shay's approval of W1 to W4 recorded, PR #28 (#18)
 
 | Field | Value |
@@ -95,6 +144,104 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Record the answer, mark W1 to W4 as decided and take PR #28 out of draft | Tevel Schlezinger | After Aviel's answer |
 | Write the new wording of the core-flow and `web-gui` requirements (tasks 2.2 to 2.4 and 2.6) | Roni Ostrovsky | Not set |
 | Record the MCP server in ADR 16 (task 1.4) | Tevel Schlezinger, Shay Hahiashvili | Before the work in M3 starts |
+
+#### Personal reflection
+
+
+### 2026-12-30 — Tevel's confirmation of the group decisions (F2, #18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 22:36 |
+| End | 22:38 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Individual work session |
+
+#### Planned
+
+- Record Tevel's own position on the group decisions (M1 feedback F2, [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18)), after checking it against the ADRs and this journal.
+- Limits: no change to a requirement, an ADR or the code.
+
+#### Achieved
+
+- [x] Tevel reviewed the decisions and gave the confirmation below. Claude Code compared it with the recorded status of each ADR and wrote it down.
+- [x] Checks: `openspec validate --all --strict` passes, and no relative link outside `history/` is broken. The tests were not run, because no code changed.
+
+#### Blockers / Decisions
+
+**Confirmation of the group decisions (F2) — Tevel Schlezinger, 2026-12-30.** This is only Tevel's position on the date of this entry. It does not say who took part when a decision was made.
+
+Tevel agrees with these accepted decisions:
+
+- The group decisions of 2026-12-05: two posting outcomes, one Expense Category per Receipt, exact arithmetic (Tolerance 0), AP-1 to AP-8, and, with the reservation below, that a Baseline miss is Unreadable.
+- ADR 2 to 8 and ADR 11 to 18, with their accepted updates and the questions marked there as decided. ADR 18 is the [threshold derivation](adr/0018-threshold-derivation.md).
+- The frozen [evaluation contract](../eval/contract.yaml), version 1.0.0, and its evaluation methodology.
+
+Not part of this confirmation:
+
+- [ADR 9](adr/0009-provider-and-model.md) and [ADR 10](adr/0010-repair-limit.md), which are Pending. The model and the Repair Limit of 4 in the contract are a placeholder and a proposed default.
+- The [decomposition of the AI component](adr/0018-ai-decomposition.md), which is Proposed. It is also numbered 18 on `main`, and [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) renumbers it to ADR 19.
+- Every question or point that an accepted ADR leaves open.
+
+**Personal reservation — Baseline failures.** Tevel agrees that a printed Field whose value cannot be extracted is Unreadable. If there is evidence that the Field is absent from the receipt, it should be Not Printed. A failed extraction alone is not such evidence. The accepted rule is unchanged: the Baseline reports a declared Field that it does not find as Unreadable, never Not Printed (EXT-03, [ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 1).
+
+**Tevel's proposals for later.** The team has not discussed or approved them, and nothing is implemented:
+
+- **Name of `post_to_ledger`:** Tevel agrees that it only reports the outcome and never posts ([ADR 12](adr/0012-event-sourced-ledger.md#open-questions), question 9). In M3, consider the name `get_posting_status`, if the course requirements permit it.
+- **The same receipt posted twice:** Tevel agrees with the current duplicate detection ([ADR 15](adr/0015-duplicate-receipts.md)). Later, consider letting a Reviewer reverse one of the postings when both Receipts are already posted, with the Ledger history kept and the reason recorded. This is the subject of [ADR 12](adr/0012-event-sourced-ledger.md#open-questions), question 2, which stays open.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Tick the F2 task in [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18) | Tevel Schlezinger | After this entry is in `main` |
+| Export this session to `history/` | Tevel Schlezinger | 2026-12-30 |
+| Raise the two proposals with the team | Tevel Schlezinger | M3 |
+
+#### Personal reflection
+
+
+### 2026-12-30 — Separate commits for the M2 readiness documentation and the labelling files (#18, #20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 22:16 |
+| End | 22:20 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Review |
+
+#### Planned
+
+- Check the uncommitted changes of the readiness review against `main` and the approved decisions, and commit them apart from [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28).
+- Keep the labelling files on their own branch.
+- Limits: no human labels, no change to personal reflections or session exports, and no new PR.
+
+#### Achieved
+
+- [x] Readiness documentation: commit `afd5290` on the new branch `18-m2-readiness-docs`, based on `main`.
+- [x] Labelling: commit `3e6e0be` adds the journal entry to `20-m2-human-labelling-setup`, after the labelling files (`e5eb6f5`). All label cells are empty.
+- [x] Corrected the note on the session log in the [first versions](m2-first-versions.md): the Signature critiques and the first report on the policy come from an earlier, separate session. The contract is now also called frozen in the file table of the README and in [ADR 17](adr/0017-shared-extractor-interface.md).
+- [x] Restored two empty reflection headings that an uncommitted edit had removed. No existing journal entry changed.
+- [x] Prepared a template for Tevel's confirmation of the group decisions (F2).
+- [x] Checks: `openspec validate --all --strict` passes, and no relative link outside `history/` is broken. The tests were not run, because no code changed.
+- [ ] The status line at the top of the README still says "draft evaluation contract" — not corrected: [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) changes the same line.
+
+#### Blockers / Decisions
+
+- Decision (Tevel): the readiness documentation and the labelling files go on two separate branches, outside the open PRs.
+- Finding: trial merges with PRs #28, #29 and #30 conflict only in this journal. All entries have to be kept.
+- Update to the entry below: Tevel approved PR #29 at 22:12, after the readiness review.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Confirm the position on the group decisions (F2) | Tevel Schlezinger | 2026-12-30 |
+| Export this session and the session with the Signature critiques to `history/`, and link the critiques in the first versions | Tevel Schlezinger | 2026-12-30 |
+| Open the PRs of the two branches | Tevel Schlezinger | Not set |
+| Correct the status line of the README and the outdated row in §8 of the [decomposition](m2-decomposition.md#8-before-this-is-complete) | Tevel Schlezinger | After the merges of PRs #29 and #30 |
 
 #### Personal reflection
 
@@ -155,6 +302,49 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 #### Personal reflection
 
+
+### 2026-12-30 — M2 submission-readiness review (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 21:56 |
+| End | 21:59 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Review |
+
+#### Planned
+
+- Compare the project with the M2 brief, the M1 feedback, issue [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18), the ownership map and the open PRs #28, #29 and #30.
+- Correct small gaps in Tevel's own documents, and report everything else.
+- Limits: no team decision, paid run, sealed data, human labelling or M3 work. Personal reflections and session exports are left out.
+
+#### Achieved
+
+- [x] Checked every document of the M2 brief. Of 30 mandatory items (the starred items 19 to 21, the session exports and the reflections are not counted), 12 are complete on `main`. An item that is only on an open PR, or that waits for an approval, does not count as complete.
+- [x] Checked the M1 feedback of #18. F5 is done. F3 and F6 wait for the team, and the provider terms of F4 are in [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30). F2 needs Tevel's own confirmation, which this journal does not have yet.
+- [x] Checked Roni's commits `bc044a8` and `1465044` on [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) against Tevel's review: every requested change is there. Tevel's approval is still needed.
+- [x] Corrected: the overrules of 2026-12-29 are now in [ADR 3](adr/0003-repairing-a-failed-receipt.md#switching-conditions) and [ADR 17](adr/0017-shared-extractor-interface.md#switching-conditions), the evaluation contract is called frozen in the README and in the [decomposition](m2-decomposition.md), and the [first versions](m2-first-versions.md) say which session log exists.
+- [x] Checks: strict pyright reports 0 errors, `openspec validate --all --strict` passes, and no relative link outside `history/` is broken. The tests were not run, because no code changed.
+- [ ] The row "Freeze the evaluation contract" in §8 of the [decomposition](m2-decomposition.md#8-before-this-is-complete) is outdated — not corrected: a trial merge showed that it would conflict with PRs #29 and #30.
+
+#### Blockers / Decisions
+
+- No decision was taken in this session.
+- Blocker: no live run can start. The finalists, the provider terms (ADR 14), the API keys and the budget are not approved. The compiled program, the hook experiment, the `test` run and the evaluation report depend on this.
+- Blocker: the brief says that a Retry must change something. After a schema failure our Retry sends the same request. This is a team decision.
+- Finding: the critiques of the two Signatures are not in `history/`, although the brief asks for a link to them.
+- Finding: `docs/m2-index.md`, the rubric, the judge and its ADR do not exist yet (Roni, [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20)). [verifiability.md](verifiability.md) has no row for EXT-08 to EXT-10, ING-10, ING-11 and REP-13 to REP-16 (Aviel, [#19](https://github.com/tevel-schlez/ReceiptLens/issues/19)).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Approve PR #29 | Tevel Schlezinger | 2026-12-30 |
+| Confirm the position on the group decisions (F2) | Tevel Schlezinger | 2026-12-30 |
+| Export the session with the two Signature critiques, and link it in the first versions | Tevel Schlezinger | 2026-12-30 |
+| Answer the open questions of PRs #28, #29 and #30 | Roni Ostrovsky, Shay Hahiashvili, Aviel Pertsovsky | Before the merges |
+| Add the Signature of the categorizer to the decomposition, and correct the outdated row in §8 | Tevel Schlezinger | After the merges of PRs #29 and #30 |
 
 ### 2026-12-30 — Update and review of the `agent-tools` change, PR #28 (#18)
 
