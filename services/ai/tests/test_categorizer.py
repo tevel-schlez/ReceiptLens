@@ -7,7 +7,7 @@ follows the instructions, for example that it adds up line amounts correctly (CA
 
 import json
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,6 +17,10 @@ from typing import Any
 import dspy
 import pytest
 from dspy.utils.exceptions import LMConfigurationError
+from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.trace import StatusCode
 from pydantic import ValidationError
 from receiptlens_core.arithmetic import normalise
 from receiptlens_core.expense_category import ExpenseCategory
@@ -24,6 +28,7 @@ from receiptlens_core.extraction import ExtractionResult, FieldName
 from receiptlens_core.posting_policy import PostingDecision, PostingOutcome, check_receipt, decide_posting
 from receiptlens_core.receipt_checks import INITIAL_SETTINGS, ReviewReason
 
+from receiptlens_ai import categorizer, recorded_providers, vlm_extractor
 from receiptlens_ai.categorizer import (
     Categorization,
     CategorizationOutput,
@@ -33,6 +38,8 @@ from receiptlens_ai.categorizer import (
     LLMCategorizer,
     categorization_request,
 )
+from receiptlens_ai.recorded_providers import ProviderNotRecorded, RecordedProvider
+from receiptlens_ai.signatures import signature_version
 
 TIMEOUT_SECONDS = 0.5
 NOT_PRINTED = {"state": "not_printed"}
@@ -50,6 +57,7 @@ class Reply:
     incomplete_reason: str | None = None
     hang: bool = False
     malformed: bool = False
+    retry_after: str | None = None  # the waiting time that the provider asks for
 
     def body(self) -> bytes:
         """In the format of the OpenAI Responses API, which DSPy uses for `openai/` models."""
@@ -112,6 +120,8 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(reply.status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        if reply.retry_after is not None:
+            self.send_header("Retry-After", reply.retry_after)
         self.end_headers()
         self.wfile.write(body)
 
@@ -125,7 +135,9 @@ def stub(monkeypatch: pytest.MonkeyPatch) -> Iterator[StubModel]:
     thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
     thread.start()
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
-    monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{server.server_port}/v1")
+    endpoint = f"http://127.0.0.1:{server.server_port}/v1"
+    recorded = RecordedProvider("test", "openai/test-model", endpoint, False, "0 days", "test")
+    monkeypatch.setattr(recorded_providers, "RECORDED_PROVIDERS", (recorded,))
     yield server
     server.release.set()
     server.shutdown()
@@ -137,14 +149,16 @@ def make_categorizer(
     model: str = "openai/test-model",
     max_tries: int = 3,
     timeout_seconds: float = TIMEOUT_SECONDS,
-    retry_wait_seconds: float = 0,
+    initial_backoff_seconds: float = 0,
+    max_backoff_seconds: float = 0,
     category_list_version: str = "test-list-1",
 ) -> LLMCategorizer:
     return LLMCategorizer(
         model=model,
         max_tries=max_tries,
         timeout_seconds=timeout_seconds,
-        retry_wait_seconds=retry_wait_seconds,
+        initial_backoff_seconds=initial_backoff_seconds,
+        max_backoff_seconds=max_backoff_seconds,
         category_list_version=category_list_version,
     )
 
@@ -445,38 +459,66 @@ def test_a_setup_failure_is_a_technical_error(stub: StubModel, monkeypatch: pyte
     assert stub.requests == []
 
 
-WAITS: dict[str, tuple[Reply, list[float]]] = {
-    "timeout": (TEMPORARY["timeout"][0], [7.5]),
-    "rate_limit": (TEMPORARY["rate_limit"][0], [7.5]),
-    "server_error": (TEMPORARY["server_error"][0], []),
-    "outside_the_list": (TEMPORARY["outside_the_list"][0], []),
-}
+@pytest.fixture
+def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """The waits of the categorizer, which then take no time."""
+    recorded: list[float] = []
+    monkeypatch.setattr(categorizer, "sleep", recorded.append)
+    return recorded
 
 
-@pytest.mark.parametrize(("reply", "expected"), WAITS.values(), ids=WAITS.keys())
-def test_only_a_timeout_or_a_rate_limit_is_followed_by_a_wait(
-    stub: StubModel, monkeypatch: pytest.MonkeyPatch, reply: Reply, expected: list[float]
+@temporary
+def test_a_failed_call_is_followed_by_a_wait_but_an_invalid_answer_is_not(
+    stub: StubModel, waits: list[float], reply: Reply, failure: str
 ) -> None:
-    """Roni's opinion, ADR 8 open point 5."""
-    waits: list[float] = []
-    monkeypatch.setattr("receiptlens_ai.categorizer.sleep", waits.append)
+    """Retry and Fallback Policy §5."""
     stub.replies = [reply, answer("meals")]
 
-    result = make_categorizer(retry_wait_seconds=7.5).categorize(request(RESTAURANT))
+    result = make_categorizer(initial_backoff_seconds=2, max_backoff_seconds=60).categorize(request(RESTAURANT))
 
     assert result.expense_category is ExpenseCategory.MEALS
-    assert waits == expected
+    assert waits == ([] if failure == "schema_invalid" else [2])
 
 
-def test_there_is_no_wait_after_the_last_try(stub: StubModel, monkeypatch: pytest.MonkeyPatch) -> None:
-    waits: list[float] = []
-    monkeypatch.setattr("receiptlens_ai.categorizer.sleep", waits.append)
-    stub.replies = [Reply(status=429)]
+def test_the_wait_doubles_up_to_its_limit_and_not_after_the_last_try(stub: StubModel, waits: list[float]) -> None:
+    stub.replies = [Reply(status=503)]
 
-    result = make_categorizer(max_tries=3, retry_wait_seconds=7.5).categorize(request(RESTAURANT))
+    result = make_categorizer(max_tries=5, initial_backoff_seconds=2, max_backoff_seconds=5).categorize(
+        request(RESTAURANT)
+    )
 
-    assert len(result.calls) == 3
-    assert waits == [7.5, 7.5]
+    assert len(result.calls) == 5
+    assert waits == [2, 4, 5, 5]
+
+
+def test_an_invalid_answer_does_not_make_the_next_wait_longer(stub: StubModel, waits: list[float]) -> None:
+    stub.replies = [Reply(status=503), answer("drinks"), Reply(status=503), answer("meals")]
+
+    make_categorizer(max_tries=4, initial_backoff_seconds=2, max_backoff_seconds=60).categorize(request(RESTAURANT))
+
+    assert waits == [2, 4]
+
+
+@pytest.mark.parametrize(("retry_after", "expected"), [("7", 7), ("1", 2), ("60", 60)])
+def test_the_wait_that_the_provider_asks_for_is_followed(
+    stub: StubModel, waits: list[float], retry_after: str, expected: float
+) -> None:
+    stub.replies = [Reply(status=429, retry_after=retry_after), answer("meals")]
+
+    result = make_categorizer(initial_backoff_seconds=2, max_backoff_seconds=60).categorize(request(RESTAURANT))
+
+    assert result.expense_category is ExpenseCategory.MEALS
+    assert waits == [expected]
+
+
+def test_a_requested_wait_above_the_limit_ends_the_tries(stub: StubModel, waits: list[float]) -> None:
+    stub.replies = [Reply(status=429, retry_after="61"), answer("meals")]
+
+    result = make_categorizer(initial_backoff_seconds=2, max_backoff_seconds=60).categorize(request(RESTAURANT))
+
+    assert result.expense_category is None
+    assert len(stub.requests) == 1
+    assert waits == []
 
 
 @pytest.mark.parametrize(
@@ -599,7 +641,147 @@ def test_cat_07_the_list_version_is_stored_with_the_category(stub: StubModel) ->
         old.category_list_version = "test-list-2"  # pyright: ignore[reportAttributeAccessIssue]
 
 
+# --- Recorded providers only (EXT-09) ---
+
+
+def test_ext_09_a_model_that_is_not_recorded_is_refused(stub: StubModel) -> None:
+    with pytest.raises(ProviderNotRecorded):
+        make_categorizer(model="openai/another-model")
+    assert stub.requests == []
+
+
+def test_ext_09_with_the_real_list_every_model_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADR 14 records no provider yet, so no live call is possible."""
+    monkeypatch.setattr(recorded_providers, "RECORDED_PROVIDERS", ())
+    with pytest.raises(ProviderNotRecorded):
+        make_categorizer()
+
+
+def test_ext_09_an_environment_variable_cannot_redirect_the_calls(
+    stub: StubModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("OPENAI_BASE_URL", "OPENAI_API_BASE"):
+        monkeypatch.setenv(name, "http://127.0.0.1:9/v1")
+
+    assert make_categorizer().categorize(request(RESTAURANT)).expense_category is ExpenseCategory.MEALS
+    assert len(stub.requests) == 1
+
+
+# --- Spans ---
+
+CATEGORIZATION = "receiptlens.categorization"
+MODEL_CALL = "receiptlens.model.call"
+SETUP_FAILED = "receiptlens.model.setup_failed"
+Spans = Callable[[str], list[ReadableSpan]]
+
+
+@pytest.fixture
+def spans(monkeypatch: pytest.MonkeyPatch) -> Iterator[Spans]:
+    """The finished spans with a name, in the order they started."""
+    provider, exporter = TracerProvider(), InMemorySpanExporter()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    for module in (categorizer, vlm_extractor):
+        monkeypatch.setattr(module, "_TRACER", provider.get_tracer("receiptlens-tests"))
+
+    def named(name: str) -> list[ReadableSpan]:
+        found = [span for span in exporter.get_finished_spans() if span.name == name]
+        return sorted(found, key=lambda span: span.start_time or 0)
+
+    yield named
+    provider.shutdown()
+
+
+def attributes_of(span: ReadableSpan) -> Mapping[str, object]:
+    assert span.attributes is not None
+    return span.attributes
+
+
+def test_every_call_has_a_span_with_its_outcome(stub: StubModel, spans: Spans) -> None:
+    stub.replies = [Reply(status=503), Reply(hang=True), answer("drinks"), answer("meals")]
+
+    make_categorizer(max_tries=4).categorize(request(RESTAURANT))
+
+    tries, calls = spans(CATEGORIZATION), spans(MODEL_CALL)
+    assert [attributes_of(span)["receiptlens.attempt_index"] for span in tries] == [1, 2, 3, 4]
+    assert [attributes_of(span)["receiptlens.outcome"] for span in tries] == ["error", "timeout", "schema_invalid", "ok"]
+    assert [span.status.status_code for span in tries] == [StatusCode.ERROR] * 3 + [StatusCode.UNSET]
+    # The model call itself succeeded when its answer was invalid.
+    assert [attributes_of(span)["receiptlens.model.outcome"] for span in calls] == ["error", "timeout", "ok", "ok"]
+    for outer, inner in zip(tries, calls, strict=True):
+        assert inner.parent is not None and outer.context is not None
+        assert inner.parent.span_id == outer.context.span_id
+
+
+def test_the_model_call_span_holds_model_and_usage(stub: StubModel, spans: Spans) -> None:
+    make_categorizer().categorize(request(RESTAURANT))
+
+    [call] = spans(MODEL_CALL)
+    attributes = attributes_of(call)
+    assert attributes["gen_ai.request.model"] == "openai/test-model"
+    assert (attributes["gen_ai.usage.input_tokens"], attributes["gen_ai.usage.output_tokens"]) == (10, 5)
+    assert "receiptlens.model.latency_seconds" in attributes
+    assert "receiptlens.model.cost_usd" not in attributes  # unknown, never 0
+
+
+def test_a_setup_failure_is_not_traced_as_a_model_call(
+    stub: StubModel, spans: Spans, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*args: object, **kwargs: object) -> None:
+        raise LMConfigurationError("no API key")
+
+    monkeypatch.setattr(dspy.LM, "__call__", fail)
+
+    with pytest.raises(LMConfigurationError):
+        make_categorizer().categorize(request(RESTAURANT))
+
+    [span] = spans(CATEGORIZATION)
+    assert attributes_of(span) == {"receiptlens.outcome": "not_started", "error.type": "LMConfigurationError"}
+    assert span.status.status_code is StatusCode.ERROR
+    assert "no API key" not in span.to_json()
+    assert len(spans(SETUP_FAILED)) == 1
+    assert spans(MODEL_CALL) == []
+
+
+def test_without_a_call_there_is_no_span(stub: StubModel, spans: Spans) -> None:
+    make_categorizer().categorize(request(NO_EVIDENCE["baseline"]))
+
+    assert spans(CATEGORIZATION) == spans(MODEL_CALL) == []
+
+
+def test_the_spans_hold_no_receipt_text_and_no_error_message(stub: StubModel, spans: Spans) -> None:
+    stub.replies = [Reply(status=503), answer("SECRET drinks"), answer("meals")]
+
+    make_categorizer().categorize(request(RESTAURANT))
+
+    found = spans(CATEGORIZATION) + spans(MODEL_CALL)
+    assert len(found) == 6
+    for span in found:
+        exported = span.to_json()
+        assert not span.events
+        assert not [text for text in ("SECRET", "Nasi Goreng", "Warung", "test-key") if text in exported]
+
+
 # --- The record of every call (EXT-10) and the configuration ---
+
+
+def test_what_was_sent_is_recorded_also_for_a_failed_call(stub: StubModel) -> None:
+    """As in `Provenance.context`: the prompt, the input and the sampling parameters."""
+    stub.replies = [Reply(status=503), answer("meals")]
+
+    calls = make_categorizer().categorize(request(RESTAURANT)).calls
+
+    assert len(calls) == 2
+    for call in calls:
+        assert call.context is not None
+        sent = json.loads(call.context)
+        assert sent["sampling"]["temperature"] == 0.0
+        assert "Nasi Goreng" in json.dumps(sent["messages"])
+        assert "test-key" not in call.context
+
+
+def test_the_prompt_version_is_the_one_of_the_signature(stub: StubModel) -> None:
+    [call] = make_categorizer().categorize(request(RESTAURANT)).calls
+    assert call.prompt_version == signature_version(CategorizationSignature)
 
 
 def test_the_temperature_follows_the_evaluation_contract(stub: StubModel) -> None:
@@ -623,7 +805,6 @@ def test_every_call_is_recorded_and_unknown_usage_is_never_zero(stub: StubModel)
 
     for call in (failed, rejected, accepted):
         assert call.model == "openai/test-model"
-        assert len(call.prompt_version) == 64
         assert call.latency_seconds > 0
         assert call.cost_usd is None  # DSPy knows no price for the stub
     assert (failed.raw_output, failed.input_tokens, failed.output_tokens) == (None, None, None)
@@ -649,8 +830,9 @@ def test_the_text_of_a_provider_error_is_not_recorded(stub: StubModel) -> None:
         {"max_tries": -1},
         {"timeout_seconds": 0},
         {"timeout_seconds": float("inf")},
-        {"retry_wait_seconds": -1},
-        {"retry_wait_seconds": float("inf")},
+        {"initial_backoff_seconds": -1},
+        {"max_backoff_seconds": float("inf")},
+        {"initial_backoff_seconds": 2, "max_backoff_seconds": 1},
         {"model": " "},
         {"category_list_version": ""},
     ],
@@ -661,5 +843,5 @@ def test_an_invalid_configuration_is_rejected(setting: dict[str, Any]) -> None:
 
 
 def test_the_llm_categorizer_implements_the_interface() -> None:
-    categorizer: Categorizer = make_categorizer()  # checked by pyright
-    assert callable(categorizer.categorize)
+    implementation: Categorizer = make_categorizer()  # checked by pyright
+    assert callable(implementation.categorize)
