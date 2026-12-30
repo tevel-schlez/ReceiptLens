@@ -88,6 +88,589 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Optimize DSPy program on `eval/optimizer_slice.json` and run `dev` / paired / single `test_official` evals | Aviel Pertsovsky | 2026-12-30 |
 | Run hook experiment with Tevel (`docs/m2-hook-experiment.md`) and write `docs/m2-eval-report.md` | Aviel Pertsovsky | 2026-12-30 |
 
+### 2026-12-30 — Posting integration, the approved repair rules and privacy safeguards (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 12:42 |
+| End | 13:00 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Implementation and documentation |
+
+#### Planned
+
+State at the start: branch `18-m2-posting-integration` at `80ea57c`, which holds the local commits of
+`18-m2-vlm-evaluation` and `main` at `bc3c25f`. Roni's spec commit `7201a42` is only on the remote branch.
+
+- Bring Roni's commit into this branch without a force-push and without a change to `18-m2-vlm-evaluation`.
+- Implement the approved repair rules (REP-06, REP-08, REP-14 to REP-16).
+- Connect the pipeline to the receipt checks, the Posting Policy and the metrics.
+- Remove image metadata before a model call (EXT-08), and refuse providers that ADR 14 does not list (EXT-09).
+- Record the sampling parameters and the context of every model call.
+- Update ADR 3, 11, 12 and 17, the decomposition and the ADR index.
+- Verification plan: offline tests only, then `pytest`, `pyright`, strict OpenSpec validation, `uv lock --check`
+  and `git diff --check`. No live model call and no sealed data. No experiment is run, so no prediction is needed.
+
+#### Achieved
+
+- [x] Merged Roni's spec commit `7201a42` into this branch, without a conflict and without a change to `18-m2-vlm-evaluation`.
+- [x] Repair Loop: the approved rules of REP-06, REP-08 and REP-14 to REP-16. Values are compared after normalisation, equal values keep the text of the First Extraction, nothing is applied from a call with another currency, and every applied repair that passes the needed rules gets a classification. The proposed versions of these rules are removed.
+- [x] The result of the pipeline now goes through the receipt checks and the Posting Policy of the core, with the core's types for the repair. `decide` returns a Decision Record and posts nothing.
+- [x] `metrics.py` reads the repair of every Receipt from the audit file of a run. All four experiment configurations run offline with the harness and the metrics.
+- [x] EXT-08: the image is encoded again without its metadata before a call. The stored image does not change.
+- [x] EXT-09: a model that ADR 14 does not list is refused at start-up, and a call can only go to the recorded address. The list is empty, because no provider is selected.
+- [x] The prompt and the sampling parameters of a call are kept in its provenance. The configuration has to state the temperature.
+- [x] ADR 3, ADR 12 (question 9) and ADR 17 (questions 2 to 5) now record what the whole team approved. ADR 11 stores one image per Receipt, as ING-10 and ADR 14 require. The ADR index, the shared context and the `cli` and `web-gui` designs follow ADR 16.
+- [x] Updated [m2-decomposition.md](m2-decomposition.md), the [Retry and Fallback Policy](retry-fallback-policy.md) (still Proposed) and the README.
+- [x] Checks, all offline: 1637 tests pass and 2 are skipped (1516 passed before the changes), strict pyright reports 0 errors, and the strict OpenSpec validation, `uv lock --check` and `git diff --check` pass.
+- [ ] Categorizer — not integrated: [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) has open team questions and is not to be merged yet.
+- [ ] First run with a live model — not done: no provider, key or budget (ADR 9). No experiment was run, so no prediction was needed.
+- [x] Session export: [posting-integration-tevel.md](../history/posting-integration-tevel.md). It starts in the middle of the session, after the implementation, and long outputs are shortened.
+
+#### Blockers / Decisions
+
+- Decision (whole team, 2026-12-30): the four proposals of ADR 17, question 3, and the seven refinements of REP-08. Tevel, Shay and Aviel approved them in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), and Roni in the group chat.
+- Decision (suggested by the agent, approved by Tevel, confirmed by Roni): a unit price that changes together with a quantity is `several_fields`, the stricter reading. Roni had asked about it in [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) and added the case to REP-08 (`5957b0a`).
+- Decision (suggested by the agent, approved by Tevel, agreed by Roni, now in REP-01): no repair call is made when the core finds no currency for the First Extraction, because REP-16 would not let any value be applied. A receipt without a Currency Marker has the Default Currency and is repaired as usual.
+- No recommendation of the agent was overruled in this session.
+- Failures of the agent: [E31 and E32](improvement-log.md). E28 to E30 are used on the branch `18-m2-agent-tools-spec`.
+- Limitation: encoding the image again was tested with generated images only, because the dataset is not on this computer. Its effect on the extraction is not measured.
+- Limitation: a discount that is written with another sign counts as another value.
+- Blocker: ADR 9, with the terms of the provider in ADR 14, blocks every live run. ADR 10 needs those runs.
+- Blocker: `19-m2-contract-freeze` adds another ADR with number 18.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) again (Roni approved it on 2026-12-30) | Shay Hahiashvili | Not set |
+| Decide ADR 9, record the terms in ADR 14, arrange the key and the budget | Whole team | Not set |
+| Approve or reject ADR 18 and the Retry and Fallback Policy | Whole team | Not set |
+| Decide what a Retry changes after a schema failure | Whole team | Not set |
+| Give one of the two ADRs with number 18 another number | Tevel Schlezinger, Aviel Pertsovsky | Not set |
+| Write a prediction, then run the four configurations on `dev` | Tevel Schlezinger | After ADR 9 |
+| Update the rows of ADR 17 and ADR 5 in `verifiability.md`, and add REP-14 to REP-16 | Aviel Pertsovsky | Not set |
+
+#### Personal reflection
+
+
+### 2026-12-30 — Approvals on PR #23, the review of PR #27, and the fixes from Tevel's review of PR 2 (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 to 2026-12-30 |
+| Start | 23:06 (2026-12-29) |
+| End | 12:17 (with breaks, the longest from 00:50 to 08:48) |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | PR review and individual work session, with Claude Code |
+
+#### Planned
+
+- Answer Roni's two questions on PR #23.
+- Review Tevel's PR #27, and check how it fits our code.
+- Answer Tevel's review of PR 2, and prepare its last update.
+
+#### Achieved
+
+On the night of 29 December:
+
+- [x] [Answered Roni](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8200080739) on [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23). Shay agreed with Roni on both questions, and approved questions 2, 4 and 5 of [ADR 17](adr/0017-shared-extractor-interface.md#open-questions) and the order of the rules in question 3. The answer also lists the places in Roni's files that still showed Shay's decisions in ADR 6 as not confirmed.
+- [x] Reviewed [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) (the Repair Loop and the evaluation pipeline) at `3eb5038`, and posted the [review](https://github.com/tevel-schlez/ReceiptLens/pull/27#pullrequestreview-6552506828) as "Request changes" after Shay approved the text. Claude Code ran the checks in a separate clone, without a real model:
+  - The error text of the provider was saved in `predictions.jsonl` and in the audit file. With a made-up key in the error message, the key was saved too. This is the one fix asked for before the merge.
+  - A correct repair was rejected, or classified too strictly, when the answer also wrote something else differently, such as a description in capitals.
+  - After a rejected key, the Repair Loop still made all its calls.
+  - On our side, `decide_posting` let a `risky` repair with the type of PR #27 pass ([E27](improvement-log.md)).
+  - Merged with `main`, PR #23 and PR 2, all 1388 tests pass, strict pyright reports 0 errors, and the strict OpenSpec validation passes.
+- [x] [Accepted](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202461928) the new requirement REP-13 with Tevel's condition: the Repair Loop stops when no Retry is permitted, even if Fallback is.
+
+On 30 December:
+
+- [x] Checked Tevel's fixes in PR #27 at `2a3cf68`. The key is no longer saved, and the Repair Loop stops after the first rejected call. The same merge passes 1420 tests.
+- [x] Checked Tevel's four proposals for ADR 17, question 3, and the proposed change to REP-08 against the specs, ADR 3 and the Posting Policy. Shay [approved them](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8213191952) with additions (see below).
+- [x] Tevel answered with [seven refinements](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8215992743). Claude Code compared them with Shay's approval and found no difference, and Shay [confirmed them](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8216178881).
+- [x] Tevel [requested changes](https://github.com/tevel-schlez/ReceiptLens/pull/26#pullrequestreview-6557495462) on PR 2, with five points. Claude Code confirmed all five:
+  - **Fixed, test first** (`fcc726a`): dates with a weekday, a time or `Nopember` are now read. Two-digit years stay Unreadable. The line about the accepted formats in [ADR 4](adr/0004-missing-or-invalid-dates.md) is updated.
+  - **Recorded as known limitations**, without a code change (`ee69b36`): the other four, in [ADR 6](adr/0006-currency-and-amount-normalisation.md), the [Baseline README](../eval/baseline/README.md) and the [harness README](../eval/README.md).
+  - No saved result or reported number changes. The saved Baseline runs contain no date text.
+- [x] Fixed the `risky` comparison in `decide_posting`, test first (`fcc726a`).
+- [x] Recorded in ADR 6 and the documents that refer to it that the group approved its settings (`c2e9737`).
+- [x] Prepared the last update of PR 2, after Tevel approved PR #23 at 10:59 and Roni merged it at 11:47:
+  - Merged `main` into the branch (`2cc387c`). Three files had conflicts, and both sides were kept. PR #27 already uses E21 to E24 in the improvement log, so our E21 and E22 are now E25 and E26.
+  - Closed the places in the specs, the design documents and the glossary that still showed Shay's decisions in ADR 6 as not confirmed (`25590f5`). The marks of all other decisions stay.
+  - Updated the glossary entry *Dataset Split*, the handover line in [m2-ownership.md](m2-ownership.md), and the old lines in the README and the [datasheet](../eval/datasheet.md) (`3aec7d9`). The glossary and the domain model now name Roni as their owner (`231e85f`).
+- [x] After the merge, all 1191 tests pass, strict pyright reports 0 errors, and the strict OpenSpec validation passes for the three changes. In a trial merge with PR #27 at `273f008`, only the improvement log and the journal have conflicts, and all 1518 tests pass.
+- [x] Pushed the update at 12:17, with [an answer to Tevel's review](https://github.com/tevel-schlez/ReceiptLens/pull/26#issuecomment-8217641906). Tevel approved PR 2 and merged it at 12:27 (`bf3ed68`). Tevel's approval has two comments about date formats that are still not read or are misread, such as `25/12/2026 14:30 WIB`. They did not block the merge, and are not handled yet.
+- [x] Exported the session in [export 07](../history/2026-12-30-shay-m2-pr2-07.md) (29 December 22:08 to 30 December 12:17), built like exports 05 and 06. It was added after the merge, directly on `main`, as Shay asked.
+
+#### Blockers / Decisions
+
+- Decision (group, reported by Shay): the group approved Shay's individual decisions in ADR 6 earlier. The exact date was not recorded. The two settings of ADR 4 are still Shay's individual decisions. Tevel agreed with them on 29 December.
+- Decision (whole team, on PR #23): questions 2, 4 and 5 of ADR 17, the order of the rules in question 3, EXT-04, REP-13, and `post_to_ledger` only reports the outcome (LED-02). [Tevel](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8201823248), [Roni](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202062048) and [Aviel](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202392824) approved after Shay.
+- Decision (Shay and Tevel, waiting for Roni and Aviel): the four proposals of question 3, and the change to REP-08 with the seven refinements. Claude Code suggested the additions below, and Shay approved them:
+  - A repair or a Blind Extraction that gives another currency than the First Extraction is not applied.
+  - A Field with an equal value keeps the text of the First Extraction.
+  - Every repair that fits no other classification is `risky`.
+- Decision (suggested by Claude, approved by Shay): in `decide_posting`, only `non_posted_field` and `two_rules` pass, as AP-8 says. Any other value, also an unknown one, sends the Receipt to Needs Review.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Check PR #27 again after the change to REP-08 | Shay Hahiashvili | Not set |
+| Decide what to do with Tevel's two comments about date formats | Shay Hahiashvili | Not set |
+
+### 2026-12-30 — AI Decomposition and ADR 18 (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 00:36 |
+| End | 01:36 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Documentation |
+
+#### Planned
+
+- Write the decomposition, the contracts and the degradation table of the AI component
+  ([#18](https://github.com/tevel-schlez/ReceiptLens/issues/18)).
+- Write an ADR for the decomposition.
+
+#### Achieved
+
+- [x] [m2-decomposition.md](m2-decomposition.md): a diagram with deterministic and
+  LLM/VLM steps, the contracts of Extraction and Repair Attempt, validation at each
+  boundary, the degradation table, and what is not finished. Categorization is not
+  built, so its section only points to the requirements.
+- [x] [ADR 18](adr/0018-ai-decomposition.md), with status Proposed, and its row in the
+  [ADR index](adr/README.md).
+- [x] The [Retry and Fallback Policy](retry-fallback-policy.md) no longer lists the
+  Evaluation Harness integration as deferred, because it is implemented.
+- [x] Tevel reviewed the drafts of Claude Code in two rounds before any file was
+  written. The corrections include all four repair configurations in the diagram,
+  the missing grounding check as a known limitation, and `CallNotStarted` separate
+  from `ExtractorFailure`.
+- [x] Verification: relative links and heading anchors resolve, the requirement IDs
+  exist (REP-13 only in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23)),
+  and the diagram renders with Mermaid 13.0.0 in Chrome. At `2a3cf68`, 684 pytest
+  tests passed and Pyright reported zero errors. No code was changed.
+- [ ] Glossary entry for Degraded Mode — not done: a definition is proposed, but the
+  owner of the glossary is not clear. [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20)
+  names Roni, and `.github/CODEOWNERS` names Shay.
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Tevel's positions in ADR 18 are one complete Extraction call, a VLM that
+  gets the image without a mandatory OCR step, and separate categorization. ADR 18
+  stays Proposed until the whole team approves it.
+- Decision: Arithmetic Validation is not described as proof of grounding.
+- Open: A Retry after a schema failure sends the same request again. This does not
+  clearly meet the M2 requirement that a Retry changes something. Sampling
+  parameters are neither set nor recorded.
+- Blocker: Provider and model selection remain open under
+  [ADR 9](adr/0009-provider-and-model.md). No live model calls were made.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Approve or reject ADR 18 | Whole team | TODO |
+| Decide what a Retry after a schema failure changes | Whole team | TODO |
+| Confirm the glossary owner and decide on Degraded Mode | Roni and Shay | TODO |
+
+Commit: [`3c0b038`](https://github.com/tevel-schlez/ReceiptLens/commit/3c0b03817f2e72bc9b16beab543071eeeb6eed4d)
+
+Session export: [documentation-tevel.md](../history/documentation-tevel.md)
+
+### 2026-12-30 — Evaluation Harness Integration (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 to 2026-12-30 |
+| Start | 23:20 |
+| End | 00:24 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Implementation |
+
+#### Planned
+
+- Integrate the AI extraction component with the Evaluation Harness.
+- Connect First Extraction, Retry and Fallback, validation and Repair Loop.
+- Preserve provenance and aggregate model call usage.
+- Ensure no gold labels are passed to the model.
+- Verify integration using offline tests.
+
+#### Achieved
+
+- [x] An extraction pipeline that the Evaluation Harness can run without any change
+  to the harness. It connects the First Extraction with Retry and Fallback,
+  Arithmetic Validation and the Repair Loop. The public Extractor interface is unchanged.
+- [x] Total tokens, cost and latency per Receipt, including failed calls and waiting
+  time. If one call does not report its usage or cost, that total is unknown, never 0.
+- [x] No gold label reaches the model. A test runs the harness and looks for the
+  label in the model request.
+- [x] An audit file with one record per Receipt: every try and repair call with its
+  output, triggers, Rule Results, applied changes with the values before and after,
+  the repair source and classification, and the configuration. An existing file is
+  never overwritten.
+- [x] All four repair configurations can be selected: repair off, Repair Attempts
+  only, Blind Extractions only, and both.
+- [x] Code review by Claude Code of the first version: 0 Blocking, 3 Major and
+  6 Minor findings. Tevel approved the corrections, except the deferred Minor 2,
+  and Claude Code applied them:
+  - One call that could not start ended the whole evaluation run. The pipeline now
+    waits for a free worker before each Receipt, within a configured time (M1).
+  - The audit had no Rule Results, no values of the changes, and no record of a
+    permitted call that did not start (M2).
+  - Regression tests were missing for applied and failed repairs, the audit, known
+    cost, Blind Extractions and repair after Fallback (M3).
+  - The audit path is checked before the first model call (Minor 1).
+  - Configurations whose Blind Extractions cannot reach `min_occurrences`, and a
+    switching threshold without both repair steps, are rejected (Minor 3 and 4).
+  - The extractor version in `run.json` ends with a hash of the configuration, so
+    that the experiment configurations can be told apart (Minor 5).
+  - A redundant condition was removed, and the imports were organised (Minor 6).
+- [x] The original failure of M1 was replayed through the harness with a local fake
+  server. Without waiting, the run stopped after 1 of 3 Receipts. With a wait of
+  5 seconds, all 3 finished.
+- [x] One agent error recorded in the [improvement log](improvement-log.md) (E24).
+- [x] Verification: 652 pytest tests passed in one run, Pyright reported zero
+  errors, and strict OpenSpec validation and `git diff --check` passed.
+
+No live model calls were made. The component is in
+[pipeline.py](../services/ai/src/receiptlens_ai/pipeline.py). The wait for a worker is in
+[vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py).
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Repair calls use the model that produced the successful First
+  Extraction. This is not a fallback during repair, which stays open
+  ([ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 6).
+- Decision: Waiting for a worker before a Receipt has its own time limit, outside
+  the execution time budget of the First Extraction. It is not a try, and it counts
+  in the total latency. If no worker is free in time, the run stops with a technical error.
+- Decision: The switching threshold is experimental and has no default value.
+  [ADR 10](adr/0010-repair-limit.md) stays open.
+- Decision: A Repair Limit of 0 with only Blind Extractions enabled stays valid,
+  because 0 turns repair off (REP-02).
+- Decision: The wait for a worker is a public function of the extractor module.
+  Claude Code had used the private worker limit from the pipeline.
+- Blocker: Provider and model selection remain open under
+  [ADR 9](adr/0009-provider-and-model.md).
+- Known limitation (privacy): The audit file and `predictions.jsonl` store the error
+  messages of the provider as received. They are not filtered, so they could contain
+  credentials or receipt text. This needs a follow-up before live evaluation.
+- Known limitation: An unexpected programming error loses the audit record of that
+  Receipt, including calls that were already paid for (Minor 2, deferred).
+- Known limitation: A stopped run cannot be resumed. If it stops during its first
+  Receipt, an empty audit file can remain, and the next run needs a new path.
+- Known limitation: The configuration hash does not cover the code version or a
+  provider address set in the environment. `run.json` records the Git SHA separately.
+- Known limitation: Repair calls have no hard deadline and do not use the worker
+  limit. With a time limit of 0.5 seconds, a slowly arriving answer took 4 seconds.
+- Known limitation: The rejection of an audit folder without write permission has no test.
+- Deferred: Posting Policy integration, logging of the full assembled context, the
+  additional metrics of the evaluation team, and production telemetry and retention.
+
+#### Reflection
+- I learned how to integrate independent components while preserving their existing interfaces and policies.
+- I understood the importance of recording every model call, including failures, for reliable evaluation.
+- The code review highlighted the importance of validating configurations and handling resource limitations before running experiments.
+- Offline testing allowed me to verify the complete pipeline without selecting a provider or spending money on model calls.
+- The main remaining challenge is evaluating the pipeline on real receipts and choosing configuration values based on measured results.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Filter or leave out provider error messages in the saved files, before live evaluation (privacy) | Not assigned | Not set |
+| Decide the provider, model and fallback (ADR 9) | Whole team | Not set |
+| Decide whether repair calls also need a hard deadline | Whole team | Not set |
+| List the Receipts seen during development (`SEEN`) before tuning on `dev`, so that the held-out result is known | Not assigned | Not set |
+| Run the four repair configurations on `dev`, then decide the Repair Limit and the switching threshold (ADR 10) | Whole team | Not set |
+| Integrate the Posting Policy | Not assigned | Not set |
+
+Commit: [`38e308d`](https://github.com/tevel-schlez/ReceiptLens/commit/38e308d1bd57174cd8b5f9e0d5b1455f6dad993d)
+
+Session export: [evaluation-harness-tevel.md](../history/evaluation-harness-tevel.md)
+
+### 2026-12-29 — Attempt to close PR #23: merge of `main` and the open questions (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 to 2026-12-30 |
+| Start | 21:00 |
+| End | 00:34 (2026-12-30) |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — all three answered in PR #23) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Bring PR #24 and PR #25 from `main` into [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), and check what they change for the specs, the glossary and the domain model.
+- Get the team's answers to the open questions, so that PR #23 can be merged.
+
+#### Achieved
+
+- [x] Merged `main` into `m1_feedback_fixes` and resolved the conflicts in the ADR index and in the `extraction-repair` and `receipt-extraction` specs ([`cce3ace`](https://github.com/tevel-schlez/ReceiptLens/commit/cce3ace)).
+- [x] Shortened EXT-04 and REP-12, which were longer than 500 characters after the merge, with the same meaning ([`d2b1fa1`](https://github.com/tevel-schlez/ReceiptLens/commit/d2b1fa1)).
+- [x] LED-02 says that `post_to_ledger` only reports the outcome of a Receipt and never posts. It was Roni's proposal and was marked as an open decision at first (`d2b1fa1`).
+- [x] Asked the team [two questions in PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8199551300): stopping early after an error that permits no further call, and what `post_to_ledger` does.
+- [x] Made the changes that Shay and Tevel asked for in their answers ([`907efdb`](https://github.com/tevel-schlez/ReceiptLens/commit/907efdb)): the new requirement REP-13 (the Repair Loop stops after an error that permits no Retry), and the `post_to_ledger` texts in [ADR 5](adr/0005-reviewer-authorization.md), the `cli` design and the [glossary](glossary.md).
+- [x] [Answered in PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202062048), with Roni's approval of [ADR 17](adr/0017-shared-extractor-interface.md#open-questions), questions 2, 4 and 5, and of the order of the rules in question 3.
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [x] After [Aviel's approval](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202392824), which came shortly after the session (00:47), closed the approved open decisions in the specs, the core-flow proposal and design, the glossary, ADR 5 and the `cli` design ([`4eb7794`](https://github.com/tevel-schlez/ReceiptLens/commit/4eb7794)).
+- [ ] Close PR #23 — not done: Tevel's new review is missing.
+- [x] Session export: [history/2026-12-30-roni-pr23-alignment.md](../history/2026-12-30-roni-pr23-alignment.md)
+
+#### Blockers / Decisions
+
+The whole team approved these points in PR #23 (Shay on 2026-12-29 and 2026-12-30; Tevel, Roni and Aviel on 2026-12-30):
+
+- Decision: [ADR 17](adr/0017-shared-extractor-interface.md#open-questions), questions 2, 4 and 5, and in question 3 only the order of the rules. Tevel's four proposals of 2026-12-29 under question 3 stay open.
+- Decision: `post_to_ledger` only reports the outcome of a Receipt and never posts (LED-02, [ADR 12](adr/0012-event-sourced-ledger.md#open-questions), question 9).
+- Decision: EXT-04 stays as written, and the Repair Loop stops early after an error that permits no Retry, even if it permits Fallback (REP-13). [Shay approved this condition](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202461928) at 00:50.
+
+Still open:
+
+- [ADR 6](adr/0006-currency-and-amount-normalisation.md): Shay reports that the group approved these decisions earlier, on a date that was not recorded. Shay closes them in PR #26, after PR #23 is merged, so they were not changed here.
+- Blocker: PR #23 still shows the changes that Tevel requested on 2026-12-28. Tevel wrote in PR #23 that these three points are fixed.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review PR #23 again | Tevel Schlezinger | Not set |
+| In PR #26, after PR #23 is merged: close the ADR 6 points in ADR 6, the specs, the core-flow proposal and design, and the glossary | Shay Hahiashvili | After the merge of PR #23 |
+| Add REP-13 to [verifiability.md](verifiability.md), and update its row for ADR 17 | Aviel Pertsovsky | Not set |
+| Record the decisions in ADR 12 (question 9), ADR 17, ADR 3 and their rows in the ADR index | Tevel Schlezinger | Not set |
+
+### 2026-12-29 — OpenTelemetry and Model Call Provenance (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 22:21 |
+| End | 23:16 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Implementation |
+
+#### Planned
+
+- Add an OpenTelemetry span for every model call.
+- Record model identity, token usage, cost and latency.
+- Preserve provenance for successful and failed calls.
+- Preserve the existing Extractor interface and repair behaviour.
+- Test the implementation offline.
+
+#### Achieved
+
+- [x] A span for every operation of the model, with the requested model, the
+  answering model, tokens, cost and latency. An unknown value is left out, never 0.
+- [x] An outer span for every extraction call of the F:irst Extraction, the Blind
+  Extractions and the Repair Attempts, with its type, index, model role and outcome.
+- [x] Provenance for successful and failed calls: tokens, cost, raw output and
+  prompt version (EXT-07, REP-10). Storing it is not part of this session.
+- [x] Trace context is passed to the worker threads of the First Extraction.
+- [x] Code review by Claude Code of the first version: 0 Blocking, 2 Major and
+  5 Minor findings. Tevel approved all of them, M1 with a different solution,
+  and Claude Code applied the corrections:
+  - A setup failure was traced as a model call, although no request was sent.
+    It now has its own span name and does not count as a call or a try (M1).
+  - The raw output and the prompt version were never recorded (M2).
+  - Spans did not show the outcome or the type of the call (m1).
+  - The model that answered was not recorded (m2).
+  - Regression tests were missing (m3).
+  - The OpenTelemetry SDK was a runtime dependency, although only the tests use
+    it. It is now a dev dependency, and both packages are pinned (m4).
+  - Lost comments were restored, and a worker is released even if the trace
+    context cannot be attached (m5).
+- [x] Offline regression tests, using a local fake server and a stubbed price:
+  setup failures, timeouts and late answers, missing usage, concurrent calls,
+  the real Repair Loop, and the absence of receipt text and credentials in spans.
+- [x] Retry, Fallback and Repair behaviour is unchanged. Claude Code removed the
+  tracing from the new code and compared the rest with commit `6d26177`. In
+  `repair.py` only imports differ. In `retry_fallback.py` the setup-failure
+  classification was moved in, and the check for a late answer moved into the
+  span, with the same condition and result.
+- [x] One agent error recorded in the [improvement log](improvement-log.md) (E23).
+- [x] Verification: 616 pytest tests passed in one run, Pyright reported zero
+  errors, and strict OpenSpec validation passed. `uv lock --check` and
+  `git diff --check` passed. The workspace installs with and without the dev
+  dependencies.
+
+No live model calls were made. The component is in
+[telemetry.py](../services/ai/src/receiptlens_ai/telemetry.py) and
+[vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py).
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Keep the span active during the operation, and rename it if the setup
+  failed. Claude Code had proposed creating the span after the call. The active
+  span keeps the trace context for anything that runs inside the call.
+- Decision: A started call means that no setup failure is known. It does not
+  prove that a request was sent.
+- Decision: The prompt version is a SHA-256 hash of the instructions and the
+  input and output fields of the Signature, without any receipt data.
+- Decision: Raw output is kept in the provenance only. Prompts, images, raw output
+  and error messages are never put in a span.
+- Decision: Record the type and outcome of each call now, instead of deferring it
+  to the Evaluation Harness as Claude Code had recommended.
+- Blocker: Provider and model selection remain open under
+  [ADR 9](adr/0009-provider-and-model.md).
+- Known limitation: A missing backend or model id fails before the operation
+  begins. Only the outer span shows it, as not started.
+- Known limitation: Direct `extract()` and `repair()` calls have no outer span, so
+  their type and validated outcome are not traced.
+- Known limitation: An unexpected local error inside DSPy counts as a started call.
+- Known limitation: The span of a hanging call is exported only when the call ends,
+  and is lost if the process stops first. The outer span still shows the timeout.
+- Known limitation: The prompt version does not cover the text that the DSPy
+  adapter adds. A DSPy or Pydantic upgrade can change it.
+- Known limitation: The attribute names differ from
+  [verifiability.md](verifiability.md) §7.3, for example for latency.
+- Known limitation: The global history of DSPy keeps requests, including receipt
+  images, in memory. This was already so before this session.
+- Deferred: Verification of real provider prices, tracer configuration and export,
+  cumulative token and cost aggregation, and Evaluation Harness integration.
+
+#### Reflection
+#### Reflection
+
+- I learned the importance of distinguishing a successful model call from a successful extraction.
+- I chose to keep the span active during execution while distinguishing setup failures from actual model calls.
+- I chose to record the original model output and use a hash to identify the prompt version for reproducibility.
+- The review helped improve the reliability of telemetry, especially when handling concurrent calls, failures and timeouts.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Decide the provider, model and fallback (ADR 9), then verify the real prices | Whole team | Not set |
+| Configure the tracer and choose where spans are exported | Not assigned | Not set |
+| Aggregate tokens and cost, and connect the Evaluation Harness | Not assigned | Not set |
+| Align the attribute names of the spans and `verifiability.md` §7.3 | Not assigned | Not set |
+| Decide how long raw output is kept, and limit the DSPy history (privacy) | Not assigned | Not set |
+
+Commit: [`7ce7236`](https://github.com/tevel-schlez/ReceiptLens/commit/7ce7236e22c7e5d6812d8d16b3b5bb1e905ac19f)
+
+Session export: [opentelemetry-tracing-tevel.md](../history/opentelemetry-tracing-tevel.md)
+
+### 2026-12-29 — Retry and Fallback Implementation (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 21:15 |
+| End | 22:15 |
+| Members | Tevel Schlezinger — Individual work session |
+| Type | Implementation |
+
+#### Planned
+
+- Implement the Retry and Fallback component according to
+  [retry-fallback-policy.md](retry-fallback-policy.md).
+- Implement configuration parameters and configuration validation.
+- Classify model failures and determine Retry and Fallback eligibility.
+- Implement bounded retries and exponential backoff.
+- Implement irreversible switching to a configured fallback model.
+- Enforce shared extraction try and execution time limits.
+- Preserve the single-call Extractor interface and keep Retry and
+  Fallback separate from the Repair Loop.
+- Record successful and failed extraction tries.
+- Add offline unit and integration tests using stubbed model outputs.
+- Verify that existing functionality remains unchanged.
+
+#### Achieved
+
+- [x] Configuration and validation, including rejection of a fallback
+  that is the same as the primary model.
+- [x] Failure classification.
+- [x] Retry mechanism.
+- [x] Backoff policy, including provider-requested waiting periods.
+- [x] Fallback mechanism with an irreversible switch.
+- [x] Execution time and extraction try limits, with a hard deadline
+  for each call of the First Extraction.
+- [x] Extraction try records. Calls that never started are not counted.
+- [x] Offline unit and integration tests, using stubs and a local fake server.
+- [x] Code review by Claude Code: 2 Blocking, 4 Major and 4 Minor findings.
+  Claude Code applied the corrections that Tevel approved:
+  - A model call can no longer start after its deadline (B1).
+  - A setup failure of the fallback no longer loses the last actual
+    failure or the try records (B2).
+  - A late failure keeps its classification, and a late success is discarded (M1).
+  - `ContextWindowExceededError` permits the fallback (M2, partly approved).
+  - Outstanding workers are limited for the whole process (M3).
+  - Regression tests were added for the findings (M4), and the four Minor
+    findings were corrected.
+- [x] Follow-up corrections: malformed model names, threads that cannot start,
+  and changes of the worker limit while workers are active.
+- [x] The [policy](retry-fallback-policy.md) was updated with the four changes
+  that Tevel approved. It is still proposed.
+- [x] Two agent errors recorded in the [improvement log](improvement-log.md) (E21, E22).
+- [x] Verification: 554 pytest tests passed, Pyright reported zero errors,
+  and strict OpenSpec validation passed.
+
+No live model calls were made. The component is in
+[retry_fallback.py](../services/ai/src/receiptlens_ai/retry_fallback.py) and
+[vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py).
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Implement the existing proposed Retry and Fallback
+  Policy. The approved corrections later refined it.
+- Decision: Keep the conservative fallback classification. An unknown
+  restriction does not permit the fallback, even with a different provider.
+  Claude Code had recommended permitting it for a different provider.
+  Provider-specific classification is deferred to [ADR 9](adr/0009-provider-and-model.md).
+- Decision: Use one configurable worker limit, shared by all First
+  Extractions in the process. It must be set explicitly, and it cannot
+  change while workers are outstanding. Multiprocessing was excluded.
+- Decision: Waiting for a worker counts toward the time limit of the call
+  and toward the execution time budget.
+- Blocker: The policy is still pending whole-team approval.
+- Blocker: Provider and model selection remain open under ADR 9.
+- Blocker: Final numerical configuration values, including the worker
+  limit, require Dev experiments.
+- Known limitation: A call that starts just before its deadline can reach
+  the network just after it, and counts as a try.
+- Known limitation: A provider that sends data very slowly keeps its worker
+  occupied until the connection ends.
+- Known limitation: Direct `extract()` and `repair()` calls, including
+  Blind Extractions, still limit inactivity rather than the entire model call.
+- Deferred: OpenTelemetry, token and cost aggregation, Evaluation Harness
+  integration, and keeping the try budget across Delivery Attempts.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Approve or reject the Retry and Fallback Policy, including the early end and the last-failure rule of EXT-04 | Whole team | Not set |
+| Review the early end and the last-failure rule of EXT-04 | Roni Ostrovsky | Not set |
+| Decide the provider, model and fallback (ADR 9), then the provider-specific classification | Whole team | Not set |
+| Choose the configuration values and the worker limit with Dev experiments | Tevel Schlezinger | Not set |
+| Set the worker limit at startup when the component is integrated | Tevel Schlezinger | Not set |
+| Decide whether repair calls also need a hard deadline | Whole team | Not set |
+| Add OpenTelemetry spans, tokens and cost for every model call | Tevel Schlezinger | Not set |
+
+#### Reflection
+
+- I learned that passing tests does not necessarily guarantee correctness, especially when dealing with concurrency and time limits.
+- I chose to keep the conservative fallback policy because provider-specific restrictions are still unknown.
+- I preferred a shared worker limit over multiprocessing to keep the implementation simpler while controlling resource usage.
+- The code review helped identify missing edge cases and improve the reliability of the implementation.
+
+Commit: [`3da30b4`](https://github.com/tevel-schlez/ReceiptLens/commit/3da30b4470db05e85d09e0da98a7f85c2196bca8)
+
+Session export: [retry-fallback-implementation-tevel.md](../history/retry-fallback-implementation-tevel.md)
+
 ### 2026-12-29 — Fixes after Shay's review of PR #24 (#18)
 
 | Field | Value |
@@ -155,6 +738,89 @@ No whole-team decision was made in this session. The decisions are Tevel's:
 | Shorten REP-12 and EXT-04 | Whoever merges second, PR #23 or PR #24 | Not set |
 | Bring these fixes into the branch `18-m2-vlm-evaluation`, which changes the same extractor and test file | Tevel Schlezinger | Not set |
 
+### 2026-12-29 — AI Extraction Integration and Repair Loop (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 18:18 |
+| End | 20:26 |
+| Members | Tevel Schlezinger — Individual work session |
+| Type | Implementation |
+
+#### Planned
+
+- Complete the integration between the VLM Extractor and the deterministic core.
+- Use `complete()`, `normalise()` and `validate_arithmetic()` without duplicating the existing core logic.
+- Test the complete extraction and arithmetic validation flow using a Stub LM.
+- Implement the Repair Trigger selection according to the existing requirements and decisions.
+- Begin implementing the bounded Repair Loop.
+- Add offline tests for the implemented functionality.
+- Verify that pytest and Pyright pass.
+
+#### Achieved
+
+- [x] Integration with the deterministic core using `complete()`,
+  `normalise()` and `validate_arithmetic()`.
+- [x] Arithmetic validation integration tests using stubbed model outputs.
+- [x] Deterministic Repair Trigger selection.
+- [x] Bounded Repair Loop implementation with a shared in-memory Repair Limit.
+- [x] Blind Extractions, Candidate Value collection and unique single-Field repair selection.
+- [x] Repair Attempts with typed triggers, acceptance checks and failure handling.
+- [x] Deterministic change detection, Repair Classification and Repair Source.
+- [x] Configuration support for all four repair experiment arms.
+- [x] Code review, evaluation of findings and implementation of approved corrections.
+- [x] Regression tests for the reviewed defects.
+- [x] Verification: 432 pytest tests passed, Pyright reported zero errors,
+  and strict OpenSpec validation passed.
+
+No live model calls were made.
+
+#### Blockers / Decisions
+
+- Decision: A failing Line Rule prevents arithmetic eligibility,
+  in accordance with POL-06.
+- Decision: A not_applicable Total Rule does not start repair
+  and does not consume the Repair Limit.
+- Decision: Unreadable amounts belonging to Voided Line Items
+  do not generate dedicated Unreadable Field triggers.
+- Decision: Unexpected model errors are returned as typed
+  extraction failures. Configuration errors are not hidden.
+- Decision: Candidate Values are collected only for Fields
+  relevant to arithmetic validation.
+- Decision: Preserve raw printed text comparisons for Candidate
+  Values and Repair Classification. Normalised comparisons
+  were considered but not adopted.
+- Proposed position, pending team approval: Extend existing
+  repair classifications to accommodate complex successful
+  repairs safely, with human review when evidence is insufficient.
+- Proposed position, pending team approval: Repairs that discover
+  additional Line Items should be eligible for human review,
+  rather than automatic posting.
+- Blocker: Unclassified successful repairs and repairs that add
+  Line Items remain rejected until the classification and
+  acceptance policies are agreed upon.
+- Blocker: Trigger rotation and the proposed repair acceptance
+  policy remain pending whole-team approval.
+- Blocker: Repair Limit persistence, telemetry, Posting Policy
+  integration and Evaluation Harness integration are incomplete.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Implement Retry and Fallback orchestration | Tevel Schlezinger | TODO |
+| Add OpenTelemetry to model calls | Tevel Schlezinger | TODO |
+| Decide remaining repair classification and acceptance questions | Whole team | TODO |
+| Integrate the Repair Loop with the Evaluation Harness | Tevel and Aviel | TODO |
+| Align repair results with the Posting Policy | Tevel and Shay | TODO |
+
+#### Personal Reflection
+- I implemented the Repair Loop incrementally, testing each component before integrating it into the complete workflow.
+- The code review demonstrated that passing all tests does not necessarily guarantee compliance with every requirement, especially when integration scenarios are missing.
+- I preferred conservative repair decisions to increasing Auto-post Coverage at the risk of introducing incorrect financial information.
+- I decided to preserve raw-text comparisons rather than use normalised values for Repair Classification.
+- I deferred changes requiring group approval instead of introducing new architectural decisions independently.
 
 ### 2026-12-29 - Implementing AI Extraction Task With DSPy
 
@@ -483,7 +1149,7 @@ Session export: [session](/history/ADR3-and-ADR17-feedback-fixes-tevel.md)
 | --- | --- |
 | Date | 2026-12-29 |
 | Start | 11:39 (Asia/Jerusalem) |
-| End | 22:15 (Asia/Jerusalem) |
+| End | 18:52 (Asia/Jerusalem) |
 | Members | Aviel Pertsovsky (absent: Roni Ostrovsky, Shay Hahiashvili, Tevel Schlezinger — individual session with Antigravity) |
 | Type | individual work session with Antigravity |
 | Related | Issue #19; M1 feedback F1 (journal), F2 (group decisions confirmation), F6 (ADR 7 & ADR 13), F7 (train/dev/optimizer mapping), F9 (threshold sources), F15 (ladder mapping, population & sample) |
@@ -500,8 +1166,6 @@ Session export: [session](/history/ADR3-and-ADR17-feedback-fixes-tevel.md)
 - [x] **`eval/contract.yaml` (F9):** Added `# source: ... | alt: ...` comments to all 17 thresholds (draft until `m2-contract` freeze).
 - [x] **`docs/verifiability.md` (F15 + PR #21 sync):** Added Course Ladder Equivalent column to §2.1, added population & sample to stochastic requirement rows (`EXT-01`, `EXT-02`, `EXT-03`, `CAT-06`, `POL-09`), updated `ADR 3–7, 12, 17` statuses to `Accepted`, updated `VAL-02` scenario count (`11`), and synced §8.1/§8.3 to `test_official` / `0.52`.
 - [x] **ADR 13 (F6):** Accepted [docs/adr/0013-reprocessing.md](adr/0013-reprocessing.md) (no automatic re-processing on model/prompt change; store `model_id` and `prompt_version` on every `Extraction`, `EXT-07`), with *Alternatives Considered* and *When to Switch*, and updated [docs/adr/README.md](adr/README.md).
-- [x] **PR #25 review fixes (`de44aca`) & approval:** Updated `docs/verifiability.md` to all 18 `Review Reason`s (adding `unsupported_currency` and `arithmetic_not_applicable`), aligned `ADR 13` provenance to `Extraction` only (`EXT-07`), pinned the fixed 100-receipt optimizer slice in `eval/optimizer_slice.json` (`seed = 202701`, clarifying `SEEN` lives in the extractor's own module), and updated `README.md` (`0.52`). Shay Hahiashvili approved PR #25.
-- [x] **Merged `main` (`acdbcc5`):** Merged PR #24 into branch `19-m2-eval-contract-and-verifiability`, keeping PR #24's `EXT-04` and `ADR 17` rows in `docs/verifiability.md` and all Issue #19 rows.
 - [x] **Session export (F1):** Saved to [history/2026-12-29-aviel-m1-fixes.md](../history/2026-12-29-aviel-m1-fixes.md).
 - [ ] **PR #23 follow-ups:** Add Personal CLI Token (`REV-07`), `CLI-15`, `CLI-16` (`--dry-run`), and `REV-06` Rejection Reason to `docs/verifiability.md` once PR #23 merges.
 
@@ -520,7 +1184,398 @@ Session export: [session](/history/ADR3-and-ADR17-feedback-fixes-tevel.md)
 | Write `eval/claims.md` and finalize `eval/contract.yaml` (add `wish` tier, freeze & tag `m2-contract`) | Aviel Pertsovsky | 2026-12-29 |
 | Record threshold derivation ADR and create `eval/contract-changes.md` | Aviel Pertsovsky | 2026-12-29 |
 | Fold in PR #23 updates to `docs/verifiability.md` once merged | Aviel Pertsovsky | 2026-12-29 |
-| Export session log to `history/` and link above | Aviel Pertsovsky | 2026-12-29 (done) |
+| Export session log to `history/` and link above | Aviel Pertsovsky | 2026-12-29 |
+
+### 2026-12-29 — Fixes from Tevel's review of PR #23 (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 20:10 |
+| End | 21:00 |
+| Members | Roni Ostrovsky, Shay Hahiashvili (absent: Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Fix the three points of [Tevel's review of PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23).
+
+#### Achieved
+
+- [x] [ADR 15](adr/0015-duplicate-receipts.md), the core-flow design and `web-gui` say that a Reviewer can reject one of two photos of the same receipt only while it Needs Review.
+- [x] GUI-05: an Unreadable Field is shown without printed text, because the Extractor schema allows text only for a read Field.
+- [x] The `cli` change, the glossary and limit 4 of [ADR 5](adr/0005-reviewer-authorization.md#consequences) say that a Personal CLI Token also allows the Agent commands. The Open decisions for Tevel in the `cli` proposal are closed (task 1.1 of `cli`).
+- [x] Updated the handover talk in [m2-ownership.md](m2-ownership.md). The "Handover complete" line is still blank.
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [x] Session export: [history/2026-12-29-roni-m1-pr23-corrections.txt](../history/2026-12-29-roni-m1-pr23-corrections.txt)
+
+#### Blockers / Decisions
+
+- Decision (Tevel, 2026-12-28, in PR #23): the CLI split is as Roni proposed. `cli` owns the CLI shell and the general commands, and `agent-tools` owns the Agent commands in MCP and in the CLI. Both call the same application services.
+- Decision (Tevel, 2026-12-28, in PR #23): a Reviewer can run the Agent commands with a Personal CLI Token, under the same limits as an Agent, and is recorded as the actor. Confirming, rejecting and applying a Correction stay in the GUI.
+- Still open: whether a Reviewer may reject a Receipt that is already posted ([ADR 12](adr/0012-event-sourced-ledger.md#open-questions), question 2).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review PR #23 again | Tevel Schlezinger | TODO (Tevel) |
+
+### 2026-12-28 — Fixes from Shay's review of PR #23 (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 22:15 (approximate) |
+| End | 22:26 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Fix the points of [Shay's review of PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23).
+
+#### Achieved
+
+- [x] Own image copy: ING-10 and [ADR 14](adr/0014-image-retention-and-privacy.md) say that every Receipt, including a Duplicate, has its own stored copy of the image.
+- [x] `--dry-run`: new requirement CLI-16 for every CLI command that changes something, and a row in the parity table. Its GUI equivalent is a list of the files before the upload (GUI-14).
+- [x] Small fixes: "a user" replaced in the core-flow specs, outdated text in the core-flow proposal and design, ADR 14's risk, and the four limits of ADR 5.
+- [x] REV-06 requires a Rejection Reason. Glossary: Monthly Dashboard and the Rejection Reason codes (tasks 1.2 and 1.3 of `web-gui`).
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [x] ADR 14 and ADR 15 say that the whole team approved them in the group chat on 2026-12-26, as Roni reported.
+- [x] Session export: [history/2026-12-28-roni-m1-small fixes.md](../history/2026-12-28-roni-m1-small%20fixes.md)
+
+#### Blockers / Decisions
+
+- Decision (Roni, Tevel and Shay, 2026-12-26, as Shay reports in the review): every Receipt keeps its own stored copy of the image.
+- The agent chose three details that Roni did not decide: the outcome name `would_create`, that a dry run sends no image and so does not run the server's checks, and the list before the upload as the GUI equivalent.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Change step 3 of [ADR 11](adr/0011-asynchronous-receipt-processing.md) to one stored image per Receipt | Tevel Schlezinger | TODO (Tevel) |
+| Update the REV-06 claim and add one for CLI-16 in [verifiability.md](verifiability.md) | Aviel Pertsovsky | TODO (Aviel) |
+
+### 2026-12-28 — Reviewers use the CLI in their own name (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 21:47 |
+| End | 21:57 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Change the decision of the previous session that the CLI is an Agent interface only: what a person does in the CLI should be recorded in their own name.
+
+#### Achieved
+
+- [x] [cli](../openspec/changes/cli/proposal.md) change: CLI-01 accepts an Agent Token or a Personal CLI Token, and the new CLI-15 records the actor of the token. CLI-02 is unchanged in substance: no Reviewer actions in the CLI.
+- [x] REV-07 requires a Reviewer's GUI login session. Its earlier wording, "an authenticated Reviewer", could have let a Personal CLI Token confirm a Receipt.
+- [x] [web-gui](../openspec/changes/web-gui/proposal.md) change: parity with the CLI stays (GUI-17, CLI-14), now so that nobody needs the CLI.
+- [x] Glossary entries Agent Token and Personal CLI Token (task 1.3 of `cli`).
+- [x] The risk is recorded as limit 4 of [ADR 5](adr/0005-reviewer-authorization.md#consequences) and in the [cli design](../openspec/changes/cli/design.md#risks--trade-offs).
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [ ] Session export in `history/` — not done: Roni exports it after the session.
+
+#### Blockers / Decisions
+
+- Decision (Roni): Agents and Reviewers both use the CLI, each with their own kind of token. This replaces "the CLI is an Agent interface only" in the entry below. The Decision of ADR 5 is unchanged: confirming, rejecting and applying a Correction stay in the GUI.
+- Risk: an Agent that can read a Reviewer's Personal CLI Token can upload, read and export in that Reviewer's name, so the history can name the wrong actor. It cannot confirm, reject or apply a Correction. The risk is discussed in the group chat; its outcome is not recorded here yet.
+- The agent chose three details that Roni did not decide: the names of the token and its settings, that the Agent Token is sent when both are configured, and the condition for going back to Agent Tokens only.
+- Open decision for Tevel (due 2026-12-30): what the Agent commands of `agent-tools` do in the CLI with a Personal CLI Token, and which actor is recorded.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Record the outcome of the group chat on the risk | Roni Ostrovsky | 2026-12-30 |
+| Answer on the Agent commands with a Personal CLI Token in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), with the CLI split | Tevel Schlezinger | 2026-12-30 |
+| Add a Personal CLI Token to the refused callers of the REV-07 claim in [verifiability.md](verifiability.md), and a claim for CLI-15 | Aviel Pertsovsky | TODO (Aviel) |
+| Export this session into `history/` | Roni Ostrovsky | 2026-12-29 |
+
+### 2026-12-28 — M1 feedback F3: the `cli` and `web-gui` OpenSpec changes, and main merged into `m1_feedback_fixes` (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 18:00 |
+| End | 21:00 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Read [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20) and plan F3: "Write the CLI and GUI changes as separate OpenSpec changes, and validate them."
+- Check the merged M2 pull requests and bring main into `m1_feedback_fixes` if they touch this work.
+
+#### Achieved
+
+- [x] Merged main ([#21](https://github.com/tevel-schlez/ReceiptLens/pull/21), [#22](https://github.com/tevel-schlez/ReceiptLens/pull/22)) into `m1_feedback_fixes` (commit `d28da03`). Conflicts in 8 files: the Priority lines of this branch stay; the Open decision markers of ADRs 3, 4, 5, 12 and the Event-Sourced Ledger are removed, as main removed them for the accepted ADRs (F6); Shay's new markers stay; REV-02 keeps both new scenarios; ING-08 and design.md link to the numbered ADR files of #22.
+- [x] New OpenSpec change [cli](../openspec/changes/cli/proposal.md): 14 requirements (CLI-01 to CLI-14).
+- [x] New OpenSpec change [web-gui](../openspec/changes/web-gui/proposal.md): 18 requirements (GUI-01 to GUI-18).
+- [x] The core-flow [proposal](../openspec/changes/receiptlens-core-flow/proposal.md) and [tasks](../openspec/changes/receiptlens-core-flow/tasks.md) point to the two changes; US-A1 cites CLI-10.
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`; no relative Markdown link outside `history/` is broken.
+- [ ] Glossary entries Agent Token and Monthly Dashboard, the Rejection Reason code list, and the Rejection Reason in REV-06 — not done: tasks 1.3 of `cli` and 1.2 and 1.3 of `web-gui`.
+- [x] Closed [ADR 14](adr/0014-image-retention-and-privacy.md) and [ADR 15](adr/0015-duplicate-receipts.md) as Accepted, from the positions in the core-flow [design.md](../openspec/changes/receiptlens-core-flow/design.md) that the group agreed to. Each file has its decision, *Alternatives considered* and *When to switch* (F6). Updated the [ADR index](adr/README.md), the README, ADR 11's Deferred list and `m1-shared-context.md`; removed the ING-10 Open decision marker (period: 90 days) and narrowed the EXT-09 marker to ADR 9.
+- [ ] Commit, PR and the request to Tevel — not done: waits for Roni.
+
+#### Blockers / Decisions
+
+Decisions by Roni, recorded in the two proposals with their alternatives in the designs:
+
+- Decision: the CLI is an Agent interface only, authenticated with an Agent Token. Condition: every function of the CLI is also possible in the GUI (CLI-14, GUI-17); if that fails, the decision is reopened.
+- Decision: `receipts ingest` always looks up the image hash and skips an uploaded image; it takes a folder (JPEG and PNG files directly in it, no subfolders) and `--wait` (exit code 4 for a Receipt still `received` at the time limit). `receipts review list --reason` is in; a month filter is out.
+- Decision: exit codes 0 to 5, a `schema_version` in every JSON result, and the Agent Token only from the environment or the configuration file.
+- Decision: the GUI shows the image side by side with the Fields, without regions on the image ([ADR 17](adr/0017-shared-extractor-interface.md) has no Field positions).
+- Decision: when the arithmetic does not back the total, the Reviewer confirms by entering the total.
+- Decision: a Rejection Reason is one of `not_a_receipt`, `unreadable_image`, `same_receipt_twice` and `other`, with text that `other` requires.
+- Decision: a Proposed Correction cannot be dismissed. The GUI upload skips uploaded images like the CLI. Each Reviewer chooses whether notifications of decisions also come by email.
+- Decision: the Monthly Dashboard is Should. The front end stack and the CLI's language are left to the owner of [ADR 16](adr/0016-technology-stack.md); the session idle time is a setting of `application-api`.
+- Decision (group; Roni recorded it on 2026-12-28): ADR 14 and ADR 15 are Accepted as written in the core-flow design.md of 2026-12-26: no metadata and no redaction in model requests, only providers with recorded terms, images deleted 90 days after the Receipt is decided; only an exact SHA-256 match is a Duplicate, with no warning for two photos of one receipt. The date of the group agreement, who was present, the arguments and any dissent are not recorded yet (F2).
+- Open decision for Tevel (due 2026-12-30): Roni's position on the CLI split is that `cli` owns the CLI shell and `receipts ingest`, `receipts review list` and `ledger export`, and `agent-tools` owns the Agent commands in MCP and in the CLI, each with a GUI equivalent. Tevel, please answer in the PR of this change.
+- The agent proposed that `cli` own every CLI command; Roni chose to split the CLI by owner with `agent-tools`.
+- The agent proposed a second click to confirm a Receipt whose rules do not pass; Roni chose entering the total, because the total is the value that must be confirmed.
+- The agent proposed Python in `clients/cli` and Next.js in `clients/web`; Roni left both to the owner of ADR 16.
+- The agent proposed Must for the Monthly Dashboard because the brief names it; Roni chose Should, as LED-11 and LED-12 are.
+- The agent chose two details that Roni did not decide: email notifications are off until a Reviewer turns them on, and an email holds counts and a link but no receipt text.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Commit the two changes, open the PR, and ask Tevel to answer on the CLI split | Roni Ostrovsky | 2026-12-29 |
+| Answer on the CLI split in the PR | Tevel Schlezinger | 2026-12-30 |
+| Add Agent Token, Monthly Dashboard and the Rejection Reason codes to the glossary, and the Rejection Reason to REV-06 | Roni Ostrovsky | 2026-12-30 |
+| Decide the web front end and the CLI's language in ADR 16 | Owner of ADR 16 | TODO (Roni) |
+| Review the spec changes of #21 that are marked "pending Roni's review" | Roni Ostrovsky | TODO (Roni) |
+| Record in the journal when the group agreed to ADR 14 and ADR 15, who was present, the arguments and any dissent (F2) | Roni Ostrovsky | 2026-12-30 |
+| Add the provider and model of ADR 9 to the table of recorded providers in ADR 14 | Tevel Schlezinger | with ADR 9 |
+
+### 2026-12-29 — Handover talk on the glossary and the domain model (#17, #20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 20:10 (approximate) |
+| End | 21:00 (approximate) |
+| Members | Shay Hahiashvili, Roni Ostrovsky (absent: Tevel Schlezinger, Aviel Pertsovsky) |
+| Type | meeting |
+
+#### Planned
+
+- Hand the [glossary](glossary.md) and the [domain model](domain-model.md) over from Shay to Roni.
+
+#### Achieved
+
+- [x] Shay asked three questions about the glossary and the domain model, and Roni answered:
+  1. What happens when an amount that is already posted in the Ledger turns out to be wrong? Shay corrected the answer: the reversal is of the Ledger Entry, not of the Receipt, and the Receipt is not uploaded again.
+  2. What is the difference between Not Printed, Unreadable and Not Extracted? The answer was correct.
+  3. What can a Reviewer do that an Agent cannot? The answer was correct.
+- [x] The questions and answers are in [m2-ownership.md](https://github.com/tevel-schlez/ReceiptLens/blob/00be12284950470f6a8042c21c465469aeebe8e8/docs/m2-ownership.md), which Roni pushed to [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) (`00be122`).
+- [x] The handover is complete. Shay confirmed it after the talk.
+
+#### Blockers / Decisions
+
+- Decision (Shay and Roni): only Shay asks, as the course requires: the M2 spec asks for the questions that the incoming owner was asked. This changes the earlier plan: [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17) said "in both directions" until its wording was changed after the talk, and the [entry of 2026-12-25](#2026-12-25--m2-start-decisions-predictions-and-project-setup-17) says that both use *Questions for a teammate*.
+- **Confirmation of the group decisions (F2) — Shay Hahiashvili:** Shay confirms having agreed to the decisions below. This is only Shay's confirmation, not Roni's.
+  - The group decisions of 2026-12-05: two posting outcomes, one Expense Category per Receipt, and exact arithmetic without a tolerance.
+  - ADR 2 to 7, 12, 13, 16 and 17, of 2026-12-25 to 2026-12-29. The text of ADR 13 is in [PR #25](https://github.com/tevel-schlez/ReceiptLens/pull/25), which is not merged yet.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| In PR 2, after #23 is in `main` and `main` is merged into the PR 2 branch: set the last line of `docs/m2-ownership.md` to "Handover complete: 2026-12-29, confirmed by Shay." Roni asked Shay to do this | Shay Hahiashvili | Not set |
+| In PR 2, at the same point: update the glossary entry *Dataset Split*. The precision gate uses only `test_official`, and `test_extended` is not used in M2 | Shay Hahiashvili | Not set |
+
+### 2026-12-29 — Reviews of PR #23 and PR #24, and preparing PR 2 (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 18:04 |
+| End | 22:14 (with a break for the handover talk above) |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | PR review and individual work session, with Claude Code |
+
+#### Planned
+
+- Review Tevel's PR #24 and check that the VLM extractor works with the core and the harness.
+- Prepare PR 2 for opening.
+
+#### Achieved
+
+- [x] On the evening of 28 December: Roni fixed all the points of Shay's review of [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) in `058a753`. Claude Code checked each point, and Shay [approved](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6536264784) the PR.
+- [x] Later that evening, Tevel [answered](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8165338279) the two open questions about the agent tools and [requested changes](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6536973952). PR #23 is still open. Tevel asks for three text fixes:
+  - ADR 15: one of two photos of the same receipt can be rejected only while it Needs Review. The case where both are already posted stays open in ADR 12.
+  - GUI-05: an Unreadable Field has no text, so the scenario can't show its printed text.
+  - The Personal CLI Token may also allow agent-specific operations, under the same constraints. Confirming, rejecting and applying a Correction stay only in the GUI.
+- [x] Reviewed Tevel's [PR #24](https://github.com/tevel-schlez/ReceiptLens/pull/24) (the VLM extractor) at `c421412`. Claude Code ran the checks in a separate clone:
+  - Its 345 tests pass, strict pyright reports 0 errors, and the strict OpenSpec validation passes.
+  - Merged with PR 2, all 1080 tests pass. Only [m2-first-versions.md](m2-first-versions.md) conflicts, because both PRs add a section to it.
+  - 12 more tests ran the extractor with our harness, core and metrics against a fake model server on the same computer, with made-up receipts. **No real model was called.** These tests are not in the repository.
+- [x] After Shay approved the text: posted the [review](https://github.com/tevel-schlez/ReceiptLens/pull/24#pullrequestreview-6547766521) as "Request changes". The extractor fits the interface. The review asks for these fixes before the merge:
+  - A real timeout is returned as `error` instead of `timeout`.
+  - An answer that the provider cut off is accepted. The test got `Rp 24.0` instead of `Rp 24.000`.
+  - One malformed answer from the provider stops the whole harness run.
+  - The PR is linked to #18, so merging it would close that issue.
+- [x] Shortened the docstring of `RawExtraction` in [extraction.py](../services/core/src/receiptlens_core/extraction.py), test first. DSPy sends it to the model, and it said that null is accepted for some Fields, while Tevel's prompt forbids null. The explanation is now a code comment, and the behaviour is the same. The fake model server confirmed that the text is no longer sent.
+- [x] All 1058 tests pass, strict pyright reports 0 errors, and the strict OpenSpec validation passes.
+- [x] Updated part 1 of [Shay's M2 reflection](reflections/m2-shay.md) with these reviews and with Shay's own words about them.
+- [x] Reviewed Aviel's [PR #25](https://github.com/tevel-schlez/ReceiptLens/pull/25) at `af86123`. After Shay approved the text: posted the [review](https://github.com/tevel-schlez/ReceiptLens/pull/25#pullrequestreview-6548659733) as "Request changes". Four fixes are needed before the merge: the two missing Review Reasons, the wording about the Decision Record in ADR 13, the optimizer slice in ADR 7, and the old 0.40 in the README. Three more points can be a later commit, before the `m2` tag. Shay agrees with ADR 13 and with 0.52 as the Must for Auto-post Coverage.
+- [x] Tevel [fixed](https://github.com/tevel-schlez/ReceiptLens/pull/24#issuecomment-8196366236) the four points of the review of PR #24 in `78d4e83`. Claude Code checked them again at `efc904e` in a separate clone, with the fake model server and our harness. All four hold:
+  - Our own time limit returns `timeout`, a cut-off answer returns `schema_invalid`, and a malformed answer returns `error`. This is the same for `extract()` and `repair()`.
+  - The harness finishes a run with such failures, and scores the receipts after them.
+  - The PR is no longer linked to #18, and #18 is open.
+  - The PR's 357 tests pass. Merged with PR 2, all 1093 tests pass, and so do 13 more tests that are not in the repository. Strict pyright reports 0 errors and the strict OpenSpec validation passes on both. **No real model was called.**
+- [x] [Approved](https://github.com/tevel-schlez/ReceiptLens/pull/24#pullrequestreview-6550189557) PR #24. Tevel merged it into `main` at 22:10, with a merge commit (75b3d85).
+- [x] Checked PR #23 at `894413b`. Roni fixed the three points of Tevel's review, and the strict OpenSpec validation passes for its three changes. Tevel has not reviewed the fixes yet.
+- [x] Changed the wording of the handover task in [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17), as decided in the handover talk.
+- [x] Repeated the trial merge in a separate clone, in the order #24, #25, #23, PR 2. After it, all 1093 tests pass and strict pyright reports 0 errors. The strict OpenSpec validation fails, because REP-12 and EXT-04 become too long when #23 and #24 are both merged (see below).
+- [x] Updated the description of PR 2 and parts 1 and 6 of [Shay's M2 reflection](reflections/m2-shay.md).
+- [x] Aviel [fixed](https://github.com/tevel-schlez/ReceiptLens/pull/25#issuecomment-8197731685) the four required points of the review of PR #25 in `de44aca`. Claude Code checked them in a separate clone, and all four hold:
+  - The verification plan has all 18 Review Reasons, and ADR 13 says correctly what the Extraction and the Decision Record store.
+  - The seed gives the same 100 receipts for the optimizer slice. All of them are in `dev_train`, and none is in `test_extended`.
+  - The README says 0.52. The PR's 322 tests pass.
+- [x] [Approved](https://github.com/tevel-schlez/ReceiptLens/pull/25#pullrequestreview-6550566571) PR #25. It is not merged yet. Points 5 to 7 of the first review stay open until the `m2` tag, and the two notes about the contract until the `m2-contract` tag.
+- [x] Checked our side once more before opening PR 2: the tasks of #17, this journal, the reflection, the improvement log, the other documents and the content of the branch. No API key, private file or sealed data was found. Four things were missing or out of date:
+  - The improvement log had no entry for five mistakes of the agent, found on 28 and 29 December. They are now in [E25 and E26](improvement-log.md). They were E21 and E22 until 30 December, when they were renumbered because PR #27 uses E21 to E24.
+  - The entry of 28 December about PR #23 stopped at 22:14. It now covers the whole evening.
+  - The description of PR 2 did not have Aviel's fixes yet. It is updated.
+  - The status text at the top of #17 is from 26 December. Shay approved a new one, to be used when PR 2 is open.
+- [x] Repeated the trial merge with the new commit of PR #25 and these changes. The improvement log now conflicts too, because PR #24 also adds entries at the top. Both sides are kept. The other results are the same.
+- [x] PR 2 is open for review since 21:59: [PR #26](https://github.com/tevel-schlez/ReceiptLens/pull/26). Reviews are requested from Tevel and Aviel. Merging it will not close #17. Its link is in part 1 of the reflection, and #17 has the new status text.
+- [x] Exported the session in [export 06](../history/2026-12-29-shay-m2-pr2-06.md) (18:04 to 22:00), built like export 05. Only the closing step, which adds the two exports and updates this journal, comes after it.
+- [ ] A run with a real model — not done: the full dev run belongs to Aviel (#19), after the `m2-contract` tag.
+
+#### Blockers / Decisions
+
+- Decision (group, confirmed by Shay): the update of [ADR 16](adr/0016-technology-stack.md) is approved. The CLI will be in Python in `services/cli/`, and the web front end in Next.js in `apps/web/`. The event store and the object store stay open.
+- Decision (Shay, on Tevel's follow-up in ADR 4): the caller passes the original upload date as `today`, also when the checks run again after a Correction. Our code already takes the date from the caller.
+- Not known yet: how a real model follows the prompt, its cost and latency, and whether a real provider accepts the schema.
+- Known limit, found by Tevel: `timeout_seconds` limits the time without new data, not the whole call. Tevel plans to solve this with the Retry and Fallback component.
+- Not possible yet: the Auto-post figures for the VLM. They need the categorizer and the Repair Loop.
+- PR #23 and PR #24 conflict in the specs `extraction-repair` and `receipt-extraction`. Each passes the strict validation alone. Together, REP-12 and EXT-04 are longer than 500 characters and it fails.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Merge PR 2 last. Merge order that Shay suggested to the group: #24 (merged), #25, #23, PR 2, with `main` merged into the PR 2 branch before its own merge | Shay Hahiashvili | Not set |
+
+### 2026-12-28 — Review of PR #23 and the cost of a run (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 21:58 |
+| End | 23:01 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | PR review and individual work session, with Claude Code |
+
+#### Planned
+
+- Review Roni's PR #23 and check it against the code of PR 2.
+- While PR #23 is open: report the cost of a run as EXT-10 in PR #23 asks.
+
+#### Achieved
+
+- [x] Reviewed Roni's [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) at `5a42e3f` (feedback F3, F4, F6, F11 and F14). Claude Code ran the checks:
+  - The strict OpenSpec validation passes for `receiptlens-core-flow`, `cli` and `web-gui`, and no new link is broken.
+  - A trial merge with PR 2 in a separate clone conflicts only in this journal, and all tests pass on the merged code.
+- [x] After Shay approved the text: posted the [review](https://github.com/tevel-schlez/ReceiptLens/pull/23#pullrequestreview-6535797580) as "Request changes". It asks for two text fixes before the merge:
+  - A `--dry-run` for every CLI command that changes something. The course brief asks for it, and `receipts ingest` has none.
+  - ING-10 and ADR 14 have to say what the entry of 2026-12-26 records about stored images.
+- [x] The review also approves the changes to the glossary and ADR 5, which Shay owns.
+- [x] Changed the cost in [harness.py](../eval/harness.py), test first. `run.json` now also has the mean cost per Receipt, and the number of Receipts whose cost is unknown. An unknown cost is left out of the mean and is never counted as 0. The total cost keeps its meaning: it is `null` when one cost is unknown.
+- [x] All 1057 tests pass, and strict pyright reports 0 errors. The saved runs are unchanged and still load.
+- [x] Later the same evening: drafted the update of ADR 16, checked Roni's fixes to PR #23 and approved it (see the entry of 2026-12-29), and updated part 1 of the M2 reflection.
+- [x] Exported the session in [export 05](../history/2026-12-28-shay-m2-pr2-05.md), the same file as for the earlier #17 entry of this day. It ends at 23:01.
+
+#### Blockers / Decisions
+
+- Decision (Roni and Shay): a person can use the CLI in their own name. Confirming, rejecting and applying a Correction stay only in the GUI, as [ADR 5](adr/0005-reviewer-authorization.md) says. The requirements for this are in PR #23, which is not merged yet.
+- Known limit: EXT-10 counts the model calls with an unknown cost. The harness counts Receipts, because an extractor reports one cost for each Receipt.
+- Not covered yet: the harness does not compare the cost or the latency with the budget in [contract.yaml](../eval/contract.yaml). It also measures only the extractor, while EXT-10 and ING-11 include repair and categorization.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Check the new commits of PR #23 after Roni's fixes | Shay Hahiashvili | Not set |
+| After PR #23 is merged: merge `main` into the PR 2 branch and update the description of PR 2 | Shay Hahiashvili | Not set |
+
+### 2026-12-28 — Tevel's review of PR 1, its four fixes, and the review of PR #22 (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 13:41 |
+| End | 15:41 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | review follow-up and PR review, with Claude Code |
+
+#### Planned
+
+- Fix the four findings of Tevel's review on the PR 1 branch, test first, with one commit per finding.
+- Bring the fixes into PR 2 and draft a reply to Tevel.
+- Added later the same day: review Tevel's PR #22 and check its effect on PR 2.
+
+#### Achieved
+
+- [x] On 27 December, Shay reminded Tevel, Roni and Aviel to review PR 1, and sent Roni a one-page handoff for the glossary and the domain model. Roni will create `docs/m2-ownership.md` after the talk, with the questions and answers. The talk had not taken place by then.
+- [x] Tevel reviewed [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21) at `a4b446e` and [requested changes](https://github.com/tevel-schlez/ReceiptLens/pull/21#pullrequestreview-6529760350): three high findings and one medium. All four were reproduced on that commit.
+- [x] Finding 1, REP-06 (57857d6): a repair request accepted free text such as `total=45000` as a Field path. It now accepts only real Field paths, and the line index must fit the violated rule.
+- [x] Finding 2, media type (4640e50): the harness sent every image as JPEG. It now detects JPEG or PNG from the image bytes, and another format stops the run.
+- [x] Finding 3, dataset (b1a6caa): a split with missing or repeated receipts was scored without a warning. Every function of the harness that reads the dataset now refuses it, before a run folder is created or a receipt is sent. The same photo under two different IDs stays allowed, as before.
+- [x] Finding 4, raw output (34097a0): blank text in the state `read` is now rejected, and the code says what `null` means.
+- [x] Updated the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md) only where the fixes made its text incomplete. Tevel owns this file.
+- [x] Checked the open data with the new code: all 600 receipts are JPEG, and `dev_validation` and `dev_train` are complete without repeated receipts. Both saved Baseline runs still load, and they hold no blank text. No Baseline and no gold-label run was repeated, and no sealed split was read.
+- [x] Merged PR 1 into PR 2 locally (2c15ded). Three test files of PR 2 needed a small change, because the made-up images now start like a real JPEG.
+- [x] Results: PR 1 has 322 passing tests and PR 2 has 1054. Strict pyright reports 0 errors and `openspec validate --strict` passes on both.
+- [x] After Shay approved the texts: pushed both branches without a force push (PR 1 ends at `34097a0`, PR 2 at `2c15ded`), [replied to Tevel](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8149750199), updated the description of PR #21 where the fixes made it outdated, and asked Tevel for a new review.
+- [x] Tevel confirmed that all four findings are resolved ([follow-up review](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8149863306)) and approved PR 1. Tevel repeated targeted checks, not the entire test suite.
+- [x] PR 1 is merged into `main` with a merge commit (7c3cf33). Tevel merged it. Roni and Aviel did not review it.
+- [ ] PR 2 is not opened yet. It waits until Tevel's VLM extractor is ready, or until the evening of 29 December. Its branch is on GitHub.
+- [x] Reviewed Tevel's [PR #22](https://github.com/tevel-schlez/ReceiptLens/pull/22) at `4691ea0` (feedback F5: one file per ADR). Claude Code ran the checks. No blocker was found in the files:
+  - No ADR text, status or decision was lost or changed, and every changed link points to the matching ADR.
+  - The glossary, the domain model, OpenSpec, the contract and the code changed only in references. The split manifest and its pinned hash are unchanged.
+  - 322 tests pass, strict pyright reports 0 errors and `openspec validate --strict` passes.
+- [x] Checked the effect of PR #22 on PR 2 with a trial merge in a separate clone. Nothing changed on the PR 2 branch:
+  - Two files conflict: this journal and the [improvement log](improvement-log.md). Both sides added entries at the top, so both are kept.
+  - 31 links in our files would break, and git does not report them: 26 in this journal (one of them in this entry), 3 in the improvement log, 1 in the [reflection](reflections/m2-shay.md) and 1 in the [datasheet](../eval/datasheet.md). Each has a known new target.
+  - No text of ours calls the Extractor interface "ADR 9". It becomes ADR 17.
+  - The merged code passes all 1054 tests, and strict pyright reports 0 errors.
+- [x] After Shay approved the text: posted the [approving review](https://github.com/tevel-schlez/ReceiptLens/pull/22#pullrequestreview-6531032297) of PR #22.
+- [x] PR #22 is merged into `main` with a merge commit (f449e5f). Shay merged it. Roni and Aviel did not review it.
+- [x] The merge closed issue #18, because the issue was linked to the PR. It was reopened right away, since most of its tasks are still open.
+- [x] Merged `main` (f449e5f) into the PR 2 branch, committed and pushed at 15:41 (e1c7d49). This journal and the improvement log conflicted, and the entries of both sides were kept.
+- [x] Updated the 31 links to the new ADR files. Each one was checked against the ADR and the section that its sentence is about. In older entries only the link targets changed.
+- [x] Checks on the merged branch: all 1054 tests pass, strict pyright reports 0 errors and `openspec validate --strict` passes. No relative link outside `history/` broke because of the merge. The diff of PR 2 against `main` contains no file of another owner.
+- [x] Updated the draft description of PR 2 for the merged PRs, the new ADR names and the test count. It is not published, because PR 2 is not opened yet.
+- [x] Exported the session in [export 05](../history/2026-12-28-shay-m2-pr2-05.md) (26 December 17:09 to 28 December 23:01). It covers both #17 entries of 28 December, and also the closing step of 26 December and the read-only check and backup of 27 December. A script built it from the local session log, like exports 03 and 04. Long tool output is shortened. Private details are left out, and the file marks each place. The file was added on 29 December.
+
+#### Blockers / Decisions
+
+- Decision (Shay): `null` in raw output means that the Field is absent, as the interface ADR already says. An undeclared Field with `null` is accepted and becomes Not Extracted. A declared Field with `null` is still rejected.
+- Decision (Shay): the harness has no switch that turns the check for missing and repeated receipts off.
+- Decision (Shay, 28 December): PR 2 waits for Tevel's VLM extractor. If there is no working version by the evening of 29 December, PR 2 is merged without it and says openly that the integration check is missing.
+- Open: the spec changes of PR 1 that are marked as pending Roni's review (dea7557 and 3f48283) are now in `main` without that review. It is part of the handoff with Roni.
+- Choice of the coding agent: a request about the Line Rule may name only Fields of its own line, so `total` is refused there too.
+- Known limit: a repair request does not know how many lines a receipt has, so it cannot refuse the index of a line that does not exist. The Repair Loop has to take the index from the Extraction.
+- Found in the review of PR #22, and older than that PR: the pinned `manifest_sha256` in [eval/contract.yaml](../eval/contract.yaml) fits the split manifest only with Windows line endings. With the line endings stored in git, the hash is different. No code compares the two today, and `splits_sha256` is not affected. Aviel owns both files.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Check whether Tevel's VLM extractor has a working version, and finish PR 2 as decided above | Shay Hahiashvili | 2026-12-29 |
+| Tell Aviel about the line endings behind the pinned manifest hash, before the contract is frozen | Shay Hahiashvili | Not set |
+| The open tasks in the entry of 2026-12-26 stay open, except the merge of PR 1, which is done | See there | See there |
 
 ### 2026-12-28 — ADR Restructuring and Reference Alignment (#18)
 
@@ -639,15 +1694,156 @@ Session export: [feedback fixes](/history/tevel-feedback-F5-fixes.md).
 - I supervised the agent's actions so that it wouldn't change any decision the team made, and so that it wouldn't change the ADRs' statuses.
 - The automated checks only checked the structure of the links and not their semantic accuracy.
 
+### 2026-12-26 — M1 feedback F4, F6, F11 and F14 in the OpenSpec change (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-26 |
+| Start | 11:55 |
+| End | 14:00 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Fix the M1 feedback notes F4, F6, F11 and F14 of [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20) in the OpenSpec change [receiptlens-core-flow](../openspec/changes/receiptlens-core-flow/proposal.md), on branch `m1_feedback_fixes`.
+
+#### Achieved
+
+- [x] F4: added EXT-08 (what is sent to a model provider: the image without its metadata, the versioned prompt, and the rule and Field names or categorizer input; never ids, people, Ledger data or other Receipts), EXT-09 (only providers whose terms ADR 14 records) and ING-10 (image retention). [design.md](../openspec/changes/receiptlens-core-flow/design.md) records the ADR 14 position with its alternatives and the condition for switching.
+- [x] F14: ING-03 and ING-08 are now quality attribute (reliability); their unmeasured "responsiveness" moved to the new ING-11 (p95 processing latency, linked to `budget.latency_p95_seconds` in [eval/contract.yaml](../eval/contract.yaml)). VAL-09 is now quality attribute (correctness). New EXT-10: mean model cost per Receipt, linked to `budget.mean_cost_per_receipt_usd`; a call without usage data counts as `unknown`, never 0.
+- [x] F11: every requirement has a MoSCoW priority (87 requirements: 73 Must, 14 Should). New "User stories" section in the [proposal](../openspec/changes/receiptlens-core-flow/proposal.md): 8 Reviewer stories, 2 Agent stories and 1 misuse case. Each acceptance criterion cites the requirement that states it, and a traceability table lists each story with its IDs and the uncovered requirements.
+- [x] F6: all 15 **Open decision** markers in the specs now name an owner and a due date (2026-12-30). None was resolved, so none was removed. ADR 15 is decided in design.md, with its alternatives and the condition for switching.
+- [x] Markers use a compact form, because strict validation counts the Type, Priority and Open decision lines in the 500-character requirement text. `openspec validate receiptlens-core-flow --strict` passes.
+- [ ] Rest of the proposal for F6 and F11: the Priority definition table, owners in "Decisions still open", ADR 15 recorded as decided, and the sentence that says numeric targets stay out of the specs — not done: Roni writes them in the next session.
+- [ ] Close task 1.2 in [tasks.md](../openspec/changes/receiptlens-core-flow/tasks.md) and add implementation tasks for ING-10, ING-11 and EXT-08 to EXT-10 — not done: the open decisions are already split by owner in #17, #18 and #20, so tasks.md stays as it is for now.
+- [ ] ADR 14 and ADR 15 files with *Alternatives considered* — not done: waits for Tevel's split of `m1-decisions.md` into one file per ADR (#18, F5).
+- [ ] Glossary entries for Model Provider and Image Retention Period, and the types and new IDs in [verifiability.md](verifiability.md) — not done: next session.
+
+#### Blockers / Decisions
+
+- Decision (Roni, ADR 14 owner): images are deleted a fixed, configured period after the Receipt is `auto_posted`, `posted` or `rejected` (proposed: 90 days); a Receipt that Needs Review keeps its image; metadata is removed before any model call; printed content is not redacted. Alternatives considered: keep images as long as the Receipt; redact before sending.
+- Decision (Roni, ADR 15 owner): only an exact SHA-256 match makes a Duplicate. There is no matching of different photos and no warning when Fields match, as in the current ADRs.
+- Decision (Roni): MoSCoW priorities; a story's priority is the highest priority of the requirements its criteria cite.
+- Decision (Roni): Agent read access to the Review Queue and a Receipt belongs to Tevel's `agent-tools` change. The agreed scope is everything a Reviewer sees except people, and US-A1 marks the gap until then.
+- The agent proposed adding the Agent read requirement (REV-11) to this change; Roni chose to leave it to the `agent-tools` change.
+- The agent proposed keeping every image as long as its Receipt; Roni chose a fixed retention window.
+- Blocker: the team has decided nothing since 2026-12-07, so no Open decision marker could be removed.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Finish the proposal: Priority table, owners in "Decisions still open", ADR 15 decided, numeric-targets sentence | Roni Ostrovsky | 2026-12-27 |
+| Add glossary entries for Model Provider and Image Retention Period | Roni Ostrovsky | 2026-12-28 |
+| Update the types of ING-03, ING-08 and VAL-09 in `verifiability.md`, and add ING-10, ING-11 and EXT-08 to EXT-10 | Roni Ostrovsky | 2026-12-28 |
+| Send Roni the provider's data-retention terms (F4) | Tevel Schlezinger | 2026-12-28 |
+| Set the image retention period and record the provider terms in ADR 14; write the ADR 14 and ADR 15 files | Roni Ostrovsky | 2026-12-30 |
+| Write the Agent read requirement in the `agent-tools` change (scope: everything except people) | Tevel Schlezinger | 2026-12-30 |
+| Decide ADR 3, ADR 4, ADR 12 and the Shared Extractor Interface ADR | Tevel Schlezinger | 2026-12-30 |
+| Decide ADR 5 and ADR 6 | Shay Hahiashvili | 2026-12-30 |
+
+Session export: [history/2026-12-26-roni-m1-feedback-f4-f6-f11-f14.md](../history/2026-12-26-roni-m1-feedback-f4-f6-f11-f14.md)
+
+### 2026-12-26 — PR 2: documentation commits and the shared harness (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-26 |
+| Start and end, first interval | 00:01–01:07 |
+| Start and end, second interval | 10:44–17:15 |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Commit the remaining documents of PR 2 in small groups, with the journal last.
+- Bring the shared evaluation harness of PR 1 into PR 2.
+- Complete Shay's personal writing and prepare the coordination with the team.
+
+#### Achieved
+
+- [x] Committed the documents locally: the README and [ADR 16](adr/0016-technology-stack.md) (abf2640), the glossary and the domain model (c990d21), the session history of 2026-12-25 (3932811), E10, E11 and the first versions (6529c5d), the Baseline README (966a616) and the journal (d7da69e).
+- [x] Corrected three statements before these commits. The README and the glossary no longer say or imply that the new text of ADR 5 is in the ADR. The glossary entry [Voided Line Item](glossary.md#voided-line-item) now also names a Not Extracted amount, as POL-04 and the code do.
+- [x] Merged PR 1 (ee364fd) into PR 2 (3f33851). The merge had 23 conflict blocks, all in `eval/harness.py` and `eval/test_harness.py`.
+- [x] Took over the harness of PR 1 unchanged, and moved the M2 metrics of PR 2 to [eval/metrics.py](../eval/metrics.py) (5784574). One command still runs an extractor and calculates every metric. The Baseline lists the receipts it has seen in `SEEN`, so the harness needs no Baseline code.
+- [x] Checked the result: 957 tests pass, strict pyright reports 0 errors, and `openspec validate --strict` passes. For both saved Baseline runs, the old and the new code give the same Auto-post and overall coverage figures. No Baseline was run again, field-level F1 was not calculated again, and no sealed split was read.
+- [x] Fixed a bug in the M2 metrics, test first (6e6e5e0). The metrics of a saved run counted the age of a receipt from the day of the calculation, not from the day of the run ([improvement log, E12](improvement-log.md)). The Auto-post figures of both saved Baseline runs did not change. 958 tests pass.
+- [x] Added Shay's four additions to [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md#additions-of-2026-12-25), marked as waiting for the group's validation, and the group's decisions on confirming a Receipt to [ADR 5](adr/0005-reviewer-authorization.md) (3baf54c). The group approved those decisions, not the new text of ADR 5. The ADR index, the README and the glossary say the same.
+- [x] Added Shay's reasons for the settings in [ADR 4](adr/0004-missing-or-invalid-dates.md#maximum-receipt-age) and [ADR 6](adr/0006-currency-and-amount-normalisation.md#default-currency) (4c2170c). No setting changed.
+- [x] Sent the request: the team was asked in the group chat to review and approve ADR 2, ADR 5 and ADR 16. This records only the request, not an approval.
+- [x] Wrote the [M2 reflection](reflections/m2-shay.md) and the two open answers to "What I believed that was wrong" in the entry of 2026-12-25. Shay gave the answers in Hebrew. Claude translated and edited them, and added facts from the records. Parts 1 and 6 of the reflection are updated at the end of M2.
+- [ ] PR 2: the branch is now on GitHub (8ba8264). No PR is open for it yet. It opens after PR 1 is merged into `main`.
+- [x] The group approved ADR 2, with the four additions, and ADR 5 in the group chat. Both are now Accepted in the ADRs, the ADR index, the README, the glossary and the domain model.
+- [ ] The group's decision on [ADR 16](adr/0016-technology-stack.md) — still open, so ADR 16 stays Proposed.
+- [x] Marked the other approved ADRs as Accepted: ADR 3, ADR 4, ADR 7, ADR 12 and the Shared Extractor Interface ADR, in the ADRs, the ADR index, the README, the glossary, the domain model and the specs. Their own open questions stay open. Committed locally in PR 2 (00324bc, 436ee43, 35fcac6 and 68aaba5, together with ADR 2 and ADR 5).
+- [x] Moved `ExpenseCategory` to its own file (64a55a3), and added the missing test for a passing line beside an `uncheckable` one in the Line Rule (630f48a). PR 2: 959 tests pass, and strict pyright reports 0 errors.
+- [x] Brought PR 1 up to date with the approvals, the arithmetic fixes and the Expense Categories, in seven commits (86d4376, dea7557, 863db15, 6146176, 4c34df8, 3f48283 and ec3f4bc). The two spec commits (dea7557 and 3f48283) are marked as pending Roni's review. 227 tests pass. Shay approved the push, and [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21) now ends at `ec3f4bc`.
+- [x] Updated GitHub after Shay approved the exact texts: the description of PR #21, a [comment](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8092709093) to Tevel, Roni and Aviel that updates the three review requests, a note at the top of each old request, and the status lines of [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17). PR #21 is open, and nobody has reviewed it yet.
+- [x] Compared Roni's new branch `m1_feedback_fixes` (cfaac25) with PR 1. They conflict in 7 files: this journal, `design.md` and five specs. In a trial merge in a scratch copy, 22 conflict blocks were resolved, and `openspec validate --strict` passes. Nothing was merged, and Roni's branch was not changed.
+- [x] Exported the session in three files: [export 02](../history/2026-12-26-shay-m2-pr2-02.md) (10:44 to 11:08), [export 03](../history/2026-12-26-shay-m2-pr2-03.md) (01:01 to 01:06, and 11:10 to 14:23) and [export 04](../history/2026-12-26-shay-m2-pr2-04.md) (14:30 to 16:59). `/export` returned only the end of the session, so a script built exports 03 and 04 from the local session log. Long tool output is shortened. Private details and some messages are left out, and the files mark each place. Only the closing step of the session comes after export 04.
+- [x] The group approved [ADR 16](adr/0016-technology-stack.md) later the same day, and Shay confirmed it. ADR 16 is now Accepted in the ADR, the ADR index, the M1 register and the README. This closes the line above that calls it open. `design.md` and the asynchronous processing ADR keep their old wording about the stack, because they belong to Roni and Tevel.
+- [x] Committed the ADR 16 change in PR 1 (a4b446e) and PR 2 (5bceb98). Shay approved the push of PR 1, so PR #21 now ends at `a4b446e`. Its description, the comment of 26 December and #17 now say that ADR 16 is Accepted.
+- [x] Sent the request: Shay asked the team in the group chat to review PR 1 ([#21](https://github.com/tevel-schlez/ReceiptLens/pull/21)). This records only the request. Nobody has reviewed it yet.
+
+#### Self-check on the M2 topics
+
+For the self-placement in the [M2 reflection](reflections/m2-shay.md#2-self-placement), Claude asked Shay one question on each topic. Shay answered in Hebrew, without documents. The answers are translated here. Claude reviewed them and suggested the levels, and Shay accepted the levels.
+
+| Topic | Shay's answer | What was wrong or missing | Level |
+| --- | --- | --- | --- |
+| AI component: the total does not match the lines | "It goes to a check according to our conditions." | Missing: the repair step before Needs Review, and that model output is not trusted until it passes the checks | 2, Understand |
+| Prompt program: a DSPy signature and an optimizer | "A regular prompt has no specific schema and checks like in DSPy. The optimizer gets examples of prompts and chooses some of them to optimize." | Wrong: an optimizer gets examples with correct answers, and a metric | 1, Remember |
+| Evaluation: does 50 against 48 correct totals prove that version 2 is better? | "Right, it is better, but we also need to look at the size of the improvement, and check the growth compared with the previous time." | Wrong: version 2 was written for these receipts, and a difference of two can be chance | See below |
+| Judge and agreement: 90% agreement when almost all receipts are `meals` | "The agreement looks good, but the large majority is of one kind. Cohen's kappa can show a much lower agreement, because one person could just guess `meals`." | Nothing important | 2, Understand |
+
+After Claude explained the mistake in the third answer, Shay answered it again: "If we checked on the same receipts, we improved our results on this set. That does not necessarily mean an improvement on a set we did not check. So both the old and the new rules have to run on a new set of receipts." This answer is right, and gives level 2, Understand.
+
+#### Blockers / Decisions
+
+- Decision (Shay): the new texts of ADR 2 and ADR 5 and the changes to the ADR index stay out of the commits, for Tevel. How they reach Tevel is open. Until then the committed ADR 5 still describes a typed secret for the CLI, while the glossary, the domain model and REV-07 follow the group's decision (GUI only, individual accounts).
+- Decision (Shay, later the same day): the whole team reviews ADR 2, ADR 5 and ADR 16 together in the group chat, and PR 2 does not ask for the same approvals again. The new texts of ADR 2 and ADR 5 are now committed in PR 2 (3baf54c). This replaces the decision above.
+- Decision (group, in the group chat): ADR 2, with Shay's four additions, and ADR 5 are approved. ADR 16 is not approved yet.
+- Decision (Shay): commits from this session on have no co-author line for Claude. They were still prepared with Claude Code, like the earlier ones.
+- Decision (group, confirmed by Shay): every ADR that was presented for approval is approved, except ADR 16. ADR 6 was accepted on 2026-12-25, and ADR 2, ADR 3, ADR 4, ADR 5, ADR 7, ADR 12 and the Shared Extractor Interface ADR on 2026-12-26. The replies are in the group chat. Who replied, and when, is not recorded here yet.
+- Decision (Shay): PR 2 is prepared but not opened until its order with PR 1 and Roni's branch is clear. The [verification plan](verifiability.md) stays with Aviel.
+- Blocker: Roni's branch and PR 1 change the same OpenSpec files, so one has to be merged before the other is adapted.
+- Open question for Roni and Tevel: Roni's branch deletes a Receipt's image after a retention period (ING-10, ADR 14), but the [asynchronous processing ADR](adr/0011-asynchronous-receipt-processing.md) stores identical images once. Deleting the original's image would also delete the image of a Duplicate that still Needs Review. The coding agent found this in the comparison.
+- Decision (group, confirmed by Shay): ADR 16 is approved. This replaces the lines above that keep it open. Only the Python part is decided: one uv workspace with `services/core/` and `services/ai/`. The web front end, the event store and the object store stay open. Who replied, and when, is not recorded here yet.
+- Decision (group, confirmed by Shay): all four members approved in the group chat. Every presented ADR except ADR 16 was approved by 13:05 on 2026-12-26, and ADR 16 by 14:56. These are the times when Shay reported the approvals, not the times of the replies. ADR 6 was already accepted on 2026-12-25. This adds what the two lines above leave open about who replied and when.
+- Decision (Roni and Shay): every Receipt keeps its own stored copy of the image, even when two uploads are identical. Deleting one Receipt's image (ING-10) then never removes the image of another Receipt. Duplicate detection by content hash does not change. This answers the open question above. Tevel's agreement is still open, and the asynchronous processing ADR and ING-10 are not changed yet.
+- Decision (Tevel, confirmed by Shay): Tevel agreed that every Receipt keeps its own stored copy of the image. This closes the line above that leaves Tevel's agreement open. Step 3 of the [asynchronous processing ADR](adr/0011-asynchronous-receipt-processing.md) still has to change, and Tevel owns that file.
+- Decision (Shay), made before the final count: for Shay's M1 commitment, "fewer" means the number of alignment-only PRs, not their share of all PRs. At the end, the total number of PRs is also written next to it. This answers what the entry of 2026-12-25 leaves open.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Update parts 1 and 6 of the M2 reflection: PR 2, the review of Tevel's AI component, and the number of alignment-only PRs | Shay Hahiashvili | End of M2 |
+| Merge PR 1 into `main` with a merge commit, after the reviews | Shay Hahiashvili | Not set |
+| Open PR 2 | Shay Hahiashvili | Not set |
+| Decide who builds the majority-class and keyword baselines for the Expense Category | The team | Not set |
+| Hold the handoff with Roni: the review of the spec changes, the order of PR 1 and Roni's branch, and the glossary and domain model | Shay Hahiashvili | Not set |
+| Tell Aviel that the verification plan counts 16 Review Reasons and that there are 18 | Shay Hahiashvili | Not set |
+| Update step 3 of the [asynchronous processing ADR](adr/0011-asynchronous-receipt-processing.md), which stores identical images once | Tevel Schlezinger | Not set |
+| Add a sentence to ING-10: every Receipt has its own stored copy of the image | Roni Ostrovsky | Not set |
+| The coordination tasks in the entry of 2026-12-25 stay open | Shay Hahiashvili | See there |
+
 ### 2026-12-25 — M2 start: decisions, predictions and project setup (#17)
 
 | Field | Value |
 | --- | --- |
 | Date | 2026-12-25 |
-| Start | 00:13 |
-| End | (session in progress) |
+| Start and end, first interval | 00:13–03:13 |
+| Start and end, second interval | approximately 08:54–23:59 |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | individual work session with Claude Code |
+
+#### Planned
+
+- Record the M2 decisions of 2026-12-24.
+- Write the gold-label prediction before the run.
+- Start the project setup of [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17).
 
 #### Predictions
 
@@ -655,9 +1851,639 @@ Session export: [feedback fixes](/history/tevel-feedback-F5-fixes.md).
 
 > Prediction for dev_train (500): 450 receipts will pass. I did not split the other 50 between fail and not checkable. For all 600, that makes 540 with the known 90. That is the same pass rate as on dev_validation (90%).
 
+**Observed** (after the run, [gold-dev-2026-12-25](../eval/runs/gold-dev-2026-12-25/run.json), 174a820): 408 of 500 `dev_train` receipts pass, and 498 of all 600. The prediction was 42 receipts too high.
+
+| Receipts | Pass | Fail | Not checkable | Pass rate (95% interval) |
+| --- | ---: | ---: | ---: | --- |
+| `dev_validation` (100) | 90 | 8 | 2 | 90.0% (82.6% to 94.5%) |
+| `dev_train` (500) | 408 | 57 | 35 | 81.6% (78.0% to 84.8%) |
+| All open receipts (600) | 498 | 65 | 37 | 83.0% (79.8% to 85.8%) |
+
+- `dev_validation` gives the M1 result again.
+- The arithmetic rules were refined on `dev_validation`, not on `dev_train`. The two intervals overlap slightly.
+- `dev_train` passes 8.4 percentage points less than `dev_validation`. Of these, 5.0 are receipts that are not checkable (7.0% against 2.0%), and 3.4 are receipts that fail (11.4% against 8.0%).
+- Failures in `dev_train`, by rule: only the Total Rule 30, only the Subtotal Rule 7, only the Line Rule 4, two rules 16. The receipts were not looked at one by one, so the causes are not known.
+- Not checkable in `dev_train`: 17 have no labelled total. In 11 the tax or discount label is not a plain amount, such as `-`, `0)` or `10% 4,818`. In the other 7 the total, the subtotal or a line amount cannot be read as an amount, such as `57,0000` or `---`.
+- The breakdown comes from the saved results and the labels. The rules were applied once.
+- The script was not committed at the time of the run. Its SHA-256 is `19b995c85443aaaa0ed82fb856f3c940ae41607615e97f5e7ae97b7317bf51ca`.
+
+**What I believed that was wrong:**
+
+> I expected the rules to achieve a similar pass rate on dev_train as on dev_validation. I didn’t account enough for the fact that the rules had been refined using dev_validation, so its 90% result was likely an optimistic estimate of how well they would generalize to dev_train.
+
 **Prediction: fractional amounts, for ADR 6** (written before the run, 2026-12-25 01:24, Shay Hahiashvili). The run counts the `dev` receipts (600) whose CORD labels have at least one amount with a meaningful fractional part. Amounts such as `42000.00` are counted separately and are not part of the predicted number.
 
 > My prediction: about 300 of the 600 dev receipts have at least one fractional amount.
+
+**Observed** (after the run, [idr_fraction_check.py](analysis/idr_fraction_check.py), ccdaf15): 5 of 600 receipts have a meaningful fraction (1 in `dev_validation`, 4 in `dev_train`). Another 28 have only zero decimals, such as `42000.00`. No Rule Result changes between 0 and 2 decimal places: of the 5 receipts, 1 passes, 3 fail and 1 is not checkable under both settings, and `dev_validation` gives 90 / 8 / 2 under both.
+
+**What I believed that was wrong:**
+
+> My prediction was influenced by my experience with Israeli receipts, where it is not unusual to encounter amounts with decimal fractions. I assumed this would also be relatively common in Indonesian receipts. The measurement showed that this assumption was wrong: meaningful fractional amounts are much less common in the Indonesian receipts we examined.
+
+**Prediction: Baseline on `dev_validation`** (written before the run, 2026-12-25 08:57, Shay Hahiashvili). One run of the frozen Baseline (c580676, `regex-1`) on the 98 receipts with a labelled total.
+
+> - Correct totals: 49 of 98
+> - Wrong: 24
+> - Not found: 24
+> - Failed: 1
+> - Expected causes of failure:
+>   1. OCR digit confusion, such as 7 being read as 1.
+>   2. Unusual or unsupported total labels and receipt layouts.
+>   3. Multiple amounts or misleading nearby labels.
+> - Time per receipt, 95th percentile: I don't know; I don't have enough evidence to make a prediction.
+> - Reason: The frozen baseline correctly extracted 10 of 20 totals on the held-out development check, so I expect approximately 50% correct on this evaluation, while recognizing that the sample was small.
+
+**Observed** (after the run, [baseline-dev-2026-12-25](../eval/runs/baseline-dev-2026-12-25/run.json), f01e161): 48 of 100 receipts covered (48.0%, 95% interval 38.5% to 57.7%). Total Exact Match, which leaves out the two receipts without a labelled total (`dev_validation/29` and `/49`): 48 of 98 (49.0%, 95% interval 39.3% to 58.7%), with 13 wrong, 37 not found, 0 failed. Without `dev_validation/0`: 48 of 97 (49.5%, 39.7% to 59.3%). Time per receipt: median 0.59 s, 95th percentile 4.15 s. Cost 0.
+
+Causes, counted from the saved outputs without looking at the photos: of the 13 wrong totals, 5 have one misread digit, 4 lost digits, and 4 are unclear. Of the 37 not found, 27 have no total label in the OCR text. In 6 the OCR text has both a label and the right amount, but the rules did not connect them. In 4 it has a label but not the right amount. Correction, after the run of version 2: of these 6, only receipt 41 fails because of the rules alone. In 4 the amount beside the label is damaged and the right one is on another line, and in 1 the matched label is noise.
+
+**What I believed that was wrong:**
+
+> I expected the baseline to produce more incorrect totals and fewer missing totals. The results showed that it is more conservative than I expected: it usually fails to extract a total rather than returning an incorrect one. This suggests that OCR recognition and coverage of receipt layouts are the main limitations.
+
+**Prediction: Baseline version 2 on `dev_validation`** (written before the run, 2026-12-25 15:23, Shay Hahiashvili). One run of `regex-2` on the 98 receipts with a labelled total, compared with the saved run of version 1. This is not an independent evaluation: version 1's 50 failures on these receipts were inspected before version 2 was written.
+
+> - Correct: 50
+> - Wrong: 13
+> - Not found: 35
+> - Failed: 0
+> - Expected to become correct: 2
+> - Expected to stop being correct: 0
+> - p95: I don’t know.
+> - Reason: The new pattern may recover two damaged Total labels, but it cannot fix OCR digit errors or totals missing from the OCR output.
+
+**Added before the run** (2026-12-25 17:55), because the prediction format of the M2 spec (§4.6) also asks for the three most common failures and the cost. The coding agent wrote this part at Shay's request, from the saved results of version 1. Shay's lines above are unchanged.
+
+- The three most common failures, most common first:
+  1. The OCR text has no total label, so the total is not found (27 receipts in version 1). Shay's reason above already names it.
+  2. OCR misreads or loses digits, so the total is wrong (9 receipts in version 1). Shay's reason above already names it.
+  3. The OCR text has a label and the right amount, but the rules do not connect them, so the total is not found (6 receipts in version 1). The agent added this one.
+- Cost per receipt: 0 USD. Tesseract runs on the local computer, and version 1 cost 0.
+- The 95th percentile stays "I don't know", as Shay wrote.
+
+**Observed** (after the run, [baseline-v2-dev-2026-12-25](../eval/runs/baseline-v2-dev-2026-12-25/run.json), d853a0f): 50 of 100 receipts covered (50.0%, 95% interval 40.4% to 59.6%). Total Exact Match: 50 of 98 (51.0%, 41.3% to 60.7%), with 13 wrong, 35 not found and 0 failed. Compared with version 1, 2 receipts became correct (26 and 79) and none stopped being correct. Time per receipt: median 0.59 s, 95th percentile 4.40 s. Cost 0.
+
+- Every number of the prediction was right, and the three failure groups came in the predicted order: 25, 9 and 6 receipts. This proves little: OCR gives the same text each time, and the two receipts were known before the pattern was written.
+- The difference is +2.0 percentage points (paired 95% interval 0.0 to 5.0), and the exact McNemar test gives p = 0.5 ([comparison](../eval/runs/baseline-v1-against-v2-field-f1-dev-2026-12-25.json)). It does not show an improvement on other receipts.
+- The run was made once and not repeated.
+
+**What I believed that was wrong:**
+
+> None of my numbers was wrong. I predicted exactly two more correct totals, because I had already seen the failures of version 1. The third cause, which the agent added, was mostly wrong: in 5 of its 6 receipts the OCR text was damaged or noisy, so the rules alone were not the problem.
+
+**Claude's prediction: field-level F1 of both Baseline versions** (written before the calculation, 2026-12-25, by Claude, the coding agent). This is not Shay's prediction. The calculation uses the saved outputs of both versions on `dev_validation`. Nothing is run again.
+
+- Micro-F1 of version 1: about 9.6% (95% interval about 7.5% to 12%).
+- Micro-F1 of version 2: about 10.0% (95% interval about 8% to 12%).
+- F1 of the total alone: about 60% for version 1 and 62% for version 2.
+- The three most common failures, most common first:
+  1. Labelled values in Fields that the Baseline never reads (841 of 939).
+  2. Totals that were not found (37 in version 1, 35 in version 2).
+  3. Wrong totals (13 in each version).
+- Cost: 0. There is no new latency, because nothing is run again.
+- Reason: the Baseline reads only one of the Fields that CORD labels.
+
+This is close to a calculation by hand, not a real forecast. Claude counted the matches, wrong values and misses in the saved results first, and put them into the F1 formula. If the measured values differ, the counting or the code is the first thing to check. Only the intervals are a guess.
+
+**Prediction: field-level F1 of both Baseline versions** (written before the calculation, 2026-12-25 18:29, Shay Hahiashvili). Shay wrote it after seeing Claude's estimates and the counts behind them.
+
+> My Field F1 prediction, written after reviewing Claude’s supporting counts:
+>
+> - Version 1 Micro-F1: approximately 9.6%.
+> - Version 2 Micro-F1: approximately 10.0%.
+> - 95% confidence intervals: I don’t know.
+> - Most common failures:
+>   1. Labelled values in Fields the Baseline does not extract.
+>   2. Missing totals.
+>   3. Incorrect totals.
+> - Cost: 0.
+> - Reason: The Baseline extracts only the Total Field, while the dataset contains many labelled values across other Fields. Therefore, most false negatives come from Fields the Baseline does not attempt to extract. Version 2 is expected to improve slightly because it correctly finds two additional totals.
+>
+> This prediction was written after reviewing Claude’s supporting counts, so it is not an independent blind prediction.
+
+**Observed** (after the calculation, [result](../eval/runs/baseline-v1-against-v2-field-f1-dev-2026-12-25.json), 09b5530), for both predictions above:
+
+| | Version 1 | Version 2 |
+| --- | --- | --- |
+| Micro-F1 (95% interval) | 9.6% (7.4% to 12.0%) | 10.0% (7.8% to 12.3%) |
+| F1 of the total alone (95% interval) | 60.4% (50.3% to 69.6%) | 62.1% (52.2% to 71.3%) |
+| Matched / extracted / labelled values | 48 / 61 / 939 | 50 / 63 / 939 |
+
+- Both micro-F1 values are as predicted, and the three failure groups came in the predicted order: 841 values in Fields that the Baseline never reads, then 37 and 35 totals not found, then 13 wrong totals in each version. Cost 0.
+- This confirms the counting and the code, not a forecast: the counts were known before the predictions were written.
+- F1 was calculated once for each version. The Baseline was not run again, and the saved run folders are unchanged.
+- Donut's published 84.1% and the reasons for the gap are in the [Baseline README](../eval/baseline/README.md#beside-the-published-numbers).
+
+**What I believed that was wrong:**
+
+> I can't say. I wrote my prediction after seeing Claude's counts, so its match with the result doesn't test what I believed before.
+
+**Prediction: alignment-only PRs in M2** (2026-12-25, Shay Hahiashvili). It will be compared with M1's count at the end of M2, to check Shay's M1 commitment: split the work so that members don't have to rework their parts after each other's changes.
+
+> I predict fewer than in M1 (about 6 of 12), because each member now has specific tasks, so there should not be too much overlap.
+
+The M1 count is judged by PR titles. Left open by Shay: whether "fewer" means the number of PRs or their share of all M2 PRs.
+
+#### Achieved
+
+- [x] Committed the gold-label prediction before the run (ccd6d8c).
+- [x] Recorded the decisions below.
+- [x] Set up the uv workspace with `services/core/` and `services/ai/` (54ab97a). A test fails if `core` imports or depends on an LLM library. pytest and strict pyright pass.
+- [x] Fixed `data/fetch_cord.py` (98b354e). It saved the dataset server's temporary image links, which change on every request, so a pinned `payload_sha256` failed on the next fetch. It now saves the images and records each one's SHA-256. A new test fails on the old script and passes on the new one, and `ci_slice` was pinned and verified against the live server with a temporary manifest.
+- [x] Installed Tesseract 5.4.0.20240606 with `eng` and `ind` from the official installer, on the second try: Windows cancelled the first one at the administrator prompt. Both language files match the official `tessdata_fast` files. A smoke test on one open `dev_validation` receipt with `eng+ind` returned text. The README lists the prerequisite (07cb98e).
+- [x] Fixed a second fault in `data/fetch_cord.py` (e839408): the dataset server refuses every CORD `train` batch on the endpoint the script used, so `dev_train` could not be fetched. The first fix was tested live only on `ci_slice`, which did not show it. All 600 `dev` receipts are now fetched locally, with no checksum pinned yet.
+- [x] Wrote the PR 1 code: the Extractor interface, amount parsing and the arithmetic rules, with tests for VAL-01, VAL-02 and VAL-07 to VAL-13 (0c26f88). It gives the M1 result on `dev_validation`: 90 pass, 8 fail, 2 not checkable.
+- [x] Measured the fractional amounts for ADR 6 (ccdaf15).
+- [x] Implemented the rule decisions below, with their VAL-02, VAL-10 and VAL-11 scenarios: the calculated line amount is rounded, and a subtotal without Line Items is not checkable (4b9514c). VAL-02 and ADR 6 state the digit limit for `1071.000` (ea9a896, d976560).
+- [x] Closed four gaps found in the PR 1 review:
+  - Printed whitespace and line breaks around an amount are accepted, and `¤` is rejected (df563ee).
+  - Output without the sub-item or voided flag is rejected, and an error in our own code is never reported as `schema_invalid` (5b22e39).
+  - All 17 glossary code names used by the core match the code; 4 of them were wrong (3cbe27f).
+- [x] Built version 1 of the Tesseract + regex Baseline (c580676): [extractor, rules, settings and known limits](../eval/baseline/README.md). Shay gave the rules in words, formulated with ChatGPT's help, and the coding agent wrote the patterns and the tests.
+  - Tesseract settings compared on 40 `dev_train` photos: 25 totals correct and 2 wrong with the chosen settings, against 3 correct and 3 wrong with the defaults. The totals were read from the photos by the agent, not from the labels.
+  - One check on 20 other `dev_train` photos after everything was fixed: 10 correct, 5 wrong, 5 not found. Most of the failures are OCR errors. The rules were not changed afterwards.
+- [x] Built the harness for Total Exact Match (c580676), tested only on made-up receipts: [eval/harness.py](../eval/harness.py). It saves every prediction before it opens a label, and it refuses sealed splits.
+- [x] Ran the frozen Baseline once on `dev_validation`, after committing Shay's prediction (f01e161): 48 of 100 receipts covered (48%); Total Exact Match 48 of 98 (49.0%). The run was not repeated.
+- [x] Closed [ADR 6](adr/0006-currency-and-amount-normalisation.md) locally: it is now Accepted, and the ADR index, the README and the verification plan say so. Committed locally (e50daa7), except the verification plan. The committed files are part of PR 2, not PR 1. The verification plan is in neither, because Aviel owns it.
+- [x] Fixed the rounding of negative halves in the Line Rule (VAL-10, details below). Seven regression cases were added first: 4 failed on the old code. After the fix all 128 Core tests pass, and strict pyright reports 0 errors. Committed locally (d762f34).
+- [x] Implemented VAL-03 to VAL-06 in the Core, tests first: [receipt_checks.py](../services/core/src/receiptlens_core/receipt_checks.py). Every value that is not decided is a setting without a default. The currency and date decisions below are included. The test results are below. Committed locally (d762f34).
+- [x] Wrote the matching changes to the OpenSpec change, ADR 4, ADR 6, the README, the glossary and the verification plan. The two rules the group agreed on are recorded as decided. Shay's other rules are marked as not confirmed by the group. The reviews by Tevel, Roni and Aviel are still open. ADR 4, ADR 6 and the README are committed locally (e50daa7), and so is the OpenSpec change (942276e). The glossary is committed locally (c990d21). The verification plan is not part of PR 2, because Aviel owns it.
+- [x] Checked the recognised currency names against the official ISO 4217 list (details below).
+- [x] Added a conservative check for damaged currency names such as `Eurc`, tests first (decision and experiment below). Committed locally (d762f34).
+- [x] Checked whether the receipt date can block Auto-posted, and made the rule explicit in the specifications (findings and decision below). The date parsing did not change.
+- [x] Prepared the Posting Policy without its logic: the types in [posting_policy.py](../services/core/src/receiptlens_core/posting_policy.py), all 17 Review Reasons in the code, and the tests in [test_posting_policy.py](../services/core/tests/test_posting_policy.py). Committed locally (d762f34).
+- [x] Shay wrote `decide_posting`, after a question session with the agent, and corrected it with ChatGPT (details below). Committed unchanged before the agent ran its tests (5262f01). All 93 waiting tests give the right answer.
+- [x] Corrected the file description and restored the lost comments of `posting_policy.py`, without a code change (174a820).
+- [x] Drafted Shay's section of [m2-first-versions.md](m2-first-versions.md). Committed locally (ebe4f26, 2ab5d9f).
+- [x] Updated the glossary entry [Dataset Split](glossary.md#dataset-split) to the group's train/dev decision of 2026-12-24, and marked that part Decided. Which sealed splits the precision gate uses stays open (ADR 7, Aviel). Committed locally (c990d21).
+- [x] Drafted the datasheet, [eval/datasheet.md](../eval/datasheet.md), from the course template. Committed locally with the gold-label script and its run folder (f935fdc).
+- [x] Found one exact duplicate photo among the 600 open receipts, while writing the datasheet: `dev_train/58` and `dev_train/109` have the same bytes but different labels. The item number is a separate field in one and part of the item name in the other. No label was changed. `dev_train/109` is one of the 20 check photos of the Baseline, and `dev_train/58` was not used.
+- [x] Prepared the script for the gold-label run, [gold_label_run.py](analysis/gold_label_run.py). It was tried only on made-up receipts.
+- [x] Made the gold-label run once on the 600 open receipts, after Shay approved it. No model and no sealed data were used. The result is above, and it is recorded in the [domain model §10](domain-model.md#10-evidence-from-cord-v2-dev-labels), the datasheet and the README. The run folder is committed locally (f935fdc).
+- [x] Added the randomised tests of the verification plan (§4.3) for amounts, the arithmetic rules and `decide_posting`: [test_properties.py](../services/core/tests/test_properties.py). They use Python's `random` with fixed seeds instead of Hypothesis, which the plan names, so there is no new dependency. They catch 12 of 12 planted faults. Committed locally (40594d5).
+- [x] Fixed a crash that these tests found: a number with more than 4,300 digits raised an error instead of becoming Unreadable ([improvement log, E5](improvement-log.md)). Committed locally (40594d5).
+- [x] Closed F12 locally: removed the Merchant entity and its ID from the [domain model](domain-model.md#8-deliberately-left-out-of-the-model-m1) and the [glossary](glossary.md#merchant), and added the reason to the scope table of the [proposal](../openspec/changes/receiptlens-core-flow/proposal.md). The proposal is committed locally (942276e). The domain model and the glossary are committed locally (c990d21).
+- [x] Wrote version 2 of the Baseline's label patterns, tests first (authorship and details below). Committed locally (f0c5cba).
+- [x] Checked that the change of the amount parser does not affect version 1: scoring its saved outputs with the old and the new parser gives the same 100 results and the same amounts. The saved files were not changed.
+- [x] Completed the prediction of version 2 with the failure groups and the cost, and committed it before the run (d853a0f).
+- [x] Ran version 2 once on `dev_validation`: 50 of 100 receipts covered (50.0%); Total Exact Match 50 of 98 (51.0%). The run folder is committed locally as it is (ee62de3).
+- [x] Compared the two versions receipt by receipt with a new script, [compare.py](../eval/compare.py), and listed the 48 failures that are left in the [Baseline README](../eval/baseline/README.md#failures-left-in-version-2). Both are committed locally (f78ee28, ebe4f26).
+- [x] Added to the harness, tests first: the headline figure over all receipts, Auto-post Coverage and Precision with their intervals, and the Review Reasons. Auto-post Coverage is calculated only for an extractor that reads no Line Items. For the others it needs the settings, the categorizer and the Repair Loop. Committed locally (f78ee28).
+- [x] Updated the [glossary](glossary.md#reviewer), the [domain model](domain-model.md) and the README for the decisions of ADR 5 that the group approved, and proposed the term [Rejection Reason](glossary.md#rejection-reason). ADR 5 stays Proposed, and REV-06 is not changed. The glossary and the domain model are committed locally (c990d21). On 2026-12-26 the ADR 5 row of the README went back to the committed ADR text, because the new text of ADR 5 is not committed.
+- [x] Added the five breakdowns of POL-09 and [§6.2 of the verification plan](verifiability.md) to the harness, tests first: Auto-post Coverage, Auto-post Precision and Total Exact Match by Tax Treatment, Repair Source, Repair Classification, Review Reason and Expense Category, and the F1 of every Expense Category. The first version had only three of them. Shay asked for all five to be checked, and the last two were added before the commit. Precision now also checks the Expense Category where it is labelled, as the [glossary](glossary.md#auto-post-precision) defines it. The Baseline's saved Auto-post figures stay the same (`ce7bed4`).
+- [x] The harness now also saves the hash of every input image, and what a model was sent, with its sampling parameters. For the second part `Provenance` has a new optional field, `context`. The Baseline sends nothing to a model, so it leaves the field empty. The saved runs are not changed. Committed locally (3861955).
+- [x] Documented the default currency in [ADR 6](adr/0006-currency-and-amount-normalisation.md#default-currency) and its summaries, and proposed the term [Default Currency](glossary.md#default-currency). ADR 6 is committed locally (e50daa7), and so is the glossary term (c990d21).
+- [x] Documented that ambiguous markers have no configured meaning ([ADR 6](adr/0006-currency-and-amount-normalisation.md#meanings-of-ambiguous-markers)), and fixed one case where the code did not follow this, tests first ([improvement log, E8](improvement-log.md)). The fix is committed locally (f17d5bf), and so is the text of ADR 6 (e50daa7).
+- [x] Measured the labelled totals of the 600 open receipts, and documented the Plausible Ranges in [ADR 6](adr/0006-currency-and-amount-normalisation.md#plausible-range-bounds). Committed locally (e50daa7).
+- [x] Documented the day and month order in [ADR 4](adr/0004-missing-or-invalid-dates.md#day-and-month-order). The Core and VAL-06 already work this way, so neither is changed. Committed locally (e50daa7).
+- [x] Compared a maximum receipt age of 364 and 365 days with the date function of the Core, and documented the decision and its limitation in [ADR 4](adr/0004-missing-or-invalid-dates.md#maximum-receipt-age). Committed locally (e50daa7).
+- [x] Implemented the five settings together, tests first, as `INITIAL_SETTINGS` in [receipt_checks.py](../services/core/src/receiptlens_core/receipt_checks.py). The harness now uses them instead of made-up values, and the Baseline's saved Auto-post figures stay the same. Committed locally (6433bc3).
+- [x] Added two entries to the [improvement log](improvement-log.md) (E6 and E7), and a section on who wrote the Baseline's patterns to [m2-first-versions.md](m2-first-versions.md). Committed locally (ebe4f26).
+- [x] Implemented field-level F1 as the verification plan (§6.2) defines it, tests first and on made-up receipts only: [field_f1.py](../eval/field_f1.py). Proposed a [glossary entry](glossary.md#field-level-f1). Aviel's review is open. The code is committed locally (f78ee28). The glossary entry is committed locally (2ab5d9f).
+- [x] Calculated field-level F1 once for both Baseline versions from the saved outputs, after committing Claude's and Shay's predictions (09b5530): 9.6% and 10.0%. It is reported beside Donut's published 84.1% (F8) in the [Baseline README](../eval/baseline/README.md#field-level-f1). Committed locally (ebe4f26).
+- [x] Searched the saved OCR text of both Baseline runs for personal data, before any push. No name, address, email or card number was found. One Merchant's phone number and one voucher number are in the text, and both can be seen in the public CORD photos. Details are in the [datasheet](../eval/datasheet.md#2-composition).
+- [ ] First version of the Baseline regex written by Shay without an agent, as [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17) asks — met only in part. Shay formulated the rules of version 1 with ChatGPT's help, and the coding agent wrote its patterns and tests. Shay later reviewed the failures with the agent and wrote the new label pattern of version 2 ([m2-first-versions.md](m2-first-versions.md)).
+- [x] Corrected the "8 tax-inclusive" claim in the [improvement log](improvement-log.md) (E9, and a note in E1) and in [m1-decisions.md](adr/m1-shared-context.md#evidence-and-its-limits). Tax-inclusive line prices explain 2 receipts, not 8. The numbers come from the saved gold-label run and the labels. The M1 script was not run again, because Shay did not approve that. Committed locally (f935fdc).
+- [x] Corrected the explanation of the two receipts that miss by 1 rupiah in ADR 2, the [domain model](domain-model.md#10-evidence-from-cord-v2-dev-labels) and E9. Only one of them has a tax-inclusive line price. Committed locally (8032a61).
+- [x] Shay found three wrong attributions while reviewing the ADR texts: one in ADR 4, one in ADR 6 and one in the draft of ADR 5. All three were corrected, those in ADR 4 and ADR 6 before their commit ([improvement log, E10](improvement-log.md)).
+- [x] Removed the `policy` marks from the [Posting Policy tests](../services/core/tests/test_posting_policy.py). All 93 marked tests pass as normal tests, and no test case was removed. Committed locally (e740893).
+- [x] Added the missing tests for VAL-10, VAL-11 and VAL-13: a failing line beside an uncheckable one, a receipt that prints a subtotal and no Line Items, and the Tax Treatment that is recorded without a subtotal. The code did not change. Each planted fault is caught (6 of 6). Committed locally (e740893).
+- [x] The harness can build the Decision Records for an extractor that reads Line Items, tests first, when it gets the Expense Category and the repair of every Receipt. Without them it still reports no Auto-post figures. The Baseline's saved figures are the same. Passing real categories and repairs waits for the categorizer and the Repair Loop. Committed locally (7ef1ace).
+- [x] Updated REV-07 for the decisions of ADR 5 that the group approved: these actions are only in the GUI, with an individual user account. Shay owns this change ([#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)). `openspec validate receiptlens-core-flow --strict` passes. Committed locally (942276e).
+- [x] Updated the [README](../README.md) for Milestone 2: the status, ADR 16, the layout, which scripts need the core package, how to run the harness, and the areas of the members. Committed locally (abf2640), without the example command for the harness, because the integration of PR 1 changes it.
+- [x] Implemented Shay's decision on the Total Rule for a receipt that prints neither a subtotal nor Line Items, tests first (decision below; [improvement log, E11](improvement-log.md)). It changes VAL-12, POL-04, ADR 2, `design.md`, `proposal.md`, the glossary and the domain model. There are now 18 Review Reasons. The OpenSpec change (942276e) and the code (dfbac54) are committed locally. So are the glossary and the domain model (c990d21) and E11 (6529c5d). The new text of ADR 2 is not committed.
+- [x] Narrowed the changes in Roni's and Tevel's files to what #17 needs. The proposed exception for a lost date is no longer in ADR 3 and REP-08, and stays only in this entry. The new text of [ADR 5](adr/0005-reviewer-authorization.md) is now in the ADR file, and the separate draft was removed. ADR 5 and ADR 16 stay Proposed. Both owners' reviews are open. The OpenSpec part is committed locally (942276e). The ADR part is not committed: on 2026-12-26 Shay left the changes to ADR 2, ADR 5 and the ADR index out of the commits, for Tevel.
+- [x] Opened [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21) (PR 1) from commit d976560, where it was frozen at first, after Shay approved its description and the review requests to Roni, Tevel and Aviel.
+- [x] Added the shared evaluation harness to PR 1, after Shay approved its scope and the reviewed diff (ee364fd). The commit contains `eval/harness.py`, `eval/test_harness.py`, the guide `eval/README.md`, the glossary entry Held-out Set and the test settings in `pyproject.toml`. An extractor is added as its own module, without a change in `harness.py`. Verified at this commit: 199 tests pass and strict pyright is clean in a fresh clone, and `openspec validate receiptlens-core-flow --strict` passes. PR 1's version of the harness was tested only on made-up receipts. The Baseline runs on real receipts in this entry used the separate version of `eval/harness.py` in PR 2.
+- [x] Pushed PR 1 and updated the title and description of PR #21. The published HEAD is `ee364fd7e98da770a1884c73a7a038980f1180b7`. The PR is open and not merged. No new reviews were requested, and nobody has reviewed it yet. At the end of this session PR 2 was at `dfbac545b520fdcc5bb052676ae7289d8b0cc929`, not pushed.
+- [x] Prepared the questions of the [M2 reflection](reflections/m2-shay.md). Shay writes the answers. Not committed yet.
+- [x] Wrote [ADR 16 (stack)](adr/0016-technology-stack.md) and linked it from the ADR index and the M1 register. It stays Proposed, because the group has not explicitly approved it. The web front end stays open. The ADR is committed locally (abf2640). The two links are not, because they are in Tevel's files.
+- [x] Exported this session to [history/2026-12-25-shay-m2-core-00-index.md](../history/2026-12-25-shay-m2-core-00-index.md) and its three parts. A script generated them from the local session log, because `/export` returned only the end of the session. All messages from Shay and all texts from Claude are there. Two of Shay's messages have one redaction each: the path of a private file in U001 and the name of an unrelated project in U022. The same path is redacted in the 24 tool calls that read the file, and the file's text is omitted from their results. Long tool input and output is shortened. Every redaction and omission is marked, including the others in tool calls. Most of Claude's internal reasoning is missing, because the log does not record it. These files replace an earlier partial export.
+
+#### Blockers / Decisions
+
+**Group decisions of 2026-12-24.** Decisions from 2026-12-24, prepared in an earlier planning session (log not attached) and reviewed here. Shay prepared the work split and the task lists with an agent, and the group agreed to them on 2026-12-24.
+
+| Decision | Choice | Options and reasons |
+| --- | --- | --- |
+| Work split | One GitHub issue per member in the milestone "Milestone 2", each with an "M1 feedback fixes" section and an "M2" section. Shay: deterministic core, Baseline and harness ([#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)). Tevel: AI component and the ADR file split ([#18](https://github.com/tevel-schlez/ReceiptLens/issues/18)). Aviel: evaluation contract, runs and report ([#19](https://github.com/tevel-schlez/ReceiptLens/issues/19)). Roni: specification, glossary and judge ([#20](https://github.com/tevel-schlez/ReceiptLens/issues/20)). | Each member owns whole documents, each with one reviewer, so members do not have to rework their parts after each other's changes. |
+| Build order | Tevel's ADR file split first, then the project setup, the Extractor interface, the deterministic core and the harness, merged in small PRs. | The AI component and the evaluation build on merged code instead of on drafts. |
+| M1 feedback | Every feedback note F1–F15 has an owner. `docs/m2-index.md` gets a table with the fixing commit of each note. | |
+| ADRs | Every pending ADR has an owner, and none stays Proposed at the `m2` tag. Each ends Accepted or Rejected, with *Alternatives considered* and the condition for switching. | This was Tamar's main comment on M1. |
+| Stack (ADR 16) | A uv workspace with `services/core/` (deterministic, no LLM library) and `services/ai/` (DSPy, depends on `core`). | Shay's own decision: the group did not explicitly approve it, and nobody objected. The agent gave options without a recommendation, and Shay chose, because it seemed like the most reasonable option. It separates the AI part from the deterministic part. The second-best option, one project, would win if M3 never needs `core` without the AI code. |
+| Train/dev mapping | Dev is `dev_validation` (100). The optimizer trains on a fixed slice of `dev_train`. The other ~400 stay in reserve, to be added by a recorded amendment if a result is inconclusive. | The agent recommended this option, and the group chose it. The second-best option (dev of about 500) would win if 100 receipts cannot separate the VLM from the Baseline (overlapping confidence intervals). |
+| Scope | F3 and F11, user stories included, are done in M2. The starred items 19–21 of the M2 spec (gating policy and CI, regression set, red-team set) are left for M3, and section 8 of the report says so. | Tamar told the team that some items may be left out, and the team reads the star as optional. See the overrule below. |
+| Rotation | The glossary and domain model move from Shay to Roni after Shay's F12, F13 and Dataset Split fixes. | Both use *Questions for a teammate*, and Roni explains Shay's part back before the handover is complete. |
+| ADR 5 | Moved from Tevel to Shay. | Its main open point is the same question as F13, so one answer closes both and nobody waits for a hand-off. |
+| Datasheet | Moved from Aviel to Shay. | To balance the load. |
+| `test_extended` | Aviel decides which sealed test set the precision gate uses. ADR 7 ends Accepted. | Course approval is not needed: the "if approved" wording was the team's own. |
+| Labellers | Roni and Tevel label at least 100 items, or 10 if the lecturer confirms it in writing (cited in `agreement.md`). | |
+| Provider and API key | Tevel arranges them with the team. | Shay's part needs no model. |
+| M1 correction | Shay corrects the "8 tax-inclusive" claim in the improvement log and the ADR text, after re-running the script. | An error found in our own M1 analysis. |
+| Measuring the M1 commitment | Count the alignment-only PRs in M2 against M1's. | Shay's prediction is above. |
+
+**Overrule (F3 and F11).** The agent proposed moving F3 and the F11 user stories to M3. Shay kept them in M2. His reason:
+
+> I kept F3 and the F11 user stories in M2 because they are important parts that we should finish now. Postponing them could cost us more work in the next milestone. They also define the software itself and how it will work. The user stories can help us work out the different situations in which a user uses our software, and show us whether there are problems with what we decided.
+
+**Decision of 2026-12-25: Baseline scope** (Shay). The agent gave two options without a recommendation: only the total and the receipt date, or also the subtotal, tax and service charge. Shay chose:
+
+> Baseline scope: only the total and the receipt date. My reason: it matches the decisions we already made in M1. If it doesn't work out, we will update the documents accordingly.
+
+This keeps the Declared Fields in the [glossary](glossary.md#baseline) and the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md) as they are. CORD has no date labels, so only the total can be scored on it. Left open by Shay: which result would lead to adding the subtotal, tax and service charge.
+
+**Decisions of 2026-12-25: how the Baseline is built** (Shay).
+
+| Question | Decision |
+| --- | --- |
+| Data for development | "Use dev_train images for developing and tuning the OCR configuration and Regex patterns. Keep dev_validation untouched until the evaluation." The photos used are recorded, and the result is also reported without them. |
+| Which total label counts | Specific labels such as `GRAND TOTAL` are stronger than a plain `TOTAL`. The rule must not "simply select the first or largest number". |
+| Amount not on the label's line | Only the line immediately below is tried. |
+| Unclear day/month order | "Do not silently guess the day/month order. Preserve the raw value and make the ambiguity clear." |
+| Core amount parser | Used only in the scoring layer. The Baseline calls no Core Rule. |
+| Tesseract settings | Chosen from evidence on real receipt photos, with no new dependency unless it is necessary. None was needed. |
+
+The agent added three weak labels that are not in Shay's list, `TL`, `DUE` and `JML RUPIAH`, because they are printed on the development photos. They count only when no other label has an amount. Shay approved committing this version and froze it: no further change based on the 20-photo check. `dev_validation/0` was opened earlier for the Tesseract smoke test, so it is not untouched, and the harness also reports the result without it.
+
+**The Baseline run did not have to wait for the `m2-contract` tag.** The M2 spec asks for the tag before the first full `dev` run of the program we will submit, which is the VLM program, and it names the baseline as one source for the thresholds. Issue [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17) asks only for a prediction before the Baseline run.
+
+**Decision of 2026-12-25: how the Baseline result is presented** (Shay). The primary figure is overall coverage, 48 of 100, so that it has the same format as M1's 90 of 100. The two receipts without a labelled total count as not covered. Total Exact Match, 48 of 98, stays as a separate secondary metric with its definition unchanged.
+
+**Decision of 2026-12-25: setup and data fetch** (Shay). Shay approved the uv workspace setup and the `data/fetch_cord.py` fix on this branch:
+
+> This is our part of the project, so we will handle and review these changes ourselves. We will update the others on the progress at our next meeting.
+
+**Decision of 2026-12-25: four PRs** (Shay). The working branch for all of Shay's M2 work is `17-m2-build-the-deterministic-core-baseline-and-harness`. Shay first asked for one PR if possible. The agent pointed out that Tevel, Aviel and Roni would then wait for parts of it, and Shay chose a middle way: a small PR for each part that unblocks someone, and one closing PR for the rest. The agent proposed the four PRs, and Shay approved them:
+
+1. Foundation: workspace, data fetch, Extractor interface, amount parsing and arithmetic rules (unblocks Tevel, and Roni's categorizer).
+2. Decisions and glossary: ADRs 5, 6 and 16 and the M1 fixes (unblocks Roni, and Tevel's agent tools). It waits for Tevel's ADR file split.
+3. Measurement: Posting Policy, harness, Baseline and the runs (unblocks Aviel).
+4. Closing: everything else.
+
+**Decision of 2026-12-25: exactly two PRs, final** (Shay). It replaces the four PRs above. "Exactly two PRs for my M2 work, unlike the previous milestone, which was split across more PRs." There is no third PR for small fixes or documentation. The teammates' own work stays in their own PRs.
+
+1. PR 1, Foundation and Core: the workspace, the data fetch, the Extractor interface, amount parsing, the arithmetic rules and the shared evaluation harness. It is [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21), published at ee364fd. It was first frozen at d976560, without the harness.
+2. PR 2: all remaining M2 work that Shay owns. It is not pushed or opened yet.
+
+**Decision of 2026-12-25: rounding, temporary** (Shay). IDR has 0 decimal places, and a fractional amount is rounded to the nearest whole rupiah, half up: `Rp 5272.73` becomes 5273. The rounding rule is a temporary working default, and ADR 6 remains open until Shay reviews the measurement results and makes the final decision.
+
+**Decision of 2026-12-25: 0 decimal places for IDR, final** (Shay, after the measurement). It replaces the temporary rule above; the rounding stays the same. Reason: only 5 of 600 receipts contained meaningful fractional amounts, and 2 decimal places produced no improvement in the validation results. The number of decimal places stays a per-currency setting (VAL-02). The agent gave both options without a recommendation. Recorded in [ADR 6](adr/0006-currency-and-amount-normalisation.md), whose other open points (default currency, symbol meanings, Plausible Range) remain.
+
+**Decisions of 2026-12-25: arithmetic rules and amounts** (Shay).
+
+| Question | Decision | Reason and effect |
+| --- | --- | --- |
+| A receipt prints a subtotal but no Line Items | The Subtotal Rule gives `uncheckable`, so the Receipt Needs Review with `arithmetic_uncheckable` (VAL-11). | It should not be eligible for Auto-posted based only on a matching subtotal and total. All 600 `dev` receipts have Line Items. |
+| `1071.000`: more than three digits before a single thousands separator | It stays Unreadable, and the Receipt Needs Review instead of failing. ADR 6 and VAL-02 now say so. | It affects only one of the 600 `dev` receipts (`dev_train/558`), so Shay prefers not to broaden the parsing rule for now. |
+| Weighed items, such as 0,335 x 10.050 = 3366.75 | Quantity x unit price - line discount is rounded half up to the decimal places of the currency, then compared exactly, with no added Tolerance (VAL-10). | It uses the 0 decimal places already decided for IDR. In `dev` it changes one Line Rule result (`dev_train/670`) and makes no further receipt pass. |
+| Cancelled lines | No change: the Line Rule still checks a Voided Line Item. | This follows VAL-10, and there is currently no labelled evidence to justify an exception. |
+
+The randomised tests of the verification plan and the later changes of ADR 6 are in PR 2. The rounding and the result for a subtotal without Line Items change rules of ADR 2, which the group adopted on 2026-12-05. The ADR 2 text was first left unchanged, because Tevel splits that file. A new text is prepared in `m1-decisions.md`: both points, and Shay's later decision on the Total Rule, are under "Additions of 2026-12-25", marked as Shay's individual decisions. It is not committed, and Tevel has not reviewed it.
+
+**Group agreement of 2026-12-25: ADR 6 is Accepted.** The group agreed on the ADR 6 decisions in the group chat on this date. This replaces the earlier statements in this entry that ADR 6 stays open.
+
+| Topic | Decision |
+| --- | --- |
+| IDR precision | 0 decimal places, as decided above. |
+| Rounding | A fractional amount is rounded half up to the nearest whole rupiah, with integer arithmetic. Half up applies to the size of the amount: `-5272.50` becomes -5273. |
+| Validation | The zero-Tolerance policy of M1 is unchanged. Moving to 2 decimal places would keep validation exact. It would not introduce a Tolerance. |
+| Condition for reconsidering IDR precision | Reconsider 2 decimal places if at least 25% of correctly read IDR Receipts fail validation solely because meaningful fractional amounts were rounded to whole rupiah. The share must come from measured evidence. OCR and extraction errors do not count as precision failures. |
+| Deferred configuration values | The default currency, the meanings of ambiguous currency symbols and the Plausible Range bounds. No values and no deadlines are set. |
+
+**Separate VAL-10 issue: negative halves in the Line Rule.** Found while closing ADR 6, and not part of it. A printed `-2512.50` became -2513, but the Line Rule rounded a calculated -2512.5 to -2512. Shay's requirement is that calculated line amounts and printed amounts use the same half-up rounding, including negative values. The Line Rule now does this. It is a fix that follows the existing rounding policy, not a new decision. In a scan of the `dev` labels, no line has a negative calculated amount, so no `dev` receipt is affected. The fix is in PR 2 (d762f34). PR 1 intentionally stays the shared foundation without this change, so it still has the old rounding. The VAL-10 specification is not changed: Roni owns it.
+
+**Decisions of 2026-12-25: currency markers and two-digit years** (Shay). Shay asked the group about the first and the last row below, and the group agreed later the same day (see the group agreement below). The group has not confirmed the two rows between them.
+
+| Question | Shay's decision | Review or approval still needed |
+| --- | --- | --- |
+| A recognised marker of a currency that is not supported, such as `€` | Needs Review with a new reason, `unsupported_currency`. "Use an explicit, extensible list of recognized currency markers to distinguish real unsupported currencies from OCR noise." No currency becomes supported, and no decimal places change. | Tevel (ADR 6), Roni (VAL-03, POL-05), Aviel (verification plan). |
+| A marker that cannot be read, or text that is not a recognised marker, such as `xyz` | It is Unreadable, and the Receipt Needs Review. "Never fall back to the configured default in this case." No new Review Reason. | Group, Tevel (ADR 6), Roni (VAL-03), Aviel. |
+| The currency marker is Not Extracted, as with the Baseline | "Not Extracted must not automatically be treated as proof that no currency marker was printed, and must not silently trigger the configured default." The Baseline is unchanged. | Group, Tevel (ADR 6), Roni (VAL-03), Aviel. |
+| A two-digit year, such as `25/04/27` | The century is not inferred. The date is Unreadable and gives `missing_date`. | Tevel (ADR 4), Roni (VAL-06), Aviel. |
+
+The existing rules can represent an Unreadable marker. Without a currency no amount can be normalised, so the Total Rule is `uncheckable` and the Receipt Needs Review with `arithmetic_uncheckable`. The gap is that no reason names the currency as the cause. The Reviewer sees it only in the currency marker Field. A missing or Unreadable total is still reported separately.
+
+The first local version of this check gave the default currency to a receipt that prints `€` only beside an amount. This was found before any commit and is fixed.
+
+**Follow-up decisions of 2026-12-25: recognised currencies, text beside amounts and `missing_total`** (Shay). The group has not confirmed them.
+
+| Question | Shay's decision | Approval needed |
+| --- | --- | --- |
+| Which currencies are recognised | "Recognize standard currency codes and symbols, including EUR (€), GBP (£) and USD (USD)." Only IDR and ILS stay supported, with their precision unchanged. A recognised currency that is not supported gives `unsupported_currency`. Symbols such as `$` keep their configured meaning: "Do not guess their currency." | Group, Tevel (ADR 6), Roni (VAL-03), Aviel. |
+| Unknown letters beside an amount | "Do not treat every unknown word or letter sequence beside an amount as a currency marker." Labels and tax codes do not block the currency. Text in the currency-marker position that cannot be recognised does: the default is not used and the Receipt Needs Review. | The same. |
+| A clear total whose currency is unknown | It does not get `missing_total`. "Reserve missing_total for a Total that is actually missing or unreadable." | Group (glossary: `missing_total` and Unreadable), Roni (VAL-03), Aviel. |
+
+The coding agent wrote the exact rule for the marker position, and Shay approved it with the extension below: a word of two or three letters directly beside the number, except a short list of labels, tax codes and units. It was checked against the printed amounts in the `dev_train` labels, without running any rule: 53 of 2,999 have letters or symbols, 50 of them `Rp`, 2 `x` and 1 the tax label `Pb1`.
+
+**Last two currency decisions of 2026-12-25** (Shay). The group has not confirmed them, and they need the same reviews.
+
+| Question | Shay's decision |
+| --- | --- |
+| A currency name beside an amount, such as `Euro 5.000`, was read as ordinary text, so the default was used | "Extend recognition to include known currency names, such as Euro, in addition to ISO codes and symbols." Ambiguous markers keep their configured meaning. "Do not silently use the default currency when a currency marker is present but cannot be recognized." |
+| Does an Unreadable marker need its own Review Reason? | No. "Reuse the existing arithmetic_uncheckable reason when the currency cannot be read or normalized." `unsupported_currency` stays only for a currency that is recognised but not supported. |
+
+To follow the same decision, the coding agent also made one letter directly before a number, such as `R 5.000`, count as a marker. A letter after the number is still a tax code.
+
+**Group agreement of 2026-12-25: unsupported currencies and two-digit years.** The group agreed to both decisions in the group chat on this date:
+
+> If a receipt contains a clearly recognized currency marker or currency name that the system does not support, the receipt must go to Needs Review. Do not fall back to the configured default currency.
+
+> A date containing a two-digit year (for example, 25/5/23) is considered unreadable. Do not infer the century; return missing_date.
+
+They are recorded in [ADR 6](adr/0006-currency-and-amount-normalisation.md) and [ADR 4](adr/0004-missing-or-invalid-dates.md). ADR 4 stays Proposed, because its rule for Undated postings is not decided. The reason name `unsupported_currency` is Shay's. It is the 17th Review Reason.
+
+**Check of the recognised currency names** (coding agent, asked for by Shay). The names were compared with the official ISO 4217 list of 2026-09-17: 155 currencies, without funds, metals and test codes.
+
+- Before the check, many official names were not recognised. `Swiss Franc` was Unreadable, not unsupported. Beside a unit price the default was still used for the names of 9 currencies printed before the number, such as `Pa'anga 5.000`, and of 28 printed after it. Now the code reads the names from the official list.
+- 151 of the 155 give `unsupported_currency`, and IDR and ILS are supported. The other two, VED and VES, share the name `Bolívar Soberano`, so that name is Unreadable without a configured meaning.
+- `Gold`, `Mark` and `Sum` alone are ordinary words. Only `Zimbabwe Gold`, `Convertible Mark` and `Uzbekistan Sum` are official names.
+- Two names in a row, such as `Euro Rupiah`, are two markers and give a `currency_conflict`.
+- Open after this check: a misread name of four letters or more, such as `Eurc 5.000`. Beside a unit price or a line discount it was ordinary text, so the default was used and the Receipt could be Auto-posted. The next decision answers this.
+
+**Decision of 2026-12-25: damaged currency names** (Shay). This is Shay's decision, not a group decision.
+
+> When text in a currency-marker position appears to be an unreadable or OCR-corrupted currency name (for example, Eurc instead of Euro), the receipt must go to Needs Review.
+
+The system must not guess or correct the currency, and must not use the default. The default is only for a marker that is really Not Printed. Ordinary words, item descriptions and tax labels must not count as currency markers.
+
+**Experiment behind the check** (coding agent). No labelled receipt shows a damaged currency name, so the test text is synthetic: every currency name was drawn beside a price, blurred, and read with Tesseract. Only lines with a correctly read price count.
+
+| Rule | Default still used (225 damaged names) | Distinct `dev_train` words it would stop (of 1,059) |
+| --- | --- | --- |
+| Before | 56% | 0 |
+| One letter off, all names of 4 letters or more | 11% | 19, such as `ROTI` and `KING` |
+| One letter off, names of 5 letters or more and `Euro` | 20% | 4 |
+| One letter off, names of 6 letters or more | 31% | 0, but it misses `Eurc` |
+
+- The agent chose the third rule and made it narrower: the word must stand where a currency name stands. Two words are exceptions, `ROUND` and `ROYAL`, because `dev_train` receipts print them.
+- On 289 new damaged names, drawn afterwards in other fonts, the default was used for 57 (20%) instead of 156 (54%). The default was used for none of the 10,368 names that were read correctly.
+- False positives: none in 1,196 `dev_train` item names and 112 common labels, each placed before and after a price, and none in the 2,999 printed amounts. The labels were chosen by the agent. In Tesseract's English and Indonesian word lists, 170 of about 101,500 words (0.17%) are close enough, such as `diner` (Dinar).
+- False negatives: short names (`Bamt`), two wrong letters, damaged Hebrew names, and a damaged name that became `ROUND` or `ROYAL`.
+- Limits: synthetic text read by Tesseract. In the product a VLM reads the unit price, and its mistakes can be different.
+
+**Decision of 2026-12-25: the user is told about an unsupported currency** (Shay). This is Shay's decision, not a group decision. The group agreed only that the Receipt goes to Needs Review and never gets the default currency. `unsupported_currency` is a Review Reason that the user sees, and the user is told explicitly that the printed currency is not supported. Written into REV-02, POL-05, ADR 6 and the glossary. The verification plan is not part of PR 2 (see *Still open* below). No screen or API exists yet, so nothing shows it today.
+
+**Check: can the date block Auto-posted?** Asked for by Shay.
+
+- The rule is clear: the date never affects eligibility (POL-03), and `missing_date` is only added to a Receipt that Needs Review for another reason (POL-07). A Receipt without a valid date is Auto-posted as Undated and never enters the Review Queue.
+- No Posting Policy code exists yet, so nothing blocks it today. With 10 kinds of dates, every other check of the Core gave the same result.
+- One conflict in the specifications: REP-08 classifies a repair that changes any Field to Not Printed as `risky`. If a repair call loses the date, the Receipt gets `risky_repair` and Needs Review because of the date.
+- One risk for the implementation: `missing_date` is in the same list of reasons in the code. A policy that sends every Receipt with a reason to Needs Review would break POL-03. No specification or document has such a rule: POL-02 lists only the conditions of POL-04 to POL-06.
+
+**Decision of 2026-12-25: receipt dates** (given by Shay).
+
+> Our decision is to keep the current date-format behavior. Do not add new accepted formats or change the existing parsing rules.
+
+> A missing or unreadable date must NOT independently block Auto-post. If no other blocking issue exists, the receipt remains eligible for Auto-post as Undated. If another blocking issue sends it to Needs Review, missing_date can be included as an additional reason.
+
+The second part follows the list of conditions that the group adopted on 2026-12-05. POL-07 now says it explicitly, with a scenario. POL-03, ADR 4 and `design.md` said that `missing_date` is stored in every decision record. They now say that the record states whether a valid date was found, so that nobody reads it as a Review Reason of an eligible Receipt.
+
+**Proposal, not approved: a date that a repair loses.** Shay proposes that a receipt date that becomes Not Printed during a repair does not make the repair `risky` by itself. The other changes of the repair would decide its classification. Proposed scenario for REP-08: WHEN a repair changes only the subtotal, the Subtotal Rule and the Total Rule then give `pass`, and the receipt date becomes Not Printed, THEN the repair is classified `two_rules`. A changed total, a removed line, or any other Field that becomes Not Printed would still be `risky`. The proposal is for Roni and Tevel to review, and it is not part of PR 2. The rule in REP-08 is unchanged.
+
+**Preparation of the Posting Policy** (coding agent, asked for by Shay). Shay writes the first version of the decision logic. The agent wrote only the types, the inputs from the existing checks, the Decision Record and the tests. `decide_posting` was still empty at this point.
+
+- Test results: 292 tests of the currency, separator, total and date checks pass. All Core tests: 508 pass and 93 wait for `decide_posting` (`xfailed`). All tests: 632 pass and 93 wait. Strict pyright reports 0 errors, and the OpenSpec change is valid.
+- Planted faults: 71 of 71 in the currency, separator, total and date checks, and 18 of 18 in the new input and record code, were caught.
+- The 93 waiting tests were checked without writing a policy: the expected answers were looked up in the tests' own tables. All 93 then pass, and each of 35 planted wrong answers makes at least one fail. One of them is a missing date that blocks.
+- The expected reasons follow POL-07 literally: every reason that applies. For example, a missing total gives `missing_total` and also `arithmetic_uncheckable`, because the Total Rule is then `uncheckable`.
+
+Questions about the policy that were open after the preparation. The next decisions answer them:
+
+1. After a failed Extraction, does the Receipt also carry `missing_total`, `no_category` and `missing_date`, or only `extraction_failed` or `schema_invalid`?
+2. When the Line Items as a whole are Not Extracted or Unreadable, does the Receipt also carry `unreadable_line_amount`? The Shared Extractor Interface ADR names only `arithmetic_uncheckable` for the Baseline.
+3. Does an Unreadable line amount on a Voided Line Item count? The Subtotal Rule leaves that line out, but POL-04 names no exception.
+4. What is recorded when a repair was tried and the rules still do not pass? REP-08 classifies only repairs that make them pass.
+
+**Decisions of 2026-12-25: the open Posting Policy questions** (Shay).
+
+| # | Shay's decision | Confirmed by the group? |
+| --- | --- | --- |
+| 1 | "If Extraction fails, include only extraction_failed or schema_invalid. Do not add missing_total, no_category, or missing_date." | No, Shay's decision only |
+| 2 | "If all line items are Not Extracted or Unreadable, include unreadable_line_amount as well. If arithmetic checks themselves cannot be performed, also include arithmetic_uncheckable." | No, Shay's decision only |
+| 2, Baseline | "The Baseline case uses only arithmetic_uncheckable, not unreadable_line_amount." | No, Shay's decision only |
+| 3 | "An unreadable amount on a Voided line item is ignored." | No, Shay's decision only |
+| 4 | "If a repair does not solve the problem, include only the review reasons that remain in the final result. Do not add a special reason for the unsuccessful repair." | No, Shay's decision only |
+| 5 | "missing_date alone does not block Auto-post." | Yes: "This was my decision and was also approved in the group discussion." |
+| 6 | "The policy version remains v1." | No, Shay's decision only |
+| 7 | "An unreadable amount on a single line does not automatically mean arithmetic_uncheckable. Add that reason only when the Subtotal or Total check itself is uncheckable. If those checks pass, keep only unreadable_line_amount for that issue." | No, Shay's decision only |
+
+They are written into POL-04, POL-07, the glossary and the tests, and marked there as not confirmed by the group, except number 5. The group's approval covers `missing_date`. Whether it also covers keeping the date formats is not recorded.
+
+What the check of these decisions showed (coding agent):
+
+- **Number 7 has no effect with today's rules.** An Unreadable amount on a normal Line Item made the Subtotal or the Total Rule `uncheckable` in all 180 combinations tried, because VAL-11 and VAL-12 need the sum of the lines. Such a Receipt therefore carries both reasons. The test for the other case uses Rule Results put in by hand.
+- **Number 3 fits the rules.** An Unreadable amount on a Voided Line Item changed neither rule in the same combinations. The Line Rule still checks a Voided Line Item, as decided before.
+- **Number 2 and the Baseline.** For the Baseline the Line Items have the state Not Extracted, with no items. That is not an empty list and not a list of Unreadable lines, and the policy receives it as that state. In a list, a single line amount cannot be Not Extracted, because only `complete()` sets that state, for a whole Field. So for Not Extracted, number 2 can only apply to an extractor that does not declare Line Items, such as the Baseline. There it would have added `unreadable_line_amount` to every Receipt. The Shared Extractor Interface ADR names only `arithmetic_uncheckable` for this case, and it and `design.md` rejected another option because it would "inflate `unreadable_line_amount`". After seeing this, Shay decided that the Baseline case gives only `arithmetic_uncheckable`. The outcome is Needs Review either way, and the Baseline run is not affected, because the harness did not use the Posting Policy at that time.
+
+**Decisions of 2026-12-25: Reviewer actions only in the GUI** (Shay, for ADR 5 and F13; not confirmed by the group).
+
+Confirming a Receipt:
+
+> I choose C because confirmation only comes  through the GUI. The main reason is that an Agent must never be able to confirm a Receipt. Allowing confirmation through the CLI with a typed secret still creates a risk that an Agent could obtain that secret. The GUI should require an authenticated Reviewer, while CLI and MCP should not have a confirmation path.
+
+- The agent gave three options without a recommendation: a secret typed at each confirmation (the current text of ADR 5), a saved Reviewer token, and confirmation only in the GUI (C).
+- The course brief fits this choice. It gives the CLI `ingest`, `review list` and `ledger export`, and names review and correction as the centre of the GUI.
+- Not removed: an Agent that learns a Reviewer's login could still use the GUI or the API behind it. The application layer must therefore still check the Reviewer on every request (REV-07).
+
+Rejecting a Receipt and applying a Correction:
+
+> I choose option 1. Confirming, rejecting and applying corrections should all be available only through the GUI. The reason is consistency and security: all actions that require Reviewer authority should go through the authenticated GUI. Agents can still propose corrections, but only a Reviewer can apply them.
+
+- The agent gave two options without a recommendation: all three actions only in the GUI (option 1), or only confirming.
+
+**ADR 5 waits for the group** (Shay, 2026-12-25). Shay asked to check first whether the requirements assume one Reviewer or several. The course brief and the M2 spec do not say. The domain model (§8) has one role and no accounts. LED-16 and the Ledger ADR describe two Reviewers who correct the same Receipt. The group has not decided this before. ADR 5, REV-07, the glossary and the domain model stay unchanged until the group agrees on three points:
+
+1. Whether one person or several people can act as Reviewer.
+2. If several, whether the history must show which person acted: separate logins or a shared one.
+3. Shay's two decisions above.
+
+**ADR 5: who decided what** (reported by Shay, 2026-12-25). Points 1 and 2 above are answered. Point 3 has no group decision. ADR 5 stays Proposed.
+
+| Decision | Whose decision |
+| --- | --- |
+| Several Reviewers are supported, each with an individual user account and Reviewer permission. There is no shared account. | **Group decision.** Shay proposed it, and the group agreed. The date and who took part are not recorded yet. |
+| A Reviewer can apply their own Corrections through the GUI. | **Shay's decision.** Tevel and Roni explicitly agreed. |
+| An Agent can only propose Corrections. It cannot apply or approve them. | **Shay's decision.** Tevel and Roni explicitly agreed. |
+| Authorization is checked in the application layer, not only by the GUI. | **Shay's decision.** Tevel and Roni explicitly agreed. |
+| Confirming, rejecting and applying Corrections are possible only in the GUI, and need Reviewer permission. | **Shay's decision.** |
+| A Receipt that needs human review has the status `needs_review`. After a confirmation it is recorded as the existing requirements say (REV-05, LED-03). | **Shay's decision.** It keeps what the requirements already say. |
+| A rejected Receipt has the status `rejected`, and the reason for the rejection is kept in its history. | **Shay's decision.** The status is already in REV-06. Keeping the reason is new. |
+
+- Shay on the decisions that are not the group's: "The other decisions are my decisions based on our discussion."
+- The agreement of Tevel and Roni is not a formal group decision. Aviel's position is not recorded.
+- The agent compared the decisions with ADR 5, the requirements and the code. The code has no conflict, because no review action, account or interface exists yet. ADR 5 conflicts: it allows confirming from the CLI with a typed secret, and it lists "Confirm only in the GUI" as an alternative that is not preferred. The domain model has no accounts, and no requirement keeps the reason for a rejection.
+- ADR 5, the requirements, the verification plan, the glossary and the domain model were not changed. The agent proposed the updates to Shay. The new text of ADR 5 was first a separate draft, because the ADR folder belongs to Tevel. It is now in the local copy of `m1-decisions.md`, which is not committed.
+- This table shows the state before the group approval of the same day. What still blocks ADR 5 is listed with that approval, below.
+
+**Switching condition for ADR 5** (Shay, 2026-12-25). Shay asked the agent to suggest a condition and accepted it as written. The decision is Shay's and is not confirmed by the group.
+
+> **Condition for switching:** allow Reviewer actions in the CLI as well only when both are true:
+>
+> 1. **Need:** Reviewers have to work somewhere the GUI can't be used, such as a server without browser access, and Receipts stay in the Review Queue because of it.
+> 2. **Safety:** each action needs an approval that an Agent on the same machine can't give or read, such as a hardware key or an approval on another device. A typed password is not enough. The REV-07 tests must show that an Agent is refused even when it has the Reviewer's password.
+
+**Further decisions for ADR 5** (Shay, 2026-12-25, not confirmed by the group): a rejection reason is required; all human users currently have Reviewer permission; an authenticated Reviewer session is sufficient, without entering the password again for each action; an Agent resolves a mismatch by proposing a Correction, and only a Reviewer can apply it.
+
+**Group approval of 2026-12-25: the decisions of ADR 5** (reported by Shay). The group approved all six decisions that Shay had asked it about. This replaces the statements above in this entry that these decisions are not confirmed by the group.
+
+| # | Decision the group approved | Before the approval |
+| --- | --- | --- |
+| 1 | Confirming, rejecting and applying a Correction are possible only in the GUI. The CLI and MCP do not offer them. | Shay's decision |
+| 2 | An authenticated Reviewer session is sufficient, without entering the password again for each action. All human users currently have Reviewer permission. | Shay's decision |
+| 3 | The application layer checks authorization on every request. | Shay's decision, with the explicit agreement of Tevel and Roni |
+| 4 | A Reviewer can apply their own Corrections. An Agent can only propose them, and this is how it resolves a mismatch. | Shay's decision, with the explicit agreement of Tevel and Roni on who applies and who only proposes |
+| 5 | Rejecting a Receipt requires a reason, which is kept in its history. | Shay's decision |
+| 6 | The condition for switching to Reviewer actions in the CLI as well. | Suggested by the agent at Shay's request, and accepted by Shay |
+
+- **Separate, earlier group decision:** several Reviewers, each with an individual user account. Shay proposed it, and the group agreed. Its date is not recorded.
+- **Not new decisions:** the statuses `needs_review` and `rejected`, and how a confirmed Receipt is recorded, were already in the requirements (REV-05, REV-06, LED-03).
+- The group approved the decisions, not the wording of the draft. Who took part is not recorded.
+
+**ADR 5 stays Proposed.** Before it can be marked Accepted:
+
+1. Tevel reviews the new text of [ADR 5](adr/0005-reviewer-authorization.md). It is prepared in `m1-decisions.md` but not committed. How it reaches Tevel is still open.
+2. After the review, its status is changed in `m1-decisions.md` and in the ADR index.
+
+The updates of the requirements, the verification plan, the Event-Sourced Ledger ADR, the glossary, the domain model and the README follow from ADR 5. They do not block its status.
+
+**Decision of 2026-12-25: Merchant matching is out of scope** (Shay, for F12; not confirmed by the group).
+
+> It's out of scope.
+>
+> Merchant matching and grouping expenses by shop are not part of our project requirements. We are not evaluating or handling shops as a separate concept, and CORD does not provide merchant labels either.
+>
+> Keep the extracted Merchant name as a regular receipt field for extraction and CSV export, but remove the Merchant ID concept from the domain model and glossary.
+
+- The agent gave three options without a recommendation: out of scope, an exact match of names, and an approximate match or merging by the Reviewer.
+- The domain model had a Merchant entity with an ID, to group expenses by shop, but no requirement created, matched or reported Merchants.
+- The course brief lists Merchant among the concepts of the M1 domain model. It does not ask for matching or grouping, and it calls its project descriptions a starting suggestion. Merchant stays a glossary term, for the name on the Receipt.
+- The code did not change: it never had a Merchant ID.
+
+**Decision of 2026-12-25: Shay writes the regex patterns of Baseline version 2** (Shay). The agent gave two options without a recommendation: Shay writes the patterns, or Shay gives the rules and the agent writes the patterns, as in version 1. Shay chose to write them.
+
+- The agent showed Shay the 50 failures of version 1 from the saved run, grouped by cause. Nothing was run again, and version 1 stays frozen.
+- These are failures on `dev_validation`. Shay had decided to keep it untouched until the evaluation, and version 1 followed that. Version 2 will be written after seeing them, so its result on `dev_validation` will be optimistic. The next decision says how the two versions are compared.
+- **What Shay wrote:** the label pattern `T?[O0]TA(?![A-Z])`, for labels that lost their final `L`, such as `Tota` and `OTA`. Shay placed it after all other labels and left the main pattern unchanged: "Don’t broaden the middle letters to match Tama or Tome, because that could accidentally match product names."
+- **What the agent suggested and Shay approved:** `\b` in front of the pattern, because it also matched the end of words such as `Nota`, and a wider exclusion, so that `Tota Item: 600` does not give a total. The agent had explained before which part of the version 1 pattern refused each damaged label.
+- **Tests first:** 9 tests failed on version 1. After the label pattern, the item-count tests still failed, and after the exclusion they passed. The tests catch 7 of 7 planted faults.
+- Details and known limits: [Baseline README](../eval/baseline/README.md#version-2-labels-that-lost-their-last-letter). Version 1 stays in Git (c580676), and its saved results are unchanged. When this was decided, version 2 had not been run on receipts.
+
+**Decision of 2026-12-25: how Baseline version 2 is compared with version 1** (Shay). The agent gave three options without a recommendation: only `dev_validation`, only unseen `dev_train` photos, or both. Shay chose both, in this order:
+
+1. **`dev_validation` first:** one run of version 2, compared with the saved result of version 1. Shay writes a prediction and approves the run before it starts. **This is not an independent evaluation**, because version 1's 50 failures on these receipts were inspected before version 2 was written.
+2. **`dev_train` only if the group approves:** both versions on the same unseen photos. Most of `dev_train` is in reserve by the group's decision of 2026-12-24. Nothing was run. Shay later decided not to run the Baseline on `dev_train` (*closing the Baseline work* below), so the group is not asked.
+
+Found while preparing this:
+
+- **438 unseen `dev_train` photos, not 439.** `dev_train/58` is the same photo as `dev_train/109`, which was in the check of 20. Of the 438, 421 have a labelled total.
+- **All 100 `dev_validation` receipts are now listed as seen, not only the 50 failures** (the agent's choice). With only the 50 listed, the harness would report a second result on just the receipts that version 1 already read correctly, which would be misleading.
+
+**Decision of 2026-12-25: closing the Baseline work** (Shay). Shay asked the agent to complete the prediction of version 2, run it once on `dev_validation` and finish the metrics and documents that do not depend on others. The limits Shay set:
+
+- Field F1: Shay first said that it was Aviel's responsibility, and corrected this the same day. It is Shay's ([#17](https://github.com/tevel-schlez/ReceiptLens/issues/17)). It follows the verification plan (§6.2), uses only the saved outputs of both versions, and is calculated after a prediction. Aviel reviews the implementation.
+- The headline result uses all 100 receipts, with its interval. The two receipts without a labelled total stay in the denominator and do not count as correct. Total Exact Match (48 and 50 of 98) is supplementary, and its definition is unchanged.
+- "Do not run the Baseline on dev_train." The comparison on unseen photos (step 2 above) was therefore not made.
+- `test` stays sealed, and the prediction and the saved run of version 1 are not changed.
+- All reviews by teammates come at the end, after the work that Shay can do alone. Open reviews do not block implementation, documentation or tests. They stay in the Next table.
+
+**Decision of 2026-12-25: the default currency** (Shay). This is Shay's decision, not a group decision. It replaces "no values are set" in the table on ADR 6 above, for this value only.
+
+- Shay chose IDR. It is the configurable default for receipts without a currency marker, "not a guarantee that every unmarked receipt is denominated in IDR".
+- Shay asked the agent for a recommendation. It recommended IDR, because the M2 evaluation receipts are Indonesian and most print no marker beside their amounts: in the `dev_train` labels, 50 of 2,999 printed amounts have `Rp`. It said that ILS would be the better choice if Israeli receipts became the main input.
+- The value went into the code together with the other four settings, after the last decision below.
+- My reason, given later the same day: I chose IDR because ReceiptLens targets Indonesia and its primary receipt dataset is Indonesian. I genuinely considered ILS as the alternative: if the application primarily targeted Israeli stores and receipts, I would choose ILS. My condition for switching is a change in the application's target market and primary receipt dataset to Israel.
+
+**Decision of 2026-12-25: ambiguous currency markers** (Shay). This is Shay's individual settings decision, not a group decision.
+
+- Ambiguous markers have no configured meaning. "An ambiguous marker such as $, Dollar, or Peso must not be silently mapped to a specific currency. It should be treated as Unreadable and require review."
+- This stays separate from a recognised currency that is not supported, which gives `unsupported_currency`.
+- Shay asked the agent for a recommendation. It gave three options and recommended this one: no label of the 600 open receipts has `$`, but Tesseract's saved text has it for 10 of the 100 `dev_validation` receipts, so in our data it looks like a reading error. It said that `$` as USD would be better if real dollar receipts were expected, because the Reviewer would see `unsupported_currency` instead of `arithmetic_uncheckable`.
+- My reason, given later the same day: I consider `$` ambiguous because it can represent multiple currencies. It should not be relied on by itself to identify a currency for ReceiptLens's Indonesian target market. My intended dataset focuses on Indonesian receipts using IDR, so this is not a central case.
+
+**Decision of 2026-12-25: the Plausible Ranges** (Shay). This is Shay's individual settings decision, not a group decision.
+
+- IDR: Rp 1,000 to 5,000,000. ILS: ₪1 to ₪10,000. Both are initial settings that can be configured.
+- The IDR range was selected with the open labelled data. The ILS range is a provisional judgement, because we have no ILS evaluation data.
+- Shay asked the agent for a recommendation. It compared three ranges for IDR and recommended this one: no correct total is outside it, and it catches 574 of 576 totals read 1,000 times too large. It said that a highest total of Rp 10,000,000 would be better if totals above Rp 5,000,000 were expected. The numbers are in [ADR 6](adr/0006-currency-and-amount-normalisation.md#plausible-range-bounds).
+- My reason, given later the same day: My initial choice was an estimate of a plausible upper bound, not a claim that this is a universally correct limit. The bound may be revised if future evidence, especially independent valid Indonesian receipts with higher totals, shows that it is too restrictive.
+- All 576 readable totals of the open receipts are within the range. This is an observation from the existing labelled data, not proof of the correct upper bound for all Indonesian receipts. The agent measured these totals before I chose the range, and counted them again later the same day with the same result. A run of the VLM with the rules does not exist yet. It may help evaluate how the range behaves on the available receipts, such as which misread totals it catches, but it cannot establish the highest valid total for the entire target market.
+
+**Decision of 2026-12-25: day first for ambiguous dates** (Shay). This is Shay's individual configurable setting, not a group decision.
+
+- An ambiguous numeric date is read as DD/MM/YYYY. ADR 4 and VAL-06 stay as they are: both already use a configured order.
+- The regional assumption is that Indonesian and Israeli receipts normally print the day first. US-style receipts may be interpreted incorrectly, and the available CORD data does not validate this choice.
+- Shay asked the agent for a recommendation. It gave three options and recommended this one from general knowledge of date formats, not from our data. It said that month first would be better if most receipts came from the United States. The third option, no date at all for an ambiguous one, would leave about 36% of the days of a year Undated and would change ADR 4 and VAL-06.
+
+**Decision of 2026-12-25: a maximum receipt age of 365 days** (Shay). This is Shay's individual configurable decision, not a group decision.
+
+- Dates older than the limit become Undated, as before, and do not cause Needs Review by themselves.
+- Known limitation: a same-day upload whose year is misread as exactly one year earlier may pass the age check. Shay accepts this "in exchange for allowing receipts exactly 365 days old to retain their dates".
+- The agent proposed 364 days, because it always catches that misreading; Shay chose 365 because a Receipt that is exactly 365 days old should keep its date. Shay asked for a comparison of both limits, with leap years, before the final decision.
+
+**REP-08 points for Roni and Tevel** (from decisions 4 and 5; nothing in REP-08 or ADR 3 was changed):
+
+1. REP-08 classifies only a repair that makes the needed rules pass. An unsuccessful repair therefore reaches the policy without a classification. If it got one, such as `risky`, the policy would add `risky_repair`, against decision 4.
+2. The Decision Record (POL-08) then looks the same for "no repair was needed" and "repair was tried and failed". The attempts are stored (REP-10), but the record does not point to them.
+3. No requirement says which values are the final result after an unsuccessful repair: those of the first Extraction or of the last attempt. The remaining reasons depend on it.
+4. The group has confirmed that a missing date alone does not block. REP-08 as written still blocks a Receipt whose repair loses the date. The proposed exception is not approved.
+
+**How the first version of `decide_posting` is handled** (Shay). Shay writes it. It is committed unchanged before the tests run. Failures are reported and explained, and nothing is fixed until Shay approves.
+
+**How `decide_posting` was developed.** It was not written without help. The steps are listed in [m2-first-versions.md](m2-first-versions.md).
+
+1. **Question session, before any code.** The agent asked Shay eight short questions, one at a time. Shay's purpose was to verify that Shay knew the decisions before writing the code. Shay answered in words, and the agent wrote no code and no pseudocode.
+   - One answer was wrong: Shay said that a `two_rules` repair adds `repaired_amount`. The agent pointed to POL-03, POL-06 and AP-8, and Shay corrected it: "That was my mistake. TWO_RULES should add no review reason, just like NON_POSTED_FIELD."
+   - The agent also gave hints, such as the missing case of a Line Rule that is `uncheckable`, and a list of details that are easy to miss.
+2. **Writing and correcting.** Shay wrote the function, and used ChatGPT to review it and help correct it before giving it to the agent for the audit. That is the only assistance Shay used for the code. Shay pasted the corrected function into the file and kept no earlier draft, so the corrections cannot be shown.
+3. **Audit** (coding agent). The version was committed unchanged as 5262f01 and then tested. All 93 waiting tests give the right answer, the other 632 tests pass, and strict pyright reports 0 errors. The requirements held on 253,440 combinations of recorded results, each with and without a date.
+4. **Findings.** No error in the function. The outdated file description and the lost comments are corrected (174a820). One point is open: POL-04 sends a Receipt to Needs Review whenever the Total Rule does not give `pass`, but the function would return eligible for a Total Rule that is `not_applicable`. The Total Rule never gave that result at that point. Shay decided this later (next decision).
+
+**Commit order of code and requirements.** [AGENTS.md](../AGENTS.md) asks for an OpenSpec change before a behaviour change. The commits of the currency and date checks and of the Posting Policy do not follow this order. Their code was committed at 13:28 (d762f34) and 13:58 (5262f01), and the changed requirements only at 22:21 (942276e). Until then the code had behaviour that the committed requirements did not describe, such as `unsupported_currency`, the rule for two-digit years, and the exception for a Voided Line Item. The requirements of the Total Rule decision below were committed before its code (942276e, then dfbac54), although the agent had written that code first. These commits were not reordered afterwards. Roni has not reviewed the requirements yet.
+
+**Decision of 2026-12-25: the Total Rule when a receipt prints neither a subtotal nor Line Items** (Shay). This is Shay's decision, not a group decision, and Roni and Tevel have not reviewed it.
+
+- The Total Rule gives `not_applicable`, "following the general wording of VAL-07". The Receipt Needs Review (POL-04) with the new Review Reason `arithmetic_not_applicable`, "so the receipt cannot become Eligible without a successful Total Rule".
+- *The agent proposed `uncheckable`; I chose `not_applicable` because, when neither a subtotal nor Line Items are printed, the Total Rule has no applicable comparison to perform.*
+- Unchanged: with a printed subtotal but no Line Items, the Subtotal Rule stays `uncheckable` (VAL-11). The Total Rule stays `uncheckable` when the total is missing, or when a value it needs is Unreadable or Not Extracted.
+- Effect on repair: such a Receipt no longer starts a repair, because REP-01 says that `not_applicable` does not start one. With `uncheckable` it could have.
+- All 600 open receipts have Line Items, so no saved result changes. The code of PR 1 still gives `uncheckable`.
+
+The tests kept their `policy` mark at first, because Shay asked to leave them unchanged. The marks were removed later.
+
+Left open: whether repair runs for a Receipt without a currency (REP-01, ADR 3).
+
+**Still open: the verification plan does not match the Core.** The Core and the glossary have 18 Review Reasons. The committed [verification plan](verifiability.md) counts 16: `unsupported_currency` and `arithmetic_not_applicable` are missing. Its rows for VAL-02, VAL-03, VAL-05, VAL-06, VAL-10 to VAL-12, POL-04, POL-05, POL-07, REV-02, REV-07, AP-3 and AP-6 do not cover the new behaviour either. Aviel owns that file, so PR 2 does not change it, although the description of PR 1 announced an update. This is pending Aviel's review, and it is a known documentation limitation of PR 2.
+
+**Still open:** the pinned `manifest_sha256` matches only a checkout with Windows line endings (first noted in the 2026-12-07 README entry). `splits_sha256` does not depend on line endings.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Send Roni the proposed VAL-10 wording for negative amounts | Shay Hahiashvili | Not set |
+| Propose a VAL-03 scenario to Roni: when the currency marker is read as `Rp $` and `$` has no configured meaning, the marker is Unreadable, the Receipt has no currency, and the default is not used | Shay Hahiashvili | Not set |
+| Ask Roni and Tevel to review the REP-08 points above and the proposed exception for a lost date | Shay Hahiashvili | Not set |
+| Send Aviel the proposed changes to the VAL-12, POL-04, POL-05, POL-07, REV-02, AP-3 and AP-6 rows of the verification plan, and the new number of Review Reasons (18) | Shay Hahiashvili | Not set |
+| Tell Aviel that the default currency, the ambiguous markers and the Plausible Range bounds are set. The verification plan (VAL-03, VAL-05 and the ADR 6 row in §9.2) still calls values deferred | Shay Hahiashvili | Not set |
+| Get the owners' reviews: Tevel (ADR 2, ADR 4, ADR 5, ADR 6, ADR 16), Roni (VAL-03, VAL-06, VAL-12, POL-03, POL-04, POL-05, POL-07, REV-02, REV-07, `design.md`, `proposal.md`), Aviel (verification plan) | Shay Hahiashvili | Not set |
+| Ask Roni and Tevel whether repair should run for a Receipt without a currency | Shay Hahiashvili | Not set |
+| Agree with Tevel on the ADR file split. PR 2 changes ADR 4 and 6 in `m1-decisions.md`, and new texts of ADR 2 and 5 are prepared but not committed, so the split has to keep these texts | Shay Hahiashvili | 2026-12-26 |
+| Send Aviel the proposed corrections to the VAL-02 and VAL-09 to VAL-11 rows of the verification plan | Shay Hahiashvili | 2026-12-26 |
+| Write "What I believed that was wrong" for Baseline version 2 and for field-level F1 | Shay Hahiashvili | Not set |
+| Ask Aviel to review `eval/field_f1.py` and the three details that §6.2 leaves open | Shay Hahiashvili | Not set |
+| Ask Tevel to review the new field `context` in `Provenance`, and to add it to the Shared Extractor Interface ADR | Shay Hahiashvili | Not set |
+| Send Aviel the places that still say dev is 600 receipts: `eval/contract.yaml`, `data/README.md` and ADR 7. Ask which receipts of `dev_train` form the optimizer's slice | Shay Hahiashvili | Not set |
+| Ask Aviel to review the datasheet, and whether the duplicate photo needs an entry in the errata file | Shay Hahiashvili | Not set |
+| After Tevel's review of ADR 5, change its status in `m1-decisions.md` and in the ADR index | Shay Hahiashvili | Not set |
+| Send Tevel, Roni and Aviel the updates that follow from ADR 5: questions 3 and 6 of the Event-Sourced Ledger ADR (Tevel), REV-06, LED-05, LED-08 and `tasks.md` (Roni), and the matching rows of the verification plan (Aviel) | Shay Hahiashvili | Not set |
+| Review the updates for ADR 5 in the glossary, the domain model and the README | Shay Hahiashvili | Not set |
+| Ask Roni to review the scope text about Merchants in the proposal | Shay Hahiashvili | Not set |
+| Tell Aviel about two points in §4.3 of the verification plan: the tests do not use Hypothesis, and a total that is off by 1 can still pass when the tax or service charge is 1 | Shay Hahiashvili | Not set |
+| Ask the group to approve ADR 16, and Tevel to review the file. Decide who settles the web front end | Shay Hahiashvili | Not set |
+| Tell Aviel that the 90% ceiling in the verification plan (§6.2) and in ADR 7 holds only for `dev_validation`; it is 83.0% on all 600 open receipts | Shay Hahiashvili | Not set |
+| Give Aviel the Baseline numbers for the contract (both versions) | Shay Hahiashvili | 2026-12-26 |
+| Update the team on the setup and the `data/fetch_cord.py` fix | Shay Hahiashvili | Next team meeting |
 
 ### 2026-12-07 — README overview, decision summary and instructions (B3)
 

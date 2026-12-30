@@ -2,6 +2,8 @@
 
 **Status:** Proposed — Milestone 2, Issue [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18), pending team approval.
 
+Two parts are already approved: the whole team approved EXT-04 on 2026-12-30 ([PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23)). They are the early end of the First Extraction when a failure permits neither a further try nor the fallback (§4), and the last actual failure as the result (§7). The classification in §3, the waiting rules in §5 and the rest are still Proposed.
+
 Terms follow [glossary.md](glossary.md). Related requirements: [EXT-04](../openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md) and [REP-12](../openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md).
 
 ## 1. Purpose and Scope
@@ -28,7 +30,9 @@ Retry and Fallback apply only to the First Extraction, and its tries do not cons
 | `fallback_model` | Alternative model identity | Optional |
 
 - When `fallback_model` is set, `max_primary_tries` must be smaller than `max_extraction_tries`.
+- `fallback_model` must differ from `primary_model`.
 - An invalid configuration is rejected before execution.
+- The number of outstanding model call workers is limited per process and must be configured. A worker counts until it ends, also after a local timeout.
 - Numerical values will be determined through Dev experiments.
 
 ## 3. Failure Classification
@@ -39,7 +43,7 @@ Classification uses the existing DSPy exception hierarchy. Every "Yes" is subjec
 | --- | --- | --- |
 | `LMTimeoutError` | Yes | Yes |
 | `LMTransportError` | Yes | Yes |
-| `LMRateLimitError` | Yes | Yes, unless the restriction is shared |
+| `LMRateLimitError` | Yes | Only if known to be model-specific |
 | `LMServerError` | Yes | Yes |
 | `AdapterParseError` | Yes | Yes |
 | Schema validation failure | Yes | Yes |
@@ -50,6 +54,8 @@ Classification uses the existing DSPy exception hierarchy. Every "Yes" is subjec
 | Unclassified error | No | No |
 
 - `LMUnsupportedModelError` is a subclass of `LMInvalidRequestError`, so it must be matched first.
+- An unknown restriction does not permit Fallback, even with a different provider. Provider-specific classification is deferred to [ADR 9](adr/0009-provider-and-model.md).
+- `ContextWindowExceededError` is model-specific.
 - `AdapterParseError` is treated as a schema validation failure (`schema_invalid`).
 - Arithmetic failures never trigger Retry or Fallback.
 - The public failure types of the shared Extractor interface (`error`, `timeout`, `schema_invalid`) stay unchanged ([ADR 17](adr/0017-shared-extractor-interface.md)).
@@ -85,6 +91,8 @@ Constraints:
 - Switching to the fallback resets the backoff sequence but not the shared budgets. The first fallback call needs no backoff.
 - Waiting counts toward `max_elapsed_seconds`, but not toward the try limit.
 - Each call is bounded by `timeout_seconds` and by the remaining execution time.
+- Waiting for a worker counts toward the call's time limit and `max_elapsed_seconds`. If none is free in time, no call is made or counted.
+- A call may start only before its deadline. A call that starts just before it can reach the network just after it, and counts as a try.
 - A local timeout does not guarantee cancellation at the provider. Late responses must not be used.
 
 ## 6. Execution Constraints
@@ -120,7 +128,7 @@ Record for every actual model call, including failed calls:
 - input and output tokens;
 - cost.
 
-Unknown usage and cost are never recorded as zero. Total extraction cost accounts for failed calls, and overall execution time includes waiting periods. The public `Provenance` interface stays unchanged.
+Unknown usage and cost are never recorded as zero. Total extraction cost accounts for failed calls, and overall execution time includes waiting periods. The public `Provenance` interface stays unchanged. Its `context` holds the prompt and the sampling parameters that were sent, without the image. It is empty for a call that was abandoned at its time limit.
 
 ## 9. Alternatives Considered
 
@@ -142,4 +150,3 @@ Unknown usage and cost are never recorded as zero. Total extraction cost account
 - Whether the Baseline can be used as a fallback ([ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 6).
 - Fallback during repair (ADR 17, question 6). The Repair Limit value is a separate open decision ([ADR 10](adr/0010-repair-limit.md), Pending).
 - Preserving the extraction try budget across Delivery Attempts ([ADR 11](adr/0011-asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts)).
-- Evaluation Harness integration and cumulative usage aggregation.

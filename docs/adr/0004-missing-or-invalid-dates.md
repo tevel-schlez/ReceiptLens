@@ -23,7 +23,10 @@ The date is **not** a posting condition, as in the team documents. It never chan
 - An Undated posting belongs to no month. Monthly reports and exports leave it out but show the number of Undated postings and their total, and Undated postings are listed for a Reviewer.
 - A Reviewer adds the date later with a Correction.
 - Every decision record says whether a valid date was found. `missing_date` is a review reason only when the Receipt Needs Review for another reason. It never sends a Receipt to Needs Review by itself (POL-07).
-- The accepted date formats stay as the Core reads them now, in `normalise_date`. A date printed in any other format is not a valid date, so the posting is Undated.
+- The accepted date formats are the ones the Core reads in `normalise_date`. A date printed in any other format is not a valid date, so the posting is Undated.
+  - **Updated on 2026-12-30, from Tevel's review of PR #26:** a weekday, in English or Indonesian, and a time may stand before or after the date, as in `Fri 25 Dec 2026` and `25/12/2026 14:30`. `Nopember` is read as November. Before this change, such a posting was Undated.
+  - The weekday and the time are dropped. They are not compared with the date, so a weekday that does not fit the date is not noticed.
+  - Two-digit years stay Unreadable, also with a weekday or a time.
 - AI copies the date as printed. Deterministic code converts it.
 - CORD v2 has no date labels. Because the date does not affect the outcome, Auto-post Coverage and Auto-post Precision on CORD do not depend on a field that cannot be measured there.
 

@@ -32,7 +32,7 @@ Terms follow [glossary.md](../glossary.md). The "brief" is the [ReceiptLens proj
 | [6](0006-currency-and-amount-normalisation.md) | Currency and amount normalisation | **Accepted** (2026-12-25); its settings are Shay's individual decisions | |
 | [7](#adr-7-draft-notes-superseded) | Dataset split and thresholds | **Accepted** (2026-12-26, [standalone ADR](0007-dataset-split-and-thresholds.md)); the thresholds stay drafts until they are frozen | **Yes** |
 | [8](0008-expense-categories.md) | Expense Categories | **Decided** (2026-12-05; list fixed 2026-12-06) | |
-| [9-16](#register-rows-of-adrs-11-12-and-16) | Design-stage topics | Pending, except ADR 12 (**Accepted**, 2026-12-26), the queue part of ADR 11 (**Accepted**, 2026-12-04) and the Python part of ADR 16 (**Accepted**, 2026-12-26) | **12: yes** |
+| [9-16](#register-rows-of-adrs-11-12-and-16) | Design-stage topics | Pending, except ADR 12 (**Accepted**, 2026-12-26), the queue part of ADR 11 (**Accepted**, 2026-12-04) and ADR 16 (**Accepted**, 2026-12-26, extended 2026-12-29) | **12: yes** |
 
 ## Posting outcomes
 
@@ -116,13 +116,13 @@ The 100 test receipts alone cannot support a strong precision claim. With 60 Aut
 
 ## Register rows of ADRs 11, 12 and 16
 
-*Note: the rows of the pending ADRs 9, 10, 13, 14 and 15 are in their own files.*
+*Note: the rows of the pending ADRs 9, 10 and 13, and of ADRs 14 and 15 (accepted 2026-12-26), are in their own files.*
 
 | ADR | Question | Starting suggestion |
 | --- | --- | --- |
 | 11 | Event store, queue and object store | Postgres for events and queue, if load allows. The queue and upload hand-off are covered by the standalone [asynchronous receipt processing ADR](0011-asynchronous-receipt-processing.md). |
 | 12 | Changing a posted Receipt (**likely to change**) | **Accepted** (2026-12-26): reversal plus replacement. See below |
-| 16 | Python and Next.js, or another stack | Follow the brief; deviations need an ADR. The Python part is in the [stack ADR](0016-technology-stack.md) (**Accepted**, 2026-12-26). The web front end is still open. |
+| 16 | Python and Next.js, or another stack | Follow the brief; deviations need an ADR. Decided in the [stack ADR](0016-technology-stack.md): the Python part (**Accepted**, 2026-12-26), the CLI in Python and the web front end in Next.js (**Accepted**, 2026-12-29). |
 
 ## ADR 12 position
 

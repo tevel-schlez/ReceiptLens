@@ -8,8 +8,8 @@
 /docs/adr/0007-dataset-split-and-thresholds.md @Tzohar @tevel-schlez
 
 # Domain model & ubiquitous language (#3)
-/docs/domain-model.md @Shayhha
-/docs/glossary.md @Shayhha
+/docs/domain-model.md @Roni-Ostrovsky
+/docs/glossary.md @Roni-Ostrovsky
 
 # Verifiability, dataset split & evaluation contract (#4 / ADR 7)
 /docs/verifiability.md @Tzohar
