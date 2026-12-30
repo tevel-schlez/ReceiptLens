@@ -9,7 +9,7 @@ The Repair Loop of the brief is the Repair Attempt: a re-prompt that names the v
 ## ADDED Requirements
 
 ### Requirement: REP-01 Repair trigger
-The system SHALL start repair only when the arithmetic results of a schema-valid Receipt do not make it eligible for Auto-posted. A `not_applicable` result SHALL NOT start repair.
+The system SHALL start repair only when the arithmetic results of a schema-valid Receipt do not make it eligible for Auto-posted. A `not_applicable` result SHALL NOT start repair. Repair SHALL NOT start for a Receipt without a currency (VAL-03).
 
 **Type:** functional.
 
@@ -22,6 +22,14 @@ The system SHALL start repair only when the arithmetic results of a schema-valid
 #### Scenario: No unit prices printed
 - **WHEN** the Line Rule gives `not_applicable` and the other rules pass
 - **THEN** repair does not start
+
+#### Scenario: No currency
+- **WHEN** the first Extraction reads the ambiguous marker `$`, so the Receipt has no currency
+- **THEN** no Blind Extraction and no Repair Attempt is made, and no call is consumed from the Repair Limit
+
+#### Scenario: Default Currency
+- **WHEN** the receipt prints no Currency Marker, so the Default Currency is used, and the Subtotal Rule gives `fail`
+- **THEN** repair starts
 
 ### Requirement: REP-02 Repair is bounded
 Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, and every Blind Extraction if adopted, SHALL consume one call from it, and together they SHALL NOT exceed it. The first Extraction SHALL NOT count. There SHALL be no separate Blind Extraction limit. Each step SHALL be possible to switch off, and a Repair Limit of 0 SHALL turn repair off.
@@ -194,6 +202,10 @@ The system SHALL classify every repair that makes the needed rules pass by the e
 #### Scenario: Amount and quantity changed
 - **WHEN** a repair changes one line amount together with a quantity
 - **THEN** it is classified `several_fields`
+
+#### Scenario: Unit price and quantity changed
+- **WHEN** a repair changes a unit price together with a quantity
+- **THEN** it is classified `several_fields`, because a unit price is an Amount
 
 #### Scenario: Evidence removed or total changed
 - **WHEN** a repair changes the total, or changes an Unreadable Field to Not Printed
