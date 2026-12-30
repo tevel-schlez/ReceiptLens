@@ -59,11 +59,11 @@ There is no system category: a Receipt without a valid category Needs Review (AP
 
 ## Open points
 
-The specs do not settle these points. The third column is **Roni's opinion of 2026-12-30, pending the team's decision**. The categorizer in `services/ai/` follows it, except where the table says otherwise, and changes if the team decides differently. No requirement has been changed.
+The specs do not settle these points. The third column is **Roni's opinion of 2026-12-30, pending the team's decision**. The categorizer in `services/ai/` follows it, except where the table says otherwise, and changes if the team decides differently. Since 2026-12-30 the wording of CAT-03, CAT-06 and their rows in `docs/verifiability.md` follows points 1 to 3, as Shay asked in the review and with Aviel's consent. No other requirement has been changed.
 
 | # | Question | Roni's opinion |
 | --- | --- | --- |
-| 1 | Who applies the rule for a mixed Receipt (CAT-06)? `docs/verifiability.md` expects a deterministic tie-breaker, but the model's only output is the category (CAT-04). | The model. The prompt states the rule and the order of the list. Tests with a stub model cannot show that a real model adds up correctly. |
+| 1 | Who applies the rule for a mixed Receipt (CAT-06)? `docs/verifiability.md` expected a deterministic tie-breaker, but the model's only output is the category (CAT-04). | The model. The prompt states the rule and the order of the list. Tests with a stub model cannot show that a real model adds up correctly. |
 | 2 | What if neither the Merchant name nor any item description is known (CAT-03)? This is always so with the Baseline. | No model call and no category, so the Receipt Needs Review with `no_category`. A category would be a guess. |
 | 3 | Which Line Items are sent, and in what form (CAT-04)? | All except Voided Line Items. Line amounts are normalised to the smallest unit, without the currency, because all lines of a Receipt have the same one. A missing value is sent as its state, never as 0. |
 | 4 | Which failures lead to another try (CAT-05)? | Those that permit a Retry in the [Retry and Fallback Policy](../retry-fallback-policy.md) §3 (Proposed). Any other error, such as a rejected API key, ends the tries at once, as in EXT-04 and REP-13. There is no fallback model. |

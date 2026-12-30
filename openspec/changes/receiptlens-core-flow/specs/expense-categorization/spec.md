@@ -39,7 +39,7 @@ The system SHALL give every Receipt exactly one Expense Category, and SHALL acce
 - **THEN** that output is not accepted and the category is requested again within the configured number of tries
 
 ### Requirement: CAT-03 Receipt without Line Items
-When a Receipt prints no Line Items, or its Line Items are Not Extracted, the system SHALL still assign one Expense Category, chosen from the Merchant name if it is known.
+When a Receipt prints no Line Items, or its Line Items are Not Extracted, the system SHALL still assign one Expense Category, chosen from the Merchant name if it is known. When neither the Merchant name nor any item description is known, the system SHALL make no model call, and the Receipt SHALL have no Expense Category and SHALL Need Review with reason `no_category`.
 
 **Type:** functional.
 
@@ -72,7 +72,7 @@ When valid output is not available after the configured number of tries, the Rec
 - **THEN** the Receipt has no Expense Category and Needs Review with reason `no_category`
 
 ### Requirement: CAT-06 Mixed Receipt
-When the Line Items of a Receipt belong to different categories, the Receipt's Expense Category SHALL be the category whose items have the highest sum of line amounts. On a tie, it SHALL be the category that comes first in the list. Human labellers SHALL use the same rule.
+When the Line Items of a Receipt belong to different categories, the Receipt's Expense Category SHALL be the category whose items have the highest sum of line amounts. Voided Line Items SHALL NOT count towards the sum. On a tie, it SHALL be the category that comes first in the list. Human labellers SHALL use the same rule.
 
 **Type:** functional.
 
