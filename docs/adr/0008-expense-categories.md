@@ -24,10 +24,10 @@ A Receipt gets exactly one Expense Category and a posting is never split (ADR 1 
 
 There is no system category: a Receipt without a valid category Needs Review (AP-5).
 
-- **Mixed Receipt:** the category whose items have the highest sum of line amounts. On a tie, the category that comes first in the list. Human labellers use the same rule. A Receipt with no Line Items is categorised from its Merchant (CAT-03).
+- **Mixed Receipt:** the category whose items have the highest sum of line amounts. On a tie, the category that comes first in the list. Human labellers use the same rule. A Receipt with no Line Items is categorised from its Merchant. If the Merchant name is not known either, and there is no item description, no model is called and the Receipt has no category (CAT-03).
 - **Input:** item descriptions with their line amounts, plus Merchant if known, as untrusted data. The categorizer's only output is the category, so it cannot change any Amount.
 - **Output:** exactly one category from the list. Code checks it.
-- **Failure:** after the configured tries, the Receipt has no category and Needs Review with `no_category`.
+- **Failure:** if no try gives a valid category, the Receipt has no category and Needs Review with `no_category`. The tries can end before the configured number, and a call that could not start is a technical error (CAT-05).
 - The model's stated confidence does not affect posting.
 - The list is versioned. Old postings keep their category unless corrected.
 
@@ -59,7 +59,9 @@ There is no system category: a Receipt without a valid category Needs Review (AP
 
 ## Open points
 
-The specs do not settle these points. The third column is **Roni's opinion of 2026-12-30, pending the team's decision**. The categorizer in `services/ai/` follows it, except where the table says otherwise, and changes if the team decides differently. Since 2026-12-30 the wording of CAT-03, CAT-06 and their rows in `docs/verifiability.md` follows points 1 to 3, as Shay asked in the review and with Aviel's consent. No other requirement has been changed.
+The specs do not settle these points. The third column is **Roni's opinion of 2026-12-30, pending the team's decision**. The categorizer in `services/ai/` follows it, except where the table says otherwise, and changes if the team decides differently. Shay ([review](https://github.com/tevel-schlez/ReceiptLens/pull/29#issuecomment-8219831135), [point 5](https://github.com/tevel-schlez/ReceiptLens/pull/29#issuecomment-8222417085)) and Tevel ([review](https://github.com/tevel-schlez/ReceiptLens/pull/29#pullrequestreview-6565276263)) have approved all ten. Aviel's answer is pending.
+
+The text of the requirements follows these points since 2026-12-30: CAT-03 and CAT-06 with their rows in `docs/verifiability.md` (points 1 to 3, as Shay asked and with Aviel's consent), and, as Tevel asked, a scenario of CAT-03 (point 2), CAT-05 (points 4 and 7), the new CAT-08 (point 9) and the [Retry and Fallback Policy](../retry-fallback-policy.md) §1 (point 5). These changes are also pending the team's approval.
 
 | # | Question | Roni's opinion |
 | --- | --- | --- |

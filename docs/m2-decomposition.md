@@ -121,7 +121,7 @@ A step is separate where its **evidence** or its **verification** changes.
 
 ### L3: Categorization (owner: Roni)
 
-The Signature is `CategorizationSignature` in [categorizer.py](../services/ai/src/receiptlens_ai/categorizer.py). It can still change with the [open points of ADR 8](adr/0008-expense-categories.md#open-points), so this document does not describe it. It uses the provider check, the fixed endpoint and the traced model call of the other steps (EXT-09). The requirements are CAT-01 to CAT-07 in [expense-categorization](../openspec/changes/receiptlens-core-flow/specs/expense-categorization/spec.md):
+The Signature is `CategorizationSignature` in [categorizer.py](../services/ai/src/receiptlens_ai/categorizer.py). It can still change with the [open points of ADR 8](adr/0008-expense-categories.md#open-points), so this document does not describe it. It uses the provider check, the fixed endpoint and the traced model call of the other steps (EXT-09). The requirements are CAT-01 to CAT-08 in [expense-categorization](../openspec/changes/receiptlens-core-flow/specs/expense-categorization/spec.md):
 
 - **Input:** item descriptions with line amounts, and the Merchant name if known (CAT-04).
 - **Vocabulary:** exactly one category from the closed list (CAT-01, CAT-02).
