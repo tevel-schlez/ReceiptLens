@@ -4,11 +4,11 @@
 | --- | --- |
 | Member | Tevel Schlezinger (tevel-schlez) |
 | Pull request | [#28](https://github.com/tevel-schlez/ReceiptLens/pull/28) |
-| Time | 2026-12-30 21:25 to 21:31, local time (UTC+2) |
+| Time | 2026-12-30 21:25 to 21:36, local time (UTC+2) |
 | Agent | Claude Code in VS Code, model `claude-opus-5-6` |
-| Content | 2 messages from Tevel, 10 texts from Claude, 41 tool calls |
+| Content | 4 messages from Tevel, 16 texts from Claude, 47 tool calls |
 
-**Source.** A script made this file from the session's local log. Messages are verbatim, apart from trailing spaces. `U` is a message from Tevel, `C` a text from Claude, `T` a tool call. Tool input and output are shortened to their start, with the full length in characters. Claude's thinking and automatic system text are left out, and an email address is replaced by a marker. Claude's memory files are left out. The commit, the push and the comment come after this file.
+**Source.** A script made this file from the session's local log. Messages are verbatim, apart from trailing spaces. `U` is a message from Tevel, `C` a text from Claude, `T` a tool call. Tool input and output are shortened to their start, with the full length in characters. Claude's thinking and automatic system text are left out, and an email address is replaced by a marker. Claude's memory files are left out. The last commit and push come after this file.
 
 ---
 
@@ -1371,5 +1371,358 @@ def ed(f,rs):
 B="openspec/changes/agent-tools/"
 ed(B+"design.md",[
 ("The one exception is the condition for a remote MCP
+[…]
+```
+
+Result, 2,585 characters:
+
+```text
+HEAD a621ea9
+origin/18-m2-agent-tools-spec a621ea9
+origin/main ac3526f
+MERGE_HEAD ac3526f
+{"c":1,"isDraft":true,"r":0,"state":"OPEN"}
+{'U': 2, 'C': 10, 'T': 41} 2026-12-30 21:25:20.869000+00:00 2026-12-30 21:31:20.500000+00:00
+# ReceiptLens M2, update of PR #28: Claude Code session of 2026-12-30
+
+| Field | Value |
+| --- | --- |
+| Member | Tevel Schlezinger (tevel-schlez) |
+| Pull request | [#28](https://github.com/tevel-schlez/ReceiptLens/pull/28) |
+| Time | 2026-12-30 21:25 to 21:31, local time (UTC+2) |
+| Agent | Claude Code in VS Code, model `claude-opus-5-6` |
+| Content | 2 messages from Tevel, 10 texts from Claude, 41 tool calls |
+
+**Source.** A script made this file from the session's local log. Messages are verbatim, apart from trailing spaces. `U` is a message from Tevel, `C` a text from Claude, `T` a tool call. Tool input and output are shortened to their start, with the full le
+[…]
+```
+
+### ● C11 · Claude · 21:31:39
+
+The export picked up one of my private memory notes and an escaped form of your email address. I'll remove both before anything is committed.
+
+#### T42 · Bash · 21:31:44
+
+Redact private content and rerun all checks
+
+Input, 1,391 characters:
+
+```text
+cd /home/tevel/projects/software-engineering-with-llms/llms-project; S=/tmp/claude-1000/s/847224991140/scratchpad; O=history/2026-12-30-tevel-pr28-update.md
+python3 - <<'E'
+import re
+O="history/2026-12-30-tevel-pr28-update.md"
+t=open(O).read()
+t=re.sub(r"tevelschlez@gmail\\?\.com","[email removed]",t)
+def red(m):
+    s=m.group(0)
+    if "Read journal memory" in s or "journal-entry-structure" in s:
+        s=re.sub(r"(Result, [\d,]+ characters:\n\n)(`{3,})text\n.*?\n\2(?=\n|$)",r"\1[left out: Claude's private memory file]",s,flags=re.S)
+    return s
+t=re.sub(r"#### T\d+ · .*?(?=\n#### T\d+ · |\n### ● C|\n## ❯ U|\Z)",red,t,flags=re.S)
+t=t.replace("is replaced by a marker. The commit","is repla
+[…]
+```
+
+Result, 1,561 characters:
+
+````text
+{"author":{"id":"U_kgDOD11L2w","is_bot":false,"login":"tevel-schlez","name":"Tevel Schlezinger"},"baseRefName":"main","body":"Refs #18. This is the separate `agent-tools` OpenSpec change that M1 feedb
+[…]
+```
+
+#### T3 · Bash · 21:25:26
+
+Read journal memory and list session transcripts
+
+Input, 226 characters:
+
+```text
+cat ~/.claude/projects/-home-tevel-projects-software-engineering-with-llms-llms-project/memory/journal-entry-structure.md; ls -lat ~/.claude/projects/-home-tevel-projects-software-engineering-with-llm
+```
+
+Result, 2,285 characters:
+
+[left out: Claude's private memory file]
+
+### ● C2 · Claude · 21:25:32
+
+The previous session's transcript (`4c19be88…`) is the PR #29 review. I'll check how earlier exports were made, and whether one already exists for that session.
+
+#### T4 · Bash · 21:25:36
+
+Inspect earlier export format and the review session transcript
+
+Input, 1,019 character
+[…]
+````
+
+### ● C12 · Claude · 21:31:48
+
+The end-time edit hit the journal template instead of my entry, and one `gmail` mention is left. I'm fixing both.
+
+#### T43 · Bash · 21:31:50
+
+Repair the template line, set the end time, locate the remaining mention
+
+Input, 567 characters:
+
+```text
+cd /home/tevel/projects/software-engineering-with-llms/llms-project; O=history/2026-12-30-tevel-pr28-update.md
+grep -n gmail $O | cut -c1-260
+python3 - <<'E'
+import re,datetime
+p="docs/journal.md"; t=open(p).read()
+now=datetime.datetime.now().strftime("%H:%M")
+i=t.index("## Official Journal"); a,b=t[:i],t[i:]
+a=re.sub(r"^\| End \| .* \|$","| End | HH:MM |",a,flags=re.M)
+b=b.replace("| End | 21:30 |",f"| End | {now} |",1)
+open(p,"w").write(a+b)
+E
+git diff origin/main -- docs/journal.md | grep '^-[^-]'; sed -n 26,34p docs/journal.md; sed -n 58,62p docs/journal.md
+```
+
+Result, 597 characters:
+
+```text
+1046:grep -n -i 'expense categor' -r openspec/changes/web-gui | cut -c1-330; echo ---; grep -rn -i 'failed extraction\|extraction_failed\|no extraction\|processing_failed' openspec/changes/receiptlens-core-flow/specs/human-review openspec/changes/web-gui opens
+| Start | HH:MM |
+| End | HH:MM |
+| Members | <Attendees> (absent: <names, if applicable>) |
+| Type | <meeting / pairing / review / demo prep> |
+
+#### Planned
+
+- <What you intended to accomplish>
+
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 21:25 |
+| End | 21:31 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+```
+
+### ● C13 · Claude · 21:31:52
+
+The template is restored, and the last `gmail` hit is only the search pattern from my secret scan. Now the two commits and the push.
+
+#### T44 · Bash · 21:31:57
+
+Create the two commits and push them to the PR 28 branch
+
+Input, 1,284 characters:
+
+```text
+set -e
+cd /home/tevel/projects/software-engineering-with-llms/llms-project
+test "$(git branch --show-current)" = 18-m2-agent-tools-spec
+git diff --check
+git commit -q -F - <<'E'
+Merge origin/main (ac3526f) into 18-m2-agent-tools-spec
+
+Conflicts in docs/journal.md and docs/improvement-log.md, resolved by
+keeping every entry of both sides.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+E
+git add docs/journal.md docs/improvement-log.md openspec/changes/agent-tools history/2026-12-30-tevel-pr28-update.md history/2026-12-30-tevel-pr29-review.md history/agent-tools-tevel.md
+git commit -q -F - <<'E'
+Align the agent-tools change with main and close its review session (#18)
+
+Update outdated
+[…]
+```
+
+Result, 1,069 characters:
+
+```text
+* 6e420aa Align the agent-tools change with main and close its review session (#18)
+*   35786c2 Merge origin/main (ac3526f) into 18-m2-agent-tools-spec
+|\
+| *   ac3526f Merge pull request #31 from tevel-schlez/19-m2-contract-freeze
+| |\
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ docs/improvement-log.md                            |   11 +
+ docs/journal.md                                    |  111 +-
+ history/2026-12-30-tevel-pr28-update.md            | 1375 +++++++++++
+ history/2026-12-30-tevel-pr29-review.md            | 1424 +++++++++++
+ history/agent-tools-tevel.md                       | 2464 ++++++++++++++++++++
+ openspec/changes/agent-tools/design.md             |   38 +-
+ openspec/changes/agent-tools/proposal.md           |   24 +-
+ .../changes/agent-tools/specs/agent-tools/spec.md  |    6 +-
+ openspec/changes/agent-tools/tasks.md              |   11 +-
+ 9 fi
+[…]
+```
+
+#### T45 · Bash · 21:32:24
+
+Update the PR description, post the follow-up comment and check the final state
+
+Input, 8,063 characters:
+
+```text
+cd /home/tevel/projects/software-engineering-with-llms/llms-project; S=/tmp/claude-1000/s/847224991140/scratchpad
+cat > $S/body.md <<'E'
+Refs #18. This is the separate `agent-tools` OpenSpec change that M1 feedback **F3** asks for.
+
+**Draft. It waits for team decisions, and nobody has answered them yet.** It changes only documents and OpenSpec files, and no accepted requirement or ADR.
+
+## What is in it
+
+| File | Content |
+| --- | --- |
+| [proposal.md](https://github.com/tevel-schlez/ReceiptLens/blob/18-m2-agent-tools-spec/openspec/changes/agent-tools/proposal.md) | What is accepted, what Tevel decided, and what is still proposed |
+| [spec.md](https://github.com/tevel-schlez/ReceiptLens/blob
+[…]
+```
+
+Result, 436 characters:
+
+```text
+2026-12-30T19:32:24Z
+https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232287527
+{"comments":2,"headRefOid":"6e420aaa605f9e55143b55da7cb9473c0b9a8e51","isDraft":true,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviews":0,"s4":true,"state":"OPEN"}
+## 18-m2-agent-tools-spec...origin/18-m2-agent-tools-spec
+8228fa0
+stash@{0}: On 18-m2-experiment-tools: PR #29 review journal entry (moved to 18-m2-agent-tools-spec)
+```
+
+### ● C14 · Claude · 21:32:38
+
+PR #28 is pushed and its description is updated. It's **still a draft and shouldn't be merged yet**, because the team's answers are missing. It no longer conflicts with `main`. GitHub shows it as mergeable, but that only means there are no conflicts.
+
+## What was done
+- **Two commits:** `35786c2` merges `main`, and `6e420aa` has the documentation. Aviel's branch is still at `8228fa0`.
+- **CLI names:** your reasons are in the design, marked as yours. The names still need Roni's agreement.
+- **S4:** it stays pending, with your recommendation recorded.
+- **Other reasons and switching conditions:** they stay marked as proposed. The one exception is the condition for a remote HTTP server, which your first `agent-tools` session shows you gave yourself.
+- **PR description:** it now covers the corrections, S4, the three session exports and the W1 conflict.
+- **Follow-up comment:** [one comment](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232287527) asks Roni, Shay and Aviel for their answers, grouped by person.
+- **Journal:** the entry is complete except for your personal reflections on the PR #28 and PR #29 sessions. This session's [export](history/2026-12-30-tevel-pr28-update.md) ends before the commits. I left one of my private memory notes and your email address out of it.
+
+Strict OpenSpec validation, the link check and `git diff --check` all passed before the commit. I ran no tests, because the PR changes no code.
+
+## Still needed before the merge
+1. **Roni:** R1 to R5, S1 and the CLI names.
+2. **Roni, Shay and Aviel:** W1 to W4.
+3. **You and Roni:** the glossary entry, once R2 and R5 are agreed.
+4. **You:** approve or rewrite the remaining drafted reasons (task 1.6).
+
+The backup of the PR #29 journal entry is still in `git stash`. The entry is now pushed, so you can drop `stash@{0}` whenever you like.
+
+## ❯ U3 · Tevel · 21:35:38
+
+> show me the remaining drafted rationales for my approval
+
+### ● C15 · Claude · 21:35:58
+
+These are all the reasons and switching conditions in the [design](openspec/changes/agent-tools/design.md) that are still marked as proposed. Approving a reason makes it yours, but it doesn't settle the decision: R, S1 and W items still need Roni or the team.
+
+| # | Decision | Drafted reason | Main alternative, and why not | Switch when |
+| --- | --- | --- | --- | --- |
+| 1 | `received` is a result, not an error | Nothing went wrong; there is just no outcome yet | Return an error: every answer without a posting would then be one | Agents take `received` for a final outcome |
+| 2 | `rejected` is an error (R4) | It will never be posted, and an error makes that clear | Normal result: treats all final statuses alike | Agents treat the error as something to retry |
+| 3 | Several changes in one proposal (R2) | With two misread values, no single change passes every rule, so the Agent couldn't check its work | One Field per proposal | Reviewers mostly apply only part of a proposal |
+| 4 | Expense Category can be one of the changes (R2) | A Correction can already change it, and `no_category` alone can cause Needs Review | None drafted | Same as 3 |
+| 5 | Proposals only while Needs Review (R1) | On a posted Receipt, a proposal would stay listed forever | Allow posted Receipts too: Agents could point out wrong Auto-posted totals | Reviewers need help finding errors in posted Receipts, and GUI-09 says when such a proposal ends |
+| 6 | No withdrawal (R3) | A proposal changes no Receipt, so there is nothing to reverse | Withdraw but keep in history: needs a new state and a GUI-09 change | Wrong proposals slow Reviewers down |
+| 7 | Repeats recognised by content (S1) | The Agent doesn't have to invent a key | Client key: a model may make a new one after a lost reply. No protection: repeats pile up | Two identical proposals must be kept apart |
+| 8 | Least-privilege reading (W1) | What an Agent reads reaches a model provider we don't control | Everything except people (US-A1) | An M3 task fails because a value is missing; add only that value |
+| 9 | Image only on request (W2) | Most calls don't need it, and it costs tokens | No images: safest, but the Agent could only guess from arithmetic. Always send: wasteful | The team doesn't accept printed personal data reaching the Agent's provider |
+| 10 | `query_ledger` gives monthly totals only (T2) | The GUI already shows the same, so parity needs nothing new | List postings: needs a new GUI function, and the export has them | A task needs single postings and can't use the export |
+| 11 | Local Python MCP server (W3) | It can read a local image file; sending photo bytes through a model is expensive | See below | See below |
+| 12 | CLI names: switching condition only | Your reasons are already recorded | `receipts show`, `receipts propose`, `ledger outcome` | Roni finds a conflict with the CLI |
+| 13 | Receipt text is marked as untrusted, not filtered | No format can stop injection, so limiting what an Agent can do is the main protection | Remove instructions: changes evidence and misses cases | Never for removal; add a warning if the M4 tests show that Agents obey printed text |
+| 14 | Results in pages | An Agent could not otherwise read a long queue | Error when too large | Agents stop after the first page |
+| 15 | Skip images already uploaded (S2) | A repeat would add a Duplicate to the queue, and the CLI and MCP would differ | Always upload | A caller needs a second Receipt for the same bytes; CLI-09 changes too |
+| 16 | S4: no proposals without an Extraction | No requirement says whether even a Reviewer can enter values there | None drafted | The core flow lets a Reviewer enter them |
+
+**Alternatives for 11:**
+
+| Alternative | Why not | Switch when |
+| --- | --- | --- |
+| Remote HTTP server | Needs its own login, is exposed to the network and can't read local files | Already your condition: access without a local installation |
+| MCP inside the application API | Same limits as a remote server, and ties the two together | A remote server is needed, and a separate unit is too much to run |
+| MCP that runs the CLI | The agreed split says MCP doesn't depend on the CLI | Not while that split holds |
+| CLI only, no MCP | The brief lists a tool server as a required property | Agents do better with the CLI in M3 |
+| TypeScript | ADR 16 chose Python for the core, AI component and CLI | The server must share code with the web front end |
+
+## My recommendation
+Approve all of them except **12**, which I'd rewrite. "Roni finds a conflict" is a one-time check, not a lasting switching condition. I suggest: *"Agents or Reviewers in the M3 tests repeatedly pick the wrong command, or a later command needs one of these names."*
+
+I earlier recommended confirming everything, but 12 doesn't hold up on a closer read. Two others are worth a look:
+- **5:** the cost is real, because Agents can't report a wrong Auto-posted total.
+- **14:** approve only the reasoning. The limits, such as 50 Receipts per page, are first guesses to check in M3.
+
+You can answer in short, for example "approve all, with your rewrite of 12". I'd then mark them as approved in the design and close task 1.6.
+
+Do you approve all 16, with my rewrite of 12, and should I commit and push that to `18-m2-agent-tools-spec`?
+
+## ❯ U4 · Tevel · 21:36:33
+
+> Approve all 16 rationales, subject to the following refinements:
+>
+> - #2: explicitly state that a rejected Receipt produces a non-retryable error.
+> - #5: emphasize the current human-review workflow and Agent authorization boundaries as the main rationale.
+> - #9: image access remains subject to privacy and authorization requirements.
+> - #11: clarify that a remote server could receive uploaded images, but this adds infrastructure, authorization and data-transfer complexity.
+> - #12: use your revised switching condition.
+> - #14: approve pagination in principle, leaving numerical limits for M3 evaluation.
+>
+> Close task 1.6 once these changes are documented.
+>
+> This approval applies only to the rationales and switching conditions. It does not settle pending team decisions or change accepted requirements.
+>
+> Update the journal, validate the documents, commit and push to `18-m2-agent-tools-spec`. Keep PR #28 as a draft until the remaining approvals are received.
+>
+> Do not implement additional functionality.
+
+### ● C16 · Claude · 21:36:38
+
+Approved. First I'll check that nothing moved and get the exact lines to change.
+
+#### T46 · Bash · 21:36:41
+
+Check branch state and locate every drafted-rationale marker
+
+Input, 799 characters:
+
+```text
+cd /home/tevel/projects/software-engineering-with-llms/llms-project; git fetch origin 2>&1|tail -3; git status -sb|head -4; git rev-parse --short HEAD origin/18-m2-agent-tools-spec 2>/dev/null; git log --oneline HEAD..origin/main|cat; gh pr view 28 --json comments,reviews,isDraft --jq '{c:(.comments|length),r:(.reviews|length),isDraft}'
+cd openspec/changes/agent-tools; grep -n -i 'draft\|proposed\.\|not approved\|suggest\|Condition for switching\|receipt_rejected\|1\.6' design.md proposal.md tasks.md specs/agent-tools/spec.md
+sed -n '/^### Only while the Receipt/,/^### Proposals stay/p;/^### Image on request/,/^### `query/p;/^### A local MCP/,/^### Agent commands/p;/^### Output bounds/,/^###
+[…]
+```
+
+Result, 15,092 characters:
+
+```text
+## 18-m2-agent-tools-spec...origin/18-m2-agent-tools-spec
+{"c":2,"isDraft":true,"r":0}
+design.md:5:See [proposal.md](proposal.md) for why, and for which points are accepted, decided by Tevel or still proposed. The IDs T1 to T4, R1 to R5, W1 to W4 and S1 to S4 are defined there. Current state:
+design.md:25:The decisions and positions T, R, W, S1 and S2 are Tevel's. **Every reason, alternative and condition for switching below is proposed.** The coding agent drafted them, and Tevel has not approved them, so none of them is Tevel's own reasoning until this line is removed (task 1.6). Two points are Tevel's own (2026-12-30): the condition for a remote MCP server over HTTP, given with W3, and the reasons for the [CLI names](#agent-commands-in-the-cli). R, S1 and W are also still open for Roni or the whole team.
+design.md:67:| `receipt_rejected` | `post_to_ledger` for a `rejected` Receipt | It
+[…]
+```
+
+#### T47 · Bash · 21:37:07
+
+Document the approved rationales, refresh the export and run all checks
+
+Input, 7,417 characters:
+
+```text
+cd /home/tevel/projects/software-engineering-with-llms/llms-project; S=/tmp/claude-1000/s/847224991140/scratchpad; O=history/2026-12-30-tevel-pr28-update.md
+cat > $S/e3.py <<'E'
+import datetime
+def ed(f,rs):
+    t=open(f).read()
+    for a,b in rs: assert t.count(a)==1,(f,t.count(a),a[:80]); t=t.replace(a,b)
+    open(f,"w").write(t)
+B="openspec/changes/agent-tools/"
+ed(B+"design.md",[
+("**Every reason, alternative and condition for switching below is proposed.** The coding agent drafted them, and Tevel has not approved them, so none of them is Tevel's own reasoning until this line is removed (task 1.6). Two points are Tevel's own (2026-12-30): the condition for a remote MCP server over HTTP,
 […]
 ```

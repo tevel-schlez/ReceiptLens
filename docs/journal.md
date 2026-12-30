@@ -58,7 +58,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-30 |
 | Start | 21:25 |
-| End | 21:31 |
+| End | 21:37 |
 | Members | Tevel Schlezinger (individual session with Claude Code) |
 | Type | Review |
 
@@ -85,12 +85,19 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [ ] Glossary entry in [glossary.md](glossary.md) — not done: it waits for Roni's agreement (R5, task 2.1).
 - [x] Recorded Tevel's reasons for the CLI names in the [design](../openspec/changes/agent-tools/design.md#agent-commands-in-the-cli).
 - [x] Pushed the merge and the documents, updated the description of PR #28, and asked Roni, Shay and Aviel for the missing answers in one comment there. The PR stays a draft.
-- [x] Session export: [2026-12-30-tevel-pr28-update.md](../history/2026-12-30-tevel-pr28-update.md). It ends before the commit, the push and the comment.
-- [ ] Review of the other drafted reasons and conditions for switching (task 1.6) — not done: they stay proposed until Tevel approves them.
+- [x] Session export: [2026-12-30-tevel-pr28-update.md](../history/2026-12-30-tevel-pr28-update.md). It ends before the last commit and push.
+- [x] Review of the drafted reasons and conditions for switching (task 1.6): Tevel approved all 16, six of them with changes, and the [design](../openspec/changes/agent-tools/design.md#decisions) has the new text.
 
 #### Blockers / Decisions
 
 - Decision (Tevel): the CLI names describe each operation explicitly, keep the existing command hierarchy, and separate proposing a Correction from applying it, and reporting the posting status from executing a posting. The names still need Roni's agreement.
+- Decision (Tevel): approve the 16 reasons and conditions for switching of the design, with these changes. This covers only the reasoning. It settles no pending team decision and changes no requirement.
+  - A `rejected` Receipt gives a non-retryable error.
+  - The main reason for Proposed Corrections only while a Receipt Needs Review is the human-review workflow and the limits of an Agent.
+  - Access to an image stays subject to the privacy and authorization requirements.
+  - A remote server could receive uploaded images, but adds infrastructure, authorization and data transfer.
+  - The CLI names get a new condition for switching. The agent had first drafted "Roni finds a conflict with the CLI", which is a check done once and not a condition.
+  - Pages are approved in principle, and the limits are left for the evaluation in M3.
 - Already answered: ADR 12 question 9 (whole team) and the language of the CLI (ADR 16). Neither answers R1 to R5, S1, W1 to W4 or the CLI names.
 - Blocker: nobody has answered in PR #28 yet. Roni's answers on R1 to R5, S1 and the CLI names, and the whole team's answers on W1 to W4, are missing.
 - New open question S4: can an Agent propose values for a Receipt that has no Extraction? It stays pending. The agent and Tevel recommend no, until the core requirements define this. It does not block the merge.
@@ -102,7 +109,6 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- | --- |
 | Answer R1 to R5, S1 and the CLI names | Roni Ostrovsky | Before the merge of PR #28 |
 | Answer W1 to W4 | Whole team | Before the merge of PR #28 |
-| Confirm or rewrite the other drafted reasons (task 1.6) | Tevel Schlezinger | Before the merge of PR #28 |
 | Add Agent Tool to the glossary (task 2.1) | Tevel Schlezinger, Roni Ostrovsky | After R2 and R5, before the merge of PR #28 |
 | Decide S4 (task 1.8) | Tevel Schlezinger, Roni Ostrovsky | Before task 4.2 (M3) |
 

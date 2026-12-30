@@ -22,7 +22,7 @@ See [proposal.md](proposal.md) for why, and for which points are accepted, decid
 
 ## Decisions
 
-The decisions and positions T, R, W, S1 and S2 are Tevel's. **Every reason, alternative and condition for switching below is proposed.** The coding agent drafted them, and Tevel has not approved them, so none of them is Tevel's own reasoning until this line is removed (task 1.6). Two points are Tevel's own (2026-12-30): the condition for a remote MCP server over HTTP, given with W3, and the reasons for the [CLI names](#agent-commands-in-the-cli). R, S1 and W are also still open for Roni or the whole team.
+The decisions and positions T, R, W, S1 and S2 are Tevel's. The coding agent drafted most of the reasons, alternatives and conditions for switching below. Tevel reviewed and approved them on 2026-12-30, with changes to six of them (task 1.6). The condition for a remote MCP server over HTTP and the reasons for the [CLI names](#agent-commands-in-the-cli) are Tevel's own. **This approval covers only the reasoning.** The CLI names, R, S1, S4 and W are still open for Roni or the whole team, and S3 waits for ADR 12 question 3.
 
 ### Contracts of the Agent Tools
 
@@ -64,7 +64,7 @@ An error has `kind`, `message`, `input?` (the input or Field concerned) and `det
 | `permission_denied` | A Reviewer action with an Agent Token | Only a Reviewer can do this, in the GUI |
 | `not_found` | No Receipt has this `receipt_id` | Use `list_review_queue` to find one |
 | `needs_review` | `post_to_ledger` for a Receipt that Needs Review, with `review_reasons` | Read the Receipt, and make a Proposed Correction if a value was misread |
-| `receipt_rejected` | `post_to_ledger` for a `rejected` Receipt | It stays out of the Ledger. There is nothing to do |
+| `receipt_rejected` | `post_to_ledger` for a `rejected` Receipt | It stays out of the Ledger. Do not call again: the answer will not change |
 | `status_not_allowed` | A Proposed Correction for a Receipt that does not Need Review, with `status` | Only a Reviewer can change this Receipt |
 | `outdated` | The Receipt changed after the Agent read it | Read it again with `get_receipt` |
 | `proposal_incompatible` | A Reviewer applies a change that is incompatible with the current Receipt (AGT-25, GUI only) | Compare with the current value, and make a Correction directly if it is still needed |
@@ -83,7 +83,7 @@ Accepted by the whole team (LED-02). The name comes from the brief and promises 
 
 For a `rejected` Receipt, the error holds the status and not the Rejection Reason, because its text is written by a Reviewer (R4, W1).
 
-**Alternative:** return `rejected` as a normal outcome, like `received`. It would treat every final status alike. Not chosen (R4). Drafted reason: a rejected Receipt will not be posted, and an error makes that clear to an Agent that expects a posting.
+**Alternative:** return `rejected` as a normal outcome, like `received`. It would treat every final status alike. Not chosen (R4). A rejected Receipt will not be posted, and an error makes that clear to an Agent that expects a posting. The error is non-retryable: `rejected` is a final status, so a repeated call gives the same error, and the message says so.
 
 **Condition for switching:** if Agents in the M3 task suite treat the error as a failure to retry, return it as a result.
 
@@ -124,7 +124,9 @@ A Proposed Correction with several changes must not change what a Correction is.
 
 ### Only while the Receipt Needs Review
 
-R1 fits GUI-09, where a Proposed Correction is listed until the Receipt is confirmed or rejected: a posted Receipt has no such moment, so a proposal on it would stay forever. It is narrower than REV-09, which names no status.
+The main reason for R1 is the current human-review workflow and the limits of what an Agent may do. A Receipt that Needs Review waits for a Reviewer, who sees the Proposed Correction beside the image and decides (REV-01, REV-09). A posted Receipt is not in the Review Queue, so no Reviewer is asked to look at it. Changing it is a Reviewer's Correction in the GUI, which can reverse a posting, and an Agent may do neither (REV-07, LED-10, ADR 5).
+
+R1 also fits GUI-09, where a Proposed Correction is listed until the Receipt is confirmed or rejected: a posted Receipt has no such moment, so a proposal on it would stay forever. R1 is narrower than REV-09, which names no status. The cost is that an Agent cannot point out a wrong Auto-posted total.
 
 **Alternative:** also allow posted Receipts, so that an Agent can point out a wrong Auto-posted total or a missing date. **Condition for switching:** Reviewers need to find errors in posted Receipts, and GUI-09 says when such a proposal ends.
 
@@ -164,11 +166,13 @@ The application API leaves these out before it answers. The MCP server and the C
 
 US-A1 in the core-flow proposal and the [cli design](../cli/design.md#review-queue-listing) describe the agreed scope as "everything a Reviewer sees except people". W1 is narrower, so approving it replaces that agreement. The three acceptance criteria of US-A1 are still met.
 
-**Alternative:** the wider scope of US-A1. Not chosen (W1). Drafted reason: everything an Agent reads reaches a model provider that EXT-08 and EXT-09 do not control. **Condition for switching:** a task of the M3 task suite fails because a value is missing. That value is then added on its own.
+**Alternative:** the wider scope of US-A1. Not chosen (W1): everything an Agent reads reaches a model provider that EXT-08 and EXT-09 do not control. **Condition for switching:** a task of the M3 task suite fails because a value is missing. That value is then added on its own.
 
 ### Image on request, without metadata
 
 `get_receipt` returns the image only with `include_image` (W2). The copy is made as for a model request (EXT-08): re-encoded without metadata, made on the way out, with the stored bytes unchanged. `services/ai` has code for this since PR #27 ([image_privacy.py](../../../services/ai/src/receiptlens_ai/image_privacy.py)). Whether the application API uses it or gets its own is decided in M3. A copy larger than the size limit is made smaller and marked.
+
+Asking for the image gives no extra right to it. The application API checks the token on every request (AGT-02), and the privacy and retention rules still apply (AGT-13, ING-10, ADR 14).
 
 Removing metadata does not remove what is printed. A customer name or the last digits of a card number stay visible, as ADR 14 accepts for our own provider. For an Agent's provider this is a risk that the team has to accept with W2.
 
@@ -192,7 +196,7 @@ With a local server, `ingest_receipt` can take a path and read the file itself. 
 
 | Alternative | Why not | When it would win |
 | --- | --- | --- |
-| A remote server over HTTP | It needs its own login, is reachable over the network, and cannot read a local file | Agents have to connect without a local installation (Tevel's condition) |
+| A remote server over HTTP | It cannot read a local file. It could receive uploaded images instead, but that adds infrastructure to run, its own authorization, and the transfer of receipt images over the network | Agents have to connect without a local installation (Tevel's condition) |
 | MCP inside the application API | It joins the agent interface to the API unit, and has the limits of a remote server | The remote server above is needed and a separate unit is too much to run |
 | MCP that runs the CLI | The agreed split says that MCP does not depend on the CLI | Not while the split holds |
 | No MCP, only the CLI for Agents | The brief accepts "MCP server or CLI" in one place, but names a tool server in the table of required properties | The M3 task suite shows that Agents do better with the CLI |
@@ -215,7 +219,7 @@ Checked against the [cli design](../cli/design.md): they use its two entry point
 
 `--image` writes the same copy without metadata to a file. The CLI returns whole lists, and MCP returns pages: AGT-24 allows this difference. `ledger posting-status` says what the tool does better than `post_to_ledger`. It is not the Receipt Status of the glossary, although its result contains it.
 
-**Alternative:** `receipts show`, `receipts propose` and `ledger outcome`, the agent's first proposal. *The agent proposed these; Tevel chose the names above because they describe each operation explicitly and keep the existing command hierarchy. They also separate proposing a Correction from applying it, and reporting the posting status from executing a posting.* The names still need Roni's agreement. **Condition for switching:** Roni finds a conflict with the CLI.
+**Alternative:** `receipts show`, `receipts propose` and `ledger outcome`, the agent's first proposal. *The agent proposed these; Tevel chose the names above because they describe each operation explicitly and keep the existing command hierarchy. They also separate proposing a Correction from applying it, and reporting the posting status from executing a posting.* The names still need Roni's agreement. **Condition for switching:** Agents or Reviewers in the M3 tests repeatedly pick the wrong command, or a later command needs one of these names.
 
 ### Untrusted text
 
@@ -225,7 +229,7 @@ A tool result reaches a model as text, so no format can guarantee that an Agent 
 
 ### Output bounds
 
-These are settings. The first values are suggestions of the coding agent, to be checked in M3: 50 Receipts per page, 100 Line Items per result, 500 characters per text, 1600 pixels on the longer side of an image, and 20 changes per Proposed Correction.
+Long results come in pages. Only this principle is approved (Tevel, 2026-12-30). The limits are settings, and their values are left for the evaluation in M3 (task 3.5). The coding agent suggests these to start with: 50 Receipts per page, 100 Line Items per result, 500 characters per text, 1600 pixels on the longer side of an image, and 20 changes per Proposed Correction.
 
 **Alternative:** no pages, and an error when a result is too large. Not chosen: an Agent could then not read a long Review Queue at all. **Condition for switching:** the M3 task suite shows that Agents stop after the first page.
 

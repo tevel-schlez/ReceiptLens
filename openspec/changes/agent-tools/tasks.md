@@ -9,7 +9,7 @@ Draft. Groups 1 and 2 are decisions and documents. Groups 3 to 6 are implementat
 - [x] 1.3 Decide S2, whether `ingest_receipt` skips an uploaded image (Tevel, 2026-12-30: yes, as CLI-09); verify AGT-16 has no Open decision line
 - [ ] 1.4 After W3 is approved and before group 3 starts, record the MCP server's language, folder and transport in ADR 16 or in a new ADR, with the alternatives and the condition for switching (Tevel with Shay, who owns ADR 16); verify the ADR index lists it as Accepted
 - [ ] 1.5 Assign an owner to the `application-api` change at the start of M3 (whole team, W4); verify an issue names the owner and links the list in the design
-- [ ] 1.6 Review the reasons, alternatives and conditions for switching that the coding agent drafted in the design (Tevel, target 2026-12-30); verify each is confirmed or rewritten, and the line that says they are not reviewed is removed. Done so far: the reasons for the CLI names (Tevel, 2026-12-30)
+- [x] 1.6 Review the reasons, alternatives and conditions for switching that the coding agent drafted in the design (Tevel, target 2026-12-30); verify each is confirmed or rewritten, and the line that says they are not reviewed is removed. Approved by Tevel on 2026-12-30, with changes. This settles no pending decision
 - [ ] 1.7 Decide S3, what counts as incompatible, after ADR 12 question 3 is resolved and before task 4.4 (Tevel with Roni); verify AGT-25 states it with a scenario for a Receipt on which only another value changed
 - [ ] 1.8 Decide S4, whether an Agent can propose values for a Receipt without a stored Extraction, before task 4.2 (Tevel with Roni); verify AGT-07 or AGT-09 has a scenario for a Duplicate and for a failed Extraction
 
