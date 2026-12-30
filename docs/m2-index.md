@@ -41,7 +41,7 @@ The numbers are those of the [M2 brief](https://github.com/melhadad/llm-se-2027/
 | 25 | Agreement report | Roni | Tevel | ❌ | Everything |
 | 26 | Judge | Roni | Tevel | ❌ | Everything |
 | 27 | Calibration report | Roni | Tevel | ❌ | Everything |
-| 28 | [Evaluation report](m2-eval-report.md) | Aviel | Tevel. The draft comes from Tevel's session, so another member has to check it | 🟡 | Every result except the Baseline is "not measured" |
+| 28 | [Evaluation report](m2-eval-report.md) | Aviel | Tevel (draft reviewed by Aviel on 2026-12-30) | 🟡 | Every result except the Baseline is "not measured" |
 | 29 | [Journal](journal.md) | Everyone | | 🟡 | Predictions for the live runs, before they start |
 | 30 | [Improvement log](improvement-log.md) | Everyone | | ✅ | |
 | 31 | [Hook experiment](m2-hook-experiment.md) | Aviel, with Tevel | Tevel | 🟡 | Only the design exists. Hypothesis, prediction and result are missing. Not measured |

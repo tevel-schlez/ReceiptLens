@@ -3,8 +3,8 @@
 | Field | Value |
 | --- | --- |
 | Owner | Aviel Pertsovsky ([#19](https://github.com/tevel-schlez/ReceiptLens/issues/19)) |
-| Prepared by | Claude Code in Tevel Schlezinger's session of 2026-12-30, from the saved Baseline runs. Aviel was not available and has not reviewed it |
-| Status | **Incomplete.** Only the Baseline is measured |
+| Prepared by | Drafted in Tevel Schlezinger's session of 2026-12-30 from the saved Baseline runs; reviewed and approved by Aviel Pertsovsky on 2026-12-30 |
+| Status | **Incomplete.** Only the Baseline is measured (live AI runs postponed until ADR 9 is decided) |
 
 **No live model has been called.** This report therefore has no result about the AI component: not for Extraction, the Repair Loop, categorization, the compiled program or the judge. "Not measured" means that no run exists. It is never a pass. The sealed splits were not opened.
 
