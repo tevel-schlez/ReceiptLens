@@ -13,6 +13,8 @@ Normalisation and Arithmetic Validation SHALL NOT call a model and SHALL return 
 
 **Type:** constraint (AGENTS.md).
 
+**Priority:** Must.
+
 #### Scenario: Repeated validation
 - **WHEN** the same extracted Fields are validated twice with the same configuration
 - **THEN** both results are identical
@@ -21,6 +23,8 @@ Normalisation and Arithmetic Validation SHALL NOT call a model and SHALL return 
 The system SHALL convert printed amount text to an Amount, an integer in the smallest unit of the Receipt's currency, without floating-point arithmetic. Each currency SHALL have a configured number of decimal places: 2 for ILS, and 0 for IDR (whole rupiah, as in the glossary). Text that fits no supported format SHALL make the Field Unreadable.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: No separator
 - **WHEN** the printed amount is `100` on an IDR receipt
@@ -71,7 +75,7 @@ The system SHALL assign one supported currency to a Receipt from its printed mar
 
 **Type:** functional.
 
-**Open decision:** ADR 6: Unreadable and Not Extracted markers (Shay, 2026-12-25).
+**Priority:** Must.
 
 #### Scenario: Clear marker
 - **WHEN** the receipt prints `Rp`
@@ -139,6 +143,8 @@ The system SHALL report the review reason `inconsistent_separators` when amounts
 
 **Type:** functional.
 
+**Priority:** Should.
+
 #### Scenario: Mixed thousands separators
 - **WHEN** one Receipt prints `25.000` and `10,000`
 - **THEN** `inconsistent_separators` is reported
@@ -152,6 +158,8 @@ The system SHALL report the review reason `total_out_of_range` when the total is
 
 **Type:** functional.
 
+**Priority:** Should.
+
 #### Scenario: Scale error
 - **WHEN** every amount of an IDR receipt is read 1,000 times too small and its total is below the Plausible Range
 - **THEN** `total_out_of_range` is reported even though the arithmetic rules pass
@@ -164,6 +172,8 @@ The system SHALL report the review reason `total_out_of_range` when the total is
 The system SHALL convert the printed date to a calendar date. It SHALL use the configured day and month order for ambiguous dates. It SHALL NOT infer the century of a two-digit year. When there is no valid date, the Receipt SHALL have no receipt date and the system SHALL record `missing_date`.
 
 **Type:** functional.
+
+**Priority:** Should.
 
 #### Scenario: Ambiguous date
 - **WHEN** the printed date is `03/04/2027` and the configured order is day first
@@ -182,6 +192,8 @@ Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can b
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Contradiction
 - **WHEN** a line prints quantity 3, unit price 12.000 and line amount 24.000
 - **THEN** the Line Rule gives `fail` for that line
@@ -198,6 +210,8 @@ Every arithmetic rule SHALL give one Rule Result: `pass` or `fail` when it can b
 In arithmetic rules, a Not Printed discount, tax, service charge, other charge, printed rounding or line amount SHALL count as 0. A Not Extracted Field SHALL be treated like an Unreadable one. The total SHALL never count as 0 and SHALL never be replaced by a calculated value.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: No tax printed
 - **WHEN** tax is Not Printed, the subtotal is 24.000 and the total is 24.000
@@ -218,7 +232,9 @@ In arithmetic rules, a Not Printed discount, tax, service charge, other charge, 
 ### Requirement: VAL-09 Exact comparison
 Arithmetic rules SHALL compare Amounts exactly, with no tolerance.
 
-**Type:** functional.
+**Type:** quality attribute (correctness). Exact comparison protects Auto-post Precision at the cost of Auto-post Coverage (ADR 2).
+
+**Priority:** Must.
 
 #### Scenario: Difference of one
 - **WHEN** the two sides of a rule differ by one smallest unit
@@ -228,6 +244,8 @@ Arithmetic rules SHALL compare Amounts exactly, with no tolerance.
 For each Line Item with a printed quantity, unit price and line amount, the system SHALL check that quantity x unit price - line discount, rounded half up to the decimal places of the currency, equals the line amount. The receipt-level result SHALL be `fail` if any line fails, otherwise `uncheckable` if any line is uncheckable, otherwise `pass` if any line passes, otherwise `not_applicable`.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: One failing line
 - **WHEN** one line fails and all other lines pass
@@ -262,6 +280,8 @@ The system SHALL check that line amounts, including priced sub-items and excludi
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Lines equal subtotal
 - **WHEN** line amounts are 10.000 and 14.000 and the subtotal is 24.000
 - **THEN** the Subtotal Rule gives `pass`
@@ -286,6 +306,8 @@ The system SHALL check that line amounts, including priced sub-items and excludi
 The system SHALL check that subtotal - discount + service charge + other charge + printed rounding, plus tax when tax is not already included, equals the printed total. When no subtotal is printed, it SHALL use the sum of line amounts and add only what the line prices do not already include. With neither subtotal nor Line Items printed, it SHALL give `not_applicable`, unless VAL-08 makes it `uncheckable`.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: Tax added
 - **WHEN** the subtotal is 24.000, tax is 2.400 and the total is 26.400
@@ -323,6 +345,8 @@ The system SHALL check that subtotal - discount + service charge + other charge 
 The same Tax Treatment SHALL satisfy both the Subtotal Rule and the Total Rule when both can be computed, and SHALL be recorded. If several treatments satisfy them, the system SHALL record the first in the order `added`, `included`, `lines_include_tax`, `lines_include_tax_and_service`.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: Rules need different treatments
 - **WHEN** line amounts are 26.400, the subtotal is 24.000, tax is 2.400 and the total is 24.000

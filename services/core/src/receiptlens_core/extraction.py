@@ -75,12 +75,11 @@ class RawLineItems(_Model):
         return self
 
 
+# None means the Field is absent from the output, and a null that the extractor writes means the same. It is accepted
+# for an undeclared Field, which `complete` marks Not Extracted. For a declared Field it is rejected, because the Field
+# is missing (EXT-03, checked by `validate_raw`). This is not in the docstring, because DSPy sends that to the model.
 class RawExtraction(_Model):
-    """What an extractor returns. None means the Field is absent from the output.
-
-    A null that the extractor writes means the same. It is accepted for an undeclared Field, which `complete` marks Not
-    Extracted. For a declared Field it is rejected, because the Field is missing (EXT-03, checked by `validate_raw`).
-    """
+    """What an extractor returns."""
 
     merchant_name: RawValue | None = None
     receipt_date: RawValue | None = None
@@ -164,6 +163,7 @@ class Provenance(_Model):
     version: str
     model: str | None = None
     prompt_version: str | None = None
+    context: str | None = None  # what the model was sent, with its sampling parameters; the image is left out
     raw_output: str | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None

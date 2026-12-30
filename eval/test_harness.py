@@ -214,12 +214,38 @@ def test_latency_and_cost_of_a_run(tmp_path: Path):
     harness.run(Timed(), "dev_validation", raw, tmp_path / "out")
     result = json.loads((tmp_path / "out/run.json").read_text(encoding="utf-8"))
     assert (result["latency_seconds"], result["cost_usd"]) == ({"p50": 2.0, "p95": 3.0}, 0.75)
+    assert (result["mean_cost_per_receipt_usd"], result["receipts_with_unknown_cost"]) == (0.25, 0)
 
 
 def test_an_unknown_latency_or_cost_is_not_counted_as_0(tmp_path: Path):
     result = run(tmp_path, [("45.500", "45.500")], latency_seconds=None, cost_usd=None)
     assert (result["latency_seconds"], result["cost_usd"]) == (None, None)
+    assert (result["mean_cost_per_receipt_usd"], result["receipts_with_unknown_cost"]) == (None, 1)
     assert (harness.all_known([0.5, None]), harness.all_known([0.5, 0.0])) == (None, [0.5, 0.0])
+
+
+def test_an_unknown_cost_is_counted_and_left_out_of_the_mean(tmp_path: Path):
+    """EXT-10. A known cost of 0 is part of the mean, and so is the cost of a failure."""
+    costs = iter([0.25, None, 0.0, 0.5])
+
+    class Priced(Fake):
+        def extract(self, request: ExtractionRequest) -> ExtractorOutput:
+            self.provenance = self.provenance.model_copy(update={"cost_usd": next(costs)})
+            return super().extract(request)
+
+    raw = dataset(tmp_path / "raw", [("1.000", "1.000"), ("2.000", "2.000"), ("3.000", "3.000"), ("timeout", "4.000")])
+    harness.run(Priced(), "dev_validation", raw, tmp_path / "out")
+    result = json.loads((tmp_path / "out/run.json").read_text(encoding="utf-8"))
+    assert (result["mean_cost_per_receipt_usd"], result["receipts_with_unknown_cost"]) == (0.25, 1)
+    assert result["cost_usd"] is None
+
+
+@pytest.mark.parametrize("name", ["baseline-dev-2026-12-25", "baseline-v2-dev-2026-12-25"])
+def test_a_run_saved_before_the_mean_cost_still_loads(name: str):
+    folder = harness.ROOT / "eval/runs" / name
+    record = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    assert record["cost_usd"] == 0.0 and "mean_cost_per_receipt_usd" not in record
+    assert len(harness.saved_outputs(folder)) == 100
 
 
 def test_no_label_value_is_used_until_every_prediction_is_saved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

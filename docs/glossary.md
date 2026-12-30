@@ -58,7 +58,7 @@ Make sure `AGENTS.md` or `CLAUDE.md` references this file so coding agents can u
 
 ## Official Glossary
 
-Owner: Shay Hahiashvili ([#3](https://github.com/tevel-schlez/ReceiptLens/issues/3)). The diagrams, invariants (INV-n) and open questions (Q-n) referred to below are in [domain-model.md](domain-model.md).
+Owner: Roni Ostrovsky ([#20](https://github.com/tevel-schlez/ReceiptLens/issues/20)), since the [handover](m2-ownership.md) of 2026-12-29. Owner until then: Shay Hahiashvili ([#3](https://github.com/tevel-schlez/ReceiptLens/issues/3)). The diagrams, invariants (INV-n) and open questions (Q-n) referred to below are in [domain-model.md](domain-model.md).
 
 Terms already used in the team's issues are kept as written: *arithmetic validation*, *arithmetic contract*, *repair loop*, *repair attempt*, *repair limit*, *automatic posting*, *human review*. Where two issues use different words for one concept, the glossary picks one and lists the other under **Avoid**.
 
@@ -88,7 +88,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Status:** Term proposed. What an Agent may do was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
-**Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI with an Agent token. It can make a Proposed Correction, but it can never confirm or reject a Receipt or apply a Correction. MCP and the CLI do not offer these actions.
+**Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI, with an [[Agent Token]]. It can make a Proposed Correction, but it can never confirm or reject a Receipt or apply a Correction. MCP and the CLI do not offer these actions.
 
 **Not to be confused with:** *Reviewer* — a Reviewer is a person and can confirm. An Agent cannot.
 
@@ -98,9 +98,27 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Example:** Claude Code lists the Review Queue and makes a Proposed Correction for receipt R-0042.
 
-**Related:** [[Reviewer]], [[Proposed Correction]]
+**Related:** [[Agent Token]], [[Reviewer]], [[Proposed Correction]]
 
 **Source / decision:** [ADR 5](adr/0005-reviewer-authorization.md)
+
+### Agent Token
+
+**Status:** Proposed by Roni on 2026-12-28 (#20).
+
+**Definition:** The credential that an Agent sends through the CLI or MCP. It carries the permissions of an Agent and nothing more, and every action made with it is recorded with actor Agent.
+
+**Not to be confused with:** *Personal CLI Token* — it belongs to a Reviewer, and actions made with it are recorded in that Reviewer's name.
+
+**Avoid:** API key, bot token, access token
+
+**Code name:** `RECEIPTLENS_AGENT_TOKEN`, `agent_token` (proposed)
+
+**Example:** Claude Code runs `receipts ingest` with an Agent Token, and the upload is recorded with actor Agent and interface `cli`.
+
+**Related:** [[Agent]], [[Personal CLI Token]]
+
+**Source / decision:** OpenSpec CLI-01, CLI-15, REV-07
 
 ### Amount
 
@@ -219,7 +237,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Decided with the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md), accepted on 2026-12-26.
 
-**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts, and no Blind Extraction is made with it, because it is deterministic (Tevel's position with Roni's support, 2026-12-28, pending whole-team approval).
+**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts, and no Blind Extraction is made with it, because it is deterministic (ADR 17, question 5, approved by the whole team on 2026-12-30).
 
 **Not to be confused with:** *Regression gate* — the gate compares a new version with an earlier one. The Baseline is a different approach.
 
@@ -319,13 +337,13 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Amount]], [[Auto-posted]], [[Supported Currency]]
 
-**Source / decision:** OpenSpec EXT-01, VAL-03. The group agreed on 2026-12-25 that a recognised currency we do not support Needs Review and never gets the default. The list, the marker position, the rules for damaged, Unreadable and Not Extracted markers, and leaving ambiguous markers without a meaning are Shay's decisions of the same date, not confirmed by the group ([ADR 6](adr/0006-currency-and-amount-normalisation.md#markers-without-a-supported-currency)).
+**Source / decision:** OpenSpec EXT-01, VAL-03. The group agreed on 2026-12-25 that a recognised currency we do not support Needs Review and never gets the default. The list, the marker position, the rules for damaged, Unreadable and Not Extracted markers, and leaving ambiguous markers without a meaning are Shay's decisions of the same date, approved by the group later (exact date not recorded, [ADR 6](adr/0006-currency-and-amount-normalisation.md#markers-without-a-supported-currency)).
 
 ### Dataset Split
 
-**Status:** Decided by the group on 2026-12-24: the use of `dev_validation` and `dev_train`. Which sealed splits the precision gate uses is still open ([ADR 7](adr/0007-dataset-split-and-thresholds.md), accepted on 2026-12-26 with this point open).
+**Status:** Decided. The group decided the use of `dev_validation` and `dev_train` on 2026-12-24. The precision gate uses only `test_official`, and `test_extended` is not used in Milestone 2 ([ADR 7](adr/0007-dataset-split-and-thresholds.md), updated on 2026-12-29).
 
-**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. Dev is `dev_validation` (CORD's 100 validation receipts). The optimizer trains on a fixed slice of `dev_train` (500 train receipts); the other ~400 stay in reserve, and are added only by a recorded amendment if a result is inconclusive. `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option, and they are scored once.
+**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. Dev is `dev_validation` (CORD's 100 validation receipts). The optimizer trains on a fixed slice of 100 receipts of `dev_train` (500 train receipts), listed in `eval/optimizer_slice.json`; the other 400 stay in reserve, and are added only by a recorded amendment if a result is inconclusive. `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option. `test_official` is scored once. `test_extended` stays sealed and is not scored in Milestone 2.
 
 **Not to be confused with:** *CORD's own splits* — CORD ships `train` / `validation` / `test`. Our `dev_validation` is CORD `validation`, and our `dev_train` is 500 of CORD's 800 `train` receipts. *`dev` in the manifest, the fetch script and the contract draft* — there it still means both open splits together (600).
 
@@ -333,7 +351,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Code name:** `data/manifests/cord_v2_splits.json`, `data/fetch_cord.py`
 
-**Example:** The upper bound in domain-model.md §10 was measured on `dev_validation`; the contract draft gates Auto-post Precision on `test_official` + `test_extended`.
+**Example:** The upper bound in domain-model.md §10 was measured on `dev_validation`; the contract draft gates Auto-post Precision on `test_official` only.
 
 **Related:** [[Auto-post Precision]], [[Total Exact Match]], [[Baseline]]
 
@@ -377,7 +395,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Default Currency
 
-**Status:** Term proposed. The value IDR is Shay's decision of 2026-12-25, not confirmed by the group.
+**Status:** Term proposed. The value IDR is Shay's decision of 2026-12-25, approved by the group later (exact date not recorded).
 
 **Definition:** The configured currency that a Receipt gets when it prints no Currency Marker. It is an assumption, not a fact about the Receipt, so its source is recorded as `default`. It is never used when a marker is printed but is unsupported or Unreadable, or when the marker is Not Extracted.
 
@@ -679,6 +697,24 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** [CORD README](https://github.com/clovaai/cord) (store_info removed from the published labels), domain-model.md §8 (matching and grouping out of scope: Shay, 2026-12-25, not confirmed by the group)
 
+### Monthly Dashboard
+
+**Status:** Proposed by Roni on 2026-12-28 (#20).
+
+**Definition:** The GUI screen that shows, for one month, the total of Active Postings for each currency separately, and the number and total of Undated postings with a list of them. A Reviewer downloads the month's Ledger Export from it.
+
+**Not to be confused with:** *Ledger Export* — the export is a file made at one Ledger Position. The Monthly Dashboard is a screen that shows the current state.
+
+**Avoid:** report page, summary screen, statistics
+
+**Code name:** TBD
+
+**Example:** The Monthly Dashboard for January 2027 shows one total for IDR, one for ILS, and "2 Undated postings".
+
+**Related:** [[Active Posting]], [[Ledger Export]], [[Undated]]
+
+**Source / decision:** course brief (P1: "monthly dashboard"), OpenSpec GUI-12, GUI-13
+
 ### Needs Review
 
 **Definition:** The status of a Receipt where at least one Auto-posted condition (AP-1 to AP-8) is false, or could not be evaluated because processing failed. The Receipt waits in the Review Queue, and every reason that applies is stored as a Review Reason.
@@ -687,16 +723,16 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 | --- | --- | --- |
 | `extraction_failed` | AP-1: the model returned no output (error or timeout) after the configured tries and Fallback | Posting Policy |
 | `schema_invalid` | AP-1: output does not pass schema validation | Posting Policy |
-| `missing_total` | AP-2: the total is Not Printed, Unreadable or Not Extracted. Not when the total is clearly read and only its currency is unknown *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `missing_total` | AP-2: the total is Not Printed, Unreadable or Not Extracted. Not when the total is clearly read and only its currency is unknown *(Shay, 2026-12-25, approved by the group later)* | Posting Policy |
 | `arithmetic_failed` | AP-3: the Subtotal or Total Rule still gives `fail` when the Repair Limit is reached | Posting Policy |
-| `arithmetic_uncheckable` | AP-3: the Subtotal or Total Rule gives `uncheckable`. An Unreadable line amount gives it only through one of these two rules. Also when the currency cannot be read or normalised, which gets no reason of its own *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `arithmetic_uncheckable` | AP-3: the Subtotal or Total Rule gives `uncheckable`. An Unreadable line amount gives it only through one of these two rules. Also when the currency cannot be read or normalised, which gets no reason of its own *(Shay, 2026-12-25, approved by the group later)* | Posting Policy |
 | `arithmetic_not_applicable` | AP-3: the Total Rule gives `not_applicable`, because the receipt prints neither a subtotal nor Line Items. The same result of the Subtotal Rule or the Line Rule adds no reason *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)* | Posting Policy |
 | `unreadable_line_amount` | AP-3: a line amount is Unreadable or Not Extracted, or the Line Items are Unreadable as a whole. Not for a Voided Line Item *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)*, and not when the Line Items are Not Extracted as a whole, as with the Baseline. The two rules for Line Items as a whole are Shay's decision of 2026-12-25, *not confirmed by the group* | Posting Policy |
 | `line_rule_failed` | AP-3: the Line Rule gives `fail` | Posting Policy |
 | `duplicate` | AP-4: set at upload. The Receipt is never processed. | Ingestion |
 | `no_category` | AP-5 | Posting Policy |
 | `currency_conflict` | AP-6: Amounts with different currencies | Posting Policy |
-| `unsupported_currency` | AP-6: a recognised Currency Marker of a currency that is not a Supported Currency. Never for a marker that cannot be recognised. The user is told that the printed currency is not supported *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `unsupported_currency` | AP-6: a recognised Currency Marker of a currency that is not a Supported Currency. Never for a marker that cannot be recognised. The user is told that the printed currency is not supported *(Shay, 2026-12-25, approved by the group later)* | Posting Policy |
 | `inconsistent_separators` | AP-6: separators used with different meanings on one Receipt | Posting Policy |
 | `total_out_of_range` | AP-7 | Posting Policy |
 | `risky_repair` | AP-8: repair classified `risky` | Posting Policy |
@@ -774,9 +810,27 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md)
 
+### Personal CLI Token
+
+**Status:** Proposed by Roni on 2026-12-28 (#20).
+
+**Definition:** The credential of one Reviewer in the CLI, linked to their user account. Actions made with it are recorded in that Reviewer's name with interface `cli`. It allows uploading, reading the Review Queue and Receipt Status, exporting, and the Agent commands of the CLI, such as making a Proposed Correction, under the same limits as an Agent. It never allows confirming, rejecting or applying a Correction.
+
+**Not to be confused with:** *Agent Token* — it records the action as an Agent's. A login session in the GUI is also different: only that session allows Reviewer actions.
+
+**Avoid:** Reviewer token, user token, access token
+
+**Code name:** `RECEIPTLENS_PERSONAL_TOKEN`, `personal_token` (proposed)
+
+**Example:** A Reviewer runs `receipts ingest march/` with their Personal CLI Token, and the uploads are recorded in their name. To confirm one of the Receipts, they log in to the GUI.
+
+**Related:** [[Reviewer]], [[Agent Token]]
+
+**Source / decision:** OpenSpec CLI-01, CLI-02, CLI-15, REV-07; limit 4 of [ADR 5](adr/0005-reviewer-authorization.md)
+
 ### Plausible Range
 
-**Status:** Decided by the group on 2026-12-05 (ADR 6, AP-7). The bounds are Shay's decision of 2026-12-25, not confirmed by the group.
+**Status:** Decided by the group on 2026-12-05 (ADR 6, AP-7). The bounds are Shay's decision of 2026-12-25, approved by the group later (exact date not recorded).
 
 **Definition:** The configured lowest and highest believable total for a currency. The initial settings are Rp 1,000 to 5,000,000 and ₪1 to ₪10,000. A Receipt whose total is outside it Needs Review, because arithmetic rules cannot see a scale error.
 
@@ -800,7 +854,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Avoid:** booking, committing, saving, recording
 
-**Code name:** `post_to_ledger` (agent tool name from the project brief)
+**Code name:** `LedgerEntry.kind = posting` (proposed)
 
 **Example:** Receipt R-0042 is posted by `system` at 10:02.
 
@@ -962,23 +1016,23 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Term proposed. That a rejection needs a reason was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
-**Definition:** The reason a Reviewer gives when rejecting a Receipt. It is required, and it is kept in the Receipt's history.
+**Definition:** The reason a Reviewer gives when rejecting a Receipt. It is required, and it is kept in the Receipt's history. It is one code from a closed list, with optional text that `other` requires.
 
 **Not to be confused with:** *Review Reason* — a Review Reason is a code that the system stores to say why a Receipt Needs Review. A Rejection Reason says why the Reviewer rejected it.
 
 **Avoid:** reject code, rejection note
 
-**Code name:** TBD
+**Code name:** `not_a_receipt`, `unreadable_image`, `same_receipt_twice`, `other` (values; decided by Roni on 2026-12-28)
 
-**Example:** A Reviewer rejects a photo that shows no receipt and gives the reason "Not a receipt".
+**Example:** A Reviewer rejects a photo that shows no receipt and gives the reason `not_a_receipt`.
 
 **Related:** [[Human Review]], [[Reviewer]], [[Review Reason]], [[Receipt Status]]
 
-**Source / decision:** group decision of 2026-12-25 ([journal](journal.md)). OpenSpec REV-06 does not ask for the reason yet.
+**Source / decision:** group decision of 2026-12-25 ([journal](journal.md)). OpenSpec REV-06, GUI-08
 
 ### Repair Attempt
 
-**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt contains no earlier extracted value, and does not state the value that would make the rule pass or the difference. Among violated rules it names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule (REP-06, ADR 3; the order is pending whole-team approval).
+**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt contains no earlier extracted value, and does not state the value that would make the rule pass or the difference. Among violated rules it names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule (REP-06, ADR 3; the whole team approved the order on 2026-12-30).
 
 **Not to be confused with:** *Correction* — see that entry. A *Retry*, which is a separate term for a further try of the First Extraction with the same model, is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
@@ -1028,7 +1082,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Loop
 
-**Definition:** The bounded cycle of Extraction → Arithmetic Validation → repair call (Repair Attempt or Blind Extraction). It ends when the needed rules pass or the Repair Limit is reached. The hook measures how much Total Exact Match and Auto-post Precision it gains against how many tokens it costs.
+**Definition:** The bounded cycle of Extraction → Arithmetic Validation → repair call (Repair Attempt or Blind Extraction). It ends when the needed rules pass, when the Repair Limit is reached, or after a repair call fails with an error that permits no Retry (REP-13). The hook measures how much Total Exact Match and Auto-post Precision it gains against how many tokens it costs.
 
 **Avoid:** retry loop, self-healing, agent loop
 
@@ -1110,7 +1164,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group: individual accounts (date not recorded), and the permission and the GUI on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
-**Definition:** A person who does Human Review, logged in to the GUI with their own user account that has Reviewer permission. There is no shared account. The application layer checks the permission on every request. It is the only human role, and all human users currently have it.
+**Definition:** A person who does Human Review, logged in to the GUI with their own user account that has Reviewer permission. There is no shared account. The application layer checks the permission on every request. It is the only human role, and all human users currently have it. A Reviewer can also use the CLI in their own name with a [[Personal CLI Token]], but does Human Review only in the GUI.
 
 **Not to be confused with:** *Agent* — an Agent is software. It can make a Proposed Correction, but only a Reviewer can confirm, reject or apply a Correction.
 
@@ -1120,7 +1174,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Example:** A Reviewer opens receipt R-0042 from the Review Queue, corrects the total from Rp 54,500 to Rp 45,500, and confirms it as `posted`.
 
-**Related:** [[Human Review]], [[Correction]], [[Agent]]
+**Related:** [[Human Review]], [[Correction]], [[Agent]], [[Personal CLI Token]]
 
 **Source / decision:** group decisions on ADR 5 ([journal](journal.md)), OpenSpec REV-07
 
@@ -1306,7 +1360,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** The state of a Field that is printed on the receipt but cannot be read or normalised. A rule that needs it is `uncheckable`. An amount whose number is clear is not Unreadable only because the Receipt has no currency. It stays read but gives no Amount, and a rule that needs it is still `uncheckable` *(Shay, 2026-12-25, not confirmed by the group)*. When the Baseline finds no value for one of its Declared Fields, that Field is Unreadable: the Baseline cannot tell a missing value from one it failed to read.
+**Definition:** The state of a Field that is printed on the receipt but cannot be read or normalised. A rule that needs it is `uncheckable`. An amount whose number is clear is not Unreadable only because the Receipt has no currency. It stays read but gives no Amount, and a rule that needs it is still `uncheckable` *(Shay, 2026-12-25, approved by the group later)*. When the Baseline finds no value for one of its Declared Fields, that Field is Unreadable: the Baseline cannot tell a missing value from one it failed to read.
 
 **Not to be confused with:** *Not Printed* and *Not Extracted* — see those entries.
 

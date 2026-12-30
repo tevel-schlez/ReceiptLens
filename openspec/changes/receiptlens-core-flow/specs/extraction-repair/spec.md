@@ -13,6 +13,8 @@ The system SHALL start repair only when the arithmetic results of a schema-valid
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Failing rule
 - **WHEN** the Subtotal Rule gives `fail`
 - **THEN** repair starts
@@ -25,6 +27,8 @@ The system SHALL start repair only when the arithmetic results of a schema-valid
 Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, and every Blind Extraction if adopted, SHALL consume one call from it, and together they SHALL NOT exceed it. The first Extraction SHALL NOT count. There SHALL be no separate Blind Extraction limit. Each step SHALL be possible to switch off, and a Repair Limit of 0 SHALL turn repair off.
 
 **Type:** constraint (course brief).
+
+**Priority:** Must.
 
 #### Scenario: Limit reached
 - **GIVEN** an extractor that supports Repair Attempts, and a Repair Limit of 2, with Blind Extractions switched off
@@ -61,7 +65,7 @@ When Blind Extractions are configured, the system SHALL make them before any Rep
 
 **Type:** functional.
 
-**Open decision:** ADR 17, Q5.
+**Priority:** Should.
 
 #### Scenario: Blind request
 - **WHEN** a Blind Extraction is made
@@ -77,6 +81,8 @@ The system SHALL only apply a Candidate Value from Blind Extractions that was re
 
 **Type:** functional.
 
+**Priority:** Should.
+
 #### Scenario: Value never read
 - **WHEN** only a value that appeared in no Extraction would make the rules pass
 - **THEN** that value is not applied and may be shown to a Reviewer as calculated
@@ -89,6 +95,8 @@ The system SHALL only apply a Candidate Value from Blind Extractions that was re
 From Blind Extractions, the system SHALL apply a change only when exactly one change of one Field makes the Receipt eligible for Auto-posted by its arithmetic results. The choice SHALL be deterministic.
 
 **Type:** functional.
+
+**Priority:** Should.
 
 #### Scenario: One possible change
 - **WHEN** exactly one Candidate Value for one line amount makes all needed rules pass
@@ -103,7 +111,9 @@ A Repair Attempt SHALL give the model the image and the violated rule or Unreada
 
 **Type:** functional.
 
-**Open decision:** ADR 17, Q3 and Q4.
+**Priority:** Must.
+
+**Open decision:** ADR 17, rest of Q3.
 
 #### Scenario: Target is withheld
 - **WHEN** a Repair Attempt is made because the subtotal and the line amounts differ
@@ -136,6 +146,8 @@ The system SHALL determine what a repair changed by comparing it with the first 
 
 **Type:** constraint (model output is untrusted, AGENTS.md).
 
+**Priority:** Must.
+
 #### Scenario: Unreported change
 - **WHEN** a Repair Attempt also changes a tax Amount
 - **THEN** the change is recorded even if the model does not mention it
@@ -144,6 +156,8 @@ The system SHALL determine what a repair changed by comparing it with the first 
 The system SHALL classify every repair that makes the needed rules pass by the evidence for what it changed, whichever step produced the new value: `non_posted_field`, `two_rules`, `one_rule`, `several_fields` or `risky`. If several apply, the strictest SHALL be used, in the order `risky`, `several_fields`, `one_rule`, `two_rules`, `non_posted_field`.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: Quantity only
 - **WHEN** a repair changes only a quantity or unit price and the Subtotal Rule and Total Rule results are unchanged
@@ -178,6 +192,8 @@ The system SHALL record the repair source of every repair: `blind_extraction` or
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Same evidence, different source
 - **WHEN** one Receipt is repaired by a Blind Extraction and another by a Repair Attempt, and both repairs are classified `two_rules`
 - **THEN** both are eligible for Auto-posted, and their stored repair sources differ
@@ -186,6 +202,8 @@ The system SHALL record the repair source of every repair: `blind_extraction` or
 The system SHALL store every Blind Extraction and Repair Attempt with its output, Rule Results, model, prompt version, tokens, cost and the change applied.
 
 **Type:** quality attribute (auditability, measurability).
+
+**Priority:** Must.
 
 #### Scenario: Measure the Repair Loop
 - **WHEN** an evaluation runs with repair off, with Repair Attempts only, with Blind Extractions only, and with both steps
@@ -196,17 +214,19 @@ The count of Blind Extractions and Repair Attempts SHALL hold for the Receipt ac
 
 **Type:** constraint (course brief: bounded budget).
 
+**Priority:** Must.
+
 #### Scenario: Processing restarts during repair
 - **GIVEN** a Repair Limit of 4, and a Receipt whose processing stopped after 3 repair calls were started
 - **WHEN** the Receipt is processed again
 - **THEN** at most 1 more repair call is made for it, and the first Extraction is not counted
 
 ### Requirement: REP-12 Every repair call counts
-Every Repair Attempt and Blind Extraction SHALL consume one Repair Limit call, even after an error, timeout or schema failure, and a repeat SHALL consume another. The tries of the first Extraction (EXT-04) SHALL NOT. A failed repair call SHALL leave the current result and Rule Results unchanged. None of its Fields SHALL be used, and alone it SHALL NOT give a review reason or fail the Delivery Attempt.
+Every Repair Attempt and Blind Extraction, including a repeat, SHALL consume one Repair Limit call, even after an error, timeout or schema failure. First Extraction tries SHALL NOT. A failed repair call SHALL leave the current result and Rule Results unchanged. Its Fields SHALL NOT be used, and alone it SHALL NOT give a review reason or fail the Delivery Attempt.
 
 **Type:** constraint (course brief: bounded budget).
 
-**Open decision:** ADR 17, Q2.
+**Priority:** Must.
 
 #### Scenario: Failed repair calls still count
 - **GIVEN** a Repair Limit of 2, with Blind Extractions switched off
@@ -223,3 +243,16 @@ Every Repair Attempt and Blind Extraction SHALL consume one Repair Limit call, e
 - **GIVEN** the VLM extractor, a Repair Limit of at least 2 with Blind Extractions switched on, and a schema-valid Blind Extraction that led to no applied change
 - **WHEN** the next repair call times out
 - **THEN** the current extraction result and Rule Results are still the ones from before the Blind Extraction
+
+### Requirement: REP-13 The Repair Loop stops early after a permanent error
+After a repair call fails with an error that permits no Retry, even if it permits Fallback, the Repair Loop SHALL make no further repair call.
+
+**Type:** functional.
+
+**Priority:** Must.
+
+#### Scenario: Permanent error during repair
+- **GIVEN** a Repair Limit that is not used up
+- **WHEN** a repair call fails with an error that permits no Retry, such as a rejected API key or an unsupported model
+- **THEN** the call is stored and counts against the Repair Limit, and no further repair call is made
+- **AND** the current extraction result and Rule Results are unchanged, the Posting Policy decides from them, and the failure alone gives no review reason (REP-12)

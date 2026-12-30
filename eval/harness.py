@@ -212,7 +212,8 @@ def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozen
             file.write(json.dumps(score, ensure_ascii=False) + "\n")
 
     latencies = all_known([output.provenance.latency_seconds for output in outputs.values()])
-    costs = all_known([output.provenance.cost_usd for output in outputs.values()])
+    costs = [output.provenance.cost_usd for output in outputs.values()]
+    known_costs = [cost for cost in costs if cost is not None]
     result = {
         "started": started,
         "split": split,
@@ -231,7 +232,9 @@ def run(extractor: Extractor, split: str, raw_dir: Path, out: Path, seen: frozen
             "p50": statistics.median(latencies),
             "p95": sorted(latencies)[math.ceil(0.95 * len(latencies)) - 1],
         },
-        "cost_usd": None if costs is None else sum(costs),
+        "cost_usd": sum(known_costs) if len(known_costs) == len(costs) else None,  # the total of the run
+        "mean_cost_per_receipt_usd": statistics.mean(known_costs) if known_costs else None,  # EXT-10
+        "receipts_with_unknown_cost": len(costs) - len(known_costs),  # not in the mean, and never counted as 0
     }
     (out / "run.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
