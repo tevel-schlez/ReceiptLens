@@ -1050,7 +1050,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided with [ADR 3](adr/0003-repairing-a-failed-receipt.md), accepted on 2026-12-26. How it affects posting (AP-8) was already decided by the group on 2026-12-05.
 
-**Definition:** The label deterministic code gives a repair that makes the needed rules pass, by the evidence for what it changed: `non_posted_field` (only a value that is not posted, such as a quantity), `two_rules` (two independent rules confirm the change), `one_rule` (only one rule confirms it), `several_fields` (more than one Amount changed) or `risky` (the total changed, a line was removed, or a Field became Not Printed). If several apply, the strictest wins. Only `non_posted_field` and `two_rules` can be Auto-posted (AP-8).
+**Definition:** The label deterministic code gives a repair that makes the needed rules pass, by the evidence for what it changed: `non_posted_field` (only a value that is not posted, such as a quantity), `two_rules` (two independent rules confirm the change), `one_rule` (only one rule confirms it), `several_fields` (more than one Amount changed, or one Amount together with a quantity) or `risky` (the total or a voided status changed, an Unreadable Field became Not Printed, Line Items that were Unreadable as a whole were read, or no other label fits). A repair that adds or removes a line, or changes a read Field to Not Printed, is not accepted, so it gets no label (REP-15). If several apply, the strictest wins. Only `non_posted_field` and `two_rules` can be Auto-posted (AP-8).
 
 **Not to be confused with:** *Repair Source* — the source says which step produced the value. The classification says how well the value is confirmed.
 
@@ -1062,7 +1062,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Related:** [[Repair Source]], [[Auto-posted]], [[Candidate Value]]
 
-**Source / decision:** OpenSpec REP-08, [ADR 3](adr/0003-repairing-a-failed-receipt.md)
+**Source / decision:** OpenSpec REP-08, REP-15 and REP-16, [ADR 3](adr/0003-repairing-a-failed-receipt.md)
 
 ### Repair Limit
 
