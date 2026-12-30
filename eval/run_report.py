@@ -37,6 +37,8 @@ def read_audit(run_folder: Path) -> list[dict[str, Any]]:
     predictions = read_lines(run_folder / "predictions.jsonl")
     if [a["image_sha256"] for a in audits] != [p["input"]["image_sha256"] for p in predictions]:
         raise ValueError(f"the audit file does not describe the Receipts of {run_folder}")
+    if [a["final_output"] for a in audits] != [p["output"] for p in predictions]:
+        raise ValueError(f"the audit file of {run_folder} belongs to another run on the same Receipts")
     if any(a["configuration"] != audits[0]["configuration"] for a in audits):
         raise ValueError(f"the audit file of {run_folder} has more than one configuration")
     return audits

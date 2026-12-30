@@ -40,7 +40,7 @@ The commands, their order and the estimated cost are in the [run order](../eval/
 
 ## What to be careful with
 
-- **Auto-post Precision and Auto-post Coverage are empty (C-01 to C-03).** They need Expense Categories, so they wait for Roni's categorizer (PR #29). `rules_pass` in the report is not a replacement: it leaves out other conditions of the Posting Policy.
+- **Auto-post Precision and Auto-post Coverage are empty (C-01 to C-03).** They need Expense Categories. The categorizer is connected since PR #29, but every prepared configuration has `"categorization": null`, so a run needs real categorizer settings first. `run_report.py` and `repair_sweep.py` do not count its calls yet and refuse such a run. `rules_pass` in the report is not a replacement: it leaves out other conditions of the Posting Policy.
 - **The sweep compares limits on the answers of one run.** A new run can give other answers, even at temperature 0. It also covers only the switch after 2 Blind Extractions. One Receipt can decide the suggested limit.
 - **GEPA looks only at the total.** Check Field-level F1 too before you submit the compiled program.
 - **An unknown cost is not 0.** If a call fails without usage data, the total cost of the run is `null`. `run_report.py` shows the known part and the number of unknown calls.

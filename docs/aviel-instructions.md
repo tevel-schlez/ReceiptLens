@@ -12,6 +12,8 @@ Aviel, you are taking over the remaining evaluation work of [#19](https://github
 4. **"Proposed" does not mean approved.** This holds for ADR 9, 10 and 19, the Retry and Fallback Policy, the decision rules and the budget of 30 USD.
 5. **Prediction first.** Before every run, a member writes a prediction in the [journal](journal.md) and commits it. Members write hypotheses, predictions and reflections themselves.
 
+> **Update, 2026-12-30, 23:10.** Done since this was written: the contract is frozen and tagged `m2-contract` (PR #31), and PRs #28 and #29 are merged without Aviel's answers, which are still wanted. Where the text below calls these open, this note is right. The live runs are postponed until after the M2 submission. Before a run with the categorizer: give the configurations real `categorization` settings, and let `run_report.py` and `repair_sweep.py` count its calls. Both refuse such a run for now.
+
 ## 1. Where to start
 
 | | |

@@ -217,7 +217,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return 1
 
     # `check` only reports. The confirmation belongs to the command that spends money.
-    models = [model for model in (config.retry.primary_model, config.retry.fallback_model) if model is not None]
+    categorizer = config.categorization.model if config.categorization is not None else None
+    named = (config.retry.primary_model, config.retry.fallback_model, categorizer)
+    models = list(dict.fromkeys(model for model in named if model is not None))
     problems = call_problems(models, confirmed=options.confirm_paid_calls or options.action == "check")
     if options.action != "smoke":
         problems += run_problems(config, options.split, options.out, options.prediction)

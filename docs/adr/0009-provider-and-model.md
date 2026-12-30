@@ -25,7 +25,7 @@ These were decided earlier and limit the choice. This ADR does not change them.
 - Receipt data goes only to a provider and model that ADR 14 records, with terms that exclude training on inputs and state the retention (EXT-09, ADR 14).
 - Changing the provider or model is a configuration change (EXT-06).
 
-The course requires a dated model snapshot, not an alias (M2, rule 4). The evaluation contract sets temperature 0.0, a mean cost of at most 0.02 USD per Receipt, and a 95th percentile latency of at most 30 s. It is still a draft on `main`.
+The course requires a dated model snapshot, not an alias (M2, rule 4). The evaluation contract sets temperature 0.0, a mean cost of at most 0.02 USD per Receipt, and a 95th percentile latency of at most 30 s. It is frozen as version 1.0.0 (tag `m2-contract`).
 
 **Nothing about the provider, the model or the Fallback is approved.**
 

@@ -1982,6 +1982,7 @@ def configured_pipeline(
             "min_occurrences": 2,
             "max_candidates_per_field": 3,
             "temperature": 0.0,
+            "categorization": None,
         }),
         encoding="utf-8",
     )

@@ -126,6 +126,9 @@ def sweep(run_folder: Path, raw_dir: Path) -> dict[str, Any]:
     audits = read_audit(run_folder)
     run = json.loads((run_folder / "run.json").read_text(encoding="utf-8"))
     config = EvaluationConfig.model_validate_json(json.dumps(audits[0]["configuration"]))
+    if config.categorization is not None:
+        # calls() does not hold the categorizer calls, so the costs would be too low without a notice.
+        raise ValueError(f"{run_folder} used the categorizer, and the sweep does not count its cost yet")
     receipts = list(harness.saved_outputs(run_folder))
     labels = harness.gold_labels(raw_dir, run["split"])
     totals = harness.gold_totals(raw_dir, run["split"])

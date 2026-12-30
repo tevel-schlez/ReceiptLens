@@ -25,6 +25,12 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from receiptlens_ai.categorizer import (
+    Categorization,
+    Categorizer,
+    LLMCategorizer,
+    categorization_request,
+)
 from receiptlens_ai.compiled_program import read_instructions
 from receiptlens_ai.recorded_providers import require_recorded
 from receiptlens_ai.repair import (
@@ -114,6 +120,8 @@ class PipelineResult:
     output: ExtractorOutput
     first: FirstExtractionResult
     repair: RepairLoopResult | None
+    # None: the run has no categorizer, or the First Extraction failed.
+    categorization: Categorization | None = None
 
 
 def sum_tokens(values: list[int | None]) -> int | None:
@@ -209,7 +217,8 @@ def response_model(output: ExtractorOutput) -> str | None:
 class PipelineAudit:
     """Save detailed call records for an evaluation run.
 
-    With the name `audit.jsonl` in the run folder, eval/metrics.py finds the repair of every Receipt there.
+    With the name `audit.jsonl` in the run folder, eval/metrics.py finds the repair and the Expense Category of every
+    Receipt there.
     """
 
     def __init__(
@@ -340,6 +349,10 @@ class PipelineAudit:
                 "final_rule_results": rule_results(
                     repair.current if repair is not None else None
                 ),
+                "categorization": (
+                    result.categorization.model_dump(mode="json")
+                    if result.categorization is not None else None
+                ),
             }
 
             descriptor = open_fd(self.path, O_WRONLY | O_APPEND)
@@ -363,9 +376,11 @@ class VLMExtractionPipeline:
         self,
         config: PipelineConfig,
         audit: PipelineAudit | None = None,
+        categorizer: Categorizer | None = None,
     ) -> None:
         self.config = config
         self._audit = audit
+        self._categorizer = categorizer
 
         self._descriptor = ExtractorDescriptor(
             extractor_id="vlm:dspy-pipeline",
@@ -437,6 +452,7 @@ class VLMExtractionPipeline:
         )
 
         repair: RepairLoopResult | None = None
+        categorization: Categorization | None = None
         output = first.output
 
         if isinstance(output, Extracted):
@@ -483,7 +499,16 @@ class VLMExtractionPipeline:
                 provenance=output.provenance,
             )
 
-        records = collect_provenance(first, repair)
+            if self._categorizer is not None:
+                categorization = self._categorizer.categorize(
+                    categorization_request(repair.current.extraction, repair.current.normalised)
+                )
+
+        # Every model call made for the Receipt (EXT-10).
+        records = [
+            *collect_provenance(first, repair),
+            *(categorization.calls if categorization is not None else ()),
+        ]
 
         changed = repair is not None and bool(repair.changes)
 
@@ -526,7 +551,20 @@ class VLMExtractionPipeline:
             output=final_output,
             first=first,
             repair=repair,
+            categorization=categorization,
         )
+
+
+class CategorizationConfig(BaseModel):
+    """The settings of the categorizer, which checks their values. Its temperature is the one of the run."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    model: str
+    max_tries: int
+    timeout_seconds: float
+    initial_backoff_seconds: float
+    max_backoff_seconds: float
 
 
 class EvaluationConfig(BaseModel):
@@ -561,6 +599,9 @@ class EvaluationConfig(BaseModel):
 
     # The file of a compiled program, relative to the working directory. Only `compiled_pipeline` accepts one.
     compiled_program: str | None = None
+
+    # null runs without the categorizer, so the run has no Expense Categories. It has no default, like the temperature.
+    categorization: CategorizationConfig | None
 
     @model_validator(mode="after")
     def validate_repair_steps(self) -> Self:
@@ -657,6 +698,13 @@ def create_pipeline(*, compiled: bool) -> VLMExtractionPipeline:
     if config.retry.fallback_model is not None:
         require_recorded(config.retry.fallback_model)
 
+    categorizer: Categorizer | None = None
+    if config.categorization is not None:
+        categorizer = LLMCategorizer(
+            **config.categorization.model_dump(),
+            temperature=config.temperature,
+        )
+
     pipeline_config = PipelineConfig(
         retry=config.retry,
         settings=check_settings(config),
@@ -690,4 +738,5 @@ def create_pipeline(*, compiled: bool) -> VLMExtractionPipeline:
     return VLMExtractionPipeline(
         pipeline_config,
         audit=audit,
+        categorizer=categorizer,
     )

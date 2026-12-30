@@ -23,6 +23,7 @@ from receiptlens_core.extraction import ExtractionRequest, ExtractorDescriptor, 
 import compare
 import experiment
 import harness
+import metrics
 import optimize
 import repair_sweep
 import run_report
@@ -477,5 +478,53 @@ def test_the_sweep_refuses_answers_that_do_not_give_the_saved_result(
     record = json.loads(audit.read_text(encoding="utf-8"))
     record["final_output"]["raw"]["total"]["text"] = "99.000"
     audit.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    prediction = json.loads((out / "predictions.jsonl").read_text(encoding="utf-8")) | {"output": record["final_output"]}
+    (out / "predictions.jsonl").write_text(json.dumps(prediction) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="do not give the saved result"):
+        repair_sweep.sweep(out, harness.RAW_DIR)
+
+
+def test_the_audit_file_of_another_run_on_the_same_receipts_is_refused(
+    server: Server, ready: Path, receipts: Receipts
+) -> None:
+    receipts(server, [[GOOD]])
+    first = run(server, ready, "first", ARMS["none"], "--model", GPT)
+    server.answers = {0: [BAD]}  # the same Receipt gets another answer
+    second = run(server, ready, "second", ARMS["none"], "--model", GPT)
+    (first / "audit.jsonl").write_bytes((second / "audit.jsonl").read_bytes())
+
+    for read in (run_report.read_audit, metrics.saved_audit):
+        with pytest.raises(ValueError, match="another run"):
+            read(first)
+
+
+def with_categorizer(tmp_path: Path, model: str) -> Path:
+    settings = load(CONFIGS / "adr-0009/gpt-5.4-mini.json")
+    settings["categorization"] = {
+        "model": model, "max_tries": 1, "timeout_seconds": 5, "initial_backoff_seconds": 0, "max_backoff_seconds": 0,
+    }  # fmt: skip
+    path = tmp_path / "with-categorizer.json"
+    path.write_text(json.dumps(settings), encoding="utf-8")
+    return path
+
+
+def test_the_check_covers_the_model_of_the_categorizer(
+    server: Server, ready: Path, receipts: Receipts, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:  # fmt: skip
+    receipts(server, [[GOOD]])
+    arguments = ["--out", str(ready / "new"), "--prediction", PREDICTION]
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    assert experiment.main(["check", "--config", str(with_categorizer(tmp_path, HAIKU)), *arguments]) == 1
+    assert "ANTHROPIC_API_KEY is not set" in capsys.readouterr().out
+    assert experiment.main(["check", "--config", str(with_categorizer(tmp_path, "openai/unlisted")), *arguments]) == 1
+    assert "openai/unlisted" in capsys.readouterr().out
+
+
+def test_the_sweep_refuses_a_run_with_the_categorizer(
+    server: Server, ready: Path, receipts: Receipts, tmp_path: Path
+) -> None:
+    receipts(server, [[GOOD]])
+    out = run(server, ready, "categorized", with_categorizer(tmp_path, GPT))
+    with pytest.raises(ValueError, match="does not count its cost"):
         repair_sweep.sweep(out, harness.RAW_DIR)

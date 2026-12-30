@@ -12,6 +12,7 @@
   },
   "currency": "IDR",
   "temperature": 0.0,
+  "categorization": null,
   "worker_limit": 1,
   "worker_wait_seconds": 60,
   "repair_limit": 0,

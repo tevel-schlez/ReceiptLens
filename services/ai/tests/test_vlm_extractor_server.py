@@ -29,7 +29,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 from opentelemetry.trace import SpanKind, StatusCode, Tracer
 
 from PIL import Image
-from receiptlens_ai import compiled_pipeline, recorded_providers, telemetry, vlm_extractor
+from receiptlens_ai import categorizer, compiled_pipeline, recorded_providers, telemetry, vlm_extractor
 from receiptlens_ai.image_privacy import without_metadata
 from receiptlens_ai.modules import ExtractionModule
 from receiptlens_ai.pipeline import create
@@ -1391,6 +1391,7 @@ def pipeline_settings() -> dict[str, object]:
         "min_occurrences": 2,
         "max_candidates_per_field": 3,
         "temperature": 0.0,
+        "categorization": None,
     }
 
 
@@ -2399,7 +2400,7 @@ def test_the_metrics_of_each_experiment_configuration(
 
     assert not any("GOLD-LABEL" in request for request in sent)
 
-    # No categorizer is connected, so without categories no Auto-post figure is made up.
+    # This run has no categorizer, so without categories no Auto-post figure is made up.
     assert metrics.more_metrics(out, dataset)["auto_post"] is None
 
     figures = metrics.more_metrics(out, dataset, categories=[MEALS, MEALS])["auto_post"]
@@ -2467,3 +2468,219 @@ def test_each_entry_point_refuses_the_other_kind_of_program(tmp_path: Path, monk
     use_settings(tmp_path, monkeypatch, compiled_program=compiled(tmp_path, "text"))
     with pytest.raises(ValueError, match="compiled_pipeline"):
         create()
+
+
+# The categorizer in a run: one Expense Category per Receipt, and its cost (EXT-10)
+
+CATEGORIZATION = {
+    "model": "openai/test-model",
+    "max_tries": 2,
+    "timeout_seconds": 5.0,
+    "initial_backoff_seconds": 0.0,
+    "max_backoff_seconds": 1.0,
+}
+
+
+def category_answer(category: str) -> str:
+    return json.dumps({"categorization": {"expense_category": category}})
+
+
+def is_categorization(request: str) -> bool:
+    return "Choose the one Expense Category" in request
+
+
+def report_costs(server: FakeServer, monkeypatch: pytest.MonkeyPatch, *costs: float | None) -> None:
+    """The cost of each model call, in the order of the requests."""
+
+    def usage(_entry: Mapping[str, object]) -> telemetry.ModelUsage:
+        return telemetry.ModelUsage(input_tokens=10, output_tokens=5, cost_usd=costs[server.requests - 1])
+
+    for module in (vlm_extractor, categorizer):
+        monkeypatch.setattr(module, "read_model_usage", usage)
+
+
+def test_a_run_saves_one_category_per_receipt_and_counts_its_cost(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The harness, the pipeline with the categorizer, the audit file, the Posting Policy and the metrics together."""
+    dataset = tmp_path / "raw"
+    dataset.mkdir()
+    rows: list[str] = []
+    for number in range(3):
+        image = png(number)
+        (dataset / f"{number}.png").write_bytes(image)
+        label = json.dumps({"gt_parse": {"total": {"total_price": "35.000"}, "gold": "GOLD-LABEL"}})
+        rows.append(
+            json.dumps({
+                "hf_split": "validation", "row_idx": number, "image": f"{number}.png",
+                "image_sha256": hashlib.sha256(image).hexdigest(), "ground_truth": label,
+            })
+        )
+    (dataset / "dev_validation.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    split = {"sealed": False, "hf_split": "validation", "indices": [0, 1, 2]}
+    monkeypatch.setattr(harness, "MANIFEST", {"splits_sha256": "test", "splits": {"dev_validation": split}})
+    sent: list[str] = []
+    answers = [
+        GOOD, category_answer("meals"),
+        GOOD, category_answer("drinks"), category_answer("drinks"),  # no valid category after both tries
+        INVALID, INVALID, INVALID,  # the First Extraction fails, so there is nothing to categorise
+    ]  # fmt: skip
+
+    def body(number: int) -> bytes:
+        sent.append(server.last_request)
+        return response_body(answers[number - 1])
+
+    monkeypatch.setitem(globals(), "numbered_body", body)
+    server.numbered = True
+    report_costs(server, monkeypatch, 0.1, 0.02, 0.1, 0.02, 0.02, 0.1, 0.1, 0.1)
+    use_settings(tmp_path, monkeypatch, categorization=CATEGORIZATION)
+    out = tmp_path / "run"
+    monkeypatch.setenv("RECEIPTLENS_PIPELINE_AUDIT", str(out / "audit.jsonl"))
+    extractor, seen = harness.load_extractor("receiptlens_ai.pipeline")
+
+    harness.run(extractor, "dev_validation", dataset, out, seen)
+
+    assert [is_categorization(request) for request in sent] == [False, True, False, True, True, False, False, False]
+    assert not any("GOLD-LABEL" in request for request in sent)
+
+    assert metrics.saved_categories(out) == [MEALS, None, None]
+    found = [record["categorization"] for record in audit_records(out / "audit.jsonl")]
+    assert found[0]["category_list_version"] == "v1"
+    assert [call["raw_output"] for call in found[0]["calls"]] == [category_answer("meals")]
+    assert [call["failure"] for call in found[1]["calls"]] == ["schema_invalid", "schema_invalid"]
+    assert found[2] is None
+
+    run_record = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    assert run_record["cost_usd"] == pytest.approx(0.12 + 0.14 + 0.3)
+    assert run_record["mean_cost_per_receipt_usd"] == pytest.approx((0.12 + 0.14 + 0.3) / 3)
+    assert run_record["receipts_with_unknown_cost"] == 0
+
+    figures = metrics.more_metrics(out, dataset)["auto_post"]
+    assert (figures["receipts"], figures["auto_posted"]) == (3, 1)
+    assert figures["review_reasons"]["no_category"] == 1
+    assert figures["review_reasons"]["schema_invalid"] == 1
+
+
+def test_the_category_is_chosen_from_the_result_after_repair(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer_in_order(server, monkeypatch, WRONG_LINE, GOOD, category_answer("meals"))
+    use_settings(tmp_path, monkeypatch, repair_enabled=True, categorization=CATEGORIZATION)
+    pipeline = create()
+
+    result = pipeline.extract_detailed(PIPELINE_REQUEST)
+
+    assert server.requests == 3
+    assert is_categorization(server.last_request)
+    assert "35000" in server.last_request  # as repaired
+    assert "36000" not in server.last_request
+    assert result.categorization is not None
+    assert result.categorization.expense_category is MEALS
+    assert pipeline.decide(result, DAY, MEALS).decision.outcome is PostingOutcome.ELIGIBLE
+
+
+def test_the_totals_of_a_receipt_include_every_categorization_call(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer_in_order(server, monkeypatch, GOOD, category_answer("drinks"), category_answer("meals"))
+    use_settings(tmp_path, monkeypatch, categorization=CATEGORIZATION)
+    report_costs(server, monkeypatch, 0.1, 0.02, 0.03)
+
+    provenance = create().extract(PIPELINE_REQUEST).provenance
+
+    assert provenance.cost_usd == pytest.approx(0.15)
+    assert (provenance.input_tokens, provenance.output_tokens) == (30, 15)
+    assert provenance.raw_output == GOOD  # still what the extraction returned
+
+
+def test_an_unknown_categorization_cost_is_not_counted_as_0(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer_in_order(server, monkeypatch, GOOD, category_answer("meals"))
+    use_settings(tmp_path, monkeypatch, categorization=CATEGORIZATION)
+    report_costs(server, monkeypatch, 0.1, None)
+
+    assert create().extract(PIPELINE_REQUEST).provenance.cost_usd is None
+
+
+def test_a_receipt_without_evidence_costs_no_categorization_call(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    audit = use_settings(tmp_path, monkeypatch, categorization=CATEGORIZATION)  # ANSWER has only a total
+    report_costs(server, monkeypatch, 0.1)
+
+    output = create().extract(PIPELINE_REQUEST)
+
+    assert server.requests == 1
+    assert output.provenance.cost_usd == pytest.approx(0.1)
+    (record,) = audit_records(audit)
+    assert record["categorization"] == {"expense_category": None, "category_list_version": "v1", "calls": []}
+
+
+def test_a_setup_failure_of_the_categorizer_stops_the_run(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A technical error is not a missing category (ADR 8, open point 7)."""
+    answer_in_order(server, monkeypatch, GOOD)
+    use_settings(tmp_path, monkeypatch, categorization=CATEGORIZATION)
+    pipeline = create()
+
+    def fail(*_: object) -> None:
+        raise LMConfigurationError("no API key")
+
+    monkeypatch.setattr(categorizer.LLMCategorizer, "categorize", fail)
+
+    with pytest.raises(LMConfigurationError):
+        pipeline.extract(PIPELINE_REQUEST)
+
+
+def test_ext_09_an_unlisted_categorizer_model_is_refused_at_start_up(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    audit = use_settings(tmp_path, monkeypatch, categorization=CATEGORIZATION | {"model": "openai/unlisted"})
+
+    with pytest.raises(ProviderNotRecorded, match="openai/unlisted"):
+        create()
+    assert server.requests == 0
+    assert not audit.exists()
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"max_tries": 0}, "max_tries"),
+        ({"timeout_seconds": 0}, "timeout_seconds"),
+        ({"initial_backoff_seconds": 2.0}, "backoff"),
+        ({"api_key": "secret"}, "Extra inputs"),
+    ],
+)
+def test_pipeline_rejects_a_categorizer_configuration(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changes: dict[str, object], message: str
+) -> None:
+    use_settings(tmp_path, monkeypatch, categorization=CATEGORIZATION | changes)
+
+    with pytest.raises(ValueError, match=message):
+        create()
+
+
+def test_a_run_states_whether_it_has_a_categorizer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    configure_test_pipeline(tmp_path, monkeypatch)
+    settings = pipeline_settings()
+    del settings["categorization"]
+    (tmp_path / "pipeline.json").write_text(json.dumps(settings), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="categorization"):
+        create()
+
+
+@pytest.mark.parametrize("temperature", [0.0, 0.5, None])
+def test_the_categorizer_uses_the_temperature_of_the_run(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, temperature: float | None
+) -> None:
+    answer_in_order(server, monkeypatch, GOOD, category_answer("meals"))
+    use_settings(tmp_path, monkeypatch, temperature=temperature, categorization=CATEGORIZATION)
+
+    create().extract(PIPELINE_REQUEST)
+
+    assert is_categorization(server.last_request)
+    assert json.loads(server.last_request).get("temperature") == temperature
