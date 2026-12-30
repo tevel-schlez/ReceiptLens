@@ -926,6 +926,49 @@ Errors and deviations:
 
 Session export: [session](/history/ADR3-and-ADR17-feedback-fixes-tevel.md)
 
+### 2026-12-29 — M1 Feedback Fixes: ADR 7, `eval/contract.yaml`, `verifiability.md`, and ADR 13 (#19)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 11:39 (Asia/Jerusalem) |
+| End | 18:52 (Asia/Jerusalem) |
+| Members | Aviel Pertsovsky (absent: Roni Ostrovsky, Shay Hahiashvili, Tevel Schlezinger — individual session with Antigravity) |
+| Type | individual work session with Antigravity |
+| Related | Issue #19; M1 feedback F1 (journal), F2 (group decisions confirmation), F6 (ADR 7 & ADR 13), F7 (train/dev/optimizer mapping), F9 (threshold sources), F15 (ladder mapping, population & sample) |
+
+#### Planned
+
+- Sync `main` (PR #21, PR #22), create branch `19-m2-eval-contract-and-verifiability`, and verify `uv sync`, `pytest`, and `pyright`.
+- Work through all M1 feedback fixes in Issue #19 before starting M2 contract freeze (`m2-contract`).
+
+#### Achieved
+
+- [x] Synced `main` (`0b85907` → `f449e5f`), created branch `19-m2-eval-contract-and-verifiability`, ran `uv sync`, `pytest` (322 passed), and `pyright` (0 errors).
+- [x] **ADR 7 (F6, F7):** Updated [docs/adr/0007-dataset-split-and-thresholds.md](adr/0007-dataset-split-and-thresholds.md) and [eval/contract.yaml](../eval/contract.yaml) — primary sealed gate set to `test_official` (100, course-staff approved), `test_extended` (300) reserved/unused, `auto_post_coverage.must` raised to `0.52` to match `min_auto_posted: 52`, added full train/dev/optimizer mapping (`100` fixed seeded receipts from `dev_train` for DSPy optimizer, `400` reserve, `100` `dev_validation` clean), and added `## When to Switch`.
+- [x] **`eval/contract.yaml` (F9):** Added `# source: ... | alt: ...` comments to all 17 thresholds (draft until `m2-contract` freeze).
+- [x] **`docs/verifiability.md` (F15 + PR #21 sync):** Added Course Ladder Equivalent column to §2.1, added population & sample to stochastic requirement rows (`EXT-01`, `EXT-02`, `EXT-03`, `CAT-06`, `POL-09`), updated `ADR 3–7, 12, 17` statuses to `Accepted`, updated `VAL-02` scenario count (`11`), and synced §8.1/§8.3 to `test_official` / `0.52`.
+- [x] **ADR 13 (F6):** Accepted [docs/adr/0013-reprocessing.md](adr/0013-reprocessing.md) (no automatic re-processing on model/prompt change; store `model_id` and `prompt_version` on every `Extraction`, `EXT-07`), with *Alternatives Considered* and *When to Switch*, and updated [docs/adr/README.md](adr/README.md).
+- [ ] **Session export (F1):** Export this session into `history/` and link it here at session close.
+- [ ] **PR #23 follow-ups:** Add Personal CLI Token (`REV-07`), `CLI-15`, `CLI-16` (`--dry-run`), and `REV-06` Rejection Reason to `docs/verifiability.md` once PR #23 merges.
+
+#### Blockers / Decisions
+
+- **Group decisions confirmation (F2) — Aviel Pertsovsky:**
+  - Confirmed agreement with the 2026-12-05 decisions (two posting outcomes only, one `Expense Category` per `Receipt`, exact `Arithmetic Contract` with `Tolerance = 0`, `AP-1`–`AP-8`) and the 2026-12-25/26 accepted ADRs (`ADR 2–7, 12, 16` Python part, `ADR 17`).
+  - Decision (ADR 7, 2026-12-29): `test_official` (100) as primary sealed gate (staff approved), `auto_post_coverage.must = 0.52` (staff approved), `test_extended` (300) reserved/unused, `100` fixed seeded receipts from `dev_train` for DSPy optimizer (leaving `400` in reserve and `100` `dev_validation` clean).
+  - Decision (ADR 13, 2026-12-29): **Accepted** — no automatic re-processing of old `Receipt`s when the model or prompt changes.
+  - Note: *The agent proposed `test_official + test_extended` (400) with `0.40` coverage and a `200`-receipt optimizer slice; Aviel Pertsovsky chose `test_official` (100) with `0.52` coverage (course-staff approved) and `100` receipts from `dev_train` so more receipts stay unseen for evaluation.*
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Write `eval/claims.md` and finalize `eval/contract.yaml` (add `wish` tier, freeze & tag `m2-contract`) | Aviel Pertsovsky | 2026-12-29 |
+| Record threshold derivation ADR and create `eval/contract-changes.md` | Aviel Pertsovsky | 2026-12-29 |
+| Fold in PR #23 updates to `docs/verifiability.md` once merged | Aviel Pertsovsky | 2026-12-29 |
+| Export session log to `history/` and link above | Aviel Pertsovsky | 2026-12-29 |
+
 ### 2026-12-28 — ADR Restructuring and Reference Alignment (#18)
 
 | Field | Value |
