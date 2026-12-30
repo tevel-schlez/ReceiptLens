@@ -58,6 +58,11 @@ def sha256_file(path: pathlib.Path) -> str:
     return h.hexdigest()
 
 
+def sha256_text_file_lf(path: pathlib.Path) -> str:
+    """Compute SHA-256 over LF-normalised text bytes so hashes match across OSes."""
+    return sha256_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
+
+
 def canonical_splits_digest(manifest: dict[str, Any]) -> str:
     """Compute a deterministic SHA-256 over the immutable split index assignments."""
     payload = {
@@ -324,7 +329,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.print_manifest_sha256:
-        print(sha256_file(args.manifest))
+        print(sha256_text_file_lf(args.manifest))
         return 0
 
     if args.verify_manifest:
@@ -337,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"OK: manifest valid ({args.manifest.name})\n"
             f"  splits_sha256  = {m['splits_sha256']}\n"
-            f"  manifest_sha256 = {sha256_file(args.manifest)}\n"
+            f"  manifest_sha256 = {sha256_text_file_lf(args.manifest)}\n"
             f"  counts         = dev_validation:{len(m['splits']['dev_validation']['indices'])}, "
             f"dev_train:{len(m['splits']['dev_train']['indices'])} (dev=600), "
             f"ci_slice:{len(m['splits']['ci_slice']['indices'])}, "

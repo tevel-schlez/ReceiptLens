@@ -52,6 +52,42 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-30 — Evaluation Contract Freeze (`m2-contract`) & PR #23 Approvals (#19)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 11:02 (Asia/Jerusalem) |
+| End | 12:40 (Asia/Jerusalem) |
+| Members | Aviel Pertsovsky (individual session with Antigravity) |
+| Type | individual work session with Antigravity |
+| Related | Issue #19; PR #23 approvals (`ADR 17` Q2–Q5, `post_to_ledger`, `REP-13`, `REP-08`); tag `m2-contract` |
+
+#### Planned
+
+- Fix cross-OS `manifest_sha256` mismatch (CRLF vs. LF) and stale `ADR 3` conditional wording in `docs/verifiability.md §7.1`.
+- Freeze `eval/contract.yaml` (`1.0.0`), finalize `eval/claims.md` and `eval/contract-changes.md`, and write `docs/adr/0018-threshold-derivation.md`.
+
+#### Achieved
+
+- [x] Posted approvals on PR #23 for `ADR 17` (Q2, Q3 rule order, Q4, Q5), `post_to_ledger` (Option A), `REP-13`, and Tevel's seven `REP-08` refinements.
+- [x] Normalised `manifest_sha256` to LF bytes in `data/fetch_cord.py` (`11fb8a5f886d9fe94eb64d2401fa227787f313102ff5f8340c142628df5a0869`) and synced `eval/contract.yaml`, `data/README.md`, and `docs/verifiability.md`.
+- [x] Updated `docs/verifiability.md §7.1` to reflect accepted `ADR 3` (`Blind Extraction` adopted).
+- [x] Froze `eval/contract.yaml` at `version: "1.0.0"` (`scale`, `meter`, `Must`/`Plan`/`Wish`, real Baseline references `50/98 = 51.0%` and `10.0%` F1, and Option A point-threshold rationale on `n = 100`).
+- [x] Created `eval/claims.md` (`C-01`–`C-10`), `eval/contract-changes.md` (`"none"`), and [docs/adr/0018-threshold-derivation.md](adr/0018-threshold-derivation.md) (`Accepted`); updated [docs/adr/README.md](adr/README.md) and [docs/verifiability.md](verifiability.md).
+
+#### Blockers / Decisions
+
+- Decision (ADR 18, 2026-12-30): Kept `Auto-post Coverage` (`0.52`) and `Total Exact Match` (`0.90`) as point thresholds on `n = 100` (with 95% Wilson CIs reported alongside), because one-sided 95% Wilson lower bounds would require `61/100` and `95/100` (exceeding `Plan`).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Open PR for `19-m2-contract-freeze`, merge to `main`, and tag `m2-contract` | Aviel Pertsovsky | 2026-12-30 |
+| Optimize DSPy program on `eval/optimizer_slice.json` and run `dev` / paired / single `test_official` evals | Aviel Pertsovsky | 2026-12-30 |
+| Run hook experiment with Tevel (`docs/m2-hook-experiment.md`) and write `docs/m2-eval-report.md` | Aviel Pertsovsky | 2026-12-30 |
+
 ### 2026-12-30 — Posting integration, the approved repair rules and privacy safeguards (#18)
 
 | Field | Value |
@@ -1130,7 +1166,7 @@ Session export: [session](/history/ADR3-and-ADR17-feedback-fixes-tevel.md)
 - [x] **`eval/contract.yaml` (F9):** Added `# source: ... | alt: ...` comments to all 17 thresholds (draft until `m2-contract` freeze).
 - [x] **`docs/verifiability.md` (F15 + PR #21 sync):** Added Course Ladder Equivalent column to §2.1, added population & sample to stochastic requirement rows (`EXT-01`, `EXT-02`, `EXT-03`, `CAT-06`, `POL-09`), updated `ADR 3–7, 12, 17` statuses to `Accepted`, updated `VAL-02` scenario count (`11`), and synced §8.1/§8.3 to `test_official` / `0.52`.
 - [x] **ADR 13 (F6):** Accepted [docs/adr/0013-reprocessing.md](adr/0013-reprocessing.md) (no automatic re-processing on model/prompt change; store `model_id` and `prompt_version` on every `Extraction`, `EXT-07`), with *Alternatives Considered* and *When to Switch*, and updated [docs/adr/README.md](adr/README.md).
-- [ ] **Session export (F1):** Export this session into `history/` and link it here at session close.
+- [x] **Session export (F1):** Saved to [history/2026-12-29-aviel-m1-fixes.md](../history/2026-12-29-aviel-m1-fixes.md).
 - [ ] **PR #23 follow-ups:** Add Personal CLI Token (`REV-07`), `CLI-15`, `CLI-16` (`--dry-run`), and `REV-06` Rejection Reason to `docs/verifiability.md` once PR #23 merges.
 
 #### Blockers / Decisions
