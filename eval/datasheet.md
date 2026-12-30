@@ -18,12 +18,12 @@ It follows the course [datasheet template](https://github.com/melhadad/llm-se-20
 | Split | CORD split | Receipts | Sealed | Use |
 | --- | --- | ---: | --- | --- |
 | `dev_validation` | `validation` | 100 | No | Dev: every development result is reported on it |
-| `dev_train` | `train` | 500 | No | A fixed slice trains the optimizer. The other receipts, about 400, stay in reserve |
+| `dev_train` | `train` | 500 | No | A fixed slice of 100 receipts trains the optimizer. The other 400 stay in reserve |
 | `ci_slice` | `validation` | 30 | No | Part of `dev_validation`, for the CI regression gate |
 | `test_official` | `test` | 100 | Yes | Scored once |
-| `test_extended` | `train` | 300 | Yes | Shares no index with `dev_train`. Whether the precision gate uses it is open ([ADR 7](../docs/adr/0007-dataset-split-and-thresholds.md)) |
+| `test_extended` | `train` | 300 | Yes | Shares no index with `dev_train`. The precision gate does not use it, and it stays sealed in Milestone 2 ([ADR 7](../docs/adr/0007-dataset-split-and-thresholds.md)) |
 
-The group decided the use of `dev_validation` and `dev_train` on 2026-12-24. The reserve may be added only by a recorded amendment, if a result is inconclusive. Which receipts form the optimizer's slice is not decided yet.
+The group decided the use of `dev_validation` and `dev_train` on 2026-12-24. The reserve may be added only by a recorded amendment, if a result is inconclusive. The 100 receipts of the optimizer's slice were drawn with seed 202701 and are listed in [optimizer_slice.json](optimizer_slice.json).
 
 * **Sampling:**
   * CORD v2 is a sample. The authors describe over 11,000 receipts and published 1,000. Their page does not say how the 1,000 were chosen, so we cannot claim that they are representative.

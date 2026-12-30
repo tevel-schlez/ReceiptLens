@@ -341,9 +341,9 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Dataset Split
 
-**Status:** Decided by the group on 2026-12-24: the use of `dev_validation` and `dev_train`. Which sealed splits the precision gate uses is still open ([ADR 7](adr/0007-dataset-split-and-thresholds.md), accepted on 2026-12-26 with this point open).
+**Status:** Decided. The group decided the use of `dev_validation` and `dev_train` on 2026-12-24. The precision gate uses only `test_official`, and `test_extended` is not used in Milestone 2 ([ADR 7](adr/0007-dataset-split-and-thresholds.md), updated on 2026-12-29).
 
-**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. Dev is `dev_validation` (CORD's 100 validation receipts). The optimizer trains on a fixed slice of `dev_train` (500 train receipts); the other ~400 stay in reserve, and are added only by a recorded amendment if a result is inconclusive. `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option, and they are scored once.
+**Definition:** The fixed division of the 1,000 CORD v2 receipts by receipt ID, listed in `data/manifests/cord_v2_splits.json`. Dev is `dev_validation` (CORD's 100 validation receipts). The optimizer trains on a fixed slice of 100 receipts of `dev_train` (500 train receipts), listed in `eval/optimizer_slice.json`; the other 400 stay in reserve, and are added only by a recorded amendment if a result is inconclusive. `ci_slice` is 30 receipts of `dev_validation` for the CI regression gate. `test_official` (CORD's 100 test receipts) and `test_extended` (300 other train receipts) are **sealed**: the fetch script refuses them without an explicit CLI option. `test_official` is scored once. `test_extended` stays sealed and is not scored in Milestone 2.
 
 **Not to be confused with:** *CORD's own splits* — CORD ships `train` / `validation` / `test`. Our `dev_validation` is CORD `validation`, and our `dev_train` is 500 of CORD's 800 `train` receipts. *`dev` in the manifest, the fetch script and the contract draft* — there it still means both open splits together (600).
 
@@ -351,7 +351,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Code name:** `data/manifests/cord_v2_splits.json`, `data/fetch_cord.py`
 
-**Example:** The upper bound in domain-model.md §10 was measured on `dev_validation`; the contract draft gates Auto-post Precision on `test_official` + `test_extended`.
+**Example:** The upper bound in domain-model.md §10 was measured on `dev_validation`; the contract draft gates Auto-post Precision on `test_official` only.
 
 **Related:** [[Auto-post Precision]], [[Total Exact Match]], [[Baseline]]
 
