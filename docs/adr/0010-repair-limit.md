@@ -14,5 +14,6 @@ Compare values on `dev`, with token cost. The limit is shared by both steps ([as
 
 ## Related records
 
+- [verifiability.md §7.4](../verifiability.md#74-repair-limit-sensitivity-sweep-adr-10--decision-rule): the measurement on `dev` that decides the value.
 - [ADR 3](0003-repairing-a-failed-receipt.md#open-points): open point on the Repair Limit value and the switching rule.
 - [ADR 11, §6](0011-asynchronous-receipt-processing.md#6-repair-limit-across-delivery-attempts): the shared limit is decided. Its [proposed defaults](0011-asynchronous-receipt-processing.md#proposed-defaults) table lists a value that is not decided.

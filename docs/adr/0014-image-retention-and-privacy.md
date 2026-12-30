@@ -53,6 +53,6 @@ A row is added when ADR 9 chooses a provider and model, with a link to the terms
 
 ## Open points
 
-- ADR 11 (§2, step 3) still stores identical images once, under a key made from the content hash. It has to change to one stored copy per Receipt (Tevel).
+- **Resolved on 2026-12-30:** ADR 11 (§2, step 3) stored identical images once. It now stores one copy per Receipt.
 - The provider and model, and so the rows of the table (ADR 9, Tevel, #18).
 - **Risk not covered here:** what an Agent reads through the CLI or MCP goes to the Agent's own model provider, which EXT-08 and EXT-09 do not control. The `agent-tools` change is to state what an Agent may read (core-flow proposal, US-A1).

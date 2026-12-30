@@ -4,7 +4,7 @@
 
 See [proposal.md](proposal.md) for why, and its Decisions table for what Roni decided on 2026-12-28. Current state:
 
-- [ADR 16](../../../docs/adr/0016-technology-stack.md) accepted Python for the core and the AI component; the web front end is an open point. The repository has an empty pnpm workspace (`package.json`, `pnpm-workspace.yaml`) and no front end code. `build/compose.yaml` has no services.
+- [ADR 16](../../../docs/adr/0016-technology-stack.md) accepted Python for the core and the AI component (2026-12-26), and Next.js in `apps/web/` for the web front end (2026-12-29). The repository has an empty pnpm workspace (`package.json`, `pnpm-workspace.yaml`) and no front end code. `build/compose.yaml` has no services.
 - [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) decides individual Reviewer accounts, Reviewer actions only in the GUI, a login session being enough, and the check of the Reviewer in the application layer on every request. It lists four limits: an Agent with a Reviewer's login, with database access, controlling a browser where a Reviewer is logged in, or able to read a Reviewer's Personal CLI Token.
 - The [cli](../cli/proposal.md) change lets Agents and Reviewers use the CLI, each recorded as themselves, without any Reviewer action. The GUI offers every function of the CLI.
 - The Extractor interface ([ADR 17](../../../docs/adr/0017-shared-extractor-interface.md)) returns Fields with their printed text and state, but no position in the image.
@@ -119,7 +119,7 @@ All receipt and Agent text is inserted as text, using the framework's default es
 
 ## Risks / Trade-offs
 
-- **The front end stack is not decided** → Tasks after group 1 wait for ADR 16. The requirements and the API contract do not depend on the framework.
+- **The front end stack changes later** → The requirements and the API contract do not depend on the framework. ADR 16 decided Next.js on 2026-12-29.
 - **A CLI function has no GUI equivalent** → GUI-17 and the parity table; the `agent-tools` rows are checked when that change is written.
 - **An Agent controlling a logged-in browser can confirm** → ADR 5 limit 3, accepted by the group. The history records the Reviewer's account, so the action is attributed to the person whose session was used. Typing the total does not stop such an Agent, because it can read the total from the screen.
 - **Without regions on the image, a Reviewer looks for each Field** → Field selection highlights the rules, the image can be zoomed, and the switching condition above says when to add positions.

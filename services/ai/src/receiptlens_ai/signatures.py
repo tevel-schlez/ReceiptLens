@@ -6,7 +6,12 @@ Both return a complete `RawExtraction` and follow the same extraction rules, so 
 their outputs does not come from different instructions.
 """
 
+import json
+from hashlib import sha256
+from typing import Any
+
 import dspy
+from pydantic import TypeAdapter
 from receiptlens_core.extraction import RawExtraction, RepairTrigger
 
 # The only copy of the rules that both Signatures share. DSPy takes the instructions from `__doc__`, and an
@@ -78,3 +83,28 @@ class RepairSignature(dspy.Signature):
     image: dspy.Image = dspy.InputField(desc="The image of the receipt")
     trigger: RepairTrigger = dspy.InputField(desc="Where to look closely: a violated rule or an unreadable Field")
     raw_extraction: RawExtraction = dspy.OutputField(desc="Every Field of the receipt, as printed")
+
+
+def signature_version(signature: type[dspy.Signature]) -> str:
+    """A SHA-256 hash of what the Signature defines: its instructions and its input and output Fields.
+
+    It holds no input of a call. It does not cover the text that the DSPy adapter adds.
+    """
+
+    def describe(fields: dict[str, Any]) -> list[dict[str, Any]]:
+        # A list, because the order of the fields is part of the prompt.
+        return [
+            {
+                "name": name,
+                "schema": TypeAdapter[Any](field.annotation).json_schema(),
+                "definition": field.json_schema_extra,  # description, prefix and constraints
+            }
+            for name, field in fields.items()
+        ]
+
+    definition = {
+        "instructions": signature.instructions,
+        "inputs": describe(signature.input_fields),
+        "outputs": describe(signature.output_fields),
+    }
+    return sha256(json.dumps(definition, sort_keys=True).encode()).hexdigest()

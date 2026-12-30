@@ -17,10 +17,12 @@ The brief's Repair Loop is the **Repair Attempt** (step 3). Blind Extractions (s
 3. If none is found, make a **Repair Attempt**: re-prompt with the violated rule, or the Unreadable Field. The prompt does not state the number that would make the rule pass. The request types, and which calls count against the Repair Limit, are in the [Shared Extractor Interface ADR](0017-shared-extractor-interface.md) (Accepted).
 4. If it is still unresolved at the Repair Limit, ADR 2 outcomes apply.
 
-**Added on 2026-12-28** (formulated mainly by Tevel, with Roni's support; whole-team approval is not documented, so these points are not part of the group's approval of 2026-12-26; details in [ADR 17](0017-shared-extractor-interface.md#open-questions), questions 2 to 5):
+**Added later, approved by the whole team on 2026-12-30** in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) and the group chat. Tevel formulated the first version on 2026-12-28 with Roni's support. The requirements hold the exact rules, and [ADR 17](0017-shared-extractor-interface.md#open-questions), questions 2 to 5, holds the history:
 
-- **Failed repair call:** a Blind Extraction or Repair Attempt that fails counts against the Repair Limit, and its Fields are discarded. The current extraction result and Rule Results stay unchanged. The failure alone gives no review reason and does not fail the Delivery Attempt (REP-12).
-- **Repair trigger:** a Repair Attempt names the first violated rule in the order Line Rule, Subtotal Rule, Total Rule. Failing lines are taken in receipt order, from the lowest line index. After an accepted repair, Arithmetic Validation runs again before another trigger is selected (REP-06). Some cases are still [open](#open-points).
+- **Failed repair call:** a Blind Extraction or Repair Attempt that fails counts against the Repair Limit, and its Fields are discarded. The current extraction result and Rule Results stay unchanged. The failure alone gives no review reason and does not fail the Delivery Attempt (REP-12). An error that permits no Retry ends the Repair Loop (REP-13).
+- **Repair trigger:** a round names each trigger once, in the order Line Rule by line index, Subtotal Rule, Total Rule (REP-06). An Unreadable Field takes the place of the rule that it blocks (REP-14). A trigger that stays unresolved is named again only in a new round. Without a trigger, no Repair Attempt is made.
+- **Accepting a Repair Attempt:** its trigger is resolved, every rule that gave `pass` still does, every read Field is still read, and no Line Item is added or removed (REP-15). Arithmetic Validation then runs again, and a new round starts.
+- **What a repair may change:** Fields used by Arithmetic Validation are compared by normalised value. An equal value keeps the text of the First Extraction, and so do all other Fields. Nothing is applied from a repair call that finds another currency (REP-16).
 - **Earlier values:** a Repair Attempt contains no previously extracted value, and neither the target value nor the difference (REP-06). Withholding the target value is already part of step 3, which the group approved.
 - **Baseline:** no Blind Extraction is made with the deterministic Baseline (REP-03).
 
@@ -31,8 +33,10 @@ A repair is classified by the **evidence** for what it changed, whichever step p
 | `non_posted_field` | Only quantity or unit price; B and C unchanged | Auto-posted |
 | `two_rules` | One Amount, satisfying two independent rules | Auto-posted |
 | `one_rule` | One Amount, satisfying one rule | Needs Review (`repaired_amount`) |
-| `several_fields` | More than one Amount | Needs Review (`repaired_amount`) |
-| `risky` | Total changed, line removed, or Field became Not Printed | Needs Review |
+| `several_fields` | More than one Amount, or an Amount (also a unit price) together with a quantity | Needs Review (`repaired_amount`) |
+| `risky` | The total, a voided status, an Unreadable Field that became Not Printed, Line Items that were Unreadable as a whole, or anything that fits no other row | Needs Review (`risky_repair`) |
+
+The last two rows were extended on 2026-12-30 (REP-08, approved by the whole team). A repair that removes a line, or changes a read Field to Not Printed, is no longer classified, because it is not accepted (REP-15).
 
 Several possible single-Field changes from Blind Extractions are never applied; repair continues with a Repair Attempt.
 
@@ -68,7 +72,7 @@ Starting value to tune on `dev`: a Candidate Value must appear in at least 2 Ext
 
 **Agent-proposed on 2026-12-29.** Added for completeness. There is no record that the team considered these when it decided.
 
-They concern the positions of 2026-12-28, which still wait for whole-team approval:
+They concern the points added on 2026-12-28:
 
 | Option | Why not preferred |
 | --- | --- |
@@ -95,8 +99,6 @@ They concern the positions of 2026-12-28, which still wait for whole-team approv
 ## Open points
 
 - The Repair Limit value and the rule for switching from Blind Extractions to Repair Attempts (ADR 10). The shared limit itself is decided.
-- The trigger cases that the order of 2026-12-28 does not cover: when a repair counts as accepted, repeated failures of the same trigger, the priority of Unreadable Fields, and no valid trigger. Tevel's proposals of 2026-12-29 for them, pending team approval, are in [ADR 17](0017-shared-extractor-interface.md#open-questions), question 3.
-- Whole-team approval of the points added on 2026-12-28.
 
 ## If the team decides differently
 

@@ -22,6 +22,8 @@ from receiptlens_core.posting_policy import (
     DecisionRecord,
     PostingOutcome,
     Repair,
+    RepairClassification,
+    RepairSource,
     check_receipt,
     decide_posting,
     record_decision,
@@ -56,7 +58,7 @@ def decision_records(
     `categories` and `repairs` have one entry per output, which is None for a Receipt without a category or a repair.
     An extractor that reads Line Items needs both: a guess could make a Receipt eligible. Without Line Items, as with the
     Baseline, no Receipt is eligible whatever they are (POL-04), so `other` and no repair are assumed.
-    shortcut: `more_metrics` does not pass them yet; add that with the categorizer and the Repair Loop.
+    `more_metrics` passes the saved repairs. shortcut: no run saves categories yet; add that with the categorizer.
     """
     if FieldName.LINE_ITEMS in descriptor.declared_fields and (categories is None or repairs is None):
         return None
@@ -144,14 +146,49 @@ def auto_post(
     }
 
 
-def more_metrics(run_folder: Path, raw_dir: Path) -> dict[str, Any]:
-    """The metrics of a saved run. They need only its files and the labels."""
+def saved_repairs(run_folder: Path) -> list[Repair | None] | None:
+    """The repair of every Receipt, in the order of predictions.jsonl, or None when the run saved no audit file.
+
+    The audit file is audit.jsonl in the run folder. It must describe the same Receipts, so another run's file is refused.
+    """
+    path = run_folder / "audit.jsonl"
+    if not path.exists():
+        return None
+
+    def read(file: Path) -> list[dict[str, Any]]:
+        return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
+
+    audits = read(path)
+    predictions = read(run_folder / "predictions.jsonl")
+    if [a["image_sha256"] for a in audits] != [p["input"]["image_sha256"] for p in predictions]:
+        raise ValueError(f"{path} does not describe the Receipts of this run")
+    return [
+        Repair(RepairClassification(audit["repair_classification"]), RepairSource(audit["repair_source"]))
+        if audit["repair_classification"] else None
+        for audit in audits
+    ]
+
+
+def more_metrics(
+    run_folder: Path, raw_dir: Path, categories: Sequence[ExpenseCategory | None] | None = None
+) -> dict[str, Any]:
+    """The metrics of a saved run. They need only its files and the labels.
+
+    `categories` has the assigned Expense Category of every Receipt. Without it, an extractor that reads Line Items has no
+    Auto-post figures.
+    """
     record = json.loads((run_folder / "run.json").read_text(encoding="utf-8"))
     with (run_folder / "scores.jsonl").open(encoding="utf-8") as lines:
         outcomes = {score["receipt"]: score["outcome"] for score in map(json.loads, lines)}
     outputs = harness.saved_outputs(run_folder)
     ran_on = datetime.fromisoformat(record["started"]).date()  # so that a saved run always gives the same result
-    records = decision_records(list(outputs.values()), ExtractorDescriptor.model_validate(record["extractor"]), ran_on)
+    records = decision_records(
+        list(outputs.values()),
+        ExtractorDescriptor.model_validate(record["extractor"]),
+        ran_on,
+        categories,
+        saved_repairs(run_folder),
+    )
     in_order = [outcomes[receipt] for receipt in outputs]
     return {
         "overall_coverage": overall_coverage(in_order),
