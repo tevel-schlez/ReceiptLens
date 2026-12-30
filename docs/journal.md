@@ -52,13 +52,13 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
-### 2026-12-30 — Review of PR #27 with spec changes to it, and the first version of the categorizer (#20)
+### 2026-12-30 — Review of PR #27 with spec changes to it, and the categorizer (#20)
 
 | Field | Value |
 | --- | --- |
 | Date | 2026-12-30 |
 | Start | 11:00 |
-| End | 14:09 |
+| End | 16:11 |
 | Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | PR review and individual work session, with Claude Code |
 
@@ -75,7 +75,11 @@ Categorizer:
 - [x] Tested it against a local stub model. With `main` at `bc3c25f`, 1290 tests pass and 2 are skipped, and strict pyright reports 0 errors. No live model was called, so the tests do not show that a real model follows the prompt.
 - [x] Listed ten questions that the specs leave open, with Roni's opinion on each, in [ADR 8](adr/0008-expense-categories.md#open-points) ([`9184d6f`](https://github.com/tevel-schlez/ReceiptLens/commit/9184d6f)), and opened [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) to ask the team.
 - [x] After PR #27 was merged, merged `main` (`7cc83de`) into the branch and used its modules in the categorizer ([`4916f4d`](https://github.com/tevel-schlez/ReceiptLens/commit/4916f4d)): only providers that ADR 14 records (EXT-09), the failure classification and the waits of the [Retry and Fallback Policy](retry-fallback-policy.md) (§3 and §5), an OpenTelemetry span for every try, and a record of what was sent. 1759 tests pass and 2 are skipped, and strict pyright reports 0 errors. No live model was called.
-- [ ] Integration into the pipeline — not done: the team has not decided the ten questions yet.
+- [x] Added `CATEGORY_LIST_VERSION = "v1"` to the core, with a test that ties the list and its order to it, as Shay asked in the review ([`1bf37db`](https://github.com/tevel-schlez/ReceiptLens/commit/1bf37db)).
+- [x] Connected the categorizer to the evaluation pipeline, also from Shay's review ([`3df0f77`](https://github.com/tevel-schlez/ReceiptLens/commit/3df0f77)). It runs on the result after repair. A run saves one Expense Category per Receipt in the audit file, its cost counts in the mean cost per Receipt (EXT-10), and `eval/metrics.py` reads the categories for the Auto-post figures. The pipeline configuration must now state `categorization`. 1774 tests pass and 2 are skipped, and strict pyright reports 0 errors.
+- [x] Changed the wording of CAT-03, CAT-06 and their rows in [verifiability.md](verifiability.md), as Shay asked and with Aviel's consent ([`6e898a0`](https://github.com/tevel-schlez/ReceiptLens/commit/6e898a0)). `openspec validate --strict` passes.
+- [x] Explained the changes to shared files in [a comment on PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29#issuecomment-8223553726), and asked the team to approve them.
+- [ ] A run with a live model — not done: no provider is recorded in ADR 14 yet.
 
 Review of PR #27, and Roni's two commits to it (documents only, no code):
 
@@ -90,16 +94,20 @@ Review of PR #27, and Roni's two commits to it (documents only, no code):
 - Decision (Tevel, agreed by Roni): no repair call is made for a Receipt without a currency (REP-01).
 - The approval of PR #27 does not cover its open proposals: ADR 18, the Retry and Fallback Policy, and the image key `images/<receipt_id>`. They need the whole team.
 - PR #27 is merged. Shay approved it on 2026-12-30, after the changes that Shay had requested on 2026-12-29.
-- Shay [answered the ten questions](https://github.com/tevel-schlez/ReceiptLens/pull/29#issuecomment-8219831135) of PR #29: points 1 to 4 and 6 to 10 are approved, some with additions. For point 5 (the wait before another try), Shay asked for the rules of PR #27. The code now follows them. This is not a team decision yet.
-- Blocker: PR #29 is not to be merged before Tevel and Aviel have answered its ten questions too.
+- Shay [answered the ten questions](https://github.com/tevel-schlez/ReceiptLens/pull/29#issuecomment-8219831135) of PR #29: points 1 to 4 and 6 to 10 are approved, some with additions. For point 5 (the wait before another try), Shay asked for the rules of PR #27. The code now follows them. Shay [confirmed this](https://github.com/tevel-schlez/ReceiptLens/pull/29#issuecomment-8222417085) and the check for recorded providers. This is not a team decision yet.
+- Decision (Roni): saving the categories in an evaluation run belongs in PR #29, because it is part of the categorizer.
+- Open: after an invalid answer, the same request is sent again with temperature 0, so the answer may be the same. PR #27 does the same.
+- Blocker: PR #29 is not to be merged before Tevel and Aviel have answered its ten questions, and the team has approved the changes to shared files.
 
 #### Next
 
 | Task | Owner | Target date |
 | --- | --- | --- |
 | Answer the ten questions in PR #29 | Tevel Schlezinger, Aviel Pertsovsky | Not set |
-| Review the new commit in PR #29, above all the waits (point 5) | Shay Hahiashvili | Not set |
-| After the team agrees: settle who makes the changes to the specs, `docs/verifiability.md` and the core | Whole team | Not set |
+| Approve the changes to `pipeline.py` and the required `categorization` setting | Tevel Schlezinger | Not set |
+| Approve points 8 and 9 and the change to `eval/metrics.py` | Shay Hahiashvili | Not set |
+| Approve the final wording in `docs/verifiability.md` | Aviel Pertsovsky | Not set |
+| Decide what a Retry changes after an invalid answer, for the extractor and the categorizer | Whole team | After the first `dev` run |
 | Export the session into `history/` and link it here | Roni Ostrovsky | Not set |
 
 ### 2026-12-30 — Posting integration, the approved repair rules and privacy safeguards (#18)
