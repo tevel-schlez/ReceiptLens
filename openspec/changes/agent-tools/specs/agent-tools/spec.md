@@ -68,7 +68,7 @@ The MCP server SHALL reach ReceiptLens only through the application API. It SHAL
 
 **Priority:** Must.
 
-**Open decision:** W3 and W4: the MCP server and its dependency on `application-api` (whole team, target 2026-12-30).
+**Open decision:** W3 and W4: the MCP server and its dependency on `application-api` (whole team; Shay and Aviel have not answered).
 
 #### Scenario: No other credentials needed
 - **WHEN** the MCP server runs on a machine that has only the API address and an Agent Token
@@ -101,8 +101,6 @@ The CLI SHALL offer an Agent command for each of `get_receipt`, `propose_correct
 
 **Priority:** Must.
 
-**Open decision:** R4, the error for `rejected` (Tevel with Roni, target 2026-12-30).
-
 #### Scenario: Receipt that Needs Review
 - **GIVEN** R-0042 Needs Review with the reasons `arithmetic_failed` and `missing_date`
 - **WHEN** an Agent calls `post_to_ledger` for it
@@ -130,8 +128,6 @@ The CLI SHALL offer an Agent command for each of `get_receipt`, `propose_correct
 **Type:** functional.
 
 **Priority:** Should.
-
-**Open decision:** R2 (Tevel with Roni, target 2026-12-30); S4, a Receipt without a stored Extraction (Tevel with Roni, before task 4.2).
 
 #### Scenario: Two Fields and the Expense Category
 - **GIVEN** R-0042 Needs Review with a misread subtotal, a misread total and no Expense Category
@@ -162,8 +158,6 @@ The system SHALL validate all changes of a Proposed Correction together on a cop
 
 **Priority:** Should.
 
-**Open decision:** R2, several changes together (Tevel with Roni, target 2026-12-30). The rest is accepted (REV-09).
-
 #### Scenario: Changes that pass only together
 - **GIVEN** a subtotal and a total that were both misread
 - **WHEN** an Agent previews both changes in one call with `dry_run`
@@ -186,13 +180,11 @@ The system SHALL validate all changes of a Proposed Correction together on a cop
 - **THEN** it gets the same Rule Results as when one is available
 
 ### Requirement: AGT-09 Proposed Corrections only while the Receipt Needs Review
-The system SHALL accept a Proposed Correction, and its preview, only for a Receipt with status `needs_review`. For any other Receipt Status it SHALL return a structured error with the status and store nothing.
+The system SHALL accept a Proposed Correction, and its preview, only for a Receipt with status `needs_review` that has a successful Extraction. For any other Receipt it SHALL return a structured error with the status and store nothing.
 
 **Type:** functional.
 
 **Priority:** Should.
-
-**Open decision:** R1 (Tevel with Roni, target 2026-12-30). REV-09 names no Receipt Status.
 
 #### Scenario: Posted Receipt
 - **WHEN** an Agent makes a Proposed Correction for a Receipt with status `auto_posted`
@@ -203,14 +195,22 @@ The system SHALL accept a Proposed Correction, and its preview, only for a Recei
 - **WHEN** the Agent makes a Proposed Correction for it
 - **THEN** it gets a structured error of kind `status_not_allowed`, and the active posting is unchanged
 
+#### Scenario: Duplicate
+- **GIVEN** a Duplicate Needs Review, and no Extraction was ever stored for it (ING-05)
+- **WHEN** an Agent makes or previews a Proposed Correction of its total
+- **THEN** it gets a structured error of kind `no_extraction`, and nothing is stored
+
+#### Scenario: Failed Extraction
+- **GIVEN** a Receipt Needs Review with the review reason `extraction_failed`
+- **WHEN** an Agent makes or previews a Proposed Correction of its total
+- **THEN** it gets a structured error of kind `no_extraction`, and nothing is stored
+
 ### Requirement: AGT-10 Proposed Corrections are kept
 A stored Proposed Correction SHALL NOT be changed, withdrawn or deleted, and no Agent Tool SHALL offer this. It SHALL stay in the Receipt's history with its changes, reason, actor, interface and time, also after the Receipt is confirmed or rejected and when it was never applied.
 
 **Type:** quality attribute (auditability).
 
 **Priority:** Should.
-
-**Open decision:** R3 (Tevel with Roni, target 2026-12-30). LED-08 does not list Proposed Corrections that were not applied.
 
 #### Scenario: Agent changes its mind
 - **GIVEN** an Agent stored a Proposed Correction with a wrong value
@@ -228,8 +228,6 @@ A stored Proposed Correction SHALL NOT be changed, withdrawn or deleted, and no 
 **Type:** quality attribute (data integrity).
 
 **Priority:** Should.
-
-**Open decision:** S1 (Tevel with Roni, target 2026-12-30).
 
 #### Scenario: Reply was lost
 - **GIVEN** a Proposed Correction was stored, but the Agent did not get the reply
@@ -253,7 +251,7 @@ Before any change of a stored Proposed Correction is applied, the system SHALL v
 
 **Priority:** Should.
 
-**Open decision:** S1 (Tevel with Roni, target 2026-12-30); S3 waits for ADR 12 question 3.
+**Open decision:** S3, what counts as incompatible, waits for ADR 12 question 3.
 
 #### Scenario: Value corrected in the meantime
 - **GIVEN** a Proposed Correction recorded the current total as 54.500, and a Reviewer then corrected the total to 45.500
@@ -272,7 +270,7 @@ Before any change of a stored Proposed Correction is applied, the system SHALL v
 
 **Priority:** Must.
 
-**Open decision:** W1 (whole team, target 2026-12-30).
+**Open decision:** W1 (whole team; Shay and Aviel have not answered).
 
 #### Scenario: Receipt with a repaired value
 - **WHEN** an Agent reads a Receipt whose subtotal was changed by repair
@@ -303,7 +301,7 @@ The system SHALL return a receipt image to an Agent only when the call asks for 
 
 **Priority:** Must.
 
-**Open decision:** W2 (whole team, target 2026-12-30).
+**Open decision:** W2 (whole team; Shay and Aviel have not answered).
 
 #### Scenario: Not asked for
 - **WHEN** an Agent calls `get_receipt` without asking for the image

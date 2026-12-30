@@ -27,7 +27,7 @@ Three kinds of basis are kept apart. A requirement with an **Open decision** lin
 | `post_to_ledger` only reports the outcome of a Receipt and never posts (whole team, PR #23, 2026-12-30) | LED-02, [ADR 5](../../../docs/adr/0005-reviewer-authorization.md), [ADR 12](../../../docs/adr/0012-event-sourced-ledger.md#open-questions) question 9 | AGT-06 |
 | An Agent can make a Proposed Correction and preview it, and only a Reviewer applies it | REV-09, ADR 5 | AGT-07, AGT-08 |
 | Confirming, rejecting and applying a Correction are possible only in the GUI, and an Agent never reverses a posting | REV-07, LED-10, ADR 5 | AGT-01 |
-| `cli` owns the CLI shell and its three commands. `agent-tools` owns the Agent commands in MCP and in the CLI. Both call the same application services (Tevel and Roni, 2026-12-28, PR #23) | [cli proposal](../cli/proposal.md#split-with-agent-tools) | AGT-01, AGT-05 |
+| `cli` owns the CLI shell and its three commands. `agent-tools` owns the Agent Tools in MCP and the Agent commands in the CLI. Both call the same application services (Tevel and Roni, 2026-12-28, PR #23) | [cli proposal](../cli/proposal.md#split-with-agent-tools) | AGT-01, AGT-05 |
 | A Reviewer can run the Agent commands of the CLI with a Personal CLI Token, under the limits of an Agent | same, CLI-15 | AGT-05 |
 | The CLI is written in Python, in `services/cli/`, and depends on no other package of the repository (group, 2026-12-29) | [ADR 16](../../../docs/adr/0016-technology-stack.md) | AGT-05 |
 | Validation, normalisation and posting are deterministic and call no model | VAL-01, LED-01, [AGENTS.md](../../../AGENTS.md) | AGT-04, AGT-08 |
@@ -43,19 +43,24 @@ Three kinds of basis are kept apart. A requirement with an **Open decision** lin
 | T4 | The agent skill and the agent task suite are left for M3 | (out of scope) |
 | S2 | `ingest_receipt` skips an image that is already uploaded, by the same SHA-256 lookup as CLI-09. No model call is added, and ING-05 and ADR 15 stay as they are | AGT-16 |
 
-### Tevel's positions, pending coordination with Roni Ostrovsky
+### Decided by Tevel Schlezinger and Roni Ostrovsky (2026-12-30)
 
-| ID | Position | Requirements |
+Tevel's positions. Roni approved all of them in [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318) on 2026-12-30, R5 with one change that Tevel accepted.
+
+| ID | Decision | Requirements |
 | --- | --- | --- |
 | R1 | A Proposed Correction can be made only for a Receipt with status `needs_review` | AGT-09 |
 | R2 | One Proposed Correction can hold changes to several Fields and to the Expense Category, which must be on the list of CAT-01. Each change is recorded separately, all are validated together without a model, and only a Reviewer applies them | AGT-07, AGT-08 |
 | R3 | A stored Proposed Correction cannot be withdrawn or deleted, and its history stays | AGT-10 |
 | R4 | `post_to_ledger` returns a structured error for a `rejected` Receipt, and neither changes nor re-processes it | AGT-06 |
-| R5 | The glossary gets an entry for Agent Tool ([text below](#glossary)), in the pull request of this change | (glossary) |
+| R5 | The glossary gets an entry for [Agent Tool](../../../docs/glossary.md#agent-tool), in the pull request of this change. Roni's change: "function" is not on its *Avoid* list | (glossary) |
 | S1 | The same changes for the same Receipt version are stored once, and a repeated call gets the existing identifier. An outdated Proposed Correction is refused. A stored one stays in the history, is validated again before it is applied, and cannot be applied to an incompatible version of the Receipt | AGT-11, AGT-25 |
 | Names | The CLI commands are `receipts get`, `receipts review propose`, `ledger posting-status` and `ledger query`. The MCP tool names stay | AGT-05, [design](design.md#agent-commands-in-the-cli) |
+| S4 | An Agent cannot make a Proposed Correction for a Receipt that Needs Review but has no successful Extraction, such as a Duplicate, until the core requirements define this ([design](design.md#only-while-the-receipt-needs-review)) | AGT-09 |
 
 ### Tevel's positions, pending whole-team approval
+
+Roni approved W1 to W4 on 2026-12-30 ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318)), W2 including the risk that printed personal data reaches the Agent's model provider. They stay open until Shay and Aviel answer too.
 
 | ID | Position | Requirements |
 | --- | --- | --- |
@@ -64,18 +69,15 @@ Three kinds of basis are kept apart. A requirement with an **Open decision** lin
 | W3 | A Python MCP server in `services/mcp/`, run locally over stdio, that reaches the system only through the application API | AGT-04, [design](design.md#a-local-mcp-server-in-python) |
 | W4 | The dependency on `application-api` is documented. Its implementation and its owner are left for M3, with no temporary or duplicated business logic | AGT-04 |
 
-### Suggestions, decided by nobody yet
+### Suggestion, decided by nobody yet
 
 | ID | Suggestion | Requirements |
 | --- | --- | --- |
 | S3 | What counts as "incompatible". Suggested by the coding agent: each change is checked on its own, and is incompatible when the Receipt's value for it is no longer the one recorded. **Pending until ADR 12 question 3 is resolved** (Tevel, 2026-12-30), because comparing only the version would decide that question ([design](design.md#effect-on-the-accepted-correction-rules)) | AGT-25 |
-| S4 | Whether an Agent can propose values for a Receipt that Needs Review but has no stored Extraction: a Duplicate, or one whose Extraction or processing failed. Recommended by the coding agent and by Tevel (2026-12-30), pending with Roni: no, until the core requirements define this ([design](design.md#open-questions)) | AGT-07, AGT-09 |
 
 ### Target dates
 
-2026-12-30 is Tevel's proposed target for the decisions above that complete M2 and F3: R1 to R5, S1, W1 to W4 and the CLI command names. The other members have not agreed to it. For W4, the decision is to leave the application API to M3. The implementation of the MCP server and of the application API, and the choice of the API's owner, belong to M3 and have no date. S3 has no date either: it waits for ADR 12 question 3. S4 has to be decided before task 4.2.
-
-On 2026-12-30 at 21:30 nobody had answered in [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28), so R1 to R5, S1, W1 to W4 and the names are all still open.
+2026-12-30 was Tevel's proposed target for the decisions that complete M2 and F3. W1 to W4 still need the answers of Shay and Aviel before the merge. For W4, the decision is to leave the application API to M3. The implementation of the MCP server and of the application API, and the choice of the API's owner, belong to M3 and have no date. S3 has no date either: it waits for ADR 12 question 3.
 
 ## Capabilities
 
@@ -106,29 +108,9 @@ No story exists yet for an Agent that uploads an image, asks for the outcome of 
 
 ## Glossary
 
-Proposed entry, pending coordination with Roni (R5). It is not in [glossary.md](../../../docs/glossary.md) yet. Task 2.1 adds it in the pull request of this change, after Roni has agreed.
+This change adds [Agent Tool](../../../docs/glossary.md#agent-tool) to the glossary (R5) and updates [Proposed Correction](../../../docs/glossary.md#proposed-correction) and [Correction](../../../docs/glossary.md#correction) for several changes and the Expense Category (R2). An Agent Tool is offered through MCP. An Agent command is its form in the CLI.
 
-> ### Agent Tool
->
-> **Status:** Proposed by Tevel on 2026-12-30 (#18), pending coordination with Roni.
->
-> **Definition:** One operation that ReceiptLens offers to an Agent through MCP. There are six: `ingest_receipt`, `get_receipt`, `list_review_queue`, `propose_correction`, `post_to_ledger` and `query_ledger`. Each has a CLI command that gives the same data. The CLI commands of `get_receipt`, `propose_correction`, `post_to_ledger` and `query_ledger` are called Agent commands.
->
-> **Not to be confused with:** *Agent* — the Agent is the software that calls an Agent Tool. An Agent Tool never decides a Receipt.
->
-> **Avoid:** function, plugin
->
-> **Code name:** the six names above (from the project brief)
->
-> **Example:** Claude Code calls `get_receipt` for R-0042 and then `propose_correction` with `dry_run`.
->
-> **Related:** [[Agent]], [[Agent Token]], [[Proposed Correction]]
->
-> **Source / decision:** course brief (§1.4 and P1), OpenSpec AGT-01
-
-*Avoid* no longer lists "action" and "skill". ADR 5 and CLI-15 use "action" for anything an actor does, and the agent skill of the brief (T4) is something else than an Agent Tool.
-
-R2 also needs two other entries to change: *Proposed Correction* says "a change to a Field", and *Correction* says "one extracted Field" but then names the Expense Category, which *Field* does not include. Task 2.1 covers both.
+*Avoid* does not list "action", "function" and "skill". ADR 5 and CLI-15 use "action" for anything an actor does, GUI-17 uses "function" for what the CLI and the GUI offer (Roni), and the agent skill of the brief (T4) is something else than an Agent Tool.
 
 ## Out of scope
 

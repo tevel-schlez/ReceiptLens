@@ -4,24 +4,24 @@ Draft. Groups 1 and 2 are decisions and documents. Groups 3 to 6 are implementat
 
 ## 1. Decisions
 
-- [ ] 1.1 Get Roni's answers on R1 to R5, S1 and the CLI command names (Tevel, target 2026-12-30); verify each answer is linked in the proposal and its Open decision line is removed or changed
-- [ ] 1.2 Get the whole team's answers on W1 to W4 (Tevel, target 2026-12-30); verify each answer is linked in the proposal and its Open decision line is removed or changed
+- [x] 1.1 Get Roni's answers on R1 to R5, S1 and the CLI command names (Tevel; all approved on 2026-12-30); verify each answer is linked in the proposal and its Open decision line is removed or changed
+- [ ] 1.2 Get the whole team's answers on W1 to W4 (Tevel; Roni approved them on 2026-12-30, Shay and Aviel have not answered); verify each answer is linked in the proposal and its Open decision line is removed or changed
 - [x] 1.3 Decide S2, whether `ingest_receipt` skips an uploaded image (Tevel, 2026-12-30: yes, as CLI-09); verify AGT-16 has no Open decision line
 - [ ] 1.4 After W3 is approved and before group 3 starts, record the MCP server's language, folder and transport in ADR 16 or in a new ADR, with the alternatives and the condition for switching (Tevel with Shay, who owns ADR 16); verify the ADR index lists it as Accepted
 - [ ] 1.5 Assign an owner to the `application-api` change at the start of M3 (whole team, W4); verify an issue names the owner and links the list in the design
 - [x] 1.6 Review the reasons, alternatives and conditions for switching that the coding agent drafted in the design (Tevel, target 2026-12-30); verify each is confirmed or rewritten, and the line that says they are not reviewed is removed. Approved by Tevel on 2026-12-30, with changes. This settles no pending decision
 - [ ] 1.7 Decide S3, what counts as incompatible, after ADR 12 question 3 is resolved and before task 4.4 (Tevel with Roni); verify AGT-25 states it with a scenario for a Receipt on which only another value changed
-- [ ] 1.8 Decide S4, whether an Agent can propose values for a Receipt without a stored Extraction, before task 4.2 (Tevel with Roni); verify AGT-07 or AGT-09 has a scenario for a Duplicate and for a failed Extraction
+- [x] 1.8 Decide S4, whether an Agent can propose values for a Receipt without a successful Extraction (Tevel with Roni, 2026-12-30: no, until the core requirements define this); verify AGT-09 has a scenario for a Duplicate and for a failed Extraction
 
 ## 2. Follow-ups in other documents
 
-This change edits none of these documents. Task 2.7 was done in PR #27. Each task is done by, or with, the owner of the document.
+This change edits only the glossary (task 2.1) and one row of the `cli` proposal, which now says "Agent Tools in MCP" and "Agent commands in the CLI". Roni approved both in PR #28. Task 2.7 was done in PR #27. Every other task is done by, or with, the owner of the document.
 
-- [ ] 2.1 Add the entry Agent Tool to the glossary with the text in the proposal, let *Proposed Correction* name one or more changes, and let *Correction* name the Expense Category beside a Field (Tevel with Roni, after R2 and R5, target 2026-12-30); **required before this change is merged**, in the same pull request, as AGENTS.md asks; verify each entry has a status and a source
-- [ ] 2.2 Update the core-flow requirements that R1 to R4 touch: LED-02 (`rejected`, R4), REV-03 (the Expense Category beside a Field, R2), REV-09 (status, several changes that give one Correction each, and an incompatible change; R1, R2 and S1) and LED-08 (Proposed Corrections that were not applied, R3) (Roni); verify `openspec validate receiptlens-core-flow --strict` passes
-- [ ] 2.3 State in ING-01 that an Agent gets a copy without metadata while the stored image keeps its bytes (Roni, after W2); verify AGT-13 and ING-01 agree
+- [x] 2.1 Add the entry Agent Tool to the glossary, let *Proposed Correction* name one or more changes, and let *Correction* name the Expense Category beside a Field (Tevel with Roni, 2026-12-30); **required before this change is merged**, in the same pull request, as AGENTS.md asks; verify each entry has a status and a source
+- [ ] 2.2 Update the core-flow requirements that R1 to R4 touch: LED-02 (`rejected`, R4), REV-03 (the Expense Category beside a Field, R2), REV-09 (status, several changes that give one Correction each, and an incompatible change; R1, R2 and S1) and LED-08 (Proposed Corrections that were not applied, R3), and the domain model, which describes a Correction as a change of one Field (R2) (Roni; the decisions are approved, the new wording is not written); verify `openspec validate receiptlens-core-flow --strict` passes
+- [ ] 2.3 State in ING-01 that an Agent gets a copy without metadata while the stored image keeps its bytes (Roni asked for this text in PR #28 on 2026-12-30; it is added when W2 is approved by the whole team); verify AGT-13 and ING-01 agree
 - [ ] 2.4 Update the `web-gui` change: GUI-09 shows several changes, the Expense Category and an incompatible change (R2, S1), and says how they are applied once ADR 12 question 3 is answered, GUI-06 lets a Reviewer change the Expense Category while the Receipt Needs Review (needed for parity with R2, and for a Receipt with `no_category`), and the parity table has the four Agent commands, with `post_to_ledger` as a report and not as posting (Roni); verify each command of the design has a row
-- [ ] 2.5 Confirm the CLI names `receipts get`, `receipts review propose`, `ledger posting-status` and `ledger query` with Roni (target 2026-12-30); verify the design and the parity table use the same names
+- [x] 2.5 Confirm the CLI names `receipts get`, `receipts review propose`, `ledger posting-status` and `ledger query` with Roni (approved on 2026-12-30); verify the design uses the same names. The parity table follows in task 2.4
 - [ ] 2.6 Update the core-flow proposal: US-A1 gets the priority Must, links AGT-12 to AGT-14 and drops "everything a Reviewer sees except people" if W1 is approved, `agent-tools` leaves the list of later changes, stories are added for upload, outcome and monthly totals, and the `cli` design ("Review Queue listing") gets the scope of W1 (Roni); verify the traceability table names the AGT requirements, and no document still calls the wider scope agreed
 - [x] 2.7 Record the approved answer in ADR 12, question 9 (Tevel, 2026-12-30, 152d527 in PR #27); verify it no longer says that `post_to_ledger` is open. Question 3 stays open: this change does not answer it, and task 2.4 waits for it
 - [ ] 2.8 Close the open point of ADR 14 about what an Agent reads, with a link to AGT-12 and AGT-13 (Roni, after W1 and W2); verify the link works
@@ -41,7 +41,7 @@ This change edits none of these documents. Task 2.7 was done in PR #27. Each tas
 
 - [ ] 4.1 Implement `post_to_ledger` in MCP and in the CLI; verify tests for every Receipt Status and an unknown `receipt_id`, each with the Ledger and the Receipt compared before and after (AGT-05, AGT-06, LED-02)
 - [ ] 4.2 Implement the preview and storage of a Proposed Correction with several changes; verify every scenario of AGT-07 and AGT-08, including the Expense Category, that `dry_run` writes nothing, and that no model is called
-- [ ] 4.3 Implement the status check, the version check and the repeated call; verify every scenario of AGT-09 and AGT-11
+- [ ] 4.3 Implement the status check, the version check and the repeated call; verify every scenario of AGT-09 and AGT-11, including a Duplicate and a failed Extraction
 - [ ] 4.4 Validate a change again before it is applied, and refuse an incompatible one (after task 1.7); verify every scenario of AGT-25
 - [ ] 4.5 Keep every Proposed Correction in the Receipt's history with its actor and interface; verify tests after a confirmation and a rejection, and for actor and interface with both kinds of token (AGT-03, AGT-05, AGT-10)
 

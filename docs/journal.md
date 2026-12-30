@@ -52,6 +52,52 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-30 — Roni's answers on PR #28 recorded (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 22:04 |
+| End | 22:08 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Review |
+
+#### Planned
+
+- Record Roni's [answers of 21:58](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318) in the [agent-tools](../openspec/changes/agent-tools/proposal.md) change of [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28).
+- Add the glossary entry Agent Tool.
+- Limits: W1 to W4 stay pending until Shay and Aviel answer, and Roni's requirements change only where Roni authorized it.
+
+#### Achieved
+
+- [x] Recorded the approval of R1 to R5, S1, S4 and the CLI names, with source and date. Tasks 1.1, 1.8, 2.1 and 2.5 are done.
+- [x] AGT-09 now refuses a Proposed Correction for a Receipt without a successful Extraction, with a scenario for a Duplicate and one for a failed Extraction (S4). The new error kind is `no_extraction`.
+- [x] Added [Agent Tool](glossary.md#agent-tool) to the glossary, and updated [Correction](glossary.md#correction) and [Proposed Correction](glossary.md#proposed-correction) for the Expense Category and several changes.
+- [x] One wording for both: Agent Tools are in MCP, and Agent commands are in the CLI. This also changed one row of the `cli` proposal, as Roni asked.
+- [x] Checks: `openspec validate --all --strict` passes for all four changes, no relative link or anchor in the changed documents is broken, and `git diff --check` reports nothing. Tests were not run, because no code changed.
+- [ ] Changes to LED-02, LED-08, REV-03, REV-09, GUI-06, GUI-09, the parity table and the domain model — not done: Roni approved the decisions, but has not authorized a new wording (tasks 2.2 and 2.4).
+- [ ] Change to ING-01 — not done: Roni asked for it together with W2, which the whole team has not approved yet (task 2.3).
+- [ ] Session export into `history/` — not done: the session has to end first.
+
+#### Blockers / Decisions
+
+- Decision (Tevel and Roni): R1 to R5, S1, S4 and the four CLI names are approved.
+- Decision (Roni, accepted by Tevel): "function" is not on the *Avoid* list of Agent Tool, because GUI-17 and the `cli` and `web-gui` documents use the word.
+- Roni also approved W1 to W4. Blocker for the merge: the answers of Shay and Aviel on W1 to W4.
+- S3 stays open until ADR 12 question 3 is resolved.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Answer W1 to W4 | Shay Hahiashvili, Aviel Pertsovsky | Before the merge of PR #28 |
+| Write the new wording of the core-flow and `web-gui` requirements (tasks 2.2 and 2.4) | Roni Ostrovsky | Not set |
+| Update ING-01 (task 2.3) | Roni Ostrovsky | After the approval of W2 |
+| Review Roni's corrections in [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) | Tevel Schlezinger | 2026-12-30 |
+
+#### Personal reflection
+
+
 ### 2026-12-30 — Update and review of the `agent-tools` change, PR #28 (#18)
 
 | Field | Value |
