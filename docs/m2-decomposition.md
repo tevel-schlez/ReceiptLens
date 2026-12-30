@@ -1,8 +1,8 @@
 # AI Component: Decomposition and Contracts (M2)
 
-Issue [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18). Structure: [M2 brief](https://github.com/melhadad/llm-se-2027/blob/main/M2/milestone_2.md) §4.1 and [W5 lab](https://github.com/melhadad/llm-se-2027/blob/main/W5/lab.md), Part 1. Terms follow [glossary.md](glossary.md). The decision and its alternatives are in [ADR 18](adr/0018-ai-decomposition.md).
+Issue [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18). Structure: [M2 brief](https://github.com/melhadad/llm-se-2027/blob/main/M2/milestone_2.md) §4.1 and [W5 lab](https://github.com/melhadad/llm-se-2027/blob/main/W5/lab.md), Part 1. Terms follow [glossary.md](glossary.md). The decision and its alternatives are in [ADR 19](adr/0019-ai-decomposition.md).
 
-**Status labels**, as of 2026-12-30, on branch `18-m2-posting-integration`:
+**Status labels**, as of 2026-12-30:
 
 | Label | Meaning |
 | --- | --- |
@@ -201,14 +201,18 @@ A Retry that succeeds gives the same result as *Full*; only the tries show it. T
 
 - **Spans** (Implemented): one span per model call, with model, tokens, cost and latency, inside a span for the extraction call with its type, index and outcome. Unknown usage is left out, never 0. Spans hold no receipt text, image, prompt or error message. **Not built:** exporting them, and the attribute names of [verifiability.md §7.3](verifiability.md#73-token-cost--latency-telemetry-ext-07-rep-10).
 - **Evaluation Harness** (Implemented): [pipeline.py](../services/ai/src/receiptlens_ai/pipeline.py) runs through the unchanged [harness](../eval/README.md) in four configurations: no repair, Blind Extractions only, Repair Attempts only, both. An audit file keeps every call, Rule Result and applied change. A test runs all four with the harness and the metrics, and confirms that no gold label reaches the model. No configuration has been run with a live model.
+- **Experiments** (Implemented, not run): [experiment.py](../eval/experiment.py) refuses a run while an approval, a key or a setting is missing. [run_report.py](../eval/run_report.py) counts every call by its step, and [repair_sweep.py](../eval/repair_sweep.py) calculates the limits 0 to 4 from one run. The audit file also saves the model that the provider reports.
+
+- **Compiled program** (Implemented, not run): [optimize.py](../eval/optimize.py) compiles the Extraction Signature with GEPA on the fixed optimizer slice, and [compiled_pipeline.py](../services/ai/src/receiptlens_ai/compiled_pipeline.py) runs the result. Only the instructions change. A program with examples is refused, because an example would send another Receipt to the provider (EXT-08). The Repair Signature is not compiled. No compiled program exists yet, because it needs a live model.
 
 ## 8. Before this is complete
 
 | Item | Owner |
 | --- | --- |
 | Provider and model (ADR 9), their terms in [ADR 14](adr/0014-image-retention-and-privacy.md), then the first live `dev` run | Whole team |
-| What a Retry changes after a schema failure, and the temperature | Whole team |
-| Approval of the Retry and Fallback Policy and of ADR 18 | Whole team |
+| What a Retry changes after a schema failure. Recommended: no Retry with the same model, only the Fallback, because at temperature 0 the same request will probably fail again, and M2 requires that a Retry changes something | Whole team |
+| Compile the program and compare it with the uncompiled one, in the [run order](../eval/experiments/README.md) | Aviel (#19), after ADR 9 |
+| Approval of the Retry and Fallback Policy and of ADR 19 | Whole team |
 | Confirm the ten provisional decisions of [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) ([ADR 8](adr/0008-expense-categories.md#open-points)) | Aviel |
 | Hard deadline for repair calls | Not assigned |
 | Stored results, and a Repair Limit that survives a restart (REP-11) | Not assigned |

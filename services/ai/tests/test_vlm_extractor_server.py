@@ -29,8 +29,9 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 from opentelemetry.trace import SpanKind, StatusCode, Tracer
 
 from PIL import Image
-from receiptlens_ai import categorizer, recorded_providers, telemetry, vlm_extractor
+from receiptlens_ai import categorizer, compiled_pipeline, recorded_providers, telemetry, vlm_extractor
 from receiptlens_ai.image_privacy import without_metadata
+from receiptlens_ai.modules import ExtractionModule
 from receiptlens_ai.pipeline import create
 from receiptlens_ai.recorded_providers import ProviderNotRecorded, RecordedProvider
 from receiptlens_ai.repair import RepairLimit, run_repair_loop, validate_extraction
@@ -1086,7 +1087,7 @@ def test_late_answer_changes_neither_the_result_nor_the_outcome(
     server.hang_models = {"test-model"}
     make = VLMExtractor
 
-    def patient(model: str, version: str, timeout_seconds: float, temperature: float | None) -> VLMExtractor:
+    def patient(model: str, version: str, timeout_seconds: float, temperature: float | None, instructions: str | None) -> VLMExtractor:
         return make(model=model, version=version, timeout_seconds=30)  # so that only the deadline ends the wait
 
     monkeypatch.setattr(vlm_extractor, "VLMExtractor", patient)
@@ -1663,6 +1664,22 @@ def audit_records(path: Path) -> list[AuditRecord]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
+def test_the_audit_saves_the_model_that_the_provider_reports_for_every_call(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer_in_order(server, monkeypatch, FAILING)
+    audit = use_settings(tmp_path, monkeypatch, repair_enabled=True, repair_limit=1)
+
+    output = create().extract(PIPELINE_REQUEST)
+
+    [record] = audit_records(audit)
+    [first], [repair] = record["first_tries"], record["repair_calls"]
+    assert (first["model"], first["response_model"], repair["response_model"]) == ("openai/test-model", "test-model", "test-model")
+    # The shared interface does not have this value, so no saved output gets it.
+    assert "response_model" not in first["output"]["provenance"]
+    assert "response_model" not in output.model_dump()["provenance"]
+
+
 def one_line_receipt(line_amount: str) -> str:
     """One line of 1 x 100, with a subtotal and a total of 100. Only a line amount of 100 passes the rules."""
 
@@ -2082,7 +2099,7 @@ def test_pipeline_does_not_repeat_a_setup_failure(
     setups: list[str] = []
     real = vlm_extractor.VLMExtractor
 
-    def build(model: str, version: str, timeout_seconds: float, temperature: float | None) -> VLMExtractor:
+    def build(model: str, version: str, timeout_seconds: float, temperature: float | None, instructions: str | None) -> VLMExtractor:
         setups.append(model)
         return real(model=model, version=version, timeout_seconds=timeout_seconds, temperature=temperature)
 
@@ -2124,7 +2141,7 @@ def test_pipeline_audit_leaves_out_the_text_of_a_setup_error(
     audit = use_settings(tmp_path, monkeypatch)
     real = vlm_extractor.VLMExtractor
 
-    def build(model: str, version: str, timeout_seconds: float, temperature: float | None) -> VLMExtractor:
+    def build(model: str, version: str, timeout_seconds: float, temperature: float | None, instructions: str | None) -> VLMExtractor:
         if model == "openai/test-fallback":
             raise LMConfigurationError("bad key secret-key")
         return real(model=model, version=version, timeout_seconds=timeout_seconds, temperature=temperature)
@@ -2401,6 +2418,56 @@ def test_the_metrics_of_each_experiment_configuration(
     (out / "audit.jsonl").write_text("\n".join(reversed(lines)) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="does not describe"):
         metrics.more_metrics(out, dataset)
+
+
+def test_no_response_is_stored_at_the_provider(server: FakeServer, extractor: VLMExtractor) -> None:
+    _extract(extractor)
+
+    assert json.loads(server.last_request)["store"] is False
+
+
+def compiled(tmp_path: Path, instructions: str) -> str:
+    path = tmp_path / "program.json"
+    ExtractionModule(instructions).save(str(path))
+    return str(path)
+
+
+@pytest.mark.parametrize(
+    "step, uses_compiled",
+    [({}, True), ({"blind_enabled": True}, True), ({"repair_enabled": True}, False)],
+    ids=["first extraction", "blind extraction", "repair attempt"],
+)
+def test_a_compiled_program_replaces_the_extraction_instructions(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: dict[str, object], uses_compiled: bool
+) -> None:
+    answer_in_order(server, monkeypatch, FAILING)
+    use_settings(tmp_path, monkeypatch, compiled_program=compiled(tmp_path, "COMPILED TEXT"), **step)
+
+    output = compiled_pipeline.create().extract(PIPELINE_REQUEST)
+
+    assert ("COMPILED TEXT" in server.last_request) is uses_compiled
+    changed = signature_version(ExtractionSignature.with_instructions("COMPILED TEXT"))
+    assert output.provenance.prompt_version == changed != signature_version(ExtractionSignature)
+
+
+def test_the_version_follows_the_content_of_the_compiled_program(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def version(instructions: str) -> str:
+        use_settings(tmp_path, monkeypatch, compiled_program=compiled(tmp_path, instructions))
+        return compiled_pipeline.create().descriptor.version
+
+    assert version("one") == version("one") != version("two")
+
+
+def test_each_entry_point_refuses_the_other_kind_of_program(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use_settings(tmp_path, monkeypatch)
+    with pytest.raises(ValueError, match="compiled_pipeline"):
+        compiled_pipeline.create()
+
+    use_settings(tmp_path, monkeypatch, compiled_program=compiled(tmp_path, "text"))
+    with pytest.raises(ValueError, match="compiled_pipeline"):
+        create()
 
 
 # The categorizer in a run: one Expense Category per Receipt, and its cost (EXT-10)

@@ -58,7 +58,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-30 |
 | Start | 23:01 |
-| End | 23:14 |
+| End | 23:17 |
 | Members | Tevel Schlezinger (individual session with Claude Code) |
 | Type | Review and submission |
 
@@ -74,7 +74,9 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] Merged PR #29 (`1666ef3`) and PR #28 (`4a3305f`). The approvals and the missing confirmation are written in both PRs, in [ADR 8](adr/0008-expense-categories.md#open-points) and in the [agent-tools proposal](../openspec/changes/agent-tools/proposal.md).
 - [x] Resolved the conflicts in this journal entry by entry. A script checked that every entry of both sides is kept.
 - [x] Wrote the [M2 index](m2-index.md) and an [evaluation report](m2-eval-report.md) that has only the Baseline results and says "not measured" for everything else.
-- [x] Adapted PR #30 (`ad6fb47`): `"categorization": null` in the seven configurations, the check of the audit file that Shay asked for, the categorizer in `experiment.py check`, and a refusal in `repair_sweep.py` for runs whose cost it would report too low. 1825 tests pass and 2 are skipped, and pyright reports 0 errors.
+- [x] Adapted PR #30 (`ad6fb47`): `"categorization": null` in the seven configurations, the check of the audit file that Shay asked for, the categorizer in `experiment.py check`, and a refusal in `repair_sweep.py` for runs whose cost it would report too low. 1822 tests pass and 2 are skipped, and pyright reports 0 errors.
+- [x] Merged PR #32 (`aaab633`), then ran every check on `main`: 1776 tests pass and 2 are skipped (no Tesseract on this machine), strict pyright reports 0 errors, and the strict OpenSpec validation, `uv lock --check` and the whitespace check pass.
+- [x] Corrected a wrong test count of this session (1825 instead of 1822), and recorded it in the improvement log (E36).
 - [x] Corrected the project status in the README and the outdated rows in §8 of the [decomposition](m2-decomposition.md#8-before-this-is-complete).
 - [ ] Live runs, compiled program, hook experiment, labelling, agreement, judge, calibration and the single `test` run — not done: no provider, key or budget is approved, and there are no labels.
 - [ ] Reflections of Tevel, Roni and Aviel — not done: each member writes their own.
@@ -181,7 +183,7 @@ Tevel agrees with these accepted decisions:
 Not part of this confirmation:
 
 - [ADR 9](adr/0009-provider-and-model.md) and [ADR 10](adr/0010-repair-limit.md), which are Pending. The model and the Repair Limit of 4 in the contract are a placeholder and a proposed default.
-- The [decomposition of the AI component](adr/0018-ai-decomposition.md), which is Proposed. It is also numbered 18 on `main`, and [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) renumbers it to ADR 19.
+- The [decomposition of the AI component](adr/0019-ai-decomposition.md), which is Proposed. It is also numbered 18 on `main`, and [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) renumbers it to ADR 19.
 - Every question or point that an accepted ADR leaves open.
 
 **Personal reservation — Baseline failures.** Tevel agrees that a printed Field whose value cannot be extracted is Unreadable. If there is evidence that the Field is absent from the receipt, it should be Not Printed. A failed extraction alone is not such evidence. The accepted rule is unchanged: the Baseline reports a declared Field that it does not find as Unreadable, never Not Printed (EXT-03, [ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 1).
@@ -456,6 +458,86 @@ Not part of this confirmation:
 | Check the corrections, then approve PR #29 | Tevel Schlezinger | After the corrections |
 | Adapt PR #30 to the categorizer | Aviel Pertsovsky | After the merge of PR #29, before any live experiment |
 | Make `_GatedLM` public | Not assigned | After the merge of PR #30 |
+
+#### Personal reflection
+
+
+### 2026-12-30 — VLM selection, compiled program and hook experiment prepared (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 13:09 |
+| End | 14:35 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Research, implementation and documentation |
+
+#### Planned
+
+State at the start: branch `18-m2-vlm-evaluation` at `df8f645`, clean and equal to the remote branch. One other
+Claude Code session was open in the same folder. It was idle and had finished its work.
+At about 13:31 it became active again on this branch: it pulled Roni's commit `5957b0a` and edited other files.
+
+- Find up to three VLM candidates in the official provider documentation, and recommend two finalists.
+- Prepare a controlled experiment on `dev_validation`: configurations, commands, measures and costs.
+- Prepare the proposal for ADR 9, with recommendations kept apart from approved decisions.
+- Added during the session, because of the deadline: close the M2 gaps of #18 that need no live model.
+- Added later: postpone the choice of the model, and complete the tools for the experiments so that they can start once it is approved.
+- Added at the end: review the work, move it to a new branch from the latest `main`, commit it, and write a handover for Aviel.
+- Limits: no live model call, no sealed data, no change to accepted requirements, and no push or PR without Tevel's approval.
+
+#### Achieved
+
+- [x] Compared GPT-5.4 mini, Claude Haiku 4.5 and Mistral Small 4 on image input, structured output, DSPy, dated versions, temperature, price and retention. The table and the sources are in [ADR 9](adr/0009-provider-and-model.md#candidates).
+- [x] Checked Google Gemini as a zero-cost option, at Tevel's request. It cannot replace a finalist: it has no dated version, and its free tier trains on inputs, which EXT-09 forbids ([ADR 9](adr/0009-provider-and-model.md#gemini-as-a-zero-cost-option)). An earlier draft of ADR 9 said that Google gives no retention period. That was wrong: it is 55 days.
+- [x] Checked the $10 monthly developer credits of a member's Google AI Pro student plan. They would cover the planned runs with Gemini 3.1 Flash-Lite under the paid privacy terms, after a prepayment of usually $5. Google does not say explicitly that student plans qualify. The missing dated ID remains.
+- [x] Rewrote [ADR 9](adr/0009-provider-and-model.md) as a proposal, and updated its row in the [ADR index](adr/README.md). Its Decision section is empty.
+- [x] Prepared the [experiment](../eval/experiments/adr-0009/README.md): two configurations that differ only in the model, a smoke test of two calls per model and a decision rule. Estimated cost: about 1.75 USD, and 3.20 USD in the high case. All M2 runs of the VLM together: about 14 to 25 USD.
+- [x] Completed the tools for the experiments: [experiment.py](../eval/experiment.py) refuses a run and lists what is missing, such as an approval, a key, the contract tag or the prediction. [run_report.py](../eval/run_report.py) counts tokens, cost and failures of every kind of call. [repair_sweep.py](../eval/repair_sweep.py) calculates the Repair Limits 0 to 4 from one run. The harness and the metrics are unchanged.
+- [x] The audit file now saves the model that the provider reports for every call. The shared interface is unchanged.
+- [x] [Tested the complete workflow offline](../eval/test_experiment.py) with a fake server: two candidates, the Baseline comparison, all four repair configurations, Retry and Fallback, and the sweep against separate runs that get the same answers, also with several triggers and random answers. This checks the tools, not the models, and not how much a live model varies.
+- [x] Checks, all offline: 1680 tests pass and 2 are skipped, strict pyright reports 0 errors, and `uv lock --check` and `git diff --check` pass. The OpenSpec change was not touched.
+- [x] Found that EXT-08 rules out few-shot optimizers, because an example would send another Receipt to the provider. [optimize.py](../eval/optimize.py) therefore uses GEPA, which only rewrites the instructions. The pipeline can run a compiled program and refuses one with examples.
+- [x] The requests now send `store: false`, so OpenAI does not keep the response for 30 days.
+- [x] Prepared the four arms and the plan of the [hook experiment](m2-hook-experiment.md), the [run order with costs](../eval/experiments/README.md), and [ADR 10](adr/0010-repair-limit.md) as a proposal.
+- [x] Renumbered the decomposition ADR from 18 to [19](adr/0019-ai-decomposition.md). The frozen contract links to the other ADR 18.
+- [x] Reviewed the work before the commit. The tests of the sweep did not cover several triggers, and the text claimed too much. Both are fixed ([E33](improvement-log.md)). E34 records a wrong statement in a draft of ADR 9.
+- [x] Moved the work to the branch `18-m2-experiment-tools`, from `main` at `7cc83de`, with the code and the documentation in separate commits. The files were compared with a backup.
+- [x] Wrote the [handover for Aviel](m2-aviel-handover.md).
+- [x] Wrote temporary [instructions for Aviel](aviel-instructions.md), who takes over the remaining evaluation work. The file is deleted when its checklist is done.
+- [x] Pushed the branch and opened [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) against `main`, with Tevel's approval. Aviel, Shay and Roni are asked to review it.
+- [ ] Compiled program, hook experiment and `test` run — not done: they need a live model. The harness also cannot open `test_official` yet.
+- [ ] The experiment — not run: it waits for the approvals in [ADR 9](adr/0009-provider-and-model.md#approvals-needed-before-the-experiment).
+- [ ] Prediction — not written: a member writes it before the run. The template is in the experiment plan.
+- [x] Session export: [2026-12-30-tevel-m2-experiment-tools.md](../history/2026-12-30-tevel-m2-experiment-tools.md). It starts in the middle of the session, after the model research, and long outputs are shortened.
+
+#### Blockers / Decisions
+
+- Decision (Tevel): the choice of the provider and the model is postponed until the course staff answer, the student credits are checked and the team approves. ADR 9 stays proposed.
+- Decision (Tevel): Aviel continues the remaining evaluation work of #18 and #19.
+- No team decision was made in this session. Every recommendation below is the agent's, and approval is pending.
+- Decision (Tevel): PR #27 was merged into `main` during this session, so this work goes into a new branch and not into the old one.
+- Recommendation: the finalists are `gpt-5.4-mini-2026-03-17` and `claude-haiku-4-5-20251001`. They meet the dated version and temperature 0 with configuration only. Newer and cheaper models, such as Claude Haiku 5.5 and GPT-6 Luna, do not have a dated ID.
+- Note: Claude Code is made by Anthropic, the provider of one finalist. The decision rule is therefore fixed before the run.
+- Risk: Anthropic may reject our output schema, because it limits the number of union types. The smoke test settles this.
+- Blocker: ADR 14 adds a row only after ADR 9 chooses a model, and reconsiders redaction when a provider keeps inputs. Both finalists keep them for up to 30 days. The team has to settle both points.
+- Blocker: the evaluation contract is not frozen on `main`, and the tag `m2-contract` does not exist. The M2 rules require it before the first full `dev` run.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Ask the course staff whether `gemini-3.1-flash-lite` satisfies M2 rule 4 | Tevel Schlezinger | Before the contract is tagged |
+| Check whether the developer benefits page shows the $10 credit | The member with Google AI Pro | Before the run |
+| Approve or change the finalists, the decision rule and the proposed budget of 30 USD | Whole team | Before the run |
+| Approve the terms of both providers for CORD v2, and add the rows to ADR 14 | Whole team, Roni Ostrovsky | Not set |
+| Merge the frozen contract and set the tag `m2-contract` | Aviel Pertsovsky | Before the run |
+| Decide what a Retry changes after a schema failure, and approve ADR 19 and the Retry and Fallback Policy | Whole team | Before the `m2` tag |
+| Let the harness open `test_official` once | Shay Hahiashvili, Aviel Pertsovsky | Before the `test` run |
+| Review the PR of `18-m2-experiment-tools` | Aviel Pertsovsky, Shay Hahiashvili, Roni Ostrovsky | Before the `m2` tag |
+| Hold the handover talk and record it in the [handover](m2-aviel-handover.md) | Tevel Schlezinger, Aviel Pertsovsky | Before the first run |
+| Write the prediction, then run the smoke test and the experiment | Aviel Pertsovsky | After the approvals |
+| Record the decision in ADR 9 | Whole team | After the run |
 
 #### Personal reflection
 
@@ -807,7 +889,7 @@ On 30 December:
   LLM/VLM steps, the contracts of Extraction and Repair Attempt, validation at each
   boundary, the degradation table, and what is not finished. Categorization is not
   built, so its section only points to the requirements.
-- [x] [ADR 18](adr/0018-ai-decomposition.md), with status Proposed, and its row in the
+- [x] [ADR 18](adr/0019-ai-decomposition.md), with status Proposed, and its row in the
   [ADR index](adr/README.md).
 - [x] The [Retry and Fallback Policy](retry-fallback-policy.md) no longer lists the
   Evaluation Harness integration as deferred, because it is implemented.

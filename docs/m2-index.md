@@ -16,13 +16,13 @@ The numbers are those of the [M2 brief](https://github.com/melhadad/llm-se-2027/
 | ---: | --- | --- | --- | --- | --- |
 | 1 | [openspec/changes/](../openspec/changes/): `receiptlens-core-flow`, `cli`, `web-gui`, `agent-tools` | Roni (`agent-tools`: Tevel) | Shay, Tevel (`agent-tools`: Roni) | 🟡 | Changes from live results. Aviel's confirmation of W1 to W4 |
 | 2 | [Glossary](glossary.md) | Roni | Aviel | 🟡 | Rubric labels and failure categories. They need the labelling and a run |
-| 3 | [ADRs](adr/README.md) | Tevel, Shay, Roni, Aviel | Aviel (Tevel's ADRs) | 🟡 | Provider and model (ADR 9) and Repair Limit (ADR 10) are not decided. The decomposition ADR is Proposed. There is no judge ADR. The threshold ADR is [ADR 18](adr/0018-threshold-derivation.md) |
+| 3 | [ADRs](adr/README.md) | Tevel, Shay, Roni, Aviel | Aviel (Tevel's ADRs) | 🟡 | Provider and model (ADR 9) and Repair Limit (ADR 10) are not decided. The decomposition ([ADR 19](adr/0019-ai-decomposition.md)) is Proposed. There is no judge ADR. The threshold ADR is [ADR 18](adr/0018-threshold-derivation.md) |
 | 4 | [Verifiability](verifiability.md) | Aviel | Roni | 🟡 | Rows for CAT-08, EXT-08 to EXT-10, ING-10, ING-11, REP-13 to REP-16 and AGT-01 to AGT-25, and the new cases of CAT-05 |
 | 5 | [services/ai/](../services/ai/) and [services/core/](../services/core/) | Tevel (categorizer: Roni, core: Shay) | Shay (categorizer and core: Tevel) | 🟡 | A run with a live model |
 | 6 | [Decomposition](m2-decomposition.md) | Tevel | Shay | ✅ | |
 | 7 | [Degradation table](m2-decomposition.md) | Tevel | Shay | 🟡 | A Retry after a schema failure sends the same request. The brief asks that a Retry changes something |
 | 8 | [First versions](m2-first-versions.md) | Tevel, Shay | Shay, Tevel | ✅ | |
-| 9 | Compiled program, `artifacts/` | Aviel | Tevel | ❌ | Everything. The tool is in the open [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) |
+| 9 | Compiled program, `artifacts/` | Aviel | Tevel | ❌ | Everything. The tool is [optimize.py](../eval/optimize.py) |
 | 10 | [Tests of the AI component](../services/ai/tests/) | Tevel (categorizer: Roni) | Shay (categorizer: Tevel) | ✅ | |
 | 11 | [Telemetry](../services/ai/src/receiptlens_ai/telemetry.py) | Tevel | Shay | ✅ | |
 | 12 | [Baseline](../eval/baseline/README.md) | Shay | Aviel | ✅ | |
@@ -44,12 +44,14 @@ The numbers are those of the [M2 brief](https://github.com/melhadad/llm-se-2027/
 | 28 | [Evaluation report](m2-eval-report.md) | Aviel | Tevel. The draft comes from Tevel's session, so another member has to check it | 🟡 | Every result except the Baseline is "not measured" |
 | 29 | [Journal](journal.md) | Everyone | | 🟡 | Predictions for the live runs, before they start |
 | 30 | [Improvement log](improvement-log.md) | Everyone | | ✅ | |
-| 31 | Hook experiment. The design is in the open [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) | Aviel, with Tevel | Tevel | ❌ | Hypothesis, prediction and result. Not measured |
+| 31 | [Hook experiment](m2-hook-experiment.md) | Aviel, with Tevel | Tevel | 🟡 | Only the design exists. Hypothesis, prediction and result are missing. Not measured |
 | 32 | [Session exports](../history/) | Everyone | | 🟡 | Tevel's sessions of 2026-12-30 from 21:42 on, except the parts that the journal links. Each member checks their own |
 | 33 | [Ownership and handover](m2-ownership.md) | Roni, Shay | | ✅ | |
 | 34 | Reflections: [Shay](reflections/m2-shay.md) | Each member | | 🟡 | Tevel, Roni and Aviel. Each member writes their own |
 
 **Different path:** the improvement log is `docs/improvement-log.md`, and the Baseline is in `eval/baseline/`.
+
+**For the runs after the submission:** the [run order](../eval/experiments/README.md), the [handover to Aviel](m2-aviel-handover.md) and the temporary [instructions](aviel-instructions.md).
 
 ## Decisions that are not final
 
@@ -59,7 +61,7 @@ The numbers are those of the [M2 brief](https://github.com/melhadad/llm-se-2027/
 | W1 to W4 of the Agent Tools ([proposal](../openspec/changes/agent-tools/proposal.md), [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28)) | **Provisional.** Roni, Tevel and Shay agree. Aviel's confirmation is missing |
 | Provider, model and budget (ADR 9) | Not decided. No paid call is approved |
 | Repair Limit (ADR 10) | Not decided. The contract uses 4 as a proposed default, which is not measured |
-| Decomposition ADR, and the [Retry and Fallback Policy](retry-fallback-policy.md) | Proposed. Roni, Shay and Aviel have not answered |
+| Decomposition ([ADR 19](adr/0019-ai-decomposition.md)), and the [Retry and Fallback Policy](retry-fallback-policy.md) | Proposed. Roni, Shay and Aviel have not answered |
 | What a Retry changes after a schema failure | Not decided |
 | S3 of the Agent Tools | Open. It waits for ADR 12, question 3 |
 

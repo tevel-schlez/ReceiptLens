@@ -162,6 +162,8 @@ def saved_audit(run_folder: Path) -> list[dict[str, Any]] | None:
     predictions = read(run_folder / "predictions.jsonl")
     if [a["image_sha256"] for a in audits] != [p["input"]["image_sha256"] for p in predictions]:
         raise ValueError(f"{path} does not describe the Receipts of this run")
+    if [a["final_output"] for a in audits] != [p["output"] for p in predictions]:
+        raise ValueError(f"{path} belongs to another run on the same Receipts")
     return audits
 
 

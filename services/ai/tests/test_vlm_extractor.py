@@ -2003,7 +2003,7 @@ def stub_provider_models(
         configured: list[str] = []
 
         def init(
-            self: VLMExtractor, model: str, version: str, timeout_seconds: float, temperature: float | None,
+            self: VLMExtractor, model: str, version: str, timeout_seconds: float, temperature: float | None, instructions: str | None = None,
         ) -> None:
             original(self, model=model, version=version, timeout_seconds=timeout_seconds, temperature=temperature)
             # Check DSPy's actual configured identifier, not just provenance.

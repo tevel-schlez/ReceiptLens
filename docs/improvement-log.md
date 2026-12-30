@@ -33,6 +33,17 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E36 — A test count that was too high
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent split the test suite into parallel parts and added up their results. Its script also counted the "4 passed" of the OpenSpec validation, and left out the one test in `data/`. It reported 1825 passed tests for PR #30, in a comment and in the journal. The right number is 1822.
+- **Class**: `bug` — an error in a throwaway script.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-30 on the submission of M2.
+- **How it was found**: the total for `main` was 1779, but earlier sessions had 1776. The agent then compared it with one full collection by pytest.
+- **What we did about it**: the script counts only pytest, includes `data/`, and compares the sum with the number of collected tests. All checks ran again, and both texts are corrected.
+- **Did it work?**: yes. 1776 and 2 skipped are the 1778 collected tests of `main`, and 1822 and 2 the 1824 of PR #30.
+
 ### E35 — A spec draft that did not match the texts it cites
 
 - **Date**: 2026-12-30
@@ -43,6 +54,26 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 - **How it was found**: the agent compared each contract with the full text of the cited requirements in a later session. The strict validation and the check of requirement IDs had passed.
 - **What we did about it**: corrected all five. The question that the Duplicate case raises, S4, is open.
 - **Did it work?**: yes for these five. No check finds this automatically. Lesson: read a cited requirement in full, and try each contract on a Duplicate and on a Receipt whose Extraction failed.
+
+### E34 — "The terms do not say" was written for a page that was not read
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: A draft of ADR 9 said that Google gives no retention period for the Gemini API. The agent had read the terms, but not the separate page on abuse monitoring. That page says 55 days.
+- **Class**: `context` — the agent had not read the page that holds the answer, and wrote its absence as a fact.
+- **Evidence**: [ADR 9](adr/0009-provider-and-model.md#gemini-as-a-zero-cost-option). The wrong draft was never committed. The [journal](journal.md) entry of 2026-12-30 names it.
+- **What we did about it**: the agent read the page, corrected the period and added the source.
+- **Did it work?**: yes for this statement. Lesson: "not stated" needs the list of pages that were checked.
+
+### E33 — The Repair Limit sweep was called equal to real runs, on tests that could not show it
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent wrote that the sweep from one run gives the same figures as a separate run at every limit. Its tests had only one trigger per Receipt, so the order of several triggers was never tested. The fake server also repeats its answers, which a live model may not do. Tevel asked for a check of the method before the commit, and the agent then found both.
+- **Class**: `bug` — a gap in a test, as in E31. The text also claimed more than the test could show.
+- **Evidence**: `test_the_sweep_equals_a_separate_run_that_gets_the_same_answers` in [test_experiment.py](../eval/test_experiment.py). The first version was never committed.
+- **What we did about it**: added Receipts with several triggers and random answers, compared every value and not only the sums, and wrote in [ADR 10](adr/0010-repair-limit.md) what the sweep cannot show.
+- **Did it work?**: yes. The code was right and did not change: all six cases pass. How much a live model varies is still not measured.
 
 ### E32 — A check script reported old failures as new
 

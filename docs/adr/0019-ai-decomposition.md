@@ -1,4 +1,6 @@
-# ADR 18: Decomposition of the AI Component
+# ADR 19: Decomposition of the AI Component
+
+*This was ADR 18 until 2026-12-30. The frozen evaluation contract on `19-m2-contract-freeze` links to another ADR 18, the threshold derivation, so this one got the next free number.*
 
 | Field | Value |
 | --- | --- |
@@ -78,7 +80,7 @@ Extraction and Repair Attempts are implemented this way and tested offline. Cate
 
 ## Switching Conditions
 
-Each condition is a reason to reconsider, not a decision. They are to be measured on `dev` against the [evaluation contract](../../eval/contract.yaml), which is still a draft. None of these comparisons has been made.
+Each condition is a reason to reconsider, not a decision. They are to be measured on `dev` against the [evaluation contract](../../eval/contract.yaml), which is frozen as version 1.0.0. None of these comparisons has been made.
 
 | Reconsider | When | Measured with |
 | --- | --- | --- |

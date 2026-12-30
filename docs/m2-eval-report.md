@@ -47,7 +47,7 @@ What was compared is version 1 of the Baseline against version 2, paired on the 
 
 ## 4. Optimization
 
-**Not measured.** No program is compiled, and `artifacts/` does not exist. The optimizer script is in [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30).
+**Not measured.** No program is compiled, and `artifacts/` does not exist. The optimizer script is [optimize.py](../eval/optimize.py).
 
 ## 5. `dev` against `test`
 
@@ -106,5 +106,5 @@ From the [journal](journal.md), all by Shay Hahiashvili on 2026-12-25. No predic
 
 1. Decide ADR 9: approve the finalists, the ADR 14 terms, the API keys and a budget. None is approved.
 2. Label at least 100 Receipts, then build and calibrate the judge.
-3. Commit a prediction, then run `dev`, the compiled program and the [hook experiment](https://github.com/tevel-schlez/ReceiptLens/pull/30).
+3. Commit a prediction, then run `dev`, the compiled program and the [hook experiment](m2-hook-experiment.md).
 4. Score `test_official` once, with the submitted program.

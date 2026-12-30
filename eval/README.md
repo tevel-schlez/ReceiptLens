@@ -61,6 +61,10 @@ Put it in its own file, not in `harness.py`. `saved_outputs(run_folder)` loads t
 
 [metrics.py](metrics.py) works this way. It takes the same options as `harness.py`, runs it, and saves overall coverage, field-level F1 and the Auto-post figures as `metrics.json` in the run folder.
 
+## Run the VLM
+
+[experiments/README.md](experiments/README.md) has the tools, the preconditions, the order of the runs and their cost. Use [experiment.py](experiment.py) for every VLM run: it refuses to start while an approval, a key or a setting is missing.
+
 ## Compare two runs
 
 [compare.py](compare.py) compares two saved runs receipt by receipt.
