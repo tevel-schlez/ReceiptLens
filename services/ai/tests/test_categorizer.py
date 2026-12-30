@@ -1,5 +1,5 @@
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
-"""Every scenario of CAT-01 to CAT-07 and every failure mode, through the real DSPy call path.
+"""Every scenario of CAT-01 to CAT-08 and every failure mode, through the real DSPy call path.
 
 A local stub model answers every call. No live model is called, so these tests do not show that a real model
 follows the instructions, for example that it adds up line amounts correctly (CAT-06).
@@ -668,6 +668,15 @@ def test_ext_09_an_environment_variable_cannot_redirect_the_calls(
     assert len(stub.requests) == 1
 
 
+def test_openai_is_told_not_to_store_any_call(stub: StubModel) -> None:
+    """OpenAI would otherwise keep the response for 30 days."""
+    stub.replies = [Reply(status=503), answer("drinks"), answer("meals")]
+
+    make_categorizer().categorize(request(RESTAURANT))
+
+    assert [sent["store"] for sent in stub.requests] == [False, False, False]
+
+
 # --- Spans ---
 
 CATEGORIZATION = "receiptlens.categorization"
@@ -762,10 +771,19 @@ def test_the_spans_hold_no_receipt_text_and_no_error_message(stub: StubModel, sp
         assert not [text for text in ("SECRET", "Nasi Goreng", "Warung", "test-key") if text in exported]
 
 
-# --- The record of every call (EXT-10) and the configuration ---
+# --- The record of every call (CAT-08, EXT-10) and the configuration ---
 
 
-def test_what_was_sent_is_recorded_also_for_a_failed_call(stub: StubModel) -> None:
+def test_cat_08_the_usage_of_a_timeout_is_unknown(stub: StubModel) -> None:
+    stub.replies = [Reply(hang=True)]
+
+    [call] = make_categorizer(max_tries=1).categorize(request(RESTAURANT)).calls
+
+    assert call.failure == "timeout"
+    assert (call.raw_output, call.input_tokens, call.output_tokens, call.cost_usd) == (None, None, None, None)
+
+
+def test_cat_08_what_was_sent_is_recorded_also_for_a_failed_call(stub: StubModel) -> None:
     """As in `Provenance.context`: the prompt, the input and the sampling parameters."""
     stub.replies = [Reply(status=503), answer("meals")]
 
@@ -799,7 +817,7 @@ def test_internal_notes_are_not_sent_to_the_model() -> None:
     assert not [name for name in schema if name.startswith("Categorization") and "description" in schema[name]]
 
 
-def test_every_call_is_recorded_and_unknown_usage_is_never_zero(stub: StubModel) -> None:
+def test_cat_08_every_call_is_recorded_and_unknown_usage_is_never_zero(stub: StubModel) -> None:
     stub.replies = [Reply(status=500), answer("drinks"), answer("meals")]
 
     failed, rejected, accepted = make_categorizer().categorize(request(RESTAURANT)).calls

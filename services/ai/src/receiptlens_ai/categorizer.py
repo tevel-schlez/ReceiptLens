@@ -1,6 +1,6 @@
 # DSPy ships no type information, so these two strict checks cannot pass in this file.
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
-"""The categorizer: one Expense Category per Receipt, chosen by an LLM (CAT-01 to CAT-07, ADR 8).
+"""The categorizer: one Expense Category per Receipt, chosen by an LLM (CAT-01 to CAT-08, ADR 8).
 
 The model gets a `CategorizationRequest` and returns a category, both untrusted. It never sees another Field and cannot
 change one. Without a valid category the result holds None, and the Posting Policy gives `no_category` (CAT-05, POL-06).
@@ -120,7 +120,7 @@ class CategorizationSignature(dspy.Signature):
 
 
 class CategorizationCall(_Model):
-    """One model call, also a failed one. None means unknown, never 0 (EXT-10)."""
+    """One model call, also a failed one (CAT-08). None means unknown, never 0 (EXT-10)."""
 
     model: str
     prompt_version: str
@@ -232,6 +232,7 @@ class LLMCategorizer:
             timeout=timeout_seconds,
             n=1,
             api_base=recorded.endpoint,
+            store=False,  # OpenAI would otherwise keep the response for 30 days
         )
         self._adapter = dspy.JSONAdapter()
         self._predict = dspy.Predict(CategorizationSignature)
