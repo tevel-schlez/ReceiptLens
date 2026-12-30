@@ -52,13 +52,13 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
-### 2026-12-30 — Roni's answers on PR #28 recorded (#18)
+### 2026-12-30 — Roni's answers on PR #28 recorded, and PR #29 approved (#18, #20)
 
 | Field | Value |
 | --- | --- |
 | Date | 2026-12-30 |
 | Start | 22:04 |
-| End | 22:08 |
+| End | 22:13 |
 | Members | Tevel Schlezinger (individual session with Claude Code) |
 | Type | Review |
 
@@ -66,6 +66,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 - Record Roni's [answers of 21:58](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318) in the [agent-tools](../openspec/changes/agent-tools/proposal.md) change of [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28).
 - Add the glossary entry Agent Tool.
+- Review Roni's corrections in [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) again.
 - Limits: W1 to W4 stay pending until Shay and Aviel answer, and Roni's requirements change only where Roni authorized it.
 
 #### Achieved
@@ -75,6 +76,9 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - [x] Added [Agent Tool](glossary.md#agent-tool) to the glossary, and updated [Correction](glossary.md#correction) and [Proposed Correction](glossary.md#proposed-correction) for the Expense Category and several changes.
 - [x] One wording for both: Agent Tools are in MCP, and Agent commands are in the CLI. This also changed one row of the `cli` proposal, as Roni asked.
 - [x] Checks: `openspec validate --all --strict` passes for all four changes, no relative link or anchor in the changed documents is broken, and `git diff --check` reports nothing. Tests were not run, because no code changed.
+- [x] Reviewed PR #29 again at `bc044a8`, in a temporary checkout that was removed afterwards. Every correction that Tevel asked for is resolved, and the new texts match the code: CAT-03 and ADR 8, CAT-05, CAT-08, §1 of the [Retry and Fallback Policy](retry-fallback-policy.md), `store: false`, and the conflict with `main`.
+- [x] Checks of PR #29: 1776 tests pass and 2 are skipped, strict pyright reports 0 errors, and the strict OpenSpec validation passes. No existing test was weakened, and no live model was called.
+- [x] Submitted Tevel's [approval of PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29#pullrequestreview-6565795505), with the remaining actions.
 - [ ] Changes to LED-02, LED-08, REV-03, REV-09, GUI-06, GUI-09, the parity table and the domain model — not done: Roni approved the decisions, but has not authorized a new wording (tasks 2.2 and 2.4).
 - [ ] Change to ING-01 — not done: Roni asked for it together with W2, which the whole team has not approved yet (task 2.3).
 - [ ] Session export into `history/` — not done: the session has to end first.
@@ -84,6 +88,9 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 - Decision (Tevel and Roni): R1 to R5, S1, S4 and the four CLI names are approved.
 - Decision (Roni, accepted by Tevel): "function" is not on the *Avoid* list of Agent Tool, because GUI-17 and the `cli` and `web-gui` documents use the word.
 - Roni also approved W1 to W4. Blocker for the merge: the answers of Shay and Aviel on W1 to W4.
+- Decision (Tevel): approve PR #29 at `bc044a8`, with CAT-08 as Must and the glossary entry Retry extended to categorization. This does not replace the approvals of the other members.
+- Blocker for the merge of PR #29: Aviel's answers and approval, and Shay's confirmation of the updated requirements.
+- PRs #28 and #29 conflict only in this file, so the one that is merged second has to resolve it.
 - S3 stays open until ADR 12 question 3 is resolved.
 
 #### Next
@@ -93,7 +100,11 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | Answer W1 to W4 | Shay Hahiashvili, Aviel Pertsovsky | Before the merge of PR #28 |
 | Write the new wording of the core-flow and `web-gui` requirements (tasks 2.2 and 2.4) | Roni Ostrovsky | Not set |
 | Update ING-01 (task 2.3) | Roni Ostrovsky | After the approval of W2 |
-| Review Roni's corrections in [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) | Tevel Schlezinger | 2026-12-30 |
+| Answer the ten questions of PR #29, and approve its new texts | Aviel Pertsovsky | Before the merge of PR #29 |
+| Confirm the updated requirements of PR #29 | Shay Hahiashvili | Before the merge of PR #29 |
+| Add the row for CAT-08 to [verifiability.md](verifiability.md) | Roni Ostrovsky or Aviel Pertsovsky | Not set |
+| Check that the real Gemini API works with `store: false`, if Gemini is selected | Aviel Pertsovsky | Before the first Gemini run |
+| Integrate the categorizer with [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) | Aviel Pertsovsky | Before any live evaluation |
 
 #### Personal reflection
 
