@@ -143,7 +143,7 @@ The Signature is `CategorizationSignature` in [categorizer.py](../services/ai/sr
 - **Retry after a schema failure:** the model did answer, and the request is the same again, without the validation error. Only the later switch to a Fallback changes the model. **This does not clearly meet the requirement.**
 - **Repair Attempt:** not a Retry. The answer was valid but its values fail a rule, and the request changes: it names the trigger.
 
-**Open point.** The cache is off, which guarantees a new model invocation, not a different response. The temperature has to be stated in the configuration, with `null` for the provider's own default, and it is recorded. The draft [contract](../eval/contract.yaml) has temperature 0, where the same response is more likely. This affects the Retry after a schema failure and Blind Extractions. What a Retry changes is a team decision, to be made before live runs.
+**Open point.** The cache is off, which guarantees a new model invocation, not a different response. The temperature has to be stated in the configuration, with `null` for the provider's own default, and it is recorded. The frozen [contract](../eval/contract.yaml) has temperature 0, where the same response is more likely. This affects the Retry after a schema failure and Blind Extractions. What a Retry changes is a team decision, to be made before live runs.
 
 ## 4. Validation at every boundary
 
@@ -213,8 +213,7 @@ A Retry that succeeds gives the same result as *Full*; only the tries show it. T
 | What a Retry changes after a schema failure. Recommended: no Retry with the same model, only the Fallback, because at temperature 0 the same request will probably fail again, and M2 requires that a Retry changes something | Whole team |
 | Compile the program and compare it with the uncompiled one, in the [run order](../eval/experiments/README.md) | Aviel (#19), after ADR 9 |
 | Approval of the Retry and Fallback Policy and of ADR 19 | Whole team |
-| Freeze the evaluation contract: it is `0.1-draft`, and the tag `m2-contract` does not exist | Aviel (#19) |
-| Settle the open questions of [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) | Roni, with the team |
+| Confirm the ten provisional decisions of [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) ([ADR 8](adr/0008-expense-categories.md#open-points)) | Aviel |
 | Hard deadline for repair calls | Not assigned |
 | Stored results, and a Repair Limit that survives a restart (REP-11) | Not assigned |
 

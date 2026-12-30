@@ -33,6 +33,17 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E36 — A test count that was too high
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent split the test suite into parallel parts and added up their results. Its script also counted the "4 passed" of the OpenSpec validation, and left out the one test in `data/`. It reported 1825 passed tests for PR #30, in a comment and in the journal. The right number is 1822.
+- **Class**: `bug` — an error in a throwaway script.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-30 on the submission of M2.
+- **How it was found**: the total for `main` was 1779, but earlier sessions had 1776. The agent then compared it with one full collection by pytest.
+- **What we did about it**: the script counts only pytest, includes `data/`, and compares the sum with the number of collected tests. All checks ran again, and both texts are corrected.
+- **Did it work?**: yes. 1776 and 2 skipped are the 1778 collected tests of `main`, and 1822 and 2 the 1824 of PR #30.
+
 ### E35 — A spec draft that did not match the texts it cites
 
 - **Date**: 2026-12-30
