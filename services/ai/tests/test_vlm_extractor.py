@@ -44,6 +44,7 @@ from receiptlens_core.extraction import (
     UnreadableField,
     ViolatedRule,
 )
+from receiptlens_core.posting_policy import RepairClassification
 
 from receiptlens_ai import vlm_extractor
 from receiptlens_ai.pipeline import VLMExtractionPipeline, create, sum_cost, sum_tokens
@@ -53,7 +54,6 @@ from receiptlens_ai.signatures import ExtractionSignature
 from receiptlens_ai.vlm_extractor import VLMExtractor
 from receiptlens_ai.repair import (
     RepairCallRecord,
-    RepairClassification,
     RepairLimit,
     RepairLoopResult,
     SwitchPolicy,

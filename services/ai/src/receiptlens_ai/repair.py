@@ -2,7 +2,6 @@ import re
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from enum import StrEnum
 from typing import Literal, cast
 
 from receiptlens_core.arithmetic import (
@@ -31,6 +30,7 @@ from receiptlens_core.extraction import (
     ViolatedRule,
     complete,
 )
+from receiptlens_core.posting_policy import RepairClassification
 
 from receiptlens_ai.retry_fallback import FailedCall, SingleCallResult, call_not_started
 from receiptlens_ai.telemetry import CallMetadata, extraction_span
@@ -52,13 +52,6 @@ ARITHMETIC_FIELDS = frozenset({
     "total",
 })
 
-
-class RepairClassification(StrEnum):
-    NON_POSTED_FIELD = "non_posted_field"
-    TWO_RULES = "two_rules"
-    ONE_RULE = "one_rule"
-    SEVERAL_FIELDS = "several_fields"
-    RISKY = "risky"
 
 @dataclass(frozen=True)
 class ValidatedExtraction:
