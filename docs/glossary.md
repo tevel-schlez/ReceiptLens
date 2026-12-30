@@ -337,7 +337,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Related:** [[Amount]], [[Auto-posted]], [[Supported Currency]]
 
-**Source / decision:** OpenSpec EXT-01, VAL-03. The group agreed on 2026-12-25 that a recognised currency we do not support Needs Review and never gets the default. The list, the marker position, the rules for damaged, Unreadable and Not Extracted markers, and leaving ambiguous markers without a meaning are Shay's decisions of the same date, not confirmed by the group ([ADR 6](adr/0006-currency-and-amount-normalisation.md#markers-without-a-supported-currency)).
+**Source / decision:** OpenSpec EXT-01, VAL-03. The group agreed on 2026-12-25 that a recognised currency we do not support Needs Review and never gets the default. The list, the marker position, the rules for damaged, Unreadable and Not Extracted markers, and leaving ambiguous markers without a meaning are Shay's decisions of the same date, approved by the group later (exact date not recorded, [ADR 6](adr/0006-currency-and-amount-normalisation.md#markers-without-a-supported-currency)).
 
 ### Dataset Split
 
@@ -395,7 +395,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 ### Default Currency
 
-**Status:** Term proposed. The value IDR is Shay's decision of 2026-12-25, not confirmed by the group.
+**Status:** Term proposed. The value IDR is Shay's decision of 2026-12-25, approved by the group later (exact date not recorded).
 
 **Definition:** The configured currency that a Receipt gets when it prints no Currency Marker. It is an assumption, not a fact about the Receipt, so its source is recorded as `default`. It is never used when a marker is printed but is unsupported or Unreadable, or when the marker is Not Extracted.
 
@@ -723,16 +723,16 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 | --- | --- | --- |
 | `extraction_failed` | AP-1: the model returned no output (error or timeout) after the configured tries and Fallback | Posting Policy |
 | `schema_invalid` | AP-1: output does not pass schema validation | Posting Policy |
-| `missing_total` | AP-2: the total is Not Printed, Unreadable or Not Extracted. Not when the total is clearly read and only its currency is unknown *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `missing_total` | AP-2: the total is Not Printed, Unreadable or Not Extracted. Not when the total is clearly read and only its currency is unknown *(Shay, 2026-12-25, approved by the group later)* | Posting Policy |
 | `arithmetic_failed` | AP-3: the Subtotal or Total Rule still gives `fail` when the Repair Limit is reached | Posting Policy |
-| `arithmetic_uncheckable` | AP-3: the Subtotal or Total Rule gives `uncheckable`. An Unreadable line amount gives it only through one of these two rules. Also when the currency cannot be read or normalised, which gets no reason of its own *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `arithmetic_uncheckable` | AP-3: the Subtotal or Total Rule gives `uncheckable`. An Unreadable line amount gives it only through one of these two rules. Also when the currency cannot be read or normalised, which gets no reason of its own *(Shay, 2026-12-25, approved by the group later)* | Posting Policy |
 | `arithmetic_not_applicable` | AP-3: the Total Rule gives `not_applicable`, because the receipt prints neither a subtotal nor Line Items. The same result of the Subtotal Rule or the Line Rule adds no reason *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)* | Posting Policy |
 | `unreadable_line_amount` | AP-3: a line amount is Unreadable or Not Extracted, or the Line Items are Unreadable as a whole. Not for a Voided Line Item *(added by Shay on 2026-12-25, approved by the group on 2026-12-26)*, and not when the Line Items are Not Extracted as a whole, as with the Baseline. The two rules for Line Items as a whole are Shay's decision of 2026-12-25, *not confirmed by the group* | Posting Policy |
 | `line_rule_failed` | AP-3: the Line Rule gives `fail` | Posting Policy |
 | `duplicate` | AP-4: set at upload. The Receipt is never processed. | Ingestion |
 | `no_category` | AP-5 | Posting Policy |
 | `currency_conflict` | AP-6: Amounts with different currencies | Posting Policy |
-| `unsupported_currency` | AP-6: a recognised Currency Marker of a currency that is not a Supported Currency. Never for a marker that cannot be recognised. The user is told that the printed currency is not supported *(Shay, 2026-12-25, not confirmed by the group)* | Posting Policy |
+| `unsupported_currency` | AP-6: a recognised Currency Marker of a currency that is not a Supported Currency. Never for a marker that cannot be recognised. The user is told that the printed currency is not supported *(Shay, 2026-12-25, approved by the group later)* | Posting Policy |
 | `inconsistent_separators` | AP-6: separators used with different meanings on one Receipt | Posting Policy |
 | `total_out_of_range` | AP-7 | Posting Policy |
 | `risky_repair` | AP-8: repair classified `risky` | Posting Policy |
@@ -830,7 +830,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 ### Plausible Range
 
-**Status:** Decided by the group on 2026-12-05 (ADR 6, AP-7). The bounds are Shay's decision of 2026-12-25, not confirmed by the group.
+**Status:** Decided by the group on 2026-12-05 (ADR 6, AP-7). The bounds are Shay's decision of 2026-12-25, approved by the group later (exact date not recorded).
 
 **Definition:** The configured lowest and highest believable total for a currency. The initial settings are Rp 1,000 to 5,000,000 and ₪1 to ₪10,000. A Receipt whose total is outside it Needs Review, because arithmetic rules cannot see a scale error.
 
@@ -1360,7 +1360,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group on 2026-12-05 (ADR 2).
 
-**Definition:** The state of a Field that is printed on the receipt but cannot be read or normalised. A rule that needs it is `uncheckable`. An amount whose number is clear is not Unreadable only because the Receipt has no currency. It stays read but gives no Amount, and a rule that needs it is still `uncheckable` *(Shay, 2026-12-25, not confirmed by the group)*. When the Baseline finds no value for one of its Declared Fields, that Field is Unreadable: the Baseline cannot tell a missing value from one it failed to read.
+**Definition:** The state of a Field that is printed on the receipt but cannot be read or normalised. A rule that needs it is `uncheckable`. An amount whose number is clear is not Unreadable only because the Receipt has no currency. It stays read but gives no Amount, and a rule that needs it is still `uncheckable` *(Shay, 2026-12-25, approved by the group later)*. When the Baseline finds no value for one of its Declared Fields, that Field is Unreadable: the Baseline cannot tell a missing value from one it failed to read.
 
 **Not to be confused with:** *Not Printed* and *Not Extracted* — see those entries.
 

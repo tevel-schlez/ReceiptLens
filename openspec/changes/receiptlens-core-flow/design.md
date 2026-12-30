@@ -86,7 +86,7 @@ Each Field holds printed text, a state, a normalised value and its source Extrac
 
 | State | Set by | Meaning | In arithmetic rules |
 | --- | --- | --- | --- |
-| read | extractor | A value was extracted | Its Amount. `uncheckable` if the Receipt has no currency (VAL-03; Shay's decision of 2026-12-25, not confirmed by the group) |
+| read | extractor | A value was extracted | Its Amount. `uncheckable` if the Receipt has no currency (VAL-03; Shay's decision of 2026-12-25, approved by the group later) |
 | Not Printed | extractor | Not on the receipt | 0 only for the Fields VAL-08 lists; the subtotal, date and total follow their own rules |
 | Unreadable | extractor, or deterministic code when the printed text cannot be normalised | On the receipt, cannot be read or normalised | `uncheckable` |
 | Not Extracted | deterministic code | The extractor does not extract this Field | `uncheckable`, like Unreadable |
@@ -122,7 +122,7 @@ The arithmetic results, not only `fail`, trigger repair. A Receipt that would al
 
 The full list is in the glossary's Needs Review entry, one reason for each failed Auto-posted condition (AP-1 to AP-8), plus `duplicate`, `processing_failed` and `missing_date`. The group adopted it on 2026-12-05. The conditions that ADR 2 first proposed for a third outcome (`line_rule_failed`, `repaired_amount`, `inconsistent_separators` and `no_category`) are Needs Review reasons (POL-06).
 
-On 2026-12-25 the group agreed that a recognised currency we do not support Needs Review (ADR 6). Shay added one reason to the list for it, `unsupported_currency` (AP-6). Shay also decided that it is not only an internal code: the user is told that the printed currency is not supported (REV-02, POL-05). The group has not confirmed that part.
+On 2026-12-25 the group agreed that a recognised currency we do not support Needs Review (ADR 6). Shay added one reason to the list for it, `unsupported_currency` (AP-6). Shay also decided that it is not only an internal code: the user is told that the printed currency is not supported (REV-02, POL-05). The group approved that part later (exact date not recorded).
 
 On the same day Shay added `arithmetic_not_applicable` (AP-3), so that a Receipt cannot be Auto-posted without a Total Rule that gives `pass`. The group approved it on 2026-12-26.
 
