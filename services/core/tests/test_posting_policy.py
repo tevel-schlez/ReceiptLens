@@ -7,6 +7,7 @@ unsupported currency (POL-05), and no posting while a Receipt waits in the Revie
 from dataclasses import replace
 from datetime import date, timedelta
 from itertools import product
+from typing import cast
 
 import pytest
 
@@ -322,6 +323,20 @@ def test_pol_03_no_eligible_receipt_is_blocked_by_its_date(name: str):
 
 
 # POL-02, POL-04 to POL-07: Needs Review, with every reason that applies
+
+
+@pytest.mark.parametrize("classification", RepairClassification)
+def test_pol_06_a_classification_given_as_plain_text_gives_the_same_decision(classification: RepairClassification):
+    # Saved outputs hold plain text, and the AI service may have a type of its own.
+    text = cast(RepairClassification, classification.value)
+    for source in RepairSource:
+        assert decide_posting(repaired(text, source)) == decide_posting(repaired(classification, source))
+
+
+@pytest.mark.parametrize("value", ["unknown", "Two_Rules", "", None])
+def test_pol_06_an_unknown_classification_is_a_risky_repair(value: str | None):
+    receipt = repaired(cast(RepairClassification, value), RepairSource.REPAIR_ATTEMPT)
+    assert decide_posting(receipt) == PostingDecision(PostingOutcome.NEEDS_REVIEW, (R.RISKY_REPAIR,))
 
 
 @pytest.mark.parametrize("name", BLOCKED_RECEIPTS)

@@ -163,8 +163,14 @@ def check_total(
 
 _MONTHS = (
     "january januari", "february februari", "march maret", "april", "may mei", "june juni", "july juli",
-    "august agustus agt", "september", "october oktober", "november", "december desember",
+    "august agustus agt", "september", "october oktober", "november nopember", "december desember",
 )
+_WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday senin selasa rabu kamis jumat jum'at jum\u2019at sabtu minggu"
+_WEEKDAY = "|".join(name[:end] for name in _WEEKDAYS.split() for end in range(3, len(name) + 1))  # also `Fri` and `Jum`
+_TIME = r"(?:[01]?\d|2[0-3])[:.][0-5]\d(?:[:.][0-5]\d)?(?: ?[ap]m)?"  # 14:30, 14.30, 14:30:59, 2:30 PM
+_EXTRA, _GAP = rf"(?:(?:{_WEEKDAY})\.?|{_TIME})", r"(?: ?[,-] ?| )"
+# A weekday and a time before or after the date. They are dropped and not compared with the date.
+_AROUND_DATE = re.compile(rf"^(?:{_EXTRA}{_GAP}){{1,2}}|(?:{_GAP}{_EXTRA}){{1,2}}$")
 
 
 def _month(name: str) -> int:
@@ -174,7 +180,7 @@ def _month(name: str) -> int:
 
 
 def _calendar_date(text: str, day_first: bool) -> date | None:
-    text = " ".join(text.lower().split())
+    text = _AROUND_DATE.sub("", " ".join(text.lower().split()))
     if m := re.fullmatch(r"(\d{4})([/.-])(\d{1,2})\2(\d{1,2})", text):  # 2027-04-25
         year, readings = m[1], [(m[3], m[4])]
     elif m := re.fullmatch(r"(\d{1,2})([/.-])(\d{1,2})\2(\d{4})", text):  # 25/04/2027 or 04/25/2027

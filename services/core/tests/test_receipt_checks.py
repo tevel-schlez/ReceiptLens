@@ -568,11 +568,83 @@ def test_val_06_a_date_with_one_reading_ignores_the_configured_order(printed: st
 
 @pytest.mark.parametrize(
     ("name", "month"),
-    [("Januari", 1), ("Maret", 3), ("Mei", 5), ("Juni", 6), ("Juli", 7), ("Agustus", 8), ("Agt", 8), ("Sept", 9), ("Okt", 10), ("Des", 12)],
+    [("Januari", 1), ("Maret", 3), ("Mei", 5), ("Juni", 6), ("Juli", 7), ("Agustus", 8), ("Agt", 8), ("Sept", 9), ("Okt", 10), ("Nop", 11), ("Nopember", 11), ("Des", 12)],
 )
 def test_val_06_indonesian_month_names(name: str, month: int):
     settings = replace(SETTINGS, max_receipt_age=timedelta(days=400))
     assert normalise_date(read(f"17 {name} 2027"), date(2027, 12, 31), settings) == date(2027, month, 17)
+
+
+@pytest.mark.parametrize("day_first", [True, False])
+@pytest.mark.parametrize(
+    "printed",
+    [
+        "25/12/2026 14:30",  # these four are from the review of PR #26
+        "2026-12-25 10:00",
+        "Fri 25 Dec 2026",
+        "25 Nop 2026",
+        "25/12/2026 14.30",
+        "25-12-2026 - 14:30:59",
+        "25.12.2026, 2:30 PM",
+        "14:30 25/12/2026",
+        "Friday, December 25, 2026",
+        "Fri. 25/12/2026 14:30",
+        "14:30 Fri 25 Dec 2026",
+        "2026-12-25 Fri 14:30",
+        "25/12/2026 14:30 Fri",
+        "Jumat, 25 Desember 2026",
+        "Jum'at 25/12/2026",
+        "JUM\u2019AT, 25-DES-2026 14:30",
+    ],
+)
+def test_val_06_a_weekday_and_a_time_around_the_date_change_nothing(printed: str, day_first: bool):
+    settings = replace(INITIAL_SETTINGS, day_first=day_first)
+    expected = date(2026, 11 if "Nop" in printed else 12, 25)
+    assert normalise_date(read(printed), date(2026, 12, 30), settings) == expected
+
+
+@pytest.mark.parametrize(
+    "weekday",
+    "Mon Tue Tues Wed Thu Thurs Fri Sat Sun Monday Tuesday Wednesday Thursday Friday Saturday Sunday "
+    "Sen Sel Rab Kam Jum Sab Min Senin Selasa Rabu Kamis Jumat Jum'at Sabtu Minggu".split(),
+)
+def test_val_06_the_weekday_is_not_checked_against_the_date(weekday: str):
+    assert normalise_date(read(f"{weekday}, 25/04/2027"), TODAY, SETTINGS) == date(2027, 4, 25)  # a Sunday
+
+
+@pytest.mark.parametrize(
+    "printed",
+    [
+        "25/12/26 14:30",  # a two-digit year stays Unreadable
+        "Fri 25 Dec 26",
+        "Fri 25-12-26 14:30",
+        "25 Dec 26 20:26",
+        "25 Dec 20:26",  # no year: the time must not become one
+        "25 Dec 2014:30",
+        "25/12/20 26:00",
+        "25/12 2026",
+        "Fri 14:30",
+        "14:30",
+        "10.12 2026",
+        "Fri 2026",
+        "25/12/202614:30",  # nothing between the year and the time
+        "25/12/2026 24:30",  # not a time
+        "25/12/2026 14:60",
+        "25/12/2026 1430",
+        "25/12/2026 14.300",  # an amount
+        "25/12/2026 Rp 14.30",
+        "Fr 25 Dec 2026",
+        "Friend 25 Dec 2026",
+        "Kasir 25/12/2026",
+        "25 Fri Dec 2026",
+        "24/12/2026 25/12/2026",  # two dates
+        "24/12/2026 14:30 25/12/2026",
+    ],
+)
+def test_val_06_text_that_is_still_not_a_date(printed: str):
+    for day_first in (True, False):
+        settings = replace(INITIAL_SETTINGS, day_first=day_first, max_receipt_age=timedelta(days=36_500))
+        assert normalise_date(read(printed), date(2026, 12, 30), settings) is ReviewReason.MISSING_DATE
 
 
 def test_val_06_leap_day():

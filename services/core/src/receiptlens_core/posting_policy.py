@@ -188,7 +188,10 @@ def decide_posting(receipt: CheckedReceipt | ExtractorFailure) -> PostingDecisio
             RepairClassification.SEVERAL_FIELDS,
         ):
             add(ReviewReason.REPAIRED_AMOUNT)
-        elif classification is RepairClassification.RISKY:
+        elif classification not in (  # AP-8: `risky`, and any value we do not know
+            RepairClassification.NON_POSTED_FIELD,
+            RepairClassification.TWO_RULES,
+        ):
             add(ReviewReason.RISKY_REPAIR)
 
     # A missing date is recorded only if another reason already
