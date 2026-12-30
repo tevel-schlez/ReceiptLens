@@ -86,6 +86,7 @@ They concern the points added on 2026-12-28:
 - **Keeping a repair step switched on** (Blind Extractions or Repair Attempts): reconsider it when the four-arm experiment shows no net gain from the step, when the Auto-post Precision of its repair source misses the slice floor in [eval/contract.yaml](../../eval/contract.yaml), or when the step does not fit the cost and latency budgets there. A slice that the contract reports as `insufficient_evidence` does not meet this condition. The decision rule for the whole Repair Loop is in [verifiability.md §7.4](../verifiability.md#74-repair-limit-sensitivity-sweep-adr-10--decision-rule). A margin for a single step is not documented.
 - **Auto-posting `two_rules` repairs:** reconsider it when the Auto-post Precision reported for this classification is too low. The contract has no floor per classification, so one has to be written down before the results are seen (see [Consequences](#consequences)).
 - **What a Repair Attempt tells the model:** reconsider giving it more context when Repair Attempts rarely resolve their trigger. Any added context must not state or reveal the target value or the arithmetic difference. That prohibition (REP-06) is not up for reconsideration here.
+- **Overrule:** *The agent proposed a condition for revealing the target value to the model; Tevel rejected it because withholding the target is an accepted requirement (REP-06).* ([improvement log, E19](../improvement-log.md#e19--drafted-switching-conditions-that-weakened-accepted-rules))
 
 ## Consequences
 

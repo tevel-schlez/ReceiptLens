@@ -144,7 +144,7 @@ The Signature is Roni's, in [PR #29](https://github.com/tevel-schlez/ReceiptLens
 - **Retry after a schema failure:** the model did answer, and the request is the same again, without the validation error. Only the later switch to a Fallback changes the model. **This does not clearly meet the requirement.**
 - **Repair Attempt:** not a Retry. The answer was valid but its values fail a rule, and the request changes: it names the trigger.
 
-**Open point.** The cache is off, which guarantees a new model invocation, not a different response. The temperature has to be stated in the configuration, with `null` for the provider's own default, and it is recorded. The draft [contract](../eval/contract.yaml) has temperature 0, where the same response is more likely. This affects the Retry after a schema failure and Blind Extractions. What a Retry changes is a team decision, to be made before live runs.
+**Open point.** The cache is off, which guarantees a new model invocation, not a different response. The temperature has to be stated in the configuration, with `null` for the provider's own default, and it is recorded. The frozen [contract](../eval/contract.yaml) has temperature 0, where the same response is more likely. This affects the Retry after a schema failure and Blind Extractions. What a Retry changes is a team decision, to be made before live runs.
 
 ## 4. Validation at every boundary
 

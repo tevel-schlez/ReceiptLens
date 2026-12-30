@@ -343,6 +343,7 @@ All alternatives in this section were documented before 2026-12-29. The agent ad
 
 - **Request and result types:** reconsider them when an approved requirement needs data that they cannot hold. An `ExtractionRequest` still carries no feedback, and a `RepairRequest` still has no place for the target value or the arithmetic difference (REP-03, REP-06).
 - **Output schema and recovery strategy:** reconsider the schema, or the tries and fallback of the first Extraction, when `dev` runs show that `schema_invalid` is a leading cause of Needs Review. Complete validation at the deterministic boundary stays (EXT-04): output that fails it is never used, not even in part.
+- **Overrule:** *The agent proposed a condition for relaxing the all-or-nothing schema check, and one for merging `extract` and `repair` once every extractor supports repair; Tevel rejected both because invalid model output never bypasses validation, and support for repair alone is no reason to merge the two methods.* ([improvement log, E19](../improvement-log.md#e19--drafted-switching-conditions-that-weakened-accepted-rules))
 
 ## Consequences
 
@@ -375,7 +376,7 @@ All alternatives in this section were documented before 2026-12-29. The agent ad
    | What if there is no trigger? | No Repair Attempt is made and nothing is consumed from the Repair Limit | REP-06 |
    | What may a repair change? | Values are compared after normalisation. Equal values and all Fields outside the arithmetic keep the First Extraction's text. Nothing is applied from a call with another currency | REP-16 |
 
-   **Not decided here:** the Repair Limit value and the switching rule (ADR 10), and whether anything changes when the same trigger is asked again. A repeated `RepairRequest` is identical, because it holds no earlier values. With temperature 0, as in the draft [contract](../../eval/contract.yaml), the answer may be the same.
+   **Not decided here:** the Repair Limit value and the switching rule (ADR 10), and whether anything changes when the same trigger is asked again. A repeated `RepairRequest` is identical, because it holds no earlier values. With temperature 0, as in the frozen [contract](../../eval/contract.yaml), the answer may be the same.
 4. **Earlier values in a Repair Attempt. Decided** (whole team, 2026-12-30, [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23); Tevel's position of 2026-12-28 with Roni's support): a `RepairRequest` does not include the model's own earlier values for the Fields involved, because they can reveal the target (§6, REP-06). Withholding the target value was already accepted with ADR 3 on 2026-12-26.
 5. **Blind Extraction with a deterministic extractor. Decided** (whole team, 2026-12-30, [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23); Tevel's position of 2026-12-28 with Roni's support): no Blind Extraction is made with the Baseline (§6, REP-03). It would return the same output every time and still consume the Repair Limit.
 6. **The Baseline as fallback, and fallback during repair.** EXT-04 allows a configured fallback after errors, timeouts and schema failures. Should the Baseline be allowed as the fallback of the first Extraction, and is any fallback used for repair calls? A Receipt would then mix extractors with different declared Fields (ADR 9).

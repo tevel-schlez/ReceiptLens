@@ -108,7 +108,7 @@ The full records are in [docs/adr/](docs/adr/README.md), one file per ADR. The s
 | --- | --- |
 | **ADRs 9, 10** | Pending: provider and model, and the Repair Limit value (proposed default 4). |
 
-### Evaluation targets (draft, ADR 7)
+### Evaluation targets (frozen, contract version 1.0.0)
 
 | Metric | Must | Plan |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ With perfect Extraction, the upper bound on Auto-post Coverage is 90% on the 100
 | [services/core/](services/core/) | The deterministic core. It may not import an LLM library |
 | [services/ai/](services/ai/) | The AI component (DSPy). It depends on `core` |
 | [data/](data/README.md) | Dataset datasheet, split manifest and the checksummed fetch script |
-| [eval/contract.yaml](eval/contract.yaml) | Draft evaluation contract (metrics, thresholds, budgets) |
+| [eval/contract.yaml](eval/contract.yaml) | Frozen evaluation contract (metrics, thresholds, budgets) |
 | [eval/datasheet.md](eval/datasheet.md) | Datasheet of the evaluation data: sources, splits, known leakage and the reported slices |
 | [eval/baseline/](eval/baseline/README.md) | The Tesseract + regex Baseline: settings, rules and known limits |
 | [eval/harness.py](eval/harness.py) | Runs an extractor on an open split and calculates Total Exact Match. The [guide](eval/README.md) explains how to add an extractor |
