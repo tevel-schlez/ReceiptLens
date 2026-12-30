@@ -86,7 +86,7 @@ Each Field holds printed text, a state, a normalised value and its source Extrac
 
 | State | Set by | Meaning | In arithmetic rules |
 | --- | --- | --- | --- |
-| read | extractor | A value was extracted | Its Amount. `uncheckable` if the Receipt has no currency (VAL-03; Shay's decision of 2026-12-25, not confirmed by the group) |
+| read | extractor | A value was extracted | Its Amount. `uncheckable` if the Receipt has no currency (VAL-03; Shay's decision of 2026-12-25, approved by the group later) |
 | Not Printed | extractor | Not on the receipt | 0 only for the Fields VAL-08 lists; the subtotal, date and total follow their own rules |
 | Unreadable | extractor, or deterministic code when the printed text cannot be normalised | On the receipt, cannot be read or normalised | `uncheckable` |
 | Not Extracted | deterministic code | The extractor does not extract this Field | `uncheckable`, like Unreadable |
@@ -111,7 +111,7 @@ The brief's Repair Loop is the Repair Attempt. Blind Extractions are an optional
 
 1. Blind Extractions, if switched on. Each one counts against the Repair Limit; there is no separate limit for them. None are made with the deterministic Baseline (REP-03).
 2. Search for one unique single-Field change among Candidate Values.
-3. Repair Attempts, if switched on, with what is left of the Repair Limit. The rule for switching from Blind Extractions to Repair Attempts is open (async ADR); job redelivery does not reset the count (REP-11). Every repair call counts, also one that times out or fails schema validation; the tries of the first Extraction do not (REP-12, EXT-04). A failed repair call leaves the current extraction result and Rule Results unchanged (REP-12). Among violated rules, a Repair Attempt names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule; the cases this does not cover are open (REP-06). The order, the outcome of a failed repair call and the exclusion of the Baseline were approved by the whole team on 2026-12-30 (ADR 17, questions 2, 3 and 5).
+3. Repair Attempts, if switched on, with what is left of the Repair Limit. The rule for switching from Blind Extractions to Repair Attempts is open (async ADR); job redelivery does not reset the count (REP-11). Every repair call counts, also one that times out or fails schema validation; the tries of the first Extraction do not (REP-12, EXT-04). A failed repair call leaves the current extraction result and Rule Results unchanged (REP-12). Among violated rules, a Repair Attempt names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule (REP-06). An Unreadable Field takes the place of the rule it blocks (REP-14), and REP-15 says when a Repair Attempt is accepted. The order, the outcome of a failed repair call and the exclusion of the Baseline were approved by the whole team on 2026-12-30 (ADR 17, questions 2, 3 and 5).
 4. Classify by comparison with the first Extraction.
 
 A repair is classified by the evidence for what it changed (`two_rules`, `one_rule`, and so on), not by the step that produced the value. The step is stored separately as the repair source. A value from a Repair Attempt that two independent rules confirm can therefore be Auto-posted, and Auto-post Precision can be reported per source. That is what the hook asks for. **Alternative:** send every Receipt with a Repair Attempt value to Needs Review. Rejected because no repaired Receipt could then be Auto-posted in the "Repair Attempts only" arm, so the hook could not be measured.
@@ -122,7 +122,7 @@ The arithmetic results, not only `fail`, trigger repair. A Receipt that would al
 
 The full list is in the glossary's Needs Review entry, one reason for each failed Auto-posted condition (AP-1 to AP-8), plus `duplicate`, `processing_failed` and `missing_date`. The group adopted it on 2026-12-05. The conditions that ADR 2 first proposed for a third outcome (`line_rule_failed`, `repaired_amount`, `inconsistent_separators` and `no_category`) are Needs Review reasons (POL-06).
 
-On 2026-12-25 the group agreed that a recognised currency we do not support Needs Review (ADR 6). Shay added one reason to the list for it, `unsupported_currency` (AP-6). Shay also decided that it is not only an internal code: the user is told that the printed currency is not supported (REV-02, POL-05). The group has not confirmed that part.
+On 2026-12-25 the group agreed that a recognised currency we do not support Needs Review (ADR 6). Shay added one reason to the list for it, `unsupported_currency` (AP-6). Shay also decided that it is not only an internal code: the user is told that the printed currency is not supported (REV-02, POL-05). The group approved that part later (exact date not recorded).
 
 On the same day Shay added `arithmetic_not_applicable` (AP-3), so that a Receipt cannot be Auto-posted without a Total Rule that gives `pass`. The group approved it on 2026-12-26.
 
@@ -179,7 +179,7 @@ Only an exact match of the SHA-256 hash of the image bytes makes a Receipt a Dup
 - **The four Tax Treatments admit wrong Extractions** → Report precision per treatment and narrow the list if needed.
 - **Exact comparison fails a correct Receipt that rounds without printing a rounding line** → Measured: 2 of 100 CORD dev receipts (`domain-model.md` §10). They Need Review, which the group accepted.
 - **Whole-rupiah rounding with exact comparison can fail a correct Receipt by 1** → Accepted in ADR 6 (2026-12-25): 5 of 600 CORD `dev` receipts have a meaningful fraction, and 2 decimal places changed none of their results.
-- **The model confuses Not Printed and Unreadable** → Test with smudged-subtotal images; ADR 3 treats a change to Not Printed as `risky`.
+- **The model confuses Not Printed and Unreadable** → Test with smudged-subtotal images; a repair that changes a read Field to Not Printed is not accepted (REP-15), and one that changes an Unreadable Field to Not Printed is `risky` (REP-08).
 - **Blind Extractions repeat the same mistake** → Agreement alone never applies a change.
 - **A Repair Attempt fits its answer to the named rule** → The target is withheld, two independent rules are required, and precision is reported per repair source.
 - **Two outcomes make the Review Queue larger** → Accepted by the group: Auto-post Precision then counts only Receipts no human looked at. Auto-post Coverage measures the cost.

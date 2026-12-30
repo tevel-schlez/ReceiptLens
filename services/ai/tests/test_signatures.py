@@ -6,6 +6,9 @@ These tests do not show that a real model follows the instructions.
 """
 
 import json
+import os
+import subprocess
+import sys
 from typing import Any
 
 import dspy
@@ -24,7 +27,7 @@ from receiptlens_core.extraction import (
     validate_raw,
 )
 
-from receiptlens_ai.signatures import SHARED_EXTRACTION_RULES, ExtractionSignature, RepairSignature
+from receiptlens_ai.signatures import SHARED_EXTRACTION_RULES, ExtractionSignature, RepairSignature, signature_version
 
 EVERY_FIELD = ExtractorDescriptor(
     extractor_id="stub", version="test", declared_fields=frozenset(FieldName), supports_repair_attempts=True
@@ -141,3 +144,38 @@ def test_ext_03_dspy_accepts_a_null_field_that_validate_raw_rejects():
     raw, _ = call(RepairSignature, extraction(tax=None), trigger=trigger(UNREADABLE))
     with pytest.raises(ValueError, match="declared Fields missing"):
         validate_raw(raw.model_dump(mode="json"), EVERY_FIELD)
+
+
+def test_prompt_version_is_the_same_in_another_process():
+    code = (
+        "from receiptlens_ai.signatures import *;"
+        "print(signature_version(ExtractionSignature), signature_version(RepairSignature))"
+    )
+    other = subprocess.run(
+        [sys.executable, "-c", code],
+        env=os.environ | {"PYTHONHASHSEED": "1"}, capture_output=True, text=True, check=True, timeout=60,
+    )
+    extraction_version, repair_version = other.stdout.split()
+    assert extraction_version == signature_version(ExtractionSignature)
+    assert repair_version == signature_version(RepairSignature)
+    assert extraction_version != repair_version
+    assert len(extraction_version) == 64
+
+
+def test_prompt_version_changes_with_the_signature():
+    base = ExtractionSignature
+    changed: list[type[dspy.Signature]] = [
+        base.with_instructions(base.instructions + " Changed."),
+        base.with_updated_fields(
+            "image",
+            desc="Another description",  # pyright: ignore[reportArgumentType]  # DSPy annotates a dict
+        ),
+        base.with_updated_fields("raw_extraction", type_=str),
+        base.append("note", dspy.InputField(desc="An input"), type_=str),
+        base.append("note", dspy.OutputField(desc="An output"), type_=str),
+        base.append("a", dspy.InputField(), type_=str).append("b", dspy.InputField(), type_=str),
+        base.append("b", dspy.InputField(), type_=str).append("a", dspy.InputField(), type_=str),
+    ]
+    versions = [signature_version(signature) for signature in (base, *changed)]
+    assert len(set(versions)) == len(versions)
+    assert signature_version(base.with_instructions(base.instructions)) == versions[0]

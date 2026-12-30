@@ -77,8 +77,6 @@ The system SHALL assign one supported currency to a Receipt from its printed mar
 
 **Priority:** Must.
 
-**Open decision:** ADR 6: Unreadable and Not Extracted markers (Shay, 2026-12-25).
-
 #### Scenario: Clear marker
 - **WHEN** the receipt prints `Rp`
 - **THEN** its currency is IDR with source `printed`

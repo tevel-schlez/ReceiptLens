@@ -4,7 +4,7 @@
 
 See [proposal.md](proposal.md) for why, and its Decisions table for what Roni decided on 2026-12-28. Current state:
 
-- The repository is a uv workspace with `services/core` and `services/ai` ([ADR 16](../../../docs/adr/0016-technology-stack.md), accepted for the Python part). The web front end is an open point of ADR 16. There is no application API yet, and `build/compose.yaml` has no services.
+- The repository is a uv workspace with `services/core` and `services/ai` ([ADR 16](../../../docs/adr/0016-technology-stack.md), accepted 2026-12-26). Since 2026-12-29 ADR 16 also decides the CLI, in Python in `services/cli/`, and the web front end, in Next.js in `apps/web/`. There is no application API yet, and `build/compose.yaml` has no services.
 - [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) decides that Reviewer actions exist only in the GUI, and that the application layer checks the actor on every request. Its listed limit 2 is an Agent with direct database access.
 - The core-flow change makes an exact-byte re-upload a Duplicate in the Review Queue (ING-05), and keeps upload idempotency keys out of scope.
 
@@ -108,7 +108,7 @@ The CLI writes the bytes that the API's export endpoint returns, to `--output` o
 - **The hash lookup and the upload are two requests** → A file uploaded by someone else in between becomes a Duplicate (ING-09), which CLI-08 reports. Nothing is lost.
 - **`schema_version` changes break Agent scripts** → Fields are only added within a version. A breaking change raises the version and is noted in the README.
 - **Receipt text in the output can carry a prompt injection to an Agent** → CLI-07 keeps it in string values and escapes control characters, but an Agent can still read the words. The Agent cannot act on them through the CLI (CLI-02), and [ADR 14](../../../docs/adr/0014-image-retention-and-privacy.md#open-points) records what an Agent reads as a risk (core-flow proposal, US-A1).
-- **The CLI's language is not decided** → The tasks after group 1 wait for ADR 16. The requirements do not depend on the language.
+- **The CLI's language changes later** → The requirements do not depend on the language. ADR 16 decided Python on 2026-12-29.
 
 ## Migration Plan
 

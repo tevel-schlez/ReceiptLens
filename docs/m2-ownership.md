@@ -34,4 +34,4 @@ The [glossary](glossary.md) and the [domain model](domain-model.md) moved from S
 
 ## Result
 
-Handover complete: ____
+Handover complete: 2026-12-29, confirmed by Shay.

@@ -9,7 +9,7 @@ The Repair Loop of the brief is the Repair Attempt: a re-prompt that names the v
 ## ADDED Requirements
 
 ### Requirement: REP-01 Repair trigger
-The system SHALL start repair only when the arithmetic results of a schema-valid Receipt do not make it eligible for Auto-posted. A `not_applicable` result SHALL NOT start repair.
+The system SHALL start repair only when the arithmetic results of a schema-valid Receipt do not make it eligible for Auto-posted. A `not_applicable` result SHALL NOT start repair. Repair SHALL NOT start for a Receipt without a currency (VAL-03).
 
 **Type:** functional.
 
@@ -22,6 +22,14 @@ The system SHALL start repair only when the arithmetic results of a schema-valid
 #### Scenario: No unit prices printed
 - **WHEN** the Line Rule gives `not_applicable` and the other rules pass
 - **THEN** repair does not start
+
+#### Scenario: No currency
+- **WHEN** the first Extraction reads the ambiguous marker `$`, so the Receipt has no currency
+- **THEN** no Blind Extraction and no Repair Attempt is made, and no call is consumed from the Repair Limit
+
+#### Scenario: Default Currency
+- **WHEN** the receipt prints no Currency Marker, so the Default Currency is used, and the Subtotal Rule gives `fail`
+- **THEN** repair starts
 
 ### Requirement: REP-02 Repair is bounded
 Each Receipt SHALL have exactly one shared Repair Limit. Every Repair Attempt, and every Blind Extraction if adopted, SHALL consume one call from it, and together they SHALL NOT exceed it. The first Extraction SHALL NOT count. There SHALL be no separate Blind Extraction limit. Each step SHALL be possible to switch off, and a Repair Limit of 0 SHALL turn repair off.
@@ -107,13 +115,11 @@ From Blind Extractions, the system SHALL apply a change only when exactly one ch
 - **THEN** neither is applied and repair continues with a Repair Attempt, if the limit allows
 
 ### Requirement: REP-06 Repair Attempt
-A Repair Attempt SHALL give the model the image and the violated rule or Unreadable Field. It SHALL NOT give an earlier extracted value, the number that would make the rule pass, or the difference. Among violated rules, it SHALL name the first of Line Rule, Subtotal Rule, Total Rule; among failing lines, the lowest index. After an accepted repair, Arithmetic Validation SHALL run before the next trigger is selected.
+A Repair Attempt SHALL give the model the image and one trigger: a violated rule or Unreadable Field. It SHALL NOT give an earlier value, the number that would make the rule pass, or the difference. A round SHALL name each trigger once: Line Rule by line index, Subtotal Rule, Total Rule. After an accepted repair, Arithmetic Validation SHALL run and a new round start. Without a trigger, none SHALL be made.
 
 **Type:** functional.
 
 **Priority:** Must.
-
-**Open decision:** ADR 17, rest of Q3.
 
 #### Scenario: Target is withheld
 - **WHEN** a Repair Attempt is made because the subtotal and the line amounts differ
@@ -136,6 +142,16 @@ A Repair Attempt SHALL give the model the image and the violated rule or Unreada
 - **WHEN** a repair is accepted and Arithmetic Validation then gives `pass` for both rules
 - **THEN** no Repair Attempt names the Subtotal Rule because of its earlier result
 
+#### Scenario: Same trigger fails again
+- **GIVEN** the Line Rule for one line and the Subtotal Rule give `fail`, and the Repair Limit is not used up
+- **WHEN** a Repair Attempt that names the Line Rule fails or is not accepted (REP-15)
+- **THEN** the next Repair Attempt names the Subtotal Rule
+- **AND** if that one is not accepted either, a new round starts and the Line Rule is named again, if the Repair Limit permits
+
+#### Scenario: No trigger
+- **WHEN** a Receipt is not eligible for Auto-posted by its arithmetic results, but no rule is violated and no Unreadable Field can be named (REP-14)
+- **THEN** no Repair Attempt is made, no call is consumed from the Repair Limit, and the Posting Policy uses the current Rule Results
+
 #### Scenario: Extractor without Repair Attempts
 - **GIVEN** the configured extractor is the Baseline, which does not support Repair Attempts
 - **WHEN** a Receipt fails a rule
@@ -153,7 +169,7 @@ The system SHALL determine what a repair changed by comparing it with the first 
 - **THEN** the change is recorded even if the model does not mention it
 
 ### Requirement: REP-08 Evidence of a repair
-The system SHALL classify every repair that makes the needed rules pass by the evidence for what it changed, whichever step produced the new value: `non_posted_field`, `two_rules`, `one_rule`, `several_fields` or `risky`. If several apply, the strictest SHALL be used, in the order `risky`, `several_fields`, `one_rule`, `two_rules`, `non_posted_field`.
+The system SHALL classify every repair that makes the needed rules pass by the evidence for what it changed, whichever step produced the new value: `non_posted_field`, `two_rules`, `one_rule`, `several_fields` or `risky`. If several apply, the strictest SHALL be used, in the order `risky`, `several_fields`, `one_rule`, `two_rules`, `non_posted_field`. A repair that fits none of the others SHALL be `risky`.
 
 **Type:** functional.
 
@@ -183,8 +199,29 @@ The system SHALL classify every repair that makes the needed rules pass by the e
 - **WHEN** a repair changes more than one Amount Field
 - **THEN** it is classified `several_fields`
 
+#### Scenario: Amount and quantity changed
+- **WHEN** a repair changes one line amount together with a quantity
+- **THEN** it is classified `several_fields`
+
+#### Scenario: Unit price and quantity changed
+- **WHEN** a repair changes a unit price together with a quantity
+- **THEN** it is classified `several_fields`, because a unit price is an Amount
+
 #### Scenario: Evidence removed or total changed
-- **WHEN** a repair changes the total, removes a line, or changes a Field to Not Printed
+- **WHEN** a repair changes the total, or changes an Unreadable Field to Not Printed
+- **THEN** it is classified `risky` (a repair that removes a line or changes a read Field to Not Printed is not accepted, REP-15)
+
+#### Scenario: Voided status changed
+- **WHEN** a repair makes a line a Voided Line Item, or makes a Voided Line Item a normal line
+- **THEN** it is classified `risky`
+
+#### Scenario: Line Items recovered
+- **GIVEN** the Line Items were Unreadable as a whole in the first Extraction
+- **WHEN** a repair reads them and the needed rules pass
+- **THEN** it is classified `risky`
+
+#### Scenario: No other classification fits
+- **WHEN** a repair changes only a quantity, and the result of the Total Rule changes with it, for example on a receipt without a printed subtotal
 - **THEN** it is classified `risky`
 
 ### Requirement: REP-09 Repair source
@@ -256,3 +293,83 @@ After a repair call fails with an error that permits no Retry, even if it permit
 - **WHEN** a repair call fails with an error that permits no Retry, such as a rejected API key or an unsupported model
 - **THEN** the call is stored and counts against the Repair Limit, and no further repair call is made
 - **AND** the current extraction result and Rule Results are unchanged, the Posting Policy decides from them, and the failure alone gives no review reason (REP-12)
+
+### Requirement: REP-14 Unreadable Fields as triggers
+An Unreadable Field SHALL take the place of the rule it blocks. If several block one rule, the order SHALL be:
+
+- Subtotal Rule: Line Items, line amounts by index, subtotal, tax, service charge
+- Total Rule: subtotal (Line Items if none is printed), discount, tax, service charge, Other Charge, Printed Rounding, total
+
+An Unreadable quantity, unit price or line discount SHALL NOT be named.
+
+**Type:** functional.
+
+**Priority:** Must.
+
+#### Scenario: Unreadable Field before a later rule
+- **WHEN** a Repair Attempt is made, the subtotal is Unreadable so that the Subtotal Rule is `uncheckable`, and the Total Rule gives `fail`
+- **THEN** the request names the subtotal
+
+#### Scenario: Violated rule before an Unreadable Field
+- **WHEN** a Repair Attempt is made, the Line Rule for one line gives `fail`, and the subtotal is Unreadable
+- **THEN** the request names the Line Rule and that line
+
+#### Scenario: Several Unreadable Fields block one rule
+- **WHEN** a Repair Attempt is made, no rule is violated, and the subtotal and the tax are Unreadable
+- **THEN** the request names the subtotal
+
+#### Scenario: Unreadable line discount
+- **WHEN** repair starts for another reason and a line discount is Unreadable
+- **THEN** no Repair Attempt names the line discount
+
+### Requirement: REP-15 Acceptance of a Repair Attempt
+A Repair Attempt SHALL be accepted only if its output is schema-valid, its trigger is resolved, every rule that gave `pass` still does, and every read Field is still read. One that adds or removes a Line Item SHALL NOT be accepted. The comparison SHALL be with the current extraction result, which SHALL stay unchanged if the Repair Attempt is not accepted.
+
+**Type:** functional.
+
+**Priority:** Must.
+
+#### Scenario: Unreadable Field is read
+- **WHEN** a Repair Attempt names the Unreadable subtotal, reads it, meets the other conditions, and the Subtotal Rule still does not give `pass`
+- **THEN** its trigger is resolved and it is accepted
+
+#### Scenario: Rule no longer passes
+- **WHEN** a Repair Attempt resolves its trigger, but a rule changes from `pass` to `fail`, `uncheckable` or `not_applicable`
+- **THEN** it is not accepted, and its call still counts against the Repair Limit (REP-12)
+
+#### Scenario: Read Field changed to Not Printed
+- **WHEN** a Repair Attempt makes the needed rules pass by changing a read tax Amount to Not Printed
+- **THEN** it is not accepted, and the tax Amount keeps its value
+
+#### Scenario: Line Items were Unreadable as a whole
+- **WHEN** a Repair Attempt reads Line Items that were Unreadable as a whole
+- **THEN** they do not count as added Line Items
+
+#### Scenario: Two accepted Repair Attempts
+- **WHEN** a second Repair Attempt is made after an accepted one
+- **THEN** its acceptance is decided against the result of the first one, and the Repair Classification compares with the first Extraction (REP-07)
+
+### Requirement: REP-16 What a repair may change
+Fields used by Arithmetic Validation SHALL be compared by normalised value. If it is equal, the first Extraction's text SHALL be kept; an ambiguous value SHALL NOT count as equal. Other Fields SHALL keep the first Extraction's value. No value SHALL be applied from a repair call whose currency differs from the first Extraction or becomes ambiguous.
+
+**Type:** functional.
+
+**Priority:** Must.
+
+#### Scenario: Same value, different text
+- **WHEN** a Repair Attempt corrects only the subtotal, writes the unchanged total as `38,500` instead of `38.500`, and the Subtotal Rule and Total Rule then give `pass`
+- **THEN** the total does not count as changed and keeps the text `38.500`, and the repair is classified `two_rules`
+
+#### Scenario: Different text outside the arithmetic
+- **WHEN** a Repair Attempt corrects the subtotal and also returns another Merchant name, receipt date, description or sub-item flag
+- **THEN** the values of the first Extraction are kept, the repair is classified by the subtotal alone, and the full output is still stored (REP-10)
+
+#### Scenario: Different currency
+- **GIVEN** the first Extraction found no Currency Marker, so the Default Currency IDR is used
+- **WHEN** a Repair Attempt or a Blind Extraction reads the marker `$`
+- **THEN** none of its values is applied, and none counts as a Candidate Value
+
+#### Scenario: Candidate Values with different text
+- **GIVEN** a Candidate Value must appear in at least 2 Extractions
+- **WHEN** one Blind Extraction reads a line amount as `18.500` and another reads it as `18,500`, with a different description for that line
+- **THEN** both count as the same Candidate Value (REP-04)

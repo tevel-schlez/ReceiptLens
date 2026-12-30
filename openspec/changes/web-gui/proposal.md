@@ -4,7 +4,7 @@
 
 Under [ADR 5](../../../docs/adr/0005-reviewer-authorization.md) (accepted 2026-12-26), the GUI is the only place where a Reviewer confirms, rejects or applies a Correction. Every Receipt that Needs Review therefore waits for it. The GUI also offers everything else a person needs: upload, the Review Queue and export. A Reviewer can do these in the CLI too, in their own name (see [cli](../cli/proposal.md)), but never has to. The course brief asks for a GUI with the "image with extracted fields highlighted side by side, review queue, monthly dashboard", "centred on review and correction of AI output". [receiptlens-core-flow](../receiptlens-core-flow/proposal.md) states what a Reviewer can do (REV, LED), but not what the GUI shows or how it protects those actions, and it left `web-gui` for a later change. M1 feedback F3 asks for the CLI and the GUI as separate OpenSpec changes. This is the GUI half.
 
-**Status: preliminary.** The web front end stack is still open in [ADR 16](../../../docs/adr/0016-technology-stack.md), and the application API it calls is not written yet (`application-api`). The requirements do not depend on either.
+**Status: preliminary.** The web front end is in Next.js, in `apps/web/` ([ADR 16](../../../docs/adr/0016-technology-stack.md), accepted 2026-12-29). The application API it calls is not written yet (`application-api`). The requirements do not depend on either.
 
 ## What Changes
 

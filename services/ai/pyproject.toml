@@ -3,7 +3,12 @@ name = "receiptlens-ai"
 version = "0.1.0"
 description = "ReceiptLens AI component: extractors behind the shared Extractor interface."
 requires-python = ">=3.13"
-dependencies = ["dspy==3.5.1", "receiptlens-core"]
+dependencies = [
+    "dspy==3.5.1",
+    "opentelemetry-api==1.46.2",
+    "pillow>=12,<13",
+    "receiptlens-core",
+]
 
 [tool.uv.sources]
 receiptlens-core = { workspace = true }

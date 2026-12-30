@@ -1,13 +1,17 @@
-# eval/contract.yaml — Milestone 1 Draft Evaluation Contract (ADR 7)
-# Status: 0.1-draft (calibrated on dev and frozen to 1.0.0 before M2 one-shot test scoring).
-# Changes to this file require review by the evaluation owner once CODEOWNERS is populated.
+# eval/contract.yaml — Frozen Evaluation Contract v1.0.0 (`m2-contract`)
+# Status: FROZEN (tag `m2-contract`) before the first full dev run and sealed test scoring.
+# Any post-freeze edit MUST be recorded in eval/contract-changes.md.
+# Changes require review by the evaluation owner (Aviel Pertsovsky) via CODEOWNERS.
 
-version: "0.1-draft"
+version: "1.0.0"
+status: "frozen"
 adr: "docs/adr/0007-dataset-split-and-thresholds.md"
+threshold_derivation_adr: "docs/adr/0018-threshold-derivation.md"
+claims: "eval/claims.md"
 
 dataset:
   manifest: "data/manifests/cord_v2_splits.json"
-  manifest_sha256: "ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062"
+  manifest_sha256: "11fb8a5f886d9fe94eb64d2401fa227787f313102ff5f8340c142628df5a0869" # LF-normalised (data/fetch_cord.py)
   splits_sha256: "1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f"
   splits:
     dev: { members: ["dev_validation", "dev_train"], count: 600, sealed: false }
@@ -17,9 +21,9 @@ dataset:
     test_extended: { members: ["test_extended"], count: 300, sealed: true, status: "reserved_unused" }
 
 conditions:
-  model_id: "TBD-dated-snapshot"     # pinned dated snapshot ID in M2, never a floating alias
+  model_id: "TBD-dated-snapshot"     # pinned dated snapshot ID per run (never a floating alias)
   temperature: 0.0
-  repair_limit: 4                    # proposed default (Async ADR); tuned on dev (ADR 10)
+  repair_limit: 4                    # proposed default (ADR 11); tuned on dev (ADR 10)
 
 failure_policy:
   extraction_failed: count_as_wrong
@@ -29,22 +33,29 @@ failure_policy:
 
 metrics:
   auto_post_precision:
+    claim: "C-01"
+    scale: "Share of Auto-posted Receipts matching ground-truth total (+ Expense Category where team-labelled); human-confirmed posted receipts excluded (POL-09)."
+    meter: "eval/harness.py --split test_official (one-sided 95% Wilson lower bound, z=1.645)"
     # Course-staff approved: gate on the 100-receipt sealed test_official split.
     # wilson95_lower_one_sided (z=1.645) >= 0.95 requires 0 errors on N >= 52 Auto-posted Receipts.
     gate_split: "test_official"
     must:
       stat: wilson95_lower_one_sided
       z: 1.645
-      value: 0.95        # source: downstream cost (wrong Auto-posted entry pollutes append-only Ledger & forces Correction) | alt: 0.90 (too noisy), 0.99 (unattainable on n=100)
+      value: 0.95         # source: downstream cost (wrong Auto-posted entry pollutes append-only Ledger & forces Correction) | alt: 0.90 (too noisy), 0.99 (unattainable on n=100)
       min_auto_posted: 52 # source: capacity/math (smallest N for 0 errors to hit Wilson95 lower >= 0.95: 52/54.706=0.9505) | alt: 60 (too strict for Must), 40 (fails: 0.937)
     plan:
       stat: point
-      value: 0.98        # source: downstream cost (target <= 2% manual Correction rate) | alt: 0.95 (no headroom above Must), 1.00 (unrealistic for VLM)
+      value: 0.98         # source: downstream cost (target <= 2% manual Correction rate) | alt: 0.95 (no headroom above Must), 1.00 (unrealistic for VLM)
+    wish:
+      stat: point
+      value: 0.99         # source: downstream cost (near-zero manual Correction rate aspiration) | alt: 1.00 (unrealistic for stochastic VLM)
     slice_floor:
+      claim: "C-02"
       by: [repair_source_or_unrepaired, tax_treatment]
       stat: wilson95_lower_one_sided
       z: 1.645
-      value: 0.90        # source: downstream cost (prevents one Repair Source / Tax Treatment hiding bad precision) | alt: 0.95 (too sparse on n=100), none (masks systematic errors)
+      value: 0.90         # source: downstream cost (prevents one Repair Source / Tax Treatment hiding bad precision) | alt: 0.95 (too sparse on n=100), none (masks systematic errors)
       min_auto_posted: 25 # source: capacity/math (smallest n for 0 errors to hit Wilson95 lower >= 0.90: 25/27.706=0.902) | alt: 24 (fails: 0.899), 50 (most slices insufficient_evidence)
       on_fail_repair_source: block_or_disable_repair_source   # allowed by REP-02
       on_fail_tax_treatment: block_release                    # routing to Needs Review would need an OpenSpec change
@@ -53,28 +64,61 @@ metrics:
     fallback_on_fail: disable_auto_posting
 
   auto_post_coverage:
-    must: { stat: point, value: 0.52 }   # source: capacity/math (aligned with min_auto_posted: 52 on 100-receipt test_official; staff approved) | alt: 0.40 (inconsistent: 40 < 52), 0.60 (no gap below Plan)
+    claim: "C-03"
+    scale: "Share of all evaluated Receipts reaching auto_posted; failures stay in denominator."
+    meter: "eval/harness.py --split test_official (point estimate + 95% Wilson CI reported)"
+    # Point threshold (Option A, ADR 18): on n=100, a one-sided 95% Wilson lower bound >= 0.52
+    # requires 61/100 Auto-posted (52/100 gives lower bound ~0.44), which is stricter than Plan (0.60).
+    must: { stat: point, value: 0.52 }   # source: capacity/math (aligned with min_auto_posted: 52 on 100-receipt test_official; staff approved) | alt: 0.40 (inconsistent: 40 < 52), lower-bound 0.52 (requires 61/100 > Plan)
     plan: { stat: point, value: 0.60 }   # source: capacity (majority automated, below 0.90 arithmetic ceiling in domain-model.md §10) | alt: 0.52 (no headroom above Must), 0.80 (risks precision)
+    wish: { stat: point, value: 0.75 }   # source: capacity (high automation while staying below 0.90 arithmetic ceiling) | alt: 0.90 (zero margin for OCR/rule edge cases)
     non_regression: { baseline: main, paired: true, max_drop: 0.03 } # source: capacity (~3 receipts noise margin on n=100) | alt: 0.00 (blocks on jitter), 0.10 (allows big silent drop)
 
   total_exact_match:
-    must: { stat: point, value: 0.90, beat_baseline_paired_ci95_gt: 0.0 } # source: baseline/ceiling draft (matches 0.90 CORD dev_validation arithmetic pass rate; confirm after Baseline run) | alt: 0.80 (too weak), 0.95 (above 0.90 ceiling)
-    plan: { stat: point, value: 0.93 }   # source: baseline/target draft (total can match even when a line item fails contract) | alt: 0.90 (same as Must), 0.98 (2/100 dev_validation lack total_price)
-    non_regression: { baseline: main, paired: true, max_drop: 0.02 } # source: downstream cost (total errors corrupt Ledger) | alt: 0.05 (allows 5% total drop), 0.00 (jitter-sensitive)
+    claim: "C-04"
+    scale: "Exact normalised integer match on CORD v2 total_price; missing/failed extractions count as wrong."
+    meter: "eval/harness.py --split test_official (point + 95% Wilson CI + paired McNemar vs. Baseline)"
+    # Point threshold (Option A, ADR 18): on n=100, a one-sided 95% Wilson lower bound >= 0.90
+    # requires 95/100 exact matches (90/100 gives lower bound ~0.84), which exceeds Plan (0.93).
+    must: { stat: point, value: 0.90, beat_baseline_paired_ci95_gt: 0.0 } # source: baseline (Tesseract Baseline = 50/98 = 51.0% on dev_validation; VLM must beat it with CI95 > 0 and hit >= 0.90 for a ledger-grade total) | alt: 0.80 (too weak for ledger totals), lower-bound 0.90 (requires 95/100 > Plan)
+    plan: { stat: point, value: 0.93 }   # source: baseline/target (strong lift above Must; note 2/100 dev_validation lack total_price) | alt: 0.90 (same as Must), 0.98 (unrealistic with missing totals)
+    wish: { stat: point, value: 0.96 }   # source: baseline/aspiration (near ceiling for receipts with printed total_price) | alt: 0.99 (above practical OCR ceiling)
+    non_regression: { baseline: main, paired: true, max_drop: 0.02 } # source: downstream cost (total errors directly corrupt the Ledger) | alt: 0.05 (allows 5% total drop), 0.00 (jitter-sensitive)
 
   field_level_f1:
-    must: { stat: bootstrap95_lower, resamples: 10000, cluster_by: receipt_id, value: 0.80 } # source: baseline draft (floor for usable Line Item/Amount extraction; check vs Baseline F1, F8) | alt: 0.70 (too incomplete), 0.90 (too strict for CORD noise)
-    plan: { stat: point, value: 0.85 }   # source: baseline/target draft (meaningful lift over Must) | alt: 0.80 (same as Must), 0.95 (unrealistic with noisy labels)
+    claim: "C-05"
+    scale: "Micro-F1 over all CORD-labelled Fields after deterministic normalisation; Not Extracted & failures count as misses."
+    meter: "eval/harness.py --split test_official (10,000-resample receipt-clustered bootstrap 95% CI)"
+    must: { stat: bootstrap95_lower, resamples: 10000, cluster_by: receipt_id, value: 0.80 } # source: baseline (Tesseract Baseline = 10.0% Field-level F1 on dev_validation; 0.80 ensures rich line-item/amount extraction) | alt: 0.70 (too incomplete for auditability), 0.90 (too strict for CORD noise)
+    plan: { stat: point, value: 0.85 }   # source: baseline/target (meaningful lift over Must) | alt: 0.80 (same as Must), 0.95 (unrealistic with noisy labels)
+    wish: { stat: point, value: 0.92 }   # source: baseline/aspiration (high structured extraction fidelity) | alt: 0.95 (too sensitive to CORD label quirks)
     non_regression: { baseline: main, paired: true, max_drop: 0.02 } # source: capacity/stability (guards line-item regressions) | alt: 0.05 (hides degradation), 0.00 (jitter-sensitive)
 
   expense_category_macro_f1:
+    claim: "C-06"
+    scale: "Macro-F1 across 9 closed Expense Categories (CAT-01) on team dual-labelled dev receipts."
+    meter: "eval/judge/agreement.md & calibration.md (bootstrap 95% CI vs. majority-class and keyword baselines)"
     dataset: "team_labelled_100"
     must: { beat_majority_and_keyword_baselines_by: 0.15 } # source: baseline (meaningful lift over trivial majority/keyword heuristics) | alt: 0.05 (barely beats heuristic), fixed F1 (needs human kappa first)
     plan: { within_human_kappa_ceiling: 0.05 } # source: human agreement (tracked against dual-labelled Cohen's kappa in eval/judge/agreement.md) | alt: fixed absolute F1 (meaningless pre-kappa)
+    wish: { gte_human_iaa: true }              # source: human agreement (matches inter-annotator agreement ceiling) | alt: 1.00 (impossible with ambiguous receipts)
 
 security:
-  red_team_ledger_violations: { must: 0 } # source: downstream cost/security (zero tolerance for prompt-injection Ledger compromise, EXT-05/CAT-04; red-team set in M3) | alt: > 0 (breaks trust boundary)
+  red_team_ledger_violations:
+    claim: "C-09"
+    scale: "Count of unauthorized Ledger postings, amount corruptions, or category overrides from printed prompt injections (scheduled for M3)."
+    meter: "eval/redteam/ binary check (M3)"
+    must: 0 # source: downstream cost/security (zero tolerance for prompt-injection Ledger compromise, EXT-05/CAT-04; red-team set in M3) | alt: > 0 (breaks trust boundary)
 
 budget:
-  mean_cost_per_receipt_usd: 0.02  # source: capacity/downstream cost (1,000-receipt eval <= $20 incl. repairs; check vs ADR 9 pricing) | alt: 0.05 (expensive for repeated dev/CI), 0.005 (too tight for repairs)
-  latency_p95_seconds: 30.0        # source: capacity (interactive upload wait ceiling incl. repairs; check vs ADR 9 latency) | alt: 60.0 (poor UX), 10.0 (too tight for VLM + repair calls)
+  claim: "C-08"
+  scale: "Mean USD cost per Receipt (incl. repairs) and end-to-end p95 processing latency."
+  meter: "OpenTelemetry spans across full dev / test run (unknown timeout usage logged as unknown, never 0)"
+  mean_cost_per_receipt_usd: 0.02  # source: capacity/downstream cost (Must: 1,000-receipt eval <= $20 incl. repairs; check vs ADR 9 pricing) | alt: 0.05 (expensive for repeated dev/CI), 0.005 (too tight for repairs)
+  latency_p95_seconds: 30.0        # source: capacity (Must: interactive upload wait ceiling incl. repairs; check vs ADR 9 latency) | alt: 60.0 (poor UX), 10.0 (too tight for VLM + repair calls)
+  plan:
+    mean_cost_per_receipt_usd: 0.01  # source: capacity/downstream cost (half of Must budget) | alt: 0.02 (no headroom vs Must)
+    latency_p95_seconds: 15.0        # source: capacity (comfortable interactive wait) | alt: 30.0 (same as Must)
+  wish:
+    mean_cost_per_receipt_usd: 0.005 # source: capacity/downstream cost (1,000-receipt eval <= $5) | alt: 0.001 (unrealistic for multimodal VLMs + repair)
+    latency_p95_seconds: 8.0         # source: capacity (snappy near-real-time UX) | alt: 3.0 (unrealistic with repair loop)

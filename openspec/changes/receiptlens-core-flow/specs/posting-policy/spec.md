@@ -114,8 +114,6 @@ A Receipt SHALL Need Review when any of `extraction_failed`, `schema_invalid`, `
 
 **Priority:** Must.
 
-**Open decision:** ADR 6: telling the user (Shay, 2026-12-25).
-
 #### Scenario: Duplicate
 - **GIVEN** the system detected that an uploaded receipt image has the same SHA-256 hash as a previously uploaded image
 - **WHEN** the status of the duplicate Receipt is requested
