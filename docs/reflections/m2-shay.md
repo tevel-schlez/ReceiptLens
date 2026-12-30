@@ -23,6 +23,8 @@ I felt that my review of Roni's part was good, because we found a small conflict
 
 From the review of Tevel's AI component, I learned that our agents managed to make our two parts fit together, and that Tevel's agent built on the base that I created. I expected many problems with the fit between what I did and what she would build. That base is the code of the shared Extractor interface from [PR #21](https://github.com/tevel-schlez/ReceiptLens/pull/21), which follows Tevel's [ADR 17](../adr/0017-shared-extractor-interface.md). The agents did not talk to each other. They worked against the same interface.
 
+From the review of PR #27, I learned that even if all my tests pass, it does not mean that my code works with someone else's code.
+
 ## 2. Self-placement
 
 For each topic: which is the highest Bloom level you can show without documents, and what is one piece of evidence? Name one level that you could not reach at the start of M2.
