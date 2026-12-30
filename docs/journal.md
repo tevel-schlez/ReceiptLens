@@ -95,7 +95,7 @@ At about 13:31 it became active again on this branch: it pulled Roni's commit `5
 - [x] Moved the work to the branch `18-m2-experiment-tools`, from `main` at `7cc83de`, with the code and the documentation in separate commits. The files were compared with a backup.
 - [x] Wrote the [handover for Aviel](m2-aviel-handover.md).
 - [x] Wrote temporary [instructions for Aviel](aviel-instructions.md), who takes over the remaining evaluation work. The file is deleted when its checklist is done.
-- [x] Pushed the branch and opened the PR against `main`, with Tevel's approval. Aviel, Shay and Roni are asked to review it.
+- [x] Pushed the branch and opened [PR #30](https://github.com/tevel-schlez/ReceiptLens/pull/30) against `main`, with Tevel's approval. Aviel, Shay and Roni are asked to review it.
 - [ ] Compiled program, hook experiment and `test` run — not done: they need a live model. The harness also cannot open `test_official` yet.
 - [ ] The experiment — not run: it waits for the approvals in [ADR 9](adr/0009-provider-and-model.md#approvals-needed-before-the-experiment).
 - [ ] Prediction — not written: a member writes it before the run. The template is in the experiment plan.
