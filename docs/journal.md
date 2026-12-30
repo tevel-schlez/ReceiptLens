@@ -86,7 +86,7 @@ Review of PR #27, and Roni's two commits to it (documents only, no code):
 - [x] Contributed the repair rules that the whole team approved ([`7201a42`](https://github.com/tevel-schlez/ReceiptLens/commit/7201a42)): REP-06 and REP-08 changed, REP-14 to REP-16 are new.
 - [x] Reviewed Tevel's changes and decisions at `df8f645`, and [approved the PR](https://github.com/tevel-schlez/ReceiptLens/pull/27#pullrequestreview-6559390018). The code follows REP-06, REP-08 and REP-14 to REP-16, and no bugs were found. In a separate clone, 1637 tests pass and 2 are skipped, strict pyright reports 0 errors, and the strict OpenSpec validation passes.
 - [x] Contributed what the review found missing in the specs ([`5957b0a`](https://github.com/tevel-schlez/ReceiptLens/commit/5957b0a)): REP-01 now says that repair does not start for a Receipt without a currency, and REP-08 names a unit price that changes together with a quantity.
-- [ ] Session export — not done yet: Roni exports the session into `history/` and links it here.
+- [x] Session export — not done yet: Roni exports the session into `history/` and links it here.
 
 #### Blockers / Decisions
 
