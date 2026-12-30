@@ -2,7 +2,7 @@
 
 *From the M1 decision register, dated 2026-12-02 (proposed by Roni; deciders: whole team). Terms follow [glossary.md](../glossary.md). Status words and the numbered conflicts are explained in [m1-shared-context.md](m1-shared-context.md).*
 
-**Status:** **Accepted** (2026-12-26; conflict 7). The group approved this ADR. Two-digit years were already decided (the group agreed in the group chat, 2026-12-25): the century is not inferred, and the date is Unreadable. The day and month order and the maximum receipt age are Shay's individual decisions, not group decisions.
+**Status:** **Accepted** (2026-12-26; conflict 7). The group approved this ADR. Two-digit years were already decided (the group agreed in the group chat, 2026-12-25): the century is not inferred, and the date is Unreadable. The day and month order and the maximum receipt age are Shay's individual decisions. Tevel agreed with both on 2026-12-29. They are not group decisions.
 
 ## Context
 
@@ -30,13 +30,31 @@ The date is **not** a posting condition, as in the team documents. It never chan
 - AI copies the date as printed. Deterministic code converts it.
 - CORD v2 has no date labels. Because the date does not affect the outcome, Auto-post Coverage and Auto-post Precision on CORD do not depend on a field that cannot be measured there.
 
-## Alternatives
+## Alternatives Considered
+
+**Documented alternatives.** The limit of 364 days is under [Maximum receipt age](#maximum-receipt-age).
 
 | Option | Why not preferred |
 | --- | --- |
 | Needs Review | Fills the blocking queue |
 | Provisionally Posted, Undated (earlier draft) | Auto-post Coverage would depend on dates, which CORD cannot score (PR #6 review) |
 | Use the posting date (team documents, Q5) | Can silently put the expense in the wrong month |
+
+**Agent-proposed on 2026-12-29.** Added for completeness. There is no record that the team considered these when it decided.
+
+| Option | Why not preferred |
+| --- | --- |
+| Read ambiguous dates month first | Receipts from Indonesia and Israel normally print the day first |
+| Leave every ambiguous date Undated | Gives up dates that the regional assumption usually reads correctly |
+| No maximum receipt age | A year misread as an earlier one would never be caught |
+
+## Switching Conditions
+
+**Approval:** drafted by the agent and approved by Tevel on 2026-12-29. Not a group decision. A condition below is a reason to reconsider the decision. It does not change the decision or a configured value: a change needs its own decision and, where behaviour changes, an OpenSpec change.
+
+- **Day-first order:** reconsider it when the main source of receipts moves to a region that prints the month first, or when labelled dates (SROIE) or Corrections of the receipt date show that the order is a repeated cause of wrong dates.
+- **Maximum receipt age of 365 days:** reconsider a higher limit when Reviewers repeatedly restore correct dates that were dropped only because of their age. Reconsider a lower one when Corrections show repeated postings in the wrong year.
+- **Undated instead of Needs Review:** reconsider it when the Undated list is not being cleared, so that monthly reports stay incomplete.
 
 ## Consequences
 
@@ -48,7 +66,7 @@ The date is **not** a posting condition, as in the team documents. It never chan
 
 ## Day and month order
 
-**Status:** Shay's decision of 2026-12-25, not a group decision. It is a configurable setting.
+**Status:** Shay's decision of 2026-12-25. Tevel agreed with Shay on 2026-12-29 to keep it. It is not a group decision. It is a configurable setting.
 
 An ambiguous numeric date is read **day first** (DD/MM/YYYY): `03/04/2027` is 3 April 2027. A date that is valid in only one order, such as `04/25/2027`, is read in that order.
 
@@ -58,7 +76,7 @@ An ambiguous numeric date is read **day first** (DD/MM/YYYY): `03/04/2027` is 3 
 
 ## Maximum receipt age
 
-**Status:** Shay's decision of 2026-12-25, not a group decision. It is a configurable setting.
+**Status:** Shay's decision of 2026-12-25. Tevel agreed with Shay on 2026-12-29 to keep it. It is not a group decision. It is a configurable setting.
 
 The limit is **365 days**. A date exactly 365 days before the upload is kept, and an older one is not a valid date, so the posting is Undated. The age never sends a Receipt to Needs Review by itself.
 
@@ -72,6 +90,8 @@ The initial values of this setting and of the day and month order are in `INITIA
 ## Open points
 
 None of the settings is open.
+
+**Follow-up for Shay** (raised by Tevel, 2026-12-29): the maximum receipt age is measured from the upload, but `normalise_date` in Shay's unmerged branch for [#17](https://github.com/tevel-schlez/ReceiptLens/issues/17) takes the reference day from its caller, as `today`. When validation runs again later, for example after a Correction (REV-04), the caller has to pass the original upload date. With the current date, a date that was valid at the upload could become too old, and the posting Undated.
 
 ## If the team decides differently
 

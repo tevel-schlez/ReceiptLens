@@ -51,6 +51,656 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-29 — Attempt to close PR #23: merge of `main` and the open questions (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 to 2026-12-30 |
+| Start | 21:00 |
+| End | 00:34 (2026-12-30) |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — all three answered in PR #23) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Bring PR #24 and PR #25 from `main` into [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), and check what they change for the specs, the glossary and the domain model.
+- Get the team's answers to the open questions, so that PR #23 can be merged.
+
+#### Achieved
+
+- [x] Merged `main` into `m1_feedback_fixes` and resolved the conflicts in the ADR index and in the `extraction-repair` and `receipt-extraction` specs ([`cce3ace`](https://github.com/tevel-schlez/ReceiptLens/commit/cce3ace)).
+- [x] Shortened EXT-04 and REP-12, which were longer than 500 characters after the merge, with the same meaning ([`d2b1fa1`](https://github.com/tevel-schlez/ReceiptLens/commit/d2b1fa1)).
+- [x] LED-02 says that `post_to_ledger` only reports the outcome of a Receipt and never posts. It was Roni's proposal and was marked as an open decision at first (`d2b1fa1`).
+- [x] Asked the team [two questions in PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8199551300): stopping early after an error that permits no further call, and what `post_to_ledger` does.
+- [x] Made the changes that Shay and Tevel asked for in their answers ([`907efdb`](https://github.com/tevel-schlez/ReceiptLens/commit/907efdb)): the new requirement REP-13 (the Repair Loop stops after an error that permits no Retry), and the `post_to_ledger` texts in [ADR 5](adr/0005-reviewer-authorization.md), the `cli` design and the [glossary](glossary.md).
+- [x] [Answered in PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202062048), with Roni's approval of [ADR 17](adr/0017-shared-extractor-interface.md#open-questions), questions 2, 4 and 5, and of the order of the rules in question 3.
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [x] After [Aviel's approval](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202392824), which came shortly after the session (00:47), closed the approved open decisions in the specs, the core-flow proposal and design, the glossary, ADR 5 and the `cli` design ([`4eb7794`](https://github.com/tevel-schlez/ReceiptLens/commit/4eb7794)).
+- [ ] Close PR #23 — not done: Tevel's new review is missing.
+- [x] Session export: [history/2026-12-30-roni-pr23-alignment.md](../history/2026-12-30-roni-pr23-alignment.md)
+
+#### Blockers / Decisions
+
+The whole team approved these points in PR #23 (Shay on 2026-12-29 and 2026-12-30; Tevel, Roni and Aviel on 2026-12-30):
+
+- Decision: [ADR 17](adr/0017-shared-extractor-interface.md#open-questions), questions 2, 4 and 5, and in question 3 only the order of the rules. Tevel's four proposals of 2026-12-29 under question 3 stay open.
+- Decision: `post_to_ledger` only reports the outcome of a Receipt and never posts (LED-02, [ADR 12](adr/0012-event-sourced-ledger.md#open-questions), question 9).
+- Decision: EXT-04 stays as written, and the Repair Loop stops early after an error that permits no Retry, even if it permits Fallback (REP-13). [Shay approved this condition](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202461928) at 00:50.
+
+Still open:
+
+- [ADR 6](adr/0006-currency-and-amount-normalisation.md): Shay reports that the group approved these decisions earlier, on a date that was not recorded. Shay closes them in PR #26, after PR #23 is merged, so they were not changed here.
+- Blocker: PR #23 still shows the changes that Tevel requested on 2026-12-28. Tevel wrote in PR #23 that these three points are fixed.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review PR #23 again | Tevel Schlezinger | Not set |
+| In PR #26, after PR #23 is merged: close the ADR 6 points in ADR 6, the specs, the core-flow proposal and design, and the glossary | Shay Hahiashvili | After the merge of PR #23 |
+| Add REP-13 to [verifiability.md](verifiability.md), and update its row for ADR 17 | Aviel Pertsovsky | Not set |
+| Record the decisions in ADR 12 (question 9), ADR 17, ADR 3 and their rows in the ADR index | Tevel Schlezinger | Not set |
+
+### 2026-12-29 — Fixes after Shay's review of PR #24 (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 20:30 (Asia/Jerusalem) |
+| End | 20:51 (Asia/Jerusalem) |
+| Members | Tevel Schlezinger |
+| Type | individual work session with Claude Code |
+| Related | Issue [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18); [PR #24](https://github.com/tevel-schlez/ReceiptLens/pull/24), reviewed by Shay Hahiashvili at commit `c421412`; [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23) |
+
+#### Planned
+
+- Read Shay's review of PR #24 and propose changes, without changing any file before Tevel's approval.
+- Apply the approved changes, with offline tests.
+
+#### Achieved
+
+Review findings that Shay asks to fix before the merge. Claude Code reproduced the first three with a local fake model server before changing the code:
+
+- [x] **Timeout:** when our own time limit passed, the extractor returned `error`. It now returns `timeout`. A refused connection still returns `error`.
+- [x] **Cut-off answer:** DSPy completed the JSON of a cut-off answer, so `Rp 24.000` became a valid `Rp 24.0`. An answer is now accepted only if its finish reason is `stop`. Otherwise the result is `schema_invalid` (EXT-04). This includes an answer that a content filter cut, which the review did not mention.
+- [x] **`LMUnexpectedError`:** a malformed response raised an exception. It now returns `error`.
+- [x] **Link between PR #24 and issue #18:** Tevel removed it on GitHub, so the merge will not close the issue.
+
+Other changes:
+
+- [x] New offline tests that run the real DSPy call path against a local fake server, for `extract()` and `repair()`: [test_vlm_extractor_server.py](../services/ai/tests/test_vlm_extractor_server.py). Three existing tests moved there from [test_vlm_extractor.py](../services/ai/tests/test_vlm_extractor.py), because they replaced `forward` and so had no finish reason.
+- [x] Small findings of the review: the duplicate import in [modules.py](../services/ai/src/receiptlens_ai/modules.py), the [glossary](glossary.md) (Retry is a separate term; the rule order of a Repair Attempt is pending team approval), and "try" instead of "attempt" in the [policy](retry-fallback-policy.md).
+- [x] Recorded one agent error in the [improvement log](improvement-log.md) (E20).
+- [ ] Findings that can wait — not done: see Next.
+- [x] Session export: [review-pr24-tevel.md](../history/review-pr24-tevel.md).
+- [x] Commit and push, after Tevel approved the diff ([`78d4e83`](https://github.com/tevel-schlez/ReceiptLens/commit/78d4e830aafee52aa56894dbad80adc36e64cc24)).
+
+Verification results:
+
+| Check | Result |
+| --- | --- |
+| `uv run pytest` | 357 passed |
+| `uv run pyright` | 0 errors |
+| `openspec validate receiptlens-core-flow --strict` | Valid |
+| New server tests against the old extractor | The tests of the three problems failed, as they should |
+| `lm.copy()` against the original LM | Same settings, request body and credentials |
+| Model calls per `extract()` | 1, also for an error, a cut-off answer and a malformed response |
+
+These checks use a fake server. They do not show how a real provider behaves.
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: apply the three extractor fixes, the tests and the small fixes, as Claude Code proposed.
+- Decision: rename `max_extraction_attempts` and `max_primary_attempts` to `max_extraction_tries` and `max_primary_tries`, to match EXT-04. No code uses these names yet. Older journal entries keep the old names.
+- Limitation: `timeout_seconds` limits the time without any new data, not the whole call. With a limit of 0.6 s, an answer that was sent slowly was accepted after 1.8 s. The policy calls this setting the maximum waiting time per call, so a limit for the whole call is still missing.
+- Blocker: PR #24 conflicts with PR #23 in the `extraction-repair` and `receipt-extraction` specs. According to the review, REP-12 and EXT-04 are longer than 500 characters when both are merged.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review PR #24 again | Shay Hahiashvili | Not set |
+| Limit the time of the whole call, together with the Retry and Fallback component | Tevel Schlezinger | Not set |
+| Before the first real run: a module with `create()`, the raw output, prompt version, tokens and cost in `Provenance` (EXT-07), and the temperature | Tevel Schlezinger | Not set |
+| After PR #23: remove the image metadata (EXT-08) and allow only recorded providers (EXT-09) | Tevel Schlezinger | Not set |
+| Shorten REP-12 and EXT-04 | Whoever merges second, PR #23 or PR #24 | Not set |
+| Bring these fixes into the branch `18-m2-vlm-evaluation`, which changes the same extractor and test file | Tevel Schlezinger | Not set |
+
+
+### 2026-12-29 - Implementing AI Extraction Task With DSPy
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29|
+| Start | 11:56 |
+| End | HH:MM |
+| Members | Tevel Schlezinger - Individual work session |
+| Type | Implementation |
+
+#### Planned
+
+- Self implementation of the DSPy signature, module and LM.
+- Claude's review on my work 
+- Fixes according to Claude's review
+- Implementation of the retry-fallback policy contract Using claude = explaining to it the decisions and the workflow and letting it write md file.
+- Implementing VLM extractor according to Shay's implementation.
+- Creating tests files with agent's help
+
+
+#### Achieved
+
+- [x] Extraction Signature: first version by Tevel, with some AI assistance (`5f87223`), Claude Code's review, and the revised version (`c4f9aaa`).
+- [x] Repair Signature: first version by Tevel, with some AI assistance (`5325255`), Claude Code's review, and the revised version with offline tests (`ef99634`).
+- [x] One shared set of extraction rules, used by both Signatures.
+- [x] DSPy modules, the single-call VLM extractor and its offline tests (`a47f024`): [modules.py](../services/ai/src/receiptlens_ai/modules.py), [vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py), [test_vlm_extractor.py](../services/ai/tests/test_vlm_extractor.py). No test calls a live model.
+- [x] [Retry and Fallback Policy](retry-fallback-policy.md): partial draft by Tevel (`66415be`), then the full text, written by Claude Code from Tevel's decisions (`18b7b97`). The policy is proposed, pending team approval.
+- [x] Aligned the related documents with the policy, after Tevel approved each change (`18b7b97`): EXT-04 and the proposal, [ADR 17](adr/0017-shared-extractor-interface.md), the [glossary](glossary.md) (new term Retry) and [verifiability.md](verifiability.md) (planned tests).
+- [x] Fixed two pyright errors in the VLM extractor and its test (`18b7b97`).
+- [x] Documented the first versions, critiques and decisions in [m2-first-versions.md](m2-first-versions.md) (`38c1536`).
+- [ ] Commit each first version before its review, as #18 asks — not done for the Signatures: both commits were created shortly after the review was delivered. The policy draft was committed first.
+- [ ] Full agent review of the modules and the VLM extractor — not done: only the gaps listed under Blockers were found, while the policy was written.
+- [ ] Retry and Fallback component — not started: the policy waits for approval and the blockers below.
+- [ ] Repair Loop — not started: it waits for the team's decision on ADR 17, questions 2 to 5.
+- [ ] Token, cost and OpenTelemetry recording — not done: the extractor records only the model and the latency of a call.
+- [ ] Run with a real model — not done: no provider is chosen (ADR 9).
+- [ ] Session export in `history/` — not done yet.
+- [ ] Push — not done yet for `18b7b97` and `38c1536`.
+
+Verification results:
+
+| Check | Result |
+| --- | --- |
+| `openspec validate receiptlens-core-flow --strict` | Valid |
+| `uv run pytest` | 345 passed |
+| `uv run pyright` | 0 errors |
+
+These checks do not show how a real model follows the instructions.
+
+#### Blockers / Decisions
+
+- Decision: Decided (by claudes reccommendation) to implement shared extraction contract for extraction and repair signature, since we want all of the extraction attempts to follow the same contract and avoid the same mistakes.
+- Blocker: group decisions are blocking the full writing of the retry-fallback policy 
+
+No whole-team decision was made in this session. The points below are Tevel's.
+
+Decisions on the Signatures, after the reviews:
+
+- All findings of both reviews were accepted.
+- A repair means reading the receipt again. The prompt does not assume that the first reading was wrong, and it forbids calculating a value or fitting it to a rule.
+
+Positions on Retry and Fallback (pending team approval; the alternatives are in the [policy, §9](retry-fallback-policy.md#9-alternatives-considered)):
+
+- **Scope:** Retry and Fallback apply only to the First Extraction. The Repair Loop manages its own calls, and extraction attempts do not consume the Repair Limit.
+- **Selective retries:** only failures that may pass are retried. A permanent or unclassified error is not, and a wrong API key triggers neither Retry nor Fallback.
+- **Shared budget:** the primary model and the fallback share one limit on calls and one on time, so that a fallback does not raise the maximum cost and duration.
+- **One-way fallback:** there is no return to the primary model in the same First Extraction.
+- **Backoff:** growth factor of 2, without jitter, to keep the first implementation simple. Schema failures need no wait. If a wait is longer than allowed, an eligible fallback is considered.
+- **Separate component:** the policy runs outside the Extractor. Each `extract()` or `repair()` call makes at most one model call, without hidden DSPy retries.
+- **Final failure:** the last actual failure decides the review reason. A failure before the first call is a technical error.
+- **Telemetry:** failed calls count in the cost, and unknown usage is never recorded as 0.
+- **Names:** `max_extraction_attempts` and `max_primary_attempts`, because ADR 11 already uses `max_attempts` for Delivery Attempts.
+- **ADR 17:** the accepted text of §7 stays, and the new behaviour is added as a proposal.
+- **Deferred:** configuration values, the Baseline as fallback, fallback during repair, the attempt budget after a redelivery, and the integration with the evaluation harness.
+
+Blockers for the Retry and Fallback component:
+
+- The team has to approve the policy, and Roni has to review EXT-04.
+- `ExtractorFailure` carries neither the error class nor the wait that the provider asks for, so the component cannot classify a failure. The public interface must not change.
+- The extractor does not catch `LMUnexpectedError`, so it raises an exception instead of returning a failure.
+- The timeout is fixed when the extractor is created, so it cannot follow the remaining time.
+- There is no rule yet for when a rate limit is shared with the fallback, or when an invalid request is specific to one model.
+
+Blockers for a run with a real model:
+
+- The provider, the model and the fallback are not chosen (ADR 9, Pending), and the API key and the budget are not arranged.
+- The Repair Limit value is not decided (ADR 10, Pending).
+
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Push the two commits, and export this session to `history/` and link it here | Tevel Schlezinger | Not set |
+| Approve or change the Retry and Fallback Policy | Whole team | Not set |
+| Review EXT-04 and the proposal | Roni Ostrovsky | Not set |
+| Review the glossary entries Retry and Fallback | Shay Hahiashvili | Not set |
+| Review the EXT-04 row in `verifiability.md` | Aviel Pertsovsky | Not set |
+| Close the gaps of the VLM extractor: error class, `LMUnexpectedError`, timeout, tokens and cost | Tevel Schlezinger | Not set |
+| Implement the Retry and Fallback component with offline tests, after the approval | Tevel Schlezinger | Not set |
+| Decide ADR 17, questions 2 to 5 | Whole team | Not set |
+| Implement the Repair Loop, after that decision | Tevel Schlezinger | Not set |
+| Write ADR 9 and arrange the API key and the budget, then measure on `dev` | Tevel Schlezinger, with the team | Not set |
+| Agree on how the evaluation harness runs the policy and counts failed calls | Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky | Not set |
+| Keep both members' sections of `m2-first-versions.md` when the #17 and #18 branches are merged | Tevel Schlezinger, Shay Hahiashvili | Not set |
+
+### Personal Reflection
+- I decided to implement a shared contract in order to prevent doubling the code and to get both the extraction and repair actions to follow the same contract and avoid the same mistakes such as following instructions written on the receipt (promp injection).
+
+### 2026-12-29 — Remaining M1 feedback and ADR updates before the DSPy implementation (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 00:06 (Asia/Jerusalem) |
+| End | 00:33 (Asia/Jerusalem) |
+| Members | Tevel Schlezinger |
+| Type | individual work session with Claude Code |
+| Related | Issue #18; feedback F2 and F3; [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23); [ADR 3](adr/0003-repairing-a-failed-receipt.md), [ADR 4](adr/0004-missing-or-invalid-dates.md), [ADR 11](adr/0011-asynchronous-receipt-processing.md), [ADR 12](adr/0012-event-sourced-ledger.md), [ADR 17](adr/0017-shared-extractor-interface.md) |
+
+#### Planned
+
+Goals, recorded before the work started:
+
+- ADR 4: document Tevel's agreement with Shay's existing settings (day first; maximum receipt age 365 days; both configurable), and check the ADR and VAL-06 against the implementation.
+- ADR 11 and ADR 12: review against the OpenSpec requirements, related ADRs and implementation, and list discrepancies and open decisions.
+- ADR 17: sort the remaining open questions into those that block the first DSPy implementation, those that can wait for experiments, and those that depend on other team members.
+- Feedback F2 and F3: identify Tevel's remaining deliverables, and propose a boundary between the CLI and the Agent Tools for approval.
+- Deliver one consolidated report before any other file is changed.
+
+Initial repository state: branch `18-m2-build-the-ai-extraction-component-and-decide-the-open-adrs`, commit `0c458b6`, clean working tree, 6 commits ahead of its remote branch.
+
+Constraints given by Tevel in the task prompt:
+
+- No architectural or product decision by the agent. No change to existing decisions or statuses, and no invented team approval.
+- No change to Python code, dependencies or evaluation data. DSPy is not implemented in this session.
+- ADRs 9 and 10 stay Pending.
+- The ownership of other team members is respected.
+- Files other than this entry change only after Tevel's approval. No commit, push or merge without approval.
+
+#### Achieved
+
+- [x] Consolidated report on ADRs 4, 11, 12 and 17 and on feedback F2 and F3, given to Tevel before any other file was changed.
+- [x] [ADR 4](adr/0004-missing-or-invalid-dates.md), its index row and the README: Tevel's agreement with Shay's two settings. The values match VAL-06 and the code in Shay's unmerged branch, whose VAL-06 tests pass.
+- [x] Corrected the attribution of the positions of 2026-12-28 in [ADR 3](adr/0003-repairing-a-failed-receipt.md), [ADR 17](adr/0017-shared-extractor-interface.md), the ADR index, the glossary, `verifiability.md`, `design.md` and the proposal. The first entry of 2026-12-28 calls them approved by the team; it stays as written, and this entry corrects it.
+- [x] Marked REP-03, REP-06 and REP-12 as open decisions again, and EXT-04 for failed repair calls only. The accepted parts of EXT-04 (schema validation, and the tries of the first Extraction outside the Repair Limit) are not reopened; its last sentence was shortened with the same meaning. REP-12 was also shortened, with the same meaning, to stay within OpenSpec's length limit.
+- [x] ADR 17, question 3: Tevel's four proposals, and eight points to settle together with them.
+- [x] [ADR 11](adr/0011-asynchronous-receipt-processing.md): the image key as a proposal, the event store as not decided, and two gaps in §6 as open points.
+- [x] [ADR 12](adr/0012-event-sourced-ledger.md): the version of the category list in a posting (LED-05), outdated CLI wording, the event store, and the alternatives for `post_to_ledger` (question 9).
+- [x] ADRs 3, 4, 11, 12 and 17: sections "Alternatives Considered" (renamed) and "Switching Conditions" (new), after Tevel's independent review of the drafts. Alternatives that the agent proposed are marked as such.
+- [x] Checked the references of these conditions to thresholds, budgets and the M4 workload against `eval/contract.yaml`, `verifiability.md` and ADR 11. No new number was added.
+- [x] Recorded three agent errors in the [improvement log](improvement-log.md) (E17, E18, E19).
+- [ ] Changes that rely on unmerged pull requests — not done: see Next.
+- [ ] `agent-tools` OpenSpec change (F3) — not started: the boundary and `post_to_ledger` need coordination with Roni.
+- [x] Commit 
+
+Verification results:
+
+| Check | Result |
+| --- | --- |
+| `openspec validate receiptlens-core-flow --strict` | Valid |
+| `uv run pytest` | 322 passed |
+| `uv run pyright` | 0 errors |
+| Relative Markdown links and anchors outside `history/` | None broken |
+| Full diff review | Documentation and OpenSpec files only. No Python, dependency, dataset or evaluation file changed. ADR statuses are unchanged, and ADRs 9 and 10 stay Pending |
+
+#### Blockers / Decisions
+
+Agreement between two members (not a group decision):
+
+- Tevel and Shay, 2026-12-29: keep the day-first date order and the maximum receipt age of 365 days, both configurable (ADR 4).
+
+Positions of Tevel with Roni's support, 2026-12-28 (whole-team approval is not documented):
+
+- ADR 17, questions 2, 4 and 5 and the order of violated rules in question 3. The positions are unchanged; only their attribution was corrected.
+
+Tevel's positions of 2026-12-29:
+
+- **Image key** (proposal, pending team approval): `images/<receipt_id>`. Each Receipt has its own copy, the identifier is enough to find the image, and the hash is already recorded separately, so repeating it in the key is unnecessary.
+- **Event store:** defer the choice until the persistence layer is implemented. PostgreSQL stays a candidate. Choosing it now would be a premature commitment, and it does not block the M2 AI component. PostgreSQL for the queue stays accepted (whole team, 2026-12-04).
+- **`post_to_ledger`:** stays open until it is discussed with Roni and the team. No alternative was selected.
+- **CLI and Agent Tools** (pending coordination with Roni): the CLI owns terminal commands, arguments, JSON presentation, exit codes and CLI-specific behaviour. Agent Tools owns the MCP infrastructure, the MCP tool definitions including `ingest_receipt`, the agent-facing contracts and the MCP-specific authorization checks. Both use the same application API. Neither duplicates business logic or bypasses the shared authorization and deterministic validation. GUI parity and the existing access restrictions stay.
+- **Repair triggers** (proposals, pending team approval; full text in ADR 17, question 3):
+  - accept a repair only if it resolves its target without making anything else worse, because rules that pass do not prove that the values are correct;
+  - move to the next trigger after an unresolved one, so that one failure does not use up the Repair Limit;
+  - use one bottom-up order for violated rules and Unreadable Fields;
+  - make no Repair Attempt without a valid trigger.
+
+Tevel's decisions on the switching conditions, after the independent review of 2026-12-29 (not group decisions):
+
+- A switching condition is a reason to reconsider a decision. It never authorises the change by itself.
+- **ADR 3:** revealing the target value is not reconsidered, because withholding it is an accepted requirement. More context may be reconsidered only if it reveals neither the target nor the arithmetic difference.
+- **ADR 4 and ADR 12:** approved as drafted. In ADR 4 they do not change a configured value, and in ADR 12 the Ledger invariants and atomic writes stay.
+- **ADR 11:** a key per Receipt is preferred because it follows the requirement of a separate copy and keeps the lifecycle of each image independent, not because shared storage must lead to accidental deletion.
+- **ADR 17:** `extract` and `repair` are not merged only because every extractor supports repair. The schema or the recovery strategy may be reconsidered, but invalid model output never bypasses validation.
+- The eight additional points on repair triggers in ADR 17, question 3, stay open.
+
+Blockers:
+
+- The repair loop waits for the team's decision on ADR 17, questions 2 to 5. Moving on to the next trigger also needs a change of REP-06, which always names the first violated rule.
+- The first DSPy program waits for Tevel's own first version of the signatures and of the retry and fallback policy, as issue #18 asks.
+- Live model calls wait for the API key, the budget and, after PR #23 is merged, a row in ADR 14 for each candidate model (EXT-09).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Approve the final diff for a commit | Tevel Schlezinger | Not set |
+| Decide ADR 17, questions 2 to 5, and the image key | Whole team | Not set |
+| Discuss `post_to_ledger` and the CLI and Agent Tools boundary | Tevel Schlezinger, Roni Ostrovsky | Not set |
+| Pass the original upload date when validation runs again (ADR 4) | Shay Hahiashvili | Not set |
+| Finish the review of PR #23 | Tevel Schlezinger, Roni Ostrovsky | Not set |
+| After PR #23: ADR 11 step 3 (one image copy per Receipt), ADR 12 (Rejection Reason), ADR 17 (image sent without metadata, EXT-08), and the conflicts in `extraction-repair` and this journal. With its Priority lines, EXT-04, REP-06 and REP-12 become too long | Tevel Schlezinger | Not set |
+| After Shay's second pull request: ADR 17, question 8 says that the Posting Policy is not implemented | Tevel Schlezinger | Not set |
+| Review the changes in `openspec/` (Roni), the glossary (Shay) and `verifiability.md` (Aviel) | Roni Ostrovsky, Shay Hahiashvili, Aviel Pertsovsky | Not set |
+| Write the first version of the DSPy signatures and of the retry and fallback policy | Tevel Schlezinger | Not set |
+| Export the session to `history/` and link it here | Tevel Schlezinger | Not set |
+
+#### Personal reflection
+- I formulated my own positions on the remaining architectural questions based on the project's requirements, alternatives, and trade-offs.
+- I decided to defer decisions that do not affect the current implementation, particularly the choice of the Event Store.
+- I recognized the importance of distinguishing individual positions from decisions approved by the entire team.
+- I reviewed the agent's suggestions and rejected those that could compromise previously accepted requirements, particularly regarding target value exposure and schema validation.
+- I learned that passing automated checks does not guarantee architectural or semantic correctness, reinforcing the importance of human supervision and independent review.
+
+### 2026-12-28 — ADR 17 and ADR 3: documenting the approved repair decisions (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 23:23 (Asia/Jerusalem) |
+| End | 23:56 (Asia/Jerusalem) |
+| Members | Tevel Schlezinger |
+| Type | individual work session with Claude Code |
+| Related | Issue #18; feedback F6; [ADR 3](adr/0003-repairing-a-failed-receipt.md), [ADR 17](adr/0017-shared-extractor-interface.md); follows PR #22 |
+
+#### Planned
+
+Goals, recorded before the work started:
+
+- Document four team-approved decisions in ADR 17 (questions 2 to 5) and ADR 3.
+- Align the related OpenSpec requirements and scenarios.
+- Check ADR 3 against REP-07 and REP-08, and check whether ADR 2 fully resolves question 8 of ADR 17.
+
+Initial repository state: branch `18-m2-build-the-ai-extraction-component-and-decide-the-open-adrs`, commit `e17c2cd`, clean working tree.
+
+Constraints given by Tevel in the task prompt:
+
+- Documentation and specification only. No change to Python code, dependencies or evaluation data.
+- ADRs 9 and 10 stay Pending. Provider, model, fallback, the Repair Limit value, the switching rule, Candidate Value limits, thresholds and posting rules are not decided or changed.
+- Conflicts and ambiguities are reported to Tevel, not resolved by the agent.
+- The change plan needs Tevel's approval before any other file is changed. No commit, push, pull request or merge without explicit approval.
+
+Planned verification:
+
+- Review the full diff for unintended changes, and check the affected Markdown links and anchors.
+- `openspec validate receiptlens-core-flow --strict`, `uv run pytest` and `uv run pyright`.
+
+
+#### Blockers / Decisions
+
+Decisions approved by the team on 2026-12-28, as communicated by Tevel. Who took part in the approval: Tevel, Roni
+
+- Decision (Q2, outcome of a failed repair call): the current extraction result and Rule Results stay unchanged, and all Fields from the failed call are discarded. A schema-valid Extraction that was not applied does not replace the current result. The failed call counts against the shared Repair Limit. Further repair calls are allowed within the remaining budget and the applicable repair policy. A failed repair call alone gives no Review Reason and does not fail the Delivery Attempt. The failure outcomes in EXT-04 apply to the First Extraction, not to repair calls. `schema_invalid` stays a possible typed failure of a repair call, separate from the review reason.
+- Decision (Q3, repair trigger, partially decided): bottom-up priority: Line Rule, then Subtotal Rule, then Total Rule. Several failing lines are processed in receipt order, from the lowest line index. After an accepted repair, the Receipt is validated again before another trigger is selected. Four cases stay open: see Remaining blockers.
+- Decision (Q4, earlier values): Repair Requests contain no previously extracted values. The expected target value and the difference stay withheld.
+- Decision (Q5, Baseline): no Blind Extraction with the deterministic Tesseract + regex Baseline, because repeating the same extraction does not justify using the Repair Limit.
+- Decision (question 8 of ADR 17, a receipt that prints no Line Items): marked as decided. It was already settled by ADR 2, additions 2 and 3 (Shay, 2026-12-25; approved by the group on 2026-12-26), with VAL-11, VAL-12 and POL-04.
+
+Remaining blockers (question 3 of ADR 17, open decision in REP-06):
+
+- When a repair counts as accepted, including one that is only partially successful.
+- Repeated failures of the same trigger.
+- The priority among Unreadable Fields and violated rules.
+- What happens when no valid trigger exists.
+
+#### Achieved
+
+- [x] Recorded the decisions in [ADR 3](adr/0003-repairing-a-failed-receipt.md) and [ADR 17](adr/0017-shared-extractor-interface.md): questions 2, 4, 5 and 8 decided, question 3 partially decided. Statuses are unchanged, and ADRs 9 and 10 stay Pending.
+- [x] Updated REP-03, REP-06, REP-12 and EXT-04, and the related parts of the [proposal](../openspec/changes/receiptlens-core-flow/proposal.md), design and task 7.2. No task was marked as completed.
+- [x] Removed the open decision marker of REP-12. REP-06 has a new one for the four open cases.
+- [x] Checked ADR 3 against REP-07 and REP-08: no contradiction. It now refers to both, for the comparison with the First Extraction and for the strictest classification.
+- [x] Updated the affected entries in the [glossary](glossary.md) and [verifiability.md](verifiability.md). **They need review by Shay (glossary) and Aviel (verifiability).** The changes under `openspec/` need review by Roni, their code owner.
+- [x] Commit.
+
+Verification results:
+
+| Check | Result |
+| --- | --- |
+| Full diff review | Only the 11 planned documentation files and the improvement log. No Python, dependency or evaluation file changed |
+| Relative Markdown links and anchors outside `history/` | None broken. The script reports one link in an earlier entry that starts with `/`; its target exists |
+| `openspec validate receiptlens-core-flow --strict` | Valid |
+| `uv run pytest` | 322 passed |
+| `uv run pyright` | 0 errors |
+
+Errors and deviations:
+
+- The first strict validation failed ([E16](improvement-log.md)): REP-06, REP-12 and EXT-04 were longer than 500 characters. Their text was shortened without changing its meaning. The REP-06 marker therefore only points to ADR 17, question 3, where the open cases are listed; the proposal lists them too.
+- The tests that support question 8 cover the Rule Results. The Posting Policy is not implemented yet, so no test covers its review reasons.
+- Not changed, because they are outside this task: the open decision in POL-07 (unsuccessful repair, which is broader than Q2), and the places in `verifiability.md` that still call ADRs 3 and 17 Proposed.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Decide the four open trigger cases (ADR 17, question 3) | Whole team | 29.12.26 |
+| Review the glossary changes | Shay Hahiashvili | 29.12.26 |
+| Review the verifiability changes, and update the outdated ADR statuses there | Aviel Pertsovsky | 29.12.26 |
+| Review the OpenSpec changes | Roni Ostrovsky | 29.12.26 |
+| Resolve the overlap with PR #23 (markers and length of REP-06 and REP-12, journal) | Whoever merges second |29.12.26 |
+
+#### Personal reflection
+- I formulated my own positions regarding the open questions in ADR 17 and discussed them with the team before documenting the agreed decisions.
+- I used the agent to update the ADRs and related specifications while ensuring that it did not make architectural decisions on our behalf.
+- I deliberately left unresolved questions open rather than allowing the agent to make assumptions.
+- Through an independent review of the agent's changes, I identified inconsistencies that the automated checks did not detect. This reinforced my understanding that passing automated checks does not guarantee the semantic correctness of requirements.
+- I also learned the importance of coordinating changes with other team members to prevent conflicts and maintain consistency across the project.
+
+
+Session export: [session](/history/ADR3-and-ADR17-feedback-fixes-tevel.md)
+
+### 2026-12-29 — M1 Feedback Fixes: ADR 7, `eval/contract.yaml`, `verifiability.md`, and ADR 13 (#19)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 11:39 (Asia/Jerusalem) |
+| End | 18:52 (Asia/Jerusalem) |
+| Members | Aviel Pertsovsky (absent: Roni Ostrovsky, Shay Hahiashvili, Tevel Schlezinger — individual session with Antigravity) |
+| Type | individual work session with Antigravity |
+| Related | Issue #19; M1 feedback F1 (journal), F2 (group decisions confirmation), F6 (ADR 7 & ADR 13), F7 (train/dev/optimizer mapping), F9 (threshold sources), F15 (ladder mapping, population & sample) |
+
+#### Planned
+
+- Sync `main` (PR #21, PR #22), create branch `19-m2-eval-contract-and-verifiability`, and verify `uv sync`, `pytest`, and `pyright`.
+- Work through all M1 feedback fixes in Issue #19 before starting M2 contract freeze (`m2-contract`).
+
+#### Achieved
+
+- [x] Synced `main` (`0b85907` → `f449e5f`), created branch `19-m2-eval-contract-and-verifiability`, ran `uv sync`, `pytest` (322 passed), and `pyright` (0 errors).
+- [x] **ADR 7 (F6, F7):** Updated [docs/adr/0007-dataset-split-and-thresholds.md](adr/0007-dataset-split-and-thresholds.md) and [eval/contract.yaml](../eval/contract.yaml) — primary sealed gate set to `test_official` (100, course-staff approved), `test_extended` (300) reserved/unused, `auto_post_coverage.must` raised to `0.52` to match `min_auto_posted: 52`, added full train/dev/optimizer mapping (`100` fixed seeded receipts from `dev_train` for DSPy optimizer, `400` reserve, `100` `dev_validation` clean), and added `## When to Switch`.
+- [x] **`eval/contract.yaml` (F9):** Added `# source: ... | alt: ...` comments to all 17 thresholds (draft until `m2-contract` freeze).
+- [x] **`docs/verifiability.md` (F15 + PR #21 sync):** Added Course Ladder Equivalent column to §2.1, added population & sample to stochastic requirement rows (`EXT-01`, `EXT-02`, `EXT-03`, `CAT-06`, `POL-09`), updated `ADR 3–7, 12, 17` statuses to `Accepted`, updated `VAL-02` scenario count (`11`), and synced §8.1/§8.3 to `test_official` / `0.52`.
+- [x] **ADR 13 (F6):** Accepted [docs/adr/0013-reprocessing.md](adr/0013-reprocessing.md) (no automatic re-processing on model/prompt change; store `model_id` and `prompt_version` on every `Extraction`, `EXT-07`), with *Alternatives Considered* and *When to Switch*, and updated [docs/adr/README.md](adr/README.md).
+- [ ] **Session export (F1):** Export this session into `history/` and link it here at session close.
+- [ ] **PR #23 follow-ups:** Add Personal CLI Token (`REV-07`), `CLI-15`, `CLI-16` (`--dry-run`), and `REV-06` Rejection Reason to `docs/verifiability.md` once PR #23 merges.
+
+#### Blockers / Decisions
+
+- **Group decisions confirmation (F2) — Aviel Pertsovsky:**
+  - Confirmed agreement with the 2026-12-05 decisions (two posting outcomes only, one `Expense Category` per `Receipt`, exact `Arithmetic Contract` with `Tolerance = 0`, `AP-1`–`AP-8`) and the 2026-12-25/26 accepted ADRs (`ADR 2–7, 12, 16` Python part, `ADR 17`).
+  - Decision (ADR 7, 2026-12-29): `test_official` (100) as primary sealed gate (staff approved), `auto_post_coverage.must = 0.52` (staff approved), `test_extended` (300) reserved/unused, `100` fixed seeded receipts from `dev_train` for DSPy optimizer (leaving `400` in reserve and `100` `dev_validation` clean).
+  - Decision (ADR 13, 2026-12-29): **Accepted** — no automatic re-processing of old `Receipt`s when the model or prompt changes.
+  - Note: *The agent proposed `test_official + test_extended` (400) with `0.40` coverage and a `200`-receipt optimizer slice; Aviel Pertsovsky chose `test_official` (100) with `0.52` coverage (course-staff approved) and `100` receipts from `dev_train` so more receipts stay unseen for evaluation.*
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Write `eval/claims.md` and finalize `eval/contract.yaml` (add `wish` tier, freeze & tag `m2-contract`) | Aviel Pertsovsky | 2026-12-29 |
+| Record threshold derivation ADR and create `eval/contract-changes.md` | Aviel Pertsovsky | 2026-12-29 |
+| Fold in PR #23 updates to `docs/verifiability.md` once merged | Aviel Pertsovsky | 2026-12-29 |
+| Export session log to `history/` and link above | Aviel Pertsovsky | 2026-12-29 |
+
+### 2026-12-29 — Fixes from Tevel's review of PR #23 (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 20:10 |
+| End | 21:00 |
+| Members | Roni Ostrovsky, Shay Hahiashvili (absent: Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Fix the three points of [Tevel's review of PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23).
+
+#### Achieved
+
+- [x] [ADR 15](adr/0015-duplicate-receipts.md), the core-flow design and `web-gui` say that a Reviewer can reject one of two photos of the same receipt only while it Needs Review.
+- [x] GUI-05: an Unreadable Field is shown without printed text, because the Extractor schema allows text only for a read Field.
+- [x] The `cli` change, the glossary and limit 4 of [ADR 5](adr/0005-reviewer-authorization.md#consequences) say that a Personal CLI Token also allows the Agent commands. The Open decisions for Tevel in the `cli` proposal are closed (task 1.1 of `cli`).
+- [x] Updated the handover talk in [m2-ownership.md](m2-ownership.md). The "Handover complete" line is still blank.
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [x] Session export: [history/2026-12-29-roni-m1-pr23-corrections.txt](../history/2026-12-29-roni-m1-pr23-corrections.txt)
+
+#### Blockers / Decisions
+
+- Decision (Tevel, 2026-12-28, in PR #23): the CLI split is as Roni proposed. `cli` owns the CLI shell and the general commands, and `agent-tools` owns the Agent commands in MCP and in the CLI. Both call the same application services.
+- Decision (Tevel, 2026-12-28, in PR #23): a Reviewer can run the Agent commands with a Personal CLI Token, under the same limits as an Agent, and is recorded as the actor. Confirming, rejecting and applying a Correction stay in the GUI.
+- Still open: whether a Reviewer may reject a Receipt that is already posted ([ADR 12](adr/0012-event-sourced-ledger.md#open-questions), question 2).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review PR #23 again | Tevel Schlezinger | TODO (Tevel) |
+
+### 2026-12-28 — Fixes from Shay's review of PR #23 (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 22:15 (approximate) |
+| End | 22:26 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Fix the points of [Shay's review of PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23).
+
+#### Achieved
+
+- [x] Own image copy: ING-10 and [ADR 14](adr/0014-image-retention-and-privacy.md) say that every Receipt, including a Duplicate, has its own stored copy of the image.
+- [x] `--dry-run`: new requirement CLI-16 for every CLI command that changes something, and a row in the parity table. Its GUI equivalent is a list of the files before the upload (GUI-14).
+- [x] Small fixes: "a user" replaced in the core-flow specs, outdated text in the core-flow proposal and design, ADR 14's risk, and the four limits of ADR 5.
+- [x] REV-06 requires a Rejection Reason. Glossary: Monthly Dashboard and the Rejection Reason codes (tasks 1.2 and 1.3 of `web-gui`).
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [x] ADR 14 and ADR 15 say that the whole team approved them in the group chat on 2026-12-26, as Roni reported.
+- [x] Session export: [history/2026-12-28-roni-m1-small fixes.md](../history/2026-12-28-roni-m1-small%20fixes.md)
+
+#### Blockers / Decisions
+
+- Decision (Roni, Tevel and Shay, 2026-12-26, as Shay reports in the review): every Receipt keeps its own stored copy of the image.
+- The agent chose three details that Roni did not decide: the outcome name `would_create`, that a dry run sends no image and so does not run the server's checks, and the list before the upload as the GUI equivalent.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Change step 3 of [ADR 11](adr/0011-asynchronous-receipt-processing.md) to one stored image per Receipt | Tevel Schlezinger | TODO (Tevel) |
+| Update the REV-06 claim and add one for CLI-16 in [verifiability.md](verifiability.md) | Aviel Pertsovsky | TODO (Aviel) |
+
+### 2026-12-28 — Reviewers use the CLI in their own name (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 21:47 |
+| End | 21:57 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Change the decision of the previous session that the CLI is an Agent interface only: what a person does in the CLI should be recorded in their own name.
+
+#### Achieved
+
+- [x] [cli](../openspec/changes/cli/proposal.md) change: CLI-01 accepts an Agent Token or a Personal CLI Token, and the new CLI-15 records the actor of the token. CLI-02 is unchanged in substance: no Reviewer actions in the CLI.
+- [x] REV-07 requires a Reviewer's GUI login session. Its earlier wording, "an authenticated Reviewer", could have let a Personal CLI Token confirm a Receipt.
+- [x] [web-gui](../openspec/changes/web-gui/proposal.md) change: parity with the CLI stays (GUI-17, CLI-14), now so that nobody needs the CLI.
+- [x] Glossary entries Agent Token and Personal CLI Token (task 1.3 of `cli`).
+- [x] The risk is recorded as limit 4 of [ADR 5](adr/0005-reviewer-authorization.md#consequences) and in the [cli design](../openspec/changes/cli/design.md#risks--trade-offs).
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`.
+- [ ] Session export in `history/` — not done: Roni exports it after the session.
+
+#### Blockers / Decisions
+
+- Decision (Roni): Agents and Reviewers both use the CLI, each with their own kind of token. This replaces "the CLI is an Agent interface only" in the entry below. The Decision of ADR 5 is unchanged: confirming, rejecting and applying a Correction stay in the GUI.
+- Risk: an Agent that can read a Reviewer's Personal CLI Token can upload, read and export in that Reviewer's name, so the history can name the wrong actor. It cannot confirm, reject or apply a Correction. The risk is discussed in the group chat; its outcome is not recorded here yet.
+- The agent chose three details that Roni did not decide: the names of the token and its settings, that the Agent Token is sent when both are configured, and the condition for going back to Agent Tokens only.
+- Open decision for Tevel (due 2026-12-30): what the Agent commands of `agent-tools` do in the CLI with a Personal CLI Token, and which actor is recorded.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Record the outcome of the group chat on the risk | Roni Ostrovsky | 2026-12-30 |
+| Answer on the Agent commands with a Personal CLI Token in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), with the CLI split | Tevel Schlezinger | 2026-12-30 |
+| Add a Personal CLI Token to the refused callers of the REV-07 claim in [verifiability.md](verifiability.md), and a claim for CLI-15 | Aviel Pertsovsky | TODO (Aviel) |
+| Export this session into `history/` | Roni Ostrovsky | 2026-12-29 |
+
+### 2026-12-28 — M1 feedback F3: the `cli` and `web-gui` OpenSpec changes, and main merged into `m1_feedback_fixes` (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-28 |
+| Start | 18:00 |
+| End | 21:00 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Read [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20) and plan F3: "Write the CLI and GUI changes as separate OpenSpec changes, and validate them."
+- Check the merged M2 pull requests and bring main into `m1_feedback_fixes` if they touch this work.
+
+#### Achieved
+
+- [x] Merged main ([#21](https://github.com/tevel-schlez/ReceiptLens/pull/21), [#22](https://github.com/tevel-schlez/ReceiptLens/pull/22)) into `m1_feedback_fixes` (commit `d28da03`). Conflicts in 8 files: the Priority lines of this branch stay; the Open decision markers of ADRs 3, 4, 5, 12 and the Event-Sourced Ledger are removed, as main removed them for the accepted ADRs (F6); Shay's new markers stay; REV-02 keeps both new scenarios; ING-08 and design.md link to the numbered ADR files of #22.
+- [x] New OpenSpec change [cli](../openspec/changes/cli/proposal.md): 14 requirements (CLI-01 to CLI-14).
+- [x] New OpenSpec change [web-gui](../openspec/changes/web-gui/proposal.md): 18 requirements (GUI-01 to GUI-18).
+- [x] The core-flow [proposal](../openspec/changes/receiptlens-core-flow/proposal.md) and [tasks](../openspec/changes/receiptlens-core-flow/tasks.md) point to the two changes; US-A1 cites CLI-10.
+- [x] `openspec validate --strict` passes for `receiptlens-core-flow`, `cli` and `web-gui`; no relative Markdown link outside `history/` is broken.
+- [ ] Glossary entries Agent Token and Monthly Dashboard, the Rejection Reason code list, and the Rejection Reason in REV-06 — not done: tasks 1.3 of `cli` and 1.2 and 1.3 of `web-gui`.
+- [x] Closed [ADR 14](adr/0014-image-retention-and-privacy.md) and [ADR 15](adr/0015-duplicate-receipts.md) as Accepted, from the positions in the core-flow [design.md](../openspec/changes/receiptlens-core-flow/design.md) that the group agreed to. Each file has its decision, *Alternatives considered* and *When to switch* (F6). Updated the [ADR index](adr/README.md), the README, ADR 11's Deferred list and `m1-shared-context.md`; removed the ING-10 Open decision marker (period: 90 days) and narrowed the EXT-09 marker to ADR 9.
+- [ ] Commit, PR and the request to Tevel — not done: waits for Roni.
+
+#### Blockers / Decisions
+
+Decisions by Roni, recorded in the two proposals with their alternatives in the designs:
+
+- Decision: the CLI is an Agent interface only, authenticated with an Agent Token. Condition: every function of the CLI is also possible in the GUI (CLI-14, GUI-17); if that fails, the decision is reopened.
+- Decision: `receipts ingest` always looks up the image hash and skips an uploaded image; it takes a folder (JPEG and PNG files directly in it, no subfolders) and `--wait` (exit code 4 for a Receipt still `received` at the time limit). `receipts review list --reason` is in; a month filter is out.
+- Decision: exit codes 0 to 5, a `schema_version` in every JSON result, and the Agent Token only from the environment or the configuration file.
+- Decision: the GUI shows the image side by side with the Fields, without regions on the image ([ADR 17](adr/0017-shared-extractor-interface.md) has no Field positions).
+- Decision: when the arithmetic does not back the total, the Reviewer confirms by entering the total.
+- Decision: a Rejection Reason is one of `not_a_receipt`, `unreadable_image`, `same_receipt_twice` and `other`, with text that `other` requires.
+- Decision: a Proposed Correction cannot be dismissed. The GUI upload skips uploaded images like the CLI. Each Reviewer chooses whether notifications of decisions also come by email.
+- Decision: the Monthly Dashboard is Should. The front end stack and the CLI's language are left to the owner of [ADR 16](adr/0016-technology-stack.md); the session idle time is a setting of `application-api`.
+- Decision (group; Roni recorded it on 2026-12-28): ADR 14 and ADR 15 are Accepted as written in the core-flow design.md of 2026-12-26: no metadata and no redaction in model requests, only providers with recorded terms, images deleted 90 days after the Receipt is decided; only an exact SHA-256 match is a Duplicate, with no warning for two photos of one receipt. The date of the group agreement, who was present, the arguments and any dissent are not recorded yet (F2).
+- Open decision for Tevel (due 2026-12-30): Roni's position on the CLI split is that `cli` owns the CLI shell and `receipts ingest`, `receipts review list` and `ledger export`, and `agent-tools` owns the Agent commands in MCP and in the CLI, each with a GUI equivalent. Tevel, please answer in the PR of this change.
+- The agent proposed that `cli` own every CLI command; Roni chose to split the CLI by owner with `agent-tools`.
+- The agent proposed a second click to confirm a Receipt whose rules do not pass; Roni chose entering the total, because the total is the value that must be confirmed.
+- The agent proposed Python in `clients/cli` and Next.js in `clients/web`; Roni left both to the owner of ADR 16.
+- The agent proposed Must for the Monthly Dashboard because the brief names it; Roni chose Should, as LED-11 and LED-12 are.
+- The agent chose two details that Roni did not decide: email notifications are off until a Reviewer turns them on, and an email holds counts and a link but no receipt text.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Commit the two changes, open the PR, and ask Tevel to answer on the CLI split | Roni Ostrovsky | 2026-12-29 |
+| Answer on the CLI split in the PR | Tevel Schlezinger | 2026-12-30 |
+| Add Agent Token, Monthly Dashboard and the Rejection Reason codes to the glossary, and the Rejection Reason to REV-06 | Roni Ostrovsky | 2026-12-30 |
+| Decide the web front end and the CLI's language in ADR 16 | Owner of ADR 16 | TODO (Roni) |
+| Review the spec changes of #21 that are marked "pending Roni's review" | Roni Ostrovsky | TODO (Roni) |
+| Record in the journal when the group agreed to ADR 14 and ADR 15, who was present, the arguments and any dissent (F2) | Roni Ostrovsky | 2026-12-30 |
+| Add the provider and model of ADR 9 to the table of recorded providers in ADR 14 | Tevel Schlezinger | with ADR 9 |
 
 ### 2026-12-29 — Handover talk on the glossary and the domain model (#17, #20)
 
@@ -381,11 +1031,66 @@ Verification results:
 | Update the old ADR links in `m1_feedback_fixes` | Roni Ostrovsky | TODO (Tevel) |
 | Update the ADR path in the split manifest together with the pinned hash | Aviel Pertsovsky | TODO (Tevel) |
 
-Commit: TODO, after the final approval.
+Commit: [PR #22](https://github.com/tevel-schlez/ReceiptLens/pull/22) (merged).
 
-Session export: TODO (Tevel).
+Session export: [feedback fixes](/history/tevel-feedback-F5-fixes.md).
 
-Personal observations and reflections: TODO (Tevel).
+#### Reflection
+
+- I decided to give the task of splitting the ADRs to the agent since this task simply requires following instructions and not making any decisions yourself.
+- I supervised the agent's actions so that it wouldn't change any decision the team made, and so that it wouldn't change the ADRs' statuses.
+- The automated checks only checked the structure of the links and not their semantic accuracy.
+
+### 2026-12-26 — M1 feedback F4, F6, F11 and F14 in the OpenSpec change (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-26 |
+| Start | 11:55 |
+| End | 14:00 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | individual work session with Claude Code |
+
+#### Planned
+
+- Fix the M1 feedback notes F4, F6, F11 and F14 of [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20) in the OpenSpec change [receiptlens-core-flow](../openspec/changes/receiptlens-core-flow/proposal.md), on branch `m1_feedback_fixes`.
+
+#### Achieved
+
+- [x] F4: added EXT-08 (what is sent to a model provider: the image without its metadata, the versioned prompt, and the rule and Field names or categorizer input; never ids, people, Ledger data or other Receipts), EXT-09 (only providers whose terms ADR 14 records) and ING-10 (image retention). [design.md](../openspec/changes/receiptlens-core-flow/design.md) records the ADR 14 position with its alternatives and the condition for switching.
+- [x] F14: ING-03 and ING-08 are now quality attribute (reliability); their unmeasured "responsiveness" moved to the new ING-11 (p95 processing latency, linked to `budget.latency_p95_seconds` in [eval/contract.yaml](../eval/contract.yaml)). VAL-09 is now quality attribute (correctness). New EXT-10: mean model cost per Receipt, linked to `budget.mean_cost_per_receipt_usd`; a call without usage data counts as `unknown`, never 0.
+- [x] F11: every requirement has a MoSCoW priority (87 requirements: 73 Must, 14 Should). New "User stories" section in the [proposal](../openspec/changes/receiptlens-core-flow/proposal.md): 8 Reviewer stories, 2 Agent stories and 1 misuse case. Each acceptance criterion cites the requirement that states it, and a traceability table lists each story with its IDs and the uncovered requirements.
+- [x] F6: all 15 **Open decision** markers in the specs now name an owner and a due date (2026-12-30). None was resolved, so none was removed. ADR 15 is decided in design.md, with its alternatives and the condition for switching.
+- [x] Markers use a compact form, because strict validation counts the Type, Priority and Open decision lines in the 500-character requirement text. `openspec validate receiptlens-core-flow --strict` passes.
+- [ ] Rest of the proposal for F6 and F11: the Priority definition table, owners in "Decisions still open", ADR 15 recorded as decided, and the sentence that says numeric targets stay out of the specs — not done: Roni writes them in the next session.
+- [ ] Close task 1.2 in [tasks.md](../openspec/changes/receiptlens-core-flow/tasks.md) and add implementation tasks for ING-10, ING-11 and EXT-08 to EXT-10 — not done: the open decisions are already split by owner in #17, #18 and #20, so tasks.md stays as it is for now.
+- [ ] ADR 14 and ADR 15 files with *Alternatives considered* — not done: waits for Tevel's split of `m1-decisions.md` into one file per ADR (#18, F5).
+- [ ] Glossary entries for Model Provider and Image Retention Period, and the types and new IDs in [verifiability.md](verifiability.md) — not done: next session.
+
+#### Blockers / Decisions
+
+- Decision (Roni, ADR 14 owner): images are deleted a fixed, configured period after the Receipt is `auto_posted`, `posted` or `rejected` (proposed: 90 days); a Receipt that Needs Review keeps its image; metadata is removed before any model call; printed content is not redacted. Alternatives considered: keep images as long as the Receipt; redact before sending.
+- Decision (Roni, ADR 15 owner): only an exact SHA-256 match makes a Duplicate. There is no matching of different photos and no warning when Fields match, as in the current ADRs.
+- Decision (Roni): MoSCoW priorities; a story's priority is the highest priority of the requirements its criteria cite.
+- Decision (Roni): Agent read access to the Review Queue and a Receipt belongs to Tevel's `agent-tools` change. The agreed scope is everything a Reviewer sees except people, and US-A1 marks the gap until then.
+- The agent proposed adding the Agent read requirement (REV-11) to this change; Roni chose to leave it to the `agent-tools` change.
+- The agent proposed keeping every image as long as its Receipt; Roni chose a fixed retention window.
+- Blocker: the team has decided nothing since 2026-12-07, so no Open decision marker could be removed.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Finish the proposal: Priority table, owners in "Decisions still open", ADR 15 decided, numeric-targets sentence | Roni Ostrovsky | 2026-12-27 |
+| Add glossary entries for Model Provider and Image Retention Period | Roni Ostrovsky | 2026-12-28 |
+| Update the types of ING-03, ING-08 and VAL-09 in `verifiability.md`, and add ING-10, ING-11 and EXT-08 to EXT-10 | Roni Ostrovsky | 2026-12-28 |
+| Send Roni the provider's data-retention terms (F4) | Tevel Schlezinger | 2026-12-28 |
+| Set the image retention period and record the provider terms in ADR 14; write the ADR 14 and ADR 15 files | Roni Ostrovsky | 2026-12-30 |
+| Write the Agent read requirement in the `agent-tools` change (scope: everything except people) | Tevel Schlezinger | 2026-12-30 |
+| Decide ADR 3, ADR 4, ADR 12 and the Shared Extractor Interface ADR | Tevel Schlezinger | 2026-12-30 |
+| Decide ADR 5 and ADR 6 | Shay Hahiashvili | 2026-12-30 |
+
+Session export: [history/2026-12-26-roni-m1-feedback-f4-f6-f11-f14.md](../history/2026-12-26-roni-m1-feedback-f4-f6-f11-f14.md)
 
 ### 2026-12-26 — PR 2: documentation commits and the shared harness (#17)
 

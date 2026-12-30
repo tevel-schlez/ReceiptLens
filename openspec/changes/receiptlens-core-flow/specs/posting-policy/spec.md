@@ -13,6 +13,8 @@ The Posting Policy SHALL use only recorded validation, repair, currency and cate
 
 **Type:** constraint (AGENTS.md).
 
+**Priority:** Must.
+
 #### Scenario: Same inputs
 - **WHEN** the policy runs twice on the same recorded results and configuration
 - **THEN** the decision and review reasons are identical
@@ -22,6 +24,8 @@ The Posting Policy SHALL give every processed Receipt exactly one decision: elig
 
 **Type:** functional.
 
+**Priority:** Must.
+
 #### Scenario: Two conditions
 - **WHEN** a Receipt has no total and no valid Expense Category
 - **THEN** it Needs Review and carries both `missing_total` and `no_category`
@@ -30,6 +34,8 @@ The Posting Policy SHALL give every processed Receipt exactly one decision: elig
 A Receipt SHALL be eligible for Auto-posted if and only if no condition for Needs Review applies. Being eligible is the decision. The Receipt becomes `auto_posted` only when its posting is written (LED-03). How the arithmetic results were reached, by the first Extraction or by a repair, SHALL NOT matter except through the repair classification. The receipt date SHALL NOT affect eligibility.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: All rules pass
 - **WHEN** the Line Rule, Subtotal Rule and Total Rule give `pass` and no other condition applies
@@ -59,6 +65,8 @@ A Receipt SHALL be eligible for Auto-posted if and only if no condition for Need
 A Receipt SHALL Need Review when the Total Rule does not give `pass`, the Subtotal Rule gives `fail` or `uncheckable`, or a line amount is Unreadable or Not Extracted, except on a Voided Line Item. `arithmetic_uncheckable` SHALL be carried only when the Subtotal Rule or the Total Rule gives `uncheckable`, and `arithmetic_not_applicable` only when the Total Rule gives `not_applicable`.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 **Open decision:** Line Items as a whole (Shay, 2026-12-25).
 
@@ -104,6 +112,8 @@ A Receipt SHALL Need Review when any of `extraction_failed`, `schema_invalid`, `
 
 **Type:** functional.
 
+**Priority:** Must.
+
 **Open decision:** ADR 6: telling the user (Shay, 2026-12-25).
 
 #### Scenario: Duplicate
@@ -118,12 +128,14 @@ A Receipt SHALL Need Review when any of `extraction_failed`, `schema_invalid`, `
 #### Scenario: Unsupported currency
 - **WHEN** `unsupported_currency` is reported (VAL-03)
 - **THEN** the Receipt Needs Review and carries `unsupported_currency`
-- **AND** the response to a user who requests its status says that the printed currency is not supported
+- **AND** the response to a Reviewer or an Agent who requests its status says that the printed currency is not supported
 
 ### Requirement: POL-06 Line Rule, repair, separator and category conditions for Needs Review
 A Receipt SHALL Need Review when the Line Rule gives `fail` (`line_rule_failed`), its repair is classified `one_rule` or `several_fields` (`repaired_amount`), its amounts use separators inconsistently (`inconsistent_separators`, VAL-04), or it has no valid Expense Category (`no_category`, CAT-05). This holds also when the Subtotal Rule and Total Rule give `pass`. A Receipt that Needs Review SHALL have no posting until a Reviewer confirms it.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: Line Rule fails
 - **WHEN** the Line Rule gives `fail` and the Subtotal Rule and Total Rule give `pass`
@@ -154,6 +166,8 @@ Every Receipt that is not Auto-posted SHALL carry every review reason that appli
 
 **Type:** functional.
 
+**Priority:** Must.
+
 **Open decision:** failed Extraction and unsuccessful repair (Shay, 2026-12-25).
 
 #### Scenario: Several reasons
@@ -177,14 +191,18 @@ The system SHALL store, for every decision, the decision, review reasons, Rule R
 
 **Type:** quality attribute (auditability).
 
+**Priority:** Must.
+
 #### Scenario: Explain a posting
-- **WHEN** a user asks why a Receipt was Auto-posted
+- **WHEN** a Reviewer asks why a Receipt was Auto-posted
 - **THEN** the stored record shows each condition and its result
 
 ### Requirement: POL-09 Measurable outcomes
 The system SHALL allow Auto-post Precision and Auto-post Coverage to be computed from stored records and labels. Only Auto-posted Receipts SHALL be counted in Auto-post Precision; a Receipt a Reviewer confirmed SHALL NOT be.
 
 **Type:** functional.
+
+**Priority:** Must.
 
 #### Scenario: Precision
 - **WHEN** 60 of 100 labelled Receipts are Auto-posted and 57 of those match their labels in the total and the Expense Category

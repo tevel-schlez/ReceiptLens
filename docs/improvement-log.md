@@ -33,7 +33,7 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
-### E22 — A note in our code reached the model and contradicted its prompt
+### E26 — A note in our code reached the model and contradicted its prompt
 
 - **Date**: 2026-12-29 (the note is from 2026-12-28)
 - **Author**: Shay Hahiashvili (Claude Code session, #17)
@@ -43,7 +43,7 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 - **What we did about it**: the agent found it while checking PR #24 against a fake model server. The docstring is now one short sentence, and the explanation is a code comment (3cad533). A failing test came first.
 - **Did it work?**: yes. The fake server confirmed that the note is no longer sent. It never reached a real model.
 
-### E21 — Four gaps in the agent's code, found in the review of PR 1
+### E25 — Four gaps in the agent's code, found in the review of PR 1
 
 - **Date**: 2026-12-29 (the review and the fixes are from 2026-12-28 and the code is from 2026-12-25, so this entry was written after the day of the review)
 - **Author**: Shay Hahiashvili (Claude Code session, #17)
@@ -52,6 +52,65 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 - **Evidence**: [Tevel's review](https://github.com/tevel-schlez/ReceiptLens/pull/21#pullrequestreview-6529760350), and the entry of 2026-12-28 on it in the [journal](journal.md#2026-12-28--tevels-review-of-pr-1-its-four-fixes-and-the-review-of-pr-22-17)
 - **What we did about it**: all four were reproduced and then fixed, test first, with one commit per finding (57857d6, 4640e50, b1a6caa and 34097a0).
 - **Did it work?**: yes. Tevel [confirmed](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8149863306) that all four are resolved. No reported number changes: all 600 open receipts are JPEG, both open splits are complete, and the saved Baseline runs hold no blank text.
+
+### E20 — A moved test checked less than the original
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: While moving three extractor tests to a fake model server, the agent said that it would keep what they assert. The old repair test compared the whole trigger. The new one only searched the request for the word `unreadable_field`, so a wrong Field name in the trigger would have passed.
+- **Class**: `bug` — an ordinary defect in a test: the assertion was too weak.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 on the review of PR #24 (#18). The weaker test was never committed.
+- **How it was found**: Tevel asked to verify that moving the tests removed no coverage. The agent then compared the assertions of the old and new tests.
+- **What we did about it**: the test now looks for the complete trigger, with its kind and Field, in the request of `repair()`, and checks that `extract()` does not send it.
+- **Did it work?**: yes. The test passes, and no other assertion of the three tests was lost. Lesson: after moving a test, compare the assertions one by one. A passing suite does not show that a check became weaker.
+
+### E19 — Drafted switching conditions that weakened accepted rules
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent drafted switching conditions for ADRs 3, 4, 11, 12 and 17. Several were wrong:
+  - ADR 3: a condition for revealing the target value to the model, which REP-06 forbids.
+  - ADR 17: a condition for relaxing the all-or-nothing schema check, and one for merging `extract` and `repair` only because every extractor supports repair.
+  - ADR 11: the claim that a content-addressed key would make deleting one Receipt's image delete another's. Reference tracking can prevent that.
+  - ADR 3: a precision floor for `two_rules` repairs "in the contract". The contract has floors per repair source and per Tax Treatment, not per Repair Classification.
+- **Class**: `spec` — the agent treated every part of a decision as open to switching, and did not separate the choices from the constraints.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 (#18). The drafts were never in the repository.
+- **How it was found**: Tevel's independent review found all but the last. The agent found the last one while checking the references that the review asked it to verify.
+- **What we did about it**: removed or rewrote these conditions before they went into the ADRs, and checked every reference to a threshold, budget or M4 workload against its source.
+- **Did it work?**: yes for these ADRs. Lesson: before drafting a switching condition, list the accepted constraints that it must not touch, and open the source of every threshold.
+
+### E18 — A journal section that the template does not have
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent tried to add a "Session log" section to the journal entry of the session. The entry template has no such section.
+- **Class**: `context` — the agent followed an older entry that has a session log, instead of the template.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 (#18). The text was never written to the file.
+- **How it was found**: Tevel rejected the edit.
+- **What we did about it**: the entry uses only the template sections and a personal reflection for Tevel. The agent saved this rule for later sessions.
+- **Did it work?**: yes for this entry. Lesson: follow the template, not the shape of an older entry.
+
+### E17 — Positions of two members recorded as group decisions
+
+- **Date**: 2026-12-29 (the error was made on 2026-12-28)
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: On 2026-12-28 the agent recorded the answers to questions 2 to 5 of ADR 17 as "group decision 2026-12-28" in ADR 3, ADR 17 and the glossary, and as decided in the ADR index and `verifiability.md`. It also removed the open decision marker of REP-12. The journal entry of the same session names only Tevel and Roni as taking part in the approval.
+- **Class**: `spec` — the request called the answers team-approved, and the agent did not ask who had approved them, although the names it recorded did not cover the whole team.
+- **Evidence**: commit `1bc1e51`, and [journal.md](journal.md), first entry of 2026-12-28 (#18).
+- **How it was found**: the review of ADR 17 on 2026-12-29 compared the attribution with the journal. Tevel confirmed that they are Tevel's positions, supported by Roni.
+- **What we did about it**: corrected the attribution in every current document, marked the questions as pending team approval, and marked REP-03, REP-06 and REP-12 as open decisions. The positions themselves did not change. Restoring the marker made REP-12 longer than 500 characters, the same problem as E16. The strict validation caught it, and the text was shortened with the same meaning. The first correction missed EXT-04: its statement about failed repair calls comes from the same commit and also depends on question 2. Tevel's independent review of the diff found it, and EXT-04 now has a marker for that statement only.
+- **Did it work?**: a search finds no other document that calls them group decisions, except the earlier journal entry, which stays as it was written, and the message of commit `1bc1e51`. Lesson: write "group decision" only when the approval of every member is recorded.
+
+### E16 — Requirement texts longer than OpenSpec allows
+
+- **Date**: 2026-12-28
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: While adding the approved repair decisions, the agent wrote REP-06, REP-12 and EXT-04 with more than 500 characters each. `openspec validate receiptlens-core-flow --strict` then failed, although it had passed before the change. The first correction fixed REP-12 and EXT-04 but not REP-06: the agent had counted only the requirement sentence, and the limit also covers the `**Type:**` and `**Open decision:**` lines below it.
+- **Class**: `context` — the agent did not know the limit, or what it counts, until the validator reported it.
+- **Evidence**: [journal.md](journal.md), second entry of 2026-12-28 (#18). The invalid texts were never committed.
+- **How it was found**: by the planned strict validation after the edits.
+- **What we did about it**: shortened the three requirements and left the details to their scenarios. The REP-06 marker now only points to ADR 17, question 3, where the open cases are listed. One short version of REP-06 had lost its "SHALL NOT" for revealing values, and it was put back.
+- **Did it work?**: yes, but not at once: a later edit of EXT-04 in the same session went over the limit again, and the validator caught it. The strict validation now passes, and the shortened texts were compared with the approved decisions in the diff. Lesson: run the strict validation after each changed requirement, put details in scenarios, and check that shortening does not remove a "SHALL NOT".
 
 ### E15 — Five in-page links redirected to the wrong ADR
 

@@ -1,0 +1,152 @@
+
+> go over the response for pr23 and tell me what needs changing
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Tevel's three points are what remains open. I'll check each against the
+  branch's current text.
+
+  Ran 8 shell commands (ctrl+o to expand)
+
+● Tevel's latest review is the only thing blocking PR #23. Shay has approved,
+  there are no merge conflicts, and Tevel answered both of your open questions.
+  All three of Tevel's points hold up against the current branch (00be122),
+  though point 2 has a catch. I haven't changed anything.
+
+  Must change
+
+  1. ADR 15: only a Receipt that Needs Review can be rejected
+
+  REV-06 already says this, but the ADR 15 text is broader. If both photos are
+  already posted, that is still open as question 2 in ADR 12.
+  - docs/adr/0015-duplicate-receipts.md:
+    - Line 24: limit rejection to a Receipt that Needs Review.
+    - Line 40: remove "or one the Reviewer opens", which wrongly suggests a
+      posted one can be rejected.
+    - Line 45: replace "None" with a link to ADR 12, question 2.
+  - Same limit in: core-flow design.md line 173 and the ADR 15 row in
+    docs/adr/README.md.
+  - web-gui spec, line 167: say in the GIVEN that the rejected Receipt Needs
+    Review.
+
+  2. GUI-05: an Unreadable Field has no text
+
+  ADR 17 and extraction.py allow text only when the state is read. In the
+  web-gui spec, line 98, remove "with its printed text".
+
+  The catch: a Field can also become Unreadable later, when its text was read
+  but could not be normalised (VAL-02). In that case the text does exist.
+  Removing the phrase satisfies Tevel. If you want Reviewers to see that text,
+  add it as a separate scenario.
+
+  3. Personal CLI Token: allow the Agent commands
+
+  Tevel's answer is that a Reviewer can use the Agent commands, such as making a
+  Proposed Correction or running post_to_ledger, under the same limits. The
+  Reviewer is recorded as the actor. Confirming, rejecting and applying a
+  Correction stay in the GUI.
+  - cli/proposal.md: replace the Open decisions on lines 37 and 44 with Tevel's
+    answers.
+  - cli/design.md, line 48: it says the token allows "only" uploading, reading
+    and exporting. Add the Agent commands, with their contracts left to
+    agent-tools.
+  - docs/glossary.md, line 817: same change to the definition.
+  - ADR 5, limit 4 (line 88): an Agent holding this token could also make
+    Proposed Corrections and call post_to_ledger in the Reviewer's name. Update
+    the matching risk in cli/design.md, line 106.
+  - cli/tasks.md, task 1.1: record Tevel's answer in the journal, then tick it.
+
+  CLI-15, CLI-02 and REV-07 already match the answer.
+
+  Also worth fixing
+
+  - docs/m2-ownership.md was pushed with blanks: the talk's times, your answer
+    after Shay's correction, and the final confirmation. You and Shay need to
+    fill these in.
+  - PR description: "For Tevel" still lists the questions as open, and some
+    follow-ups are already done.
+
+  Not yours
+
+  Tevel took on the ADR 11 image copies, the agent-tools contracts, the provider
+  terms in ADR 14, and the overlap with ADRs 3 and 17. None of these block the
+  merge.
+
+  After the fixes, run openspec validate --strict on all three changes and ask
+  Tevel to review again.
+
+  You're currently on M2_roni_judge, and these fixes belong on
+  m1_feedback_fixes.
+
+  Do you want me to switch to m1_feedback_fixes and make the edits for points
+  1–3, without committing?
+
+> make the changes requested by Tavel, also remove the "Roni after Shay's
+  corrrection part, and the end date was today as well.
+
+● I'll switch to the PR branch and look at the exact text before editing.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Python isn't on the path, so nothing was applied yet. I'll run the script
+  through uv, and add the journal entry too, which AGENTS.md requires.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All three of Tevel's points and your handover edits are in, on the
+  m1_feedback_fixes branch. Nothing is committed or pushed yet. openspec
+  validate --strict passes for all three changes.
+
+  Tevel's points
+  1. Duplicate photos: ADR 15 now says a Reviewer can reject one of the two only
+     while it Needs Review. If both are already posted, it points to ADR 12,
+     question 2, as still open. The ADR index, the core-flow design and the
+     web-gui change say the same.
+  2. GUI-05: an Unreadable Field no longer shows printed text.
+  3. Personal CLI Token: it now also allows the Agent commands, under the same
+     limits as an Agent, with the Reviewer recorded as the actor. Confirming,
+     rejecting and applying a Correction stay in the GUI. This is in the cli
+     change, the glossary and ADR 5 (limit 4). Both open decisions for Tevel in
+     the cli proposal are now marked as decided.
+
+  Handover file (m2-ownership.md (docs/m2-ownership.md))
+  - I removed the "Roni, after the correction" line and the blank times.
+  - I took "the end date was today as well" to mean the handover was completed
+    today, so it now says "Handover complete: 2026-12-29". That replaced the
+    note "after Shay reads this file and confirms", so check that Shay has
+    confirmed before you push.
+
+  Left for you
+  - Journal: I added an entry for this session in journal.md (docs/journal.md).
+    Fill in the start and end times, and export the session into history/.
+  - PR description: the "For Tevel" section still lists the two questions as
+    open.
+
+  Do you want me to commit these changes, push them to m1_feedback_fixes, and
+  post a comment on PR #23 asking Tevel to review again?
+
+> fill in todays jurnal entry, put the time 20:00 to 21:00(for now).
+  fix the listing on the pr "for Tavel" to be correct
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Both are done:
+
+  - Journal: today's entry in journal.md (docs/journal.md) now runs from 20:00
+    to 21:00. I marked both times "(approximate)", as in your earlier entry, so
+    you can correct them later.
+  - PR #23 description: this is live on GitHub now. "For Tevel" no longer asks
+    Tevel to answer anything. It links to Tevel's answer and records both
+    decisions: the CLI split, and Agent commands with a Personal CLI Token. It
+    also lists the follow-ups Tevel took on: ADR 11, agent-tools, the provider
+    terms in ADR 14, and the overlap with ADRs 3 and 17. I left the rest of the
+    description unchanged.
+
+  The file changes are still only on your computer, so Tevel can't see the fixes
+  on the PR yet. The session export into history/ is also still to do.
+
+  Before pushing, check that Shay has confirmed the handover, because the file
+  now says it was completed today.
+
+  Do you want me to commit the changes, push them to m1_feedback_fixes, and
+  comment on PR #23 asking Tevel to review again?
