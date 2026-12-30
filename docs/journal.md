@@ -51,6 +51,105 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-30 — The `agent-tools` OpenSpec change (M1 feedback F3, #18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 11:12 (Asia/Jerusalem) |
+| End | 12:26 (Asia/Jerusalem) |
+| Members | Tevel Schlezinger |
+| Type | individual work session with Claude Code |
+| Related | Issue [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18); feedback F3; [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23); [ADR 5](adr/0005-reviewer-authorization.md), [ADR 12](adr/0012-event-sourced-ledger.md), [ADR 14](adr/0014-image-retention-and-privacy.md), [ADR 16](adr/0016-technology-stack.md) |
+
+#### Planned
+
+- Find out which Agent Tools are required, what the `cli` and `web-gui` changes already cover, and which decisions are missing, before any file is changed.
+- Write the separate `agent-tools` OpenSpec change that F3 asks for, starting with the tools that LED-02 and REV-09 depend on.
+- Specification and documents only. No production code, no dependency, and no change to accepted requirements or ADRs.
+
+#### Achieved
+
+- [x] Analysis of the course brief, PR #23, the core-flow, `cli` and `web-gui` changes and ADRs 5, 12, 14 and 16. The M2 brief does not ask for Agent Tools: the MCP interface is an M3 deliverable, and F3 asks for its specification.
+- [x] New branch from `main` after PR #23 was merged (`3e4e4b4`), without conflicts.
+- [x] [agent-tools](../openspec/changes/agent-tools/proposal.md) change: proposal, [design](../openspec/changes/agent-tools/design.md), [spec](../openspec/changes/agent-tools/specs/agent-tools/spec.md) (AGT-01 to AGT-25, 73 scenarios) and [tasks](../openspec/changes/agent-tools/tasks.md). It covers the six tools of the brief, and keeps accepted requirements, Tevel's decisions and open proposals apart.
+- [x] Checked that a Proposed Correction with several changes leaves the accepted Correction rules as they are, and does not decide ADR 12 question 3.
+- [x] Recorded three agent errors in the [improvement log](improvement-log.md) (E28, E29, E30).
+- [ ] Glossary entry Agent Tool — not done: it waits for Roni's agreement. The text is in the proposal. It is required before the merge (task 2.1).
+- [x] Submitted the change from the branch `18-m2-agent-tools-spec` as a Draft PR, for the review of Roni and the whole team.
+- [ ] Session export — not done: the agent cannot run `/export`. Tevel saves it as `history/agent-tools-tevel.md` and links it here.
+
+Verification results:
+
+| Check | Result |
+| --- | --- |
+| `openspec validate --all --strict` | Valid: `agent-tools`, `cli`, `receiptlens-core-flow`, `web-gui` |
+| Relative links and anchors in the new change | None broken |
+| Requirement IDs cited in the new change | All exist |
+| `git diff --check`, and the same check on the new files | No whitespace errors |
+| `pytest`, `pyright` | Not run: no code changed |
+
+#### Blockers / Decisions
+
+Tevel approved the specification and the documents for submission as a draft. This is not a final decision of the team.
+
+Tevel's decisions as owner of the change:
+
+- Decision T1: MCP accepts only an Agent Token. The Personal CLI Token stays exclusive to the CLI.
+- Decision T2: `query_ledger` returns only monthly totals per currency and the Undated statistics.
+- Decision T3: prefix `AGT`; reading and security are Must; Proposed Corrections and `query_ledger` are Should, as in REV-09, LED-11 and LED-12.
+- Decision T4: the agent skill and the agent task suite are left for M3.
+- Decision S2: `ingest_receipt` skips an uploaded image by the SHA-256 lookup of CLI-09. ING-05 and ADR 15 stay as they are.
+
+Tevel's positions, pending coordination with Roni:
+
+- R1: Proposed Corrections only while a Receipt Needs Review.
+- R2: one Proposed Correction can hold several Fields and the Expense Category. Each change is recorded separately, all are validated together, and only a Reviewer applies them.
+- R3: a stored Proposed Correction cannot be withdrawn or deleted.
+- R4: `post_to_ledger` returns a structured error for a `rejected` Receipt.
+- R5: the glossary entry Agent Tool.
+- S1: identical Proposed Corrections are stored once, outdated ones are refused, and a stored one is validated again before it is applied.
+- The CLI names `receipts get`, `receipts review propose`, `ledger posting-status` and `ledger query`.
+
+Tevel's positions, pending whole-team approval:
+
+- W1: an Agent reads only what its supported tasks need, and no human identity or credential.
+- W2: an image only on explicit request and without metadata.
+- W3: a local Python MCP server in `services/mcp/` over stdio, which uses only the application API.
+- W4: the application API and the choice of its owner are left for M3.
+
+Pending without a date:
+
+- S3, what makes a Proposed Correction incompatible with the current Receipt, waits for ADR 12 question 3 (Tevel's decision). AGT-25 only requires that a change is validated again before it is applied.
+
+Where Tevel departed from the agent:
+
+- The agent proposed one Field per Proposed Correction; Tevel chose several changes, each recorded separately and validated together.
+- The agent proposed the CLI names `receipts show`, `receipts propose` and `ledger outcome`; Tevel chose the names above.
+
+Limitations:
+
+- The reasons, alternatives and conditions for switching in the design were drafted by the agent. Tevel has not approved them (task 1.6).
+- `application-api` has no change and no owner, so no contract was tried against an API.
+- An Agent's own model provider is outside the control of ReceiptLens (ADR 14). W1 and W2 reduce what it gets, and do not remove the risk.
+- A wrong image that an Agent uploads can be Auto-posted, and a posted Receipt cannot be removed today (ADR 12, question 2).
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Answer R1 to R5, S1 and the CLI names (task 1.1) | Roni Ostrovsky, Tevel Schlezinger | 2026-12-30 (proposed by Tevel) |
+| Answer W1 to W4 (task 1.2) | Whole team | 2026-12-30 (proposed by Tevel) |
+| Review the drafted reasons and conditions for switching (task 1.6) | Tevel Schlezinger | 2026-12-30 |
+| Add Agent Tool to the glossary before the merge, with the changes to *Proposed Correction* and *Correction* (task 2.1) | Tevel Schlezinger, Roni Ostrovsky | 2026-12-30 (proposed by Tevel) |
+| Update LED-02, LED-08, REV-03, REV-09, ING-01, US-A1, GUI-09 and the parity table after the answers (tasks 2.2 to 2.4 and 2.6) | Roni Ostrovsky | Not set |
+| Record the answer to question 9 in ADR 12 (task 2.7) | Tevel Schlezinger | Not set |
+| Add claims for AGT-01 to AGT-25 (task 2.9) | Aviel Pertsovsky | Not set |
+| Resolve ADR 12 question 3, then S3 (task 1.7) | Whole team; Tevel Schlezinger, Roni Ostrovsky for S3 | Not set |
+| Export the session to `history/agent-tools-tevel.md` and link it here, before the merge | Tevel Schlezinger | Not set |
+
+#### Personal reflection
+
 ### 2026-12-29 — Attempt to close PR #23: merge of `main` and the open questions (#20)
 
 | Field | Value |
