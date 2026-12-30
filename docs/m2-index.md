@@ -14,10 +14,10 @@ The numbers are those of the [M2 brief](https://github.com/melhadad/llm-se-2027/
 
 | # | Deliverable | Owner | Reviewer | Status | What is missing |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | [openspec/changes/](../openspec/changes/): `receiptlens-core-flow`, `cli`, `web-gui`, `agent-tools` | Roni (`agent-tools`: Tevel) | Shay, Tevel (`agent-tools`: Roni) | 🟡 | Changes from live results. Aviel's confirmation of W1 to W4 |
+| 1 | [openspec/changes/](../openspec/changes/): `receiptlens-core-flow`, `cli`, `web-gui`, `agent-tools` | Roni (`agent-tools`: Tevel) | Shay, Tevel (`agent-tools`: Roni) | 🟡 | Changes from live results |
 | 2 | [Glossary](glossary.md) | Roni | Aviel | 🟡 | Rubric labels and failure categories. They need the labelling and a run |
 | 3 | [ADRs](adr/README.md) | Tevel, Shay, Roni, Aviel | Aviel (Tevel's ADRs) | 🟡 | Provider and model (ADR 9) and Repair Limit (ADR 10) are not decided. The decomposition ([ADR 19](adr/0019-ai-decomposition.md)) is Proposed. There is no judge ADR. The threshold ADR is [ADR 18](adr/0018-threshold-derivation.md) |
-| 4 | [Verifiability](verifiability.md) | Aviel | Roni | 🟡 | Rows for CAT-08, EXT-08 to EXT-10, ING-10, ING-11, REP-13 to REP-16 and AGT-01 to AGT-25, and the new cases of CAT-05 |
+| 4 | [Verifiability](verifiability.md) | Aviel | Roni | ✅ | All 117 requirements (`receiptlens-core-flow` + `agent-tools`) mapped to claims `C-01`–`C-10` and ladder; live/M3 checks marked `not measured` / `planned` |
 | 5 | [services/ai/](../services/ai/) and [services/core/](../services/core/) | Tevel (categorizer: Roni, core: Shay) | Shay (categorizer and core: Tevel) | 🟡 | A run with a live model |
 | 6 | [Decomposition](m2-decomposition.md) | Tevel | Shay | ✅ | |
 | 7 | [Degradation table](m2-decomposition.md) | Tevel | Shay | 🟡 | A Retry after a schema failure sends the same request. The brief asks that a Retry changes something |
@@ -57,8 +57,8 @@ The numbers are those of the [M2 brief](https://github.com/melhadad/llm-se-2027/
 
 | Decision | State |
 | --- | --- |
-| The ten questions of the categorizer ([ADR 8](adr/0008-expense-categories.md#open-points), [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29)) | **Provisional.** Roni, Tevel and Shay agree. Aviel's confirmation is missing |
-| W1 to W4 of the Agent Tools ([proposal](../openspec/changes/agent-tools/proposal.md), [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28)) | **Provisional.** Roni, Tevel and Shay agree. Aviel's confirmation is missing |
+| The ten questions of the categorizer ([ADR 8](adr/0008-expense-categories.md#open-points), [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29)) | **Agreed by all four members** (Aviel approved 1–10 and new texts in [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29#issuecomment-8233737415)) |
+| W1 to W4 of the Agent Tools ([proposal](../openspec/changes/agent-tools/proposal.md), [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28)) | **Agreed by all four members** (Aviel approved W1–W4 in [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8235379239)) |
 | Provider, model and budget (ADR 9) | Not decided. No paid call is approved |
 | Repair Limit (ADR 10) | Not decided. The contract uses 4 as a proposed default, which is not measured |
 | Decomposition ([ADR 19](adr/0019-ai-decomposition.md)), and the [Retry and Fallback Policy](retry-fallback-policy.md) | Proposed. Roni, Shay and Aviel have not answered |
