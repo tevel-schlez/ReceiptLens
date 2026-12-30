@@ -2,7 +2,7 @@
 
 ReceiptLens turns receipt photos into an auditable expense ledger. It uses AI to extract receipt details, checks the totals, and sends every Receipt it cannot post automatically to human review.
 
-> **Project status: Milestone 2 (in progress).** The requirements, domain model, ADRs, dataset split and draft evaluation contract are written. The deterministic core, the Extractor interface, the Tesseract + regex Baseline and the evaluation harness work. This repository does not have the VLM extractor, the Repair Loop, the categorizer, the API, the worker, the Ledger or the GUI yet, so `build/compose.yaml` has no services. The instructions below cover what you can run today and how the team works.
+> **Project status: Milestone 2 (in progress).** The requirements, domain model, ADRs, dataset split and draft evaluation contract are written. The deterministic core, the Extractor interface, the Tesseract + regex Baseline and the evaluation harness work. The VLM extractor is in [services/ai/](services/ai/), and it has only been tested with fake models so far. This repository does not have the Repair Loop, the categorizer, the API, the worker, the Ledger or the GUI yet, so `build/compose.yaml` has no services. The instructions below cover what you can run today and how the team works.
 
 Terms in **bold** or in `Code` style follow the team glossary, [docs/glossary.md](docs/glossary.md).
 
@@ -184,7 +184,7 @@ python data/fetch_cord.py --split dev --record-checksums       # 600 receipts
 python data/fetch_cord.py --split ci_slice --record-checksums  # 30 receipts
 ```
 
-**Sealed splits.** `test_official` and `test_extended` are refused with exit code 2. Unseal them only once, in Milestone 2, after `eval/contract.yaml` is frozen:
+**Sealed splits.** `test_official` and `test_extended` are refused with exit code 2. `test_extended` stays sealed in Milestone 2 ([ADR 7](docs/adr/0007-dataset-split-and-thresholds.md)). Unseal `test_official` only once, after `eval/contract.yaml` is frozen:
 
 ```bash
 python data/fetch_cord.py --split test_official --i-confirm-unseal-test-for-m2
