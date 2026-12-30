@@ -52,6 +52,50 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-30 — Separate commits for the M2 readiness documentation and the labelling files (#18, #20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 22:16 |
+| End | 22:20 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Review |
+
+#### Planned
+
+- Check the uncommitted changes of the readiness review against `main` and the approved decisions, and commit them apart from [PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28).
+- Keep the labelling files on their own branch.
+- Limits: no human labels, no change to personal reflections or session exports, and no new PR.
+
+#### Achieved
+
+- [x] Readiness documentation: commit `afd5290` on the new branch `18-m2-readiness-docs`, based on `main`.
+- [x] Labelling: commit `3e6e0be` adds the journal entry to `20-m2-human-labelling-setup`, after the labelling files (`e5eb6f5`). All label cells are empty.
+- [x] Corrected the note on the session log in the [first versions](m2-first-versions.md): the Signature critiques and the first report on the policy come from an earlier, separate session. The contract is now also called frozen in the file table of the README and in [ADR 17](adr/0017-shared-extractor-interface.md).
+- [x] Restored two empty reflection headings that an uncommitted edit had removed. No existing journal entry changed.
+- [x] Prepared a template for Tevel's confirmation of the group decisions (F2).
+- [x] Checks: `openspec validate --all --strict` passes, and no relative link outside `history/` is broken. The tests were not run, because no code changed.
+- [ ] The status line at the top of the README still says "draft evaluation contract" — not corrected: [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) changes the same line.
+
+#### Blockers / Decisions
+
+- Decision (Tevel): the readiness documentation and the labelling files go on two separate branches, outside the open PRs.
+- Finding: trial merges with PRs #28, #29 and #30 conflict only in this journal. All entries have to be kept.
+- Update to the entry below: Tevel approved PR #29 at 22:12, after the readiness review.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Confirm the position on the group decisions (F2) | Tevel Schlezinger | 2026-12-30 |
+| Export this session and the session with the Signature critiques to `history/`, and link the critiques in the first versions | Tevel Schlezinger | 2026-12-30 |
+| Open the PRs of the two branches | Tevel Schlezinger | Not set |
+| Correct the status line of the README and the outdated row in §8 of the [decomposition](m2-decomposition.md#8-before-this-is-complete) | Tevel Schlezinger | After the merges of PRs #29 and #30 |
+
+#### Personal reflection
+
+
 ### 2026-12-30 — M2 submission-readiness review (#18)
 
 | Field | Value |
