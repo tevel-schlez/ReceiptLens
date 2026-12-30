@@ -52,6 +52,56 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 
 ## Official Journal
 
+### 2026-12-30 — Review of PR #27 with spec changes to it, and the first version of the categorizer (#20)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 11:00 |
+| End | 14:09 |
+| Members | Roni Ostrovsky (absent: Tevel Schlezinger, Shay Hahiashvili, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | PR review and individual work session, with Claude Code |
+
+#### Planned
+
+- Build a first version of the expense categorizer, tested with a temporary stub model instead of a real one.
+- Review Tevel's [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) (the Repair Loop, Retry and Fallback, telemetry and the evaluation pipeline) against the specs, and contribute the spec changes that it needs.
+
+#### Achieved
+
+Categorizer:
+
+- [x] Built the first version in `services/ai/src/receiptlens_ai/categorizer.py` ([`3733e61`](https://github.com/tevel-schlez/ReceiptLens/commit/3733e61)): one Expense Category per Receipt from the closed list (CAT-01 to CAT-07), with validated output, a limited number of tries and a record of every call.
+- [x] Tested it against a local stub model. With `main` at `bc3c25f`, 1290 tests pass and 2 are skipped, and strict pyright reports 0 errors. No live model was called, so the tests do not show that a real model follows the prompt.
+- [x] Listed ten questions that the specs leave open, with Roni's opinion on each, in [ADR 8](adr/0008-expense-categories.md#open-points) ([`9184d6f`](https://github.com/tevel-schlez/ReceiptLens/commit/9184d6f)), and opened [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) to ask the team.
+- [x] After PR #27 was merged, merged `main` (`7cc83de`) into the branch and used its modules in the categorizer ([`4916f4d`](https://github.com/tevel-schlez/ReceiptLens/commit/4916f4d)): only providers that ADR 14 records (EXT-09), the failure classification and the waits of the [Retry and Fallback Policy](retry-fallback-policy.md) (§3 and §5), an OpenTelemetry span for every try, and a record of what was sent. 1759 tests pass and 2 are skipped, and strict pyright reports 0 errors. No live model was called.
+- [ ] Integration into the pipeline — not done: the team has not decided the ten questions yet.
+
+Review of PR #27, and Roni's two commits to it (documents only, no code):
+
+- [x] Contributed the repair rules that the whole team approved ([`7201a42`](https://github.com/tevel-schlez/ReceiptLens/commit/7201a42)): REP-06 and REP-08 changed, REP-14 to REP-16 are new.
+- [x] Reviewed Tevel's changes and decisions at `df8f645`, and [approved the PR](https://github.com/tevel-schlez/ReceiptLens/pull/27#pullrequestreview-6559390018). The code follows REP-06, REP-08 and REP-14 to REP-16, and no bugs were found. In a separate clone, 1637 tests pass and 2 are skipped, strict pyright reports 0 errors, and the strict OpenSpec validation passes.
+- [x] Contributed what the review found missing in the specs ([`5957b0a`](https://github.com/tevel-schlez/ReceiptLens/commit/5957b0a)): REP-01 now says that repair does not start for a Receipt without a currency, and REP-08 names a unit price that changes together with a quantity.
+- [ ] Session export — not done yet: Roni exports the session into `history/` and links it here.
+
+#### Blockers / Decisions
+
+- Decision (Tevel, confirmed by Roni): a unit price that changes together with a quantity is `several_fields`, because a unit price is an Amount (REP-08).
+- Decision (Tevel, agreed by Roni): no repair call is made for a Receipt without a currency (REP-01).
+- The approval of PR #27 does not cover its open proposals: ADR 18, the Retry and Fallback Policy, and the image key `images/<receipt_id>`. They need the whole team.
+- PR #27 is merged. Shay approved it on 2026-12-30, after the changes that Shay had requested on 2026-12-29.
+- Shay [answered the ten questions](https://github.com/tevel-schlez/ReceiptLens/pull/29#issuecomment-8219831135) of PR #29: points 1 to 4 and 6 to 10 are approved, some with additions. For point 5 (the wait before another try), Shay asked for the rules of PR #27. The code now follows them. This is not a team decision yet.
+- Blocker: PR #29 is not to be merged before Tevel and Aviel have answered its ten questions too.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Answer the ten questions in PR #29 | Tevel Schlezinger, Aviel Pertsovsky | Not set |
+| Review the new commit in PR #29, above all the waits (point 5) | Shay Hahiashvili | Not set |
+| After the team agrees: settle who makes the changes to the specs, `docs/verifiability.md` and the core | Whole team | Not set |
+| Export the session into `history/` and link it here | Roni Ostrovsky | Not set |
+
 ### 2026-12-30 — Posting integration, the approved repair rules and privacy safeguards (#18)
 
 | Field | Value |
