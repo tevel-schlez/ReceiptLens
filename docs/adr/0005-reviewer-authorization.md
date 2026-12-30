@@ -17,14 +17,14 @@ The earlier text of this ADR let a Reviewer confirm from the CLI with a secret t
 3. **A login is enough.** The Reviewer logs in to the GUI. An authenticated Reviewer session is sufficient, without entering the password again for each action.
 4. **Checked in the application layer.** The application layer checks the Reviewer on every request. The GUI alone is not the protection.
 5. **Corrections.** A Reviewer can apply their own Corrections. An Agent can only make a Proposed Correction. It cannot apply or approve one.
-6. **Rejection.** A rejected Receipt gets the status `rejected`. The reason for the rejection is required and is kept in the Receipt's history. **Not in the requirements yet:** the current REV-06 does not require this reason.
+6. **Rejection.** A rejected Receipt gets the status `rejected`. The reason for the rejection is required and is kept in the Receipt's history. REV-06 requires it since 2026-12-28.
 7. **Confirmation.** A confirmed Receipt is recorded as the existing requirements say (REV-05, LED-03).
 
 | Action | Agent (CLI or MCP) | Reviewer |
 | --- | --- | --- |
 | Upload, read, query, list the Review Queue | Yes | Yes |
 | Make a Proposed Correction, with dry-run | Yes, never applied automatically | Yes |
-| `post_to_ledger` | Runs the Posting Policy only. A Receipt that Needs Review returns a structured error (LED-02) | Posts a Receipt that Needs Review only by confirming it |
+| `post_to_ledger` | Only reports the outcome of a Receipt and never posts (approved by the whole team on 2026-12-30, [ADR 12](0012-event-sourced-ledger.md#open-questions), question 9). A Receipt that Needs Review returns a structured error (LED-02) | Posts a Receipt that Needs Review only by confirming it |
 | Confirm or reject | **No** | **Only in the GUI** |
 | Apply a Correction | **No** | **Only in the GUI** |
 | Reverse a posting | **No** | Only through a Correction |
@@ -84,7 +84,9 @@ Allow Reviewer actions in the CLI as well only when both are true:
 - **Limits.** This ADR does not protect against:
   1. an Agent that has a Reviewer's login;
   2. an Agent with direct access to the database;
-  3. an Agent that controls a browser where a Reviewer is already logged in.
+  3. an Agent that controls a browser where a Reviewer is already logged in;
+  4. an Agent that can read a Reviewer's [Personal CLI Token](../glossary.md#personal-cli-token). It can upload, read, export, make a Proposed Correction and call `post_to_ledger` in that Reviewer's name, so the history can name a Reviewer for an action that an Agent made. It still cannot confirm, reject or apply a Correction, because the application layer refuses this token for them (REV-07).
+- Limit 4 was added on 2026-12-28 by Roni, with the [cli](../../openspec/changes/cli/design.md#risks--trade-offs) change that lets a Reviewer use the CLI in their own name. The risk is discussed in the group chat. The Decision above is unchanged: this token is not the rejected saved Reviewer token, because it allows no Reviewer action.
 - The application layer can check who the Reviewer is. It cannot prove that a request came from the GUI.
 
 ## Open points

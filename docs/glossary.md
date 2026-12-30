@@ -88,7 +88,7 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Status:** Term proposed. What an Agent may do was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
-**Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI with an Agent token. It can make a Proposed Correction, but it can never confirm or reject a Receipt or apply a Correction. MCP and the CLI do not offer these actions.
+**Definition:** A software agent that uses ReceiptLens through MCP, or through the CLI, with an [[Agent Token]]. It can make a Proposed Correction, but it can never confirm or reject a Receipt or apply a Correction. MCP and the CLI do not offer these actions.
 
 **Not to be confused with:** *Reviewer* — a Reviewer is a person and can confirm. An Agent cannot.
 
@@ -98,9 +98,27 @@ Code names marked *(proposed)* are not final. Whoever first writes the code conf
 
 **Example:** Claude Code lists the Review Queue and makes a Proposed Correction for receipt R-0042.
 
-**Related:** [[Reviewer]], [[Proposed Correction]]
+**Related:** [[Agent Token]], [[Reviewer]], [[Proposed Correction]]
 
 **Source / decision:** [ADR 5](adr/0005-reviewer-authorization.md)
+
+### Agent Token
+
+**Status:** Proposed by Roni on 2026-12-28 (#20).
+
+**Definition:** The credential that an Agent sends through the CLI or MCP. It carries the permissions of an Agent and nothing more, and every action made with it is recorded with actor Agent.
+
+**Not to be confused with:** *Personal CLI Token* — it belongs to a Reviewer, and actions made with it are recorded in that Reviewer's name.
+
+**Avoid:** API key, bot token, access token
+
+**Code name:** `RECEIPTLENS_AGENT_TOKEN`, `agent_token` (proposed)
+
+**Example:** Claude Code runs `receipts ingest` with an Agent Token, and the upload is recorded with actor Agent and interface `cli`.
+
+**Related:** [[Agent]], [[Personal CLI Token]]
+
+**Source / decision:** OpenSpec CLI-01, CLI-15, REV-07
 
 ### Amount
 
@@ -219,7 +237,7 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Status:** Decided with the [Shared Extractor Interface ADR](adr/0017-shared-extractor-interface.md), accepted on 2026-12-26.
 
-**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts, and no Blind Extraction is made with it, because it is deterministic (Tevel's position with Roni's support, 2026-12-28, pending whole-team approval).
+**Definition:** The simplest credible implementation that the AI must beat. For Extraction it is Tesseract OCR with regular expressions, behind the same Extractor interface. It declares only the total and the receipt date, so every other Field is Not Extracted. It does not support Repair Attempts, and no Blind Extraction is made with it, because it is deterministic (ADR 17, question 5, approved by the whole team on 2026-12-30).
 
 **Not to be confused with:** *Regression gate* — the gate compares a new version with an earlier one. The Baseline is a different approach.
 
@@ -679,6 +697,24 @@ Merchant and date are **not** conditions. CORD v2 does not label them, so a requ
 
 **Source / decision:** [CORD README](https://github.com/clovaai/cord) (store_info removed from the published labels), domain-model.md §8 (matching and grouping out of scope: Shay, 2026-12-25, not confirmed by the group)
 
+### Monthly Dashboard
+
+**Status:** Proposed by Roni on 2026-12-28 (#20).
+
+**Definition:** The GUI screen that shows, for one month, the total of Active Postings for each currency separately, and the number and total of Undated postings with a list of them. A Reviewer downloads the month's Ledger Export from it.
+
+**Not to be confused with:** *Ledger Export* — the export is a file made at one Ledger Position. The Monthly Dashboard is a screen that shows the current state.
+
+**Avoid:** report page, summary screen, statistics
+
+**Code name:** TBD
+
+**Example:** The Monthly Dashboard for January 2027 shows one total for IDR, one for ILS, and "2 Undated postings".
+
+**Related:** [[Active Posting]], [[Ledger Export]], [[Undated]]
+
+**Source / decision:** course brief (P1: "monthly dashboard"), OpenSpec GUI-12, GUI-13
+
 ### Needs Review
 
 **Definition:** The status of a Receipt where at least one Auto-posted condition (AP-1 to AP-8) is false, or could not be evaluated because processing failed. The Receipt waits in the Review Queue, and every reason that applies is stored as a Review Reason.
@@ -774,6 +810,24 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Source / decision:** [ADR 2](adr/0002-arithmetic-rules-and-posting-outcomes.md)
 
+### Personal CLI Token
+
+**Status:** Proposed by Roni on 2026-12-28 (#20).
+
+**Definition:** The credential of one Reviewer in the CLI, linked to their user account. Actions made with it are recorded in that Reviewer's name with interface `cli`. It allows uploading, reading the Review Queue and Receipt Status, exporting, and the Agent commands of the CLI, such as making a Proposed Correction, under the same limits as an Agent. It never allows confirming, rejecting or applying a Correction.
+
+**Not to be confused with:** *Agent Token* — it records the action as an Agent's. A login session in the GUI is also different: only that session allows Reviewer actions.
+
+**Avoid:** Reviewer token, user token, access token
+
+**Code name:** `RECEIPTLENS_PERSONAL_TOKEN`, `personal_token` (proposed)
+
+**Example:** A Reviewer runs `receipts ingest march/` with their Personal CLI Token, and the uploads are recorded in their name. To confirm one of the Receipts, they log in to the GUI.
+
+**Related:** [[Reviewer]], [[Agent Token]]
+
+**Source / decision:** OpenSpec CLI-01, CLI-02, CLI-15, REV-07; limit 4 of [ADR 5](adr/0005-reviewer-authorization.md)
+
 ### Plausible Range
 
 **Status:** Decided by the group on 2026-12-05 (ADR 6, AP-7). The bounds are Shay's decision of 2026-12-25, not confirmed by the group.
@@ -800,7 +854,7 @@ After a failed Extraction the Receipt carries only `extraction_failed` or `schem
 
 **Avoid:** booking, committing, saving, recording
 
-**Code name:** `post_to_ledger` (agent tool name from the project brief)
+**Code name:** `LedgerEntry.kind = posting` (proposed)
 
 **Example:** Receipt R-0042 is posted by `system` at 10:02.
 
@@ -962,23 +1016,23 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Term proposed. That a rejection needs a reason was decided by the group on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
-**Definition:** The reason a Reviewer gives when rejecting a Receipt. It is required, and it is kept in the Receipt's history.
+**Definition:** The reason a Reviewer gives when rejecting a Receipt. It is required, and it is kept in the Receipt's history. It is one code from a closed list, with optional text that `other` requires.
 
 **Not to be confused with:** *Review Reason* — a Review Reason is a code that the system stores to say why a Receipt Needs Review. A Rejection Reason says why the Reviewer rejected it.
 
 **Avoid:** reject code, rejection note
 
-**Code name:** TBD
+**Code name:** `not_a_receipt`, `unreadable_image`, `same_receipt_twice`, `other` (values; decided by Roni on 2026-12-28)
 
-**Example:** A Reviewer rejects a photo that shows no receipt and gives the reason "Not a receipt".
+**Example:** A Reviewer rejects a photo that shows no receipt and gives the reason `not_a_receipt`.
 
 **Related:** [[Human Review]], [[Reviewer]], [[Review Reason]], [[Receipt Status]]
 
-**Source / decision:** group decision of 2026-12-25 ([journal](journal.md)). OpenSpec REV-06 does not ask for the reason yet.
+**Source / decision:** group decision of 2026-12-25 ([journal](journal.md)). OpenSpec REV-06, GUI-08
 
 ### Repair Attempt
 
-**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt contains no earlier extracted value, and does not state the value that would make the rule pass or the difference. Among violated rules it names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule (REP-06, ADR 3; the order is pending whole-team approval).
+**Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt contains no earlier extracted value, and does not state the value that would make the rule pass or the difference. Among violated rules it names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule (REP-06, ADR 3; the whole team approved the order on 2026-12-30).
 
 **Not to be confused with:** *Correction* — see that entry. A *Retry*, which is a separate term for a further try of the First Extraction with the same model, is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
@@ -1028,7 +1082,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 ### Repair Loop
 
-**Definition:** The bounded cycle of Extraction → Arithmetic Validation → repair call (Repair Attempt or Blind Extraction). It ends when the needed rules pass or the Repair Limit is reached. The hook measures how much Total Exact Match and Auto-post Precision it gains against how many tokens it costs.
+**Definition:** The bounded cycle of Extraction → Arithmetic Validation → repair call (Repair Attempt or Blind Extraction). It ends when the needed rules pass, when the Repair Limit is reached, or after a repair call fails with an error that permits no Retry (REP-13). The hook measures how much Total Exact Match and Auto-post Precision it gains against how many tokens it costs.
 
 **Avoid:** retry loop, self-healing, agent loop
 
@@ -1110,7 +1164,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Decided by the group: individual accounts (date not recorded), and the permission and the GUI on 2026-12-25 ([journal](journal.md)). [ADR 5](adr/0005-reviewer-authorization.md) was accepted on 2026-12-26.
 
-**Definition:** A person who does Human Review, logged in to the GUI with their own user account that has Reviewer permission. There is no shared account. The application layer checks the permission on every request. It is the only human role, and all human users currently have it.
+**Definition:** A person who does Human Review, logged in to the GUI with their own user account that has Reviewer permission. There is no shared account. The application layer checks the permission on every request. It is the only human role, and all human users currently have it. A Reviewer can also use the CLI in their own name with a [[Personal CLI Token]], but does Human Review only in the GUI.
 
 **Not to be confused with:** *Agent* — an Agent is software. It can make a Proposed Correction, but only a Reviewer can confirm, reject or apply a Correction.
 
@@ -1120,7 +1174,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Example:** A Reviewer opens receipt R-0042 from the Review Queue, corrects the total from Rp 54,500 to Rp 45,500, and confirms it as `posted`.
 
-**Related:** [[Human Review]], [[Correction]], [[Agent]]
+**Related:** [[Human Review]], [[Correction]], [[Agent]], [[Personal CLI Token]]
 
 **Source / decision:** group decisions on ADR 5 ([journal](journal.md)), OpenSpec REV-07
 

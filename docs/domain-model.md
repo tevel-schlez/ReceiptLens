@@ -96,7 +96,7 @@ classDiagram
 - `*--` (filled diamond) means composition. A **Line Item** has no life outside its **Receipt**.
 - `[0..1]` means the field can be missing. CORD v2 has no merchant or date labels, and real receipts are often unreadable, so these fields are optional. A Field with no value is in exactly one of three states: **Not Printed** (not on the receipt), **Unreadable** (on the receipt but not readable) or **Not Extracted** (the extractor does not look for it). The rules treat them differently (glossary, Rule Result).
 - `expense_category` is one value per Receipt, copied to its posting. Postings are never split by category (group decision 2026-12-05).
-- `rejection_reason` is present exactly when the Receipt is `rejected` (group decision 2026-12-25). The current REV-06 does not require this reason yet.
+- `rejection_reason` is present exactly when the Receipt is `rejected` (group decision 2026-12-25). REV-06 requires it.
 - `cause`, `position` and `replaces_entry_id` follow the [Event-Sourced Ledger ADR](adr/0012-event-sourced-ledger.md) (Accepted). `position` is the **Ledger Position** that exports are made from.
 - A **Correction** made on an already-posted receipt produces two Ledger Entries, a `reversal` of the active posting and a new `posting`, only when it changes what the posting records: the total, currency, receipt date or Expense Category. A Correction that changes only evidence, such as a quantity, produces none, and so does a Correction made before posting. Several Corrections applied together produce at most one such pair (proposed, [Event-Sourced Ledger ADR](adr/0012-event-sourced-ledger.md)).
 

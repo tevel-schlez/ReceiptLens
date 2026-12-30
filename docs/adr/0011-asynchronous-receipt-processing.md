@@ -370,7 +370,7 @@ The event store and the object store have no condition here, because neither is 
 ## Deferred
 
 - Upload idempotency keys.
-- Matching different photos of the same paper receipt (ADR 15).
+- Matching different photos of the same paper receipt. [ADR 15](0015-duplicate-receipts.md) (accepted) decided not to match them.
 
 ## Open points
 
