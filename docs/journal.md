@@ -51,6 +51,67 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+### 2026-12-30 — Approvals on PR #23, the review of PR #27, and the fixes from Tevel's review of PR 2 (#17)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 to 2026-12-30 |
+| Start | 23:06 (2026-12-29) |
+| End | 11:26 (with breaks, the longest from 00:50 to 08:48) |
+| Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
+| Type | PR review and individual work session, with Claude Code |
+
+#### Planned
+
+- Answer Roni's two questions on PR #23.
+- Review Tevel's PR #27, and check how it fits our code.
+- Answer Tevel's review of PR 2, and prepare its last update.
+
+#### Achieved
+
+On the night of 29 December:
+
+- [x] [Answered Roni](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8200080739) on [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23). Shay agreed with Roni on both questions, and approved questions 2, 4 and 5 of [ADR 17](adr/0017-shared-extractor-interface.md#open-questions) and the order of the rules in question 3. The answer also lists the places in Roni's files that still showed Shay's decisions in ADR 6 as not confirmed.
+- [x] Reviewed [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) (the Repair Loop and the evaluation pipeline) at `3eb5038`, and posted the [review](https://github.com/tevel-schlez/ReceiptLens/pull/27#pullrequestreview-6552506828) as "Request changes" after Shay approved the text. Claude Code ran the checks in a separate clone, without a real model:
+  - The error text of the provider was saved in `predictions.jsonl` and in the audit file. With a made-up key in the error message, the key was saved too. This is the one fix asked for before the merge.
+  - A correct repair was rejected, or classified too strictly, when the answer also wrote something else differently, such as a description in capitals.
+  - After a rejected key, the Repair Loop still made all its calls.
+  - On our side, `decide_posting` let a `risky` repair with the type of PR #27 pass ([E27](improvement-log.md)).
+  - Merged with `main`, PR #23 and PR 2, all 1388 tests pass, strict pyright reports 0 errors, and the strict OpenSpec validation passes.
+- [x] [Accepted](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202461928) the new requirement REP-13 with Tevel's condition: the Repair Loop stops when no Retry is permitted, even if Fallback is.
+
+On 30 December:
+
+- [x] Checked Tevel's fixes in PR #27 at `2a3cf68`. The key is no longer saved, and the Repair Loop stops after the first rejected call. The same merge passes 1420 tests.
+- [x] Checked Tevel's four proposals for ADR 17, question 3, and the proposed change to REP-08 against the specs, ADR 3 and the Posting Policy. Shay [approved them](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8213191952) with additions (see below).
+- [x] Tevel answered with [seven refinements](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8215992743). Claude Code compared them with Shay's approval and found no difference, and Shay [confirmed them](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8216178881).
+- [x] Tevel [requested changes](https://github.com/tevel-schlez/ReceiptLens/pull/26#pullrequestreview-6557495462) on PR 2, with five points. Claude Code confirmed all five:
+  - **Fixed, test first** (`fcc726a`): dates with a weekday, a time or `Nopember` are now read. Two-digit years stay Unreadable. The line about the accepted formats in [ADR 4](adr/0004-missing-or-invalid-dates.md) is updated.
+  - **Recorded as known limitations**, without a code change (`ee69b36`): the other four, in [ADR 6](adr/0006-currency-and-amount-normalisation.md), the [Baseline README](../eval/baseline/README.md) and the [harness README](../eval/README.md).
+  - No saved result or reported number changes. The saved Baseline runs contain no date text.
+- [x] Fixed the `risky` comparison in `decide_posting`, test first (`fcc726a`).
+- [x] Recorded in ADR 6 and the documents that refer to it that the group approved its settings (`c2e9737`).
+- [x] The 1154 tests of PR 2 pass, and strict pyright reports 0 errors.
+- [ ] Last update of PR 2 — not done: it needs PR #23 in `main`. Tevel approved PR #23 at 10:59, and it is not merged yet.
+
+#### Blockers / Decisions
+
+- Decision (group, reported by Shay): the group approved Shay's individual decisions in ADR 6 earlier. The exact date was not recorded. The two settings of ADR 4 are still Shay's individual decisions. Tevel agreed with them on 29 December.
+- Decision (whole team, on PR #23): questions 2, 4 and 5 of ADR 17, the order of the rules in question 3, EXT-04, REP-13, and `post_to_ledger` only reports the outcome (LED-02). [Tevel](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8201823248), [Roni](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202062048) and [Aviel](https://github.com/tevel-schlez/ReceiptLens/pull/23#issuecomment-8202392824) approved after Shay.
+- Decision (Shay and Tevel, waiting for Roni and Aviel): the four proposals of question 3, and the change to REP-08 with the seven refinements. Claude Code suggested the additions below, and Shay approved them:
+  - A repair or a Blind Extraction that gives another currency than the First Extraction is not applied.
+  - A Field with an equal value keeps the text of the First Extraction.
+  - Every repair that fits no other classification is `risky`.
+- Decision (Shay): in `decide_posting`, only `non_posted_field` and `two_rules` pass, as AP-8 says. Any other value, also an unknown one, sends the Receipt to Needs Review.
+- Blocker: PR 2 waits for the merge of PR #23.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Last update of PR 2, then its reviews and its merge | Shay Hahiashvili | After the merge of PR #23 |
+| Check PR #27 again after the change to REP-08 | Shay Hahiashvili | Not set |
+
 ### 2026-12-29 — Attempt to close PR #23: merge of `main` and the open questions (#20)
 
 | Field | Value |
@@ -790,7 +851,7 @@ Decisions by Roni, recorded in the two proposals with their alternatives in the 
   - The README says 0.52. The PR's 322 tests pass.
 - [x] [Approved](https://github.com/tevel-schlez/ReceiptLens/pull/25#pullrequestreview-6550566571) PR #25. It is not merged yet. Points 5 to 7 of the first review stay open until the `m2` tag, and the two notes about the contract until the `m2-contract` tag.
 - [x] Checked our side once more before opening PR 2: the tasks of #17, this journal, the reflection, the improvement log, the other documents and the content of the branch. No API key, private file or sealed data was found. Four things were missing or out of date:
-  - The improvement log had no entry for five mistakes of the agent, found on 28 and 29 December. They are now in [E21 and E22](improvement-log.md). The numbers continue after E20, because PR #24 already uses E16 to E20.
+  - The improvement log had no entry for five mistakes of the agent, found on 28 and 29 December. They are now in [E25 and E26](improvement-log.md). They were E21 and E22 until 30 December, when they were renumbered because PR #27 uses E21 to E24.
   - The entry of 28 December about PR #23 stopped at 22:14. It now covers the whole evening.
   - The description of PR 2 did not have Aviel's fixes yet. It is updated.
   - The status text at the top of #17 is from 26 December. Shay approved a new one, to be used when PR 2 is open.

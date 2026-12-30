@@ -33,6 +33,23 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E27 — Five gaps found in the review of PR 2, and a `risky` repair that could pass
+
+- **Date**: 2026-12-30 (the code is from 2026-12-25)
+- **Author**: Shay Hahiashvili (Claude Code session, #17)
+- **What happened**: Tevel's review of PR #26 found five gaps in code that the agent wrote:
+  1. A clear date with a weekday or a time beside it, such as `25/12/2026 14:30`, or with `Nop` for November, gave `missing_date`. The Receipt could still be posted, without its date, and nobody was asked.
+  2. A configured meaning of an ambiguous marker sets the currency, but the amount parser does not know it.
+  3. A short word beside an amount, such as `CUP` or `TTL`, can remove the currency of the whole Receipt.
+  4. The Baseline can return a tax line as the total.
+  5. `compare.py` can show a gain that comes only from a change of the amount parser.
+
+  A sixth gap was found the night before, while Claude Code checked Tevel's PR #27 with our code. `decide_posting` compared the classification with `is RepairClassification.RISKY`. PR #27 has a type of its own with the same values, so its `risky` repair counted as eligible for Auto-posted. This line was already in Shay's first version (5262f01). The agent's critique of that version found no error in it, because its tests used only our own type.
+- **Class**: `bug` — ordinary defects: inputs that the code and its tests did not cover.
+- **Evidence**: [Tevel's review](https://github.com/tevel-schlez/ReceiptLens/pull/26#pullrequestreview-6557495462), and point 2 of [Shay's review of PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27#pullrequestreview-6552506828)
+- **What we did about it**: all of them were reproduced first. The dates and the `risky` comparison are fixed, test first (fcc726a). Shay decided that only `non_posted_field` and `two_rules` may pass, as AP-8 says, so an unknown value now Needs Review too. Points 2 to 5 have no code change. They are recorded as known limitations in [ADR 6](adr/0006-currency-and-amount-normalisation.md), the [Baseline README](../eval/baseline/README.md#known-limits-1) and the [harness README](../eval/README.md#compare-two-runs) (ee69b36). The agent had told Shay about the `CUP` case on 2026-12-25, but it was not written in ADR 6 then.
+- **Did it work?**: yes for the two fixes. Tevel's four example dates are read, two-digit years stay Unreadable, and a `risky` repair with the type of PR #27 gives `risky_repair`. No saved result changes: the saved Baseline runs contain no date text. Tevel has not checked the fixes yet.
+
 ### E26 — A note in our code reached the model and contradicted its prompt
 
 - **Date**: 2026-12-29 (the note is from 2026-12-28)
