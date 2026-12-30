@@ -1,4 +1,6 @@
-# ADR 18: Decomposition of the AI Component
+# ADR 19: Decomposition of the AI Component
+
+*This was ADR 18 until 2026-12-30. The frozen evaluation contract on `19-m2-contract-freeze` links to another ADR 18, the threshold derivation, so this one got the next free number.*
 
 | Field | Value |
 | --- | --- |
@@ -34,7 +36,7 @@ The M2 brief asks for an explicit decomposition of the AI component, split where
 3. **The VLM reads the image directly.** There is no mandatory OCR step before it.
 4. A new L step is added only where the evidence or the verification changes, and only with its own contract, failure policy and tests.
 
-Extraction and Repair Attempts are implemented this way and tested offline. Categorization is on an open branch ([PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29), Roni) and is not integrated. No live model has been called, so nothing measured supports this decision yet.
+Extraction and Repair Attempts are implemented this way and tested offline. Categorization ([PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29), Roni) is connected to the evaluation pipeline and tested offline too. No live model has been called, so nothing measured supports this decision yet.
 
 ## Alternatives Considered
 
@@ -78,7 +80,7 @@ Extraction and Repair Attempts are implemented this way and tested offline. Cate
 
 ## Switching Conditions
 
-Each condition is a reason to reconsider, not a decision. They are to be measured on `dev` against the [evaluation contract](../../eval/contract.yaml), which is still a draft. None of these comparisons has been made.
+Each condition is a reason to reconsider, not a decision. They are to be measured on `dev` against the [evaluation contract](../../eval/contract.yaml), which is frozen as version 1.0.0. None of these comparisons has been made.
 
 | Reconsider | When | Measured with |
 | --- | --- | --- |

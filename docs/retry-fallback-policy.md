@@ -4,17 +4,27 @@
 
 Two parts are already approved: the whole team approved EXT-04 on 2026-12-30 ([PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23)). They are the early end of the First Extraction when a failure permits neither a further try nor the fallback (§4), and the last actual failure as the result (§7). The classification in §3, the waiting rules in §5 and the rest are still Proposed.
 
-Terms follow [glossary.md](glossary.md). Related requirements: [EXT-04](../openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md) and [REP-12](../openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md).
+Terms follow [glossary.md](glossary.md). Related requirements: [EXT-04](../openspec/changes/receiptlens-core-flow/specs/receipt-extraction/spec.md), [CAT-05](../openspec/changes/receiptlens-core-flow/specs/expense-categorization/spec.md) and [REP-12](../openspec/changes/receiptlens-core-flow/specs/extraction-repair/spec.md).
 
 ## 1. Purpose and Scope
 
-This policy recovers from extraction failures in the **First Extraction** while controlling cost and execution time.
+This policy recovers from failed model calls in the **First Extraction** while controlling cost and execution time. A part of it also applies to **categorization** (below).
 
-- **Retry:** repeating the extraction with the same model.
+- **Retry:** repeating the extraction or the categorization with the same model.
 - **Fallback:** switching to a configured alternative model.
-- **Try:** one actual model call of the First Extraction, as in EXT-04.
+- **Try:** one actual model call of the First Extraction, as in EXT-04, or of categorization, as in CAT-05.
 
-Retry and Fallback apply only to the First Extraction, and its tries do not consume the Repair Limit. Arithmetic failures are handled separately by the Repair Loop ([ADR 3](adr/0003-repairing-a-failed-receipt.md)).
+Fallback applies only to the First Extraction, and Retry to the First Extraction and to categorization. Their tries do not consume the Repair Limit. Arithmetic failures are handled separately by the Repair Loop ([ADR 3](adr/0003-repairing-a-failed-receipt.md)).
+
+**Categorization** (CAT-05, CAT-08) uses only these parts of the policy:
+
+- **Classification:** the Retry column of §3. There is no Fallback.
+- **Waits:** the backoff of §5, with the waiting time that the provider asks for. If a required wait is above `max_backoff_seconds`, the tries end.
+- **Settings:** its own `max_tries`, `timeout_seconds`, `initial_backoff_seconds` and `max_backoff_seconds`. Its tries are separate from those of the First Extraction.
+- **No total time limit:** `max_elapsed_seconds` does not apply. Only the number of tries, the time limit of each call and the limit of each wait bound its duration.
+- **Result:** if no try gives a valid category, the Receipt has no Expense Category and Needs Review with `no_category`. §7 does not apply. A call that could not start is a technical error, as in the First Extraction.
+
+**Known limitation:** for categorization, `timeout_seconds` is not a hard deadline. It limits the wait for the next part of an answer, not the whole call, so an answer that arrives slowly can take longer. In Tevel's test of 2026-12-30, with `timeout_seconds` of 1, such an answer took 8.5 seconds. We reconsider this if the evaluation shows a problem.
 
 ## 2. Configuration
 

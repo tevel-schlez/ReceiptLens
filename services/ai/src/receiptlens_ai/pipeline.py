@@ -25,6 +25,13 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from receiptlens_ai.categorizer import (
+    Categorization,
+    Categorizer,
+    LLMCategorizer,
+    categorization_request,
+)
+from receiptlens_ai.compiled_program import read_instructions
 from receiptlens_ai.recorded_providers import require_recorded
 from receiptlens_ai.repair import (
     FieldChange,
@@ -43,6 +50,7 @@ from receiptlens_ai.retry_fallback import (
     RetryFallbackConfig,
 )
 from receiptlens_ai.vlm_extractor import (
+    ModelProvenance,
     VLMExtractor,
     configure_worker_limit,
     run_vlm_first_extraction,
@@ -87,6 +95,7 @@ class PipelineConfig:
     min_occurrences: int
     max_candidates_per_field: int
     switch_policy: SwitchPolicy | None = None
+    instructions: str | None = None  # of a compiled program
 
     def __post_init__(self) -> None:
         if self.repair_limit < 0:
@@ -111,6 +120,8 @@ class PipelineResult:
     output: ExtractorOutput
     first: FirstExtractionResult
     repair: RepairLoopResult | None
+    # None: the run has no categorizer, or the First Extraction failed.
+    categorization: Categorization | None = None
 
 
 def sum_tokens(values: list[int | None]) -> int | None:
@@ -197,10 +208,17 @@ def not_started_record(
     }
 
 
+def response_model(output: ExtractorOutput) -> str | None:
+    """The model that the provider says answered this call. None means unknown."""
+    provenance = output.provenance
+    return provenance.response_model if isinstance(provenance, ModelProvenance) else None
+
+
 class PipelineAudit:
     """Save detailed call records for an evaluation run.
 
-    With the name `audit.jsonl` in the run folder, eval/metrics.py finds the repair of every Receipt there.
+    With the name `audit.jsonl` in the run folder, eval/metrics.py finds the repair and the Expense Category of every
+    Receipt there.
     """
 
     def __init__(
@@ -256,6 +274,7 @@ class PipelineAudit:
                 "number": attempt.number,
                 "model": attempt.model,
                 "role": attempt.role,
+                "response_model": response_model(output),
                 "output": output.model_dump(mode="json"),
             })
 
@@ -272,6 +291,7 @@ class PipelineAudit:
                         if call.trigger is not None
                         else None
                     ),
+                    "response_model": response_model(call.output),
                     "output": call.output.model_dump(mode="json"),
                     "currency": currency_record(
                         call.validated.currency
@@ -329,6 +349,10 @@ class PipelineAudit:
                 "final_rule_results": rule_results(
                     repair.current if repair is not None else None
                 ),
+                "categorization": (
+                    result.categorization.model_dump(mode="json")
+                    if result.categorization is not None else None
+                ),
             }
 
             descriptor = open_fd(self.path, O_WRONLY | O_APPEND)
@@ -352,9 +376,11 @@ class VLMExtractionPipeline:
         self,
         config: PipelineConfig,
         audit: PipelineAudit | None = None,
+        categorizer: Categorizer | None = None,
     ) -> None:
         self.config = config
         self._audit = audit
+        self._categorizer = categorizer
 
         self._descriptor = ExtractorDescriptor(
             extractor_id="vlm:dspy-pipeline",
@@ -422,9 +448,11 @@ class VLMExtractionPipeline:
             config=self.config.retry,
             version=self.config.version,
             temperature=self.config.temperature,
+            instructions=self.config.instructions,
         )
 
         repair: RepairLoopResult | None = None
+        categorization: Categorization | None = None
         output = first.output
 
         if isinstance(output, Extracted):
@@ -435,6 +463,7 @@ class VLMExtractionPipeline:
                 version=self.config.version,
                 timeout_seconds=self.config.retry.timeout_seconds,
                 temperature=self.config.temperature,
+                instructions=self.config.instructions,
             )
 
             validated = validate_extraction(
@@ -470,7 +499,16 @@ class VLMExtractionPipeline:
                 provenance=output.provenance,
             )
 
-        records = collect_provenance(first, repair)
+            if self._categorizer is not None:
+                categorization = self._categorizer.categorize(
+                    categorization_request(repair.current.extraction, repair.current.normalised)
+                )
+
+        # Every model call made for the Receipt (EXT-10).
+        records = [
+            *collect_provenance(first, repair),
+            *(categorization.calls if categorization is not None else ()),
+        ]
 
         changed = repair is not None and bool(repair.changes)
 
@@ -513,7 +551,20 @@ class VLMExtractionPipeline:
             output=final_output,
             first=first,
             repair=repair,
+            categorization=categorization,
         )
+
+
+class CategorizationConfig(BaseModel):
+    """The settings of the categorizer, which checks their values. Its temperature is the one of the run."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    model: str
+    max_tries: int
+    timeout_seconds: float
+    initial_backoff_seconds: float
+    max_backoff_seconds: float
 
 
 class EvaluationConfig(BaseModel):
@@ -545,6 +596,12 @@ class EvaluationConfig(BaseModel):
     blind_tries_before_repair: Annotated[
         int, Field(gt=0)
     ] | None = None
+
+    # The file of a compiled program, relative to the working directory. Only `compiled_pipeline` accepts one.
+    compiled_program: str | None = None
+
+    # null runs without the categorizer, so the run has no Expense Categories. It has no default, like the temperature.
+    categorization: CategorizationConfig | None
 
     @model_validator(mode="after")
     def validate_repair_steps(self) -> Self:
@@ -582,14 +639,38 @@ class EvaluationConfig(BaseModel):
         return self
 
 
-def configuration_hash(config: EvaluationConfig) -> str:
-    """Identify a configuration. `EvaluationConfig` has no field for credentials."""
-    text = json.dumps(config.model_dump(mode="json"), sort_keys=True)
+def configuration_hash(config: EvaluationConfig, instructions: str | None = None) -> str:
+    """Identify a configuration and its compiled instructions. `EvaluationConfig` has no field for credentials."""
+    text = json.dumps(config.model_dump(mode="json") | {"instructions": instructions}, sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
+def check_settings(config: EvaluationConfig) -> CheckSettings:
+    return replace(INITIAL_SETTINGS, default_currency=config.currency)
+
+
+def switch_policy(config: EvaluationConfig) -> SwitchPolicy | None:
+    """Switch to Repair Attempts after a fixed number of Blind Extractions. None if only one step is enabled."""
+    switch_after = config.blind_tries_before_repair
+
+    if switch_after is None:
+        return None
+
+    def should_switch(
+        calls: tuple[RepairCallRecord, ...],
+        _remaining: int,
+    ) -> bool:
+        return len(calls) >= switch_after
+
+    return should_switch
+
+
 def create() -> VLMExtractionPipeline:
-    """Entry point used by the Evaluation Harness."""
+    """Entry point used by the Evaluation Harness, for the program that is not compiled."""
+    return create_pipeline(compiled=False)
+
+
+def create_pipeline(*, compiled: bool) -> VLMExtractionPipeline:
 
     config_path = environ.get("RECEIPTLENS_PIPELINE_CONFIG")
 
@@ -602,36 +683,42 @@ def create() -> VLMExtractionPipeline:
         Path(config_path).read_text(encoding="utf-8")
     )
 
+    if compiled != (config.compiled_program is not None):
+        raise ValueError(
+            "Use receiptlens_ai.compiled_pipeline if, and only if, the configuration names a compiled_program"
+        )
+
+    instructions = (
+        None if config.compiled_program is None
+        else read_instructions(Path(config.compiled_program))
+    )
+
     # EXT-09: refused at start-up, before an image is read.
     require_recorded(config.retry.primary_model)
     if config.retry.fallback_model is not None:
         require_recorded(config.retry.fallback_model)
 
-    switch_after = config.blind_tries_before_repair
-    switch_policy: SwitchPolicy | None = None
-
-    if switch_after is not None:
-        def should_switch(
-            calls: tuple[RepairCallRecord, ...],
-            _remaining: int,
-        ) -> bool:
-            return len(calls) >= switch_after
-
-        switch_policy = should_switch
+    categorizer: Categorizer | None = None
+    if config.categorization is not None:
+        categorizer = LLMCategorizer(
+            **config.categorization.model_dump(),
+            temperature=config.temperature,
+        )
 
     pipeline_config = PipelineConfig(
         retry=config.retry,
-        settings=replace(INITIAL_SETTINGS, default_currency=config.currency),
+        settings=check_settings(config),
         temperature=config.temperature,
         version=config.version,
-        configuration_hash=configuration_hash(config),
+        configuration_hash=configuration_hash(config, instructions),
         worker_wait_seconds=config.worker_wait_seconds,
         repair_limit=config.repair_limit,
         blind_enabled=config.blind_enabled,
         repair_enabled=config.repair_enabled,
         min_occurrences=config.min_occurrences,
         max_candidates_per_field=config.max_candidates_per_field,
-        switch_policy=switch_policy,
+        switch_policy=switch_policy(config),
+        instructions=instructions,
     )
 
     audit_path = environ.get("RECEIPTLENS_PIPELINE_AUDIT")
@@ -651,4 +738,5 @@ def create() -> VLMExtractionPipeline:
     return VLMExtractionPipeline(
         pipeline_config,
         audit=audit,
+        categorizer=categorizer,
     )

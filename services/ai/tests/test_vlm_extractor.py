@@ -1982,6 +1982,7 @@ def configured_pipeline(
             "min_occurrences": 2,
             "max_candidates_per_field": 3,
             "temperature": 0.0,
+            "categorization": None,
         }),
         encoding="utf-8",
     )
@@ -2002,7 +2003,7 @@ def stub_provider_models(
         configured: list[str] = []
 
         def init(
-            self: VLMExtractor, model: str, version: str, timeout_seconds: float, temperature: float | None,
+            self: VLMExtractor, model: str, version: str, timeout_seconds: float, temperature: float | None, instructions: str | None = None,
         ) -> None:
             original(self, model=model, version=version, timeout_seconds=timeout_seconds, temperature=temperature)
             # Check DSPy's actual configured identifier, not just provenance.

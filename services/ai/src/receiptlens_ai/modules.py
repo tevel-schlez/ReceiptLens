@@ -11,11 +11,17 @@ from receiptlens_ai.signatures import (
 
 
 class ExtractionModule(dspy.Module):
-    """Run receipt extraction using the Extraction Signature."""
+    """Run receipt extraction using the Extraction Signature.
 
-    def __init__(self) -> None:
+    `instructions` replaces the text of the Signature, for a compiled program. The Fields stay the same.
+    """
+
+    def __init__(self, instructions: str | None = None) -> None:
         super().__init__()
-        self.predict = dspy.Predict(ExtractionSignature)
+        self.signature: type[dspy.Signature] = (
+            ExtractionSignature if instructions is None else ExtractionSignature.with_instructions(instructions)
+        )
+        self.predict = dspy.Predict(self.signature)
 
     def forward(self, image: dspy.Image) -> dspy.Prediction:
         prediction: dspy.Prediction = self.predict(image=image)

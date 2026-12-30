@@ -1,0 +1,24 @@
+{
+  "version": "hook-dev-1",
+  "retry": {
+    "primary_model": "SET-AFTER-ADR-9",
+    "fallback_model": null,
+    "max_extraction_tries": 1,
+    "max_primary_tries": 1,
+    "timeout_seconds": 60,
+    "max_elapsed_seconds": 60,
+    "initial_backoff_seconds": 0,
+    "max_backoff_seconds": 0
+  },
+  "currency": "IDR",
+  "temperature": 0.0,
+  "categorization": null,
+  "worker_limit": 1,
+  "worker_wait_seconds": 60,
+  "repair_limit": 4,
+  "blind_enabled": true,
+  "repair_enabled": true,
+  "min_occurrences": 2,
+  "max_candidates_per_field": 1,
+  "blind_tries_before_repair": 2
+}
