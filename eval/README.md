@@ -51,7 +51,9 @@ The fetched split must hold every receipt that the [manifest](../data/manifests/
 | `scores.jsonl` | The total of every receipt beside its label |
 | `run.json` | Total Exact Match for all receipts and for the held-out ones, the settings, the Git SHA, the dataset hashes, latency, the total cost and the mean cost per Receipt. A folder without it is an unfinished run |
 
-The VLM pipeline also writes an audit file with every model call. Set its path to `audit.jsonl` in the run folder: `metrics.py` then uses the repair of every Receipt for the Auto-post figures, and it refuses an audit file of other Receipts.
+The VLM pipeline also writes an audit file with every model call. Set its path to `audit.jsonl` in the run folder: `metrics.py` then uses the repair and the Expense Category of every Receipt for the Auto-post figures, and it refuses an audit file of other Receipts.
+
+**Expense Categories:** the `categorization` part of the pipeline configuration sets the categorizer: `model`, `max_tries`, `timeout_seconds`, `initial_backoff_seconds` and `max_backoff_seconds`. Its temperature is the one of the run. The category is chosen from the result after repair. Its tokens, cost and time count in the totals of the Receipt, so also in the mean cost per Receipt (EXT-10). With `null` the run has no categories, so it has no Auto-post figures, and its cost leaves categorization out.
 
 ## Add a metric
 

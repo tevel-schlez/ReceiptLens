@@ -5,7 +5,7 @@ Draft. Groups 1 and 2 are decisions and documents. Groups 3 to 6 are implementat
 ## 1. Decisions
 
 - [x] 1.1 Get Roni's answers on R1 to R5, S1 and the CLI command names (Tevel; all approved on 2026-12-30); verify each answer is linked in the proposal and its Open decision line is removed or changed
-- [ ] 1.2 Get the whole team's answers on W1 to W4 (Tevel; Roni and Shay approved them on 2026-12-30, Aviel has not answered); verify each answer is linked in the proposal and its Open decision line is removed or changed
+- [ ] 1.2 Get the whole team's answers on W1 to W4 (Tevel; Roni and Shay approved them on 2026-12-30, Aviel has not answered, so they are provisional and this change is merged without that answer); verify each answer is linked in the proposal and its Open decision line is removed or changed
 - [x] 1.3 Decide S2, whether `ingest_receipt` skips an uploaded image (Tevel, 2026-12-30: yes, as CLI-09); verify AGT-16 has no Open decision line
 - [ ] 1.4 After W3 is approved and before group 3 starts, record the MCP server's language, folder and transport in ADR 16 or in a new ADR, with the alternatives and the condition for switching (Tevel with Shay, who owns ADR 16 and asked for this in PR #28 on 2026-12-30); verify the ADR index lists it as Accepted
 - [ ] 1.5 Assign an owner to the `application-api` change at the start of M3 (whole team, W4); verify an issue names the owner and links the list in the design

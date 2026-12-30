@@ -1054,7 +1054,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Definition:** One feedback-guided model call after Arithmetic Validation fails. The worker re-prompts the VLM with the same image and the violated rule, or the Unreadable Field, and runs Arithmetic Validation again on the new output. Each attempt consumes one call from the Repair Limit, also when it times out or fails schema validation; repeating it is another Repair Attempt. Its tokens are recorded. The prompt contains no earlier extracted value, and does not state the value that would make the rule pass or the difference. Among violated rules it names the Line Rule first, by lowest line index, then the Subtotal Rule, then the Total Rule (REP-06, ADR 3; the whole team approved the order on 2026-12-30).
 
-**Not to be confused with:** *Correction* — see that entry. A *Retry*, which is a separate term for a further try of the First Extraction with the same model, is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
+**Not to be confused with:** *Correction* — see that entry. A *Retry*, which is a separate term for a further try of the First Extraction or of categorization with the same model, is also not a Repair Attempt, because no rule was violated. Nor is a *Delivery Attempt* — see that entry. Repair Attempts and Blind Extractions share the Repair Limit.
 
 **Avoid:** retry (as a synonym; [[Retry]] is a different term), re-extraction, self-correction, fix
 
@@ -1134,7 +1134,7 @@ These short terms are the Amounts printed on a Receipt. Other Charge and Printed
 
 **Status:** Proposed, pending team decision.
 
-**Definition:** A further model call of the First Extraction with the same model, after a failed call. It does not count against the Repair Limit.
+**Definition:** A further model call of the First Extraction, or of categorization, with the same model, after a failed call. It does not count against the Repair Limit.
 
 **Not to be confused with:** *Fallback* — a Fallback switches to another model. *Repair Attempt* — a Repair Attempt follows a schema-valid Extraction and names a violated rule or an Unreadable Field. *Delivery Attempt* — a Delivery Attempt runs the whole job again.
 

@@ -58,9 +58,9 @@ Tevel's positions. Roni approved all of them in [PR #28](https://github.com/teve
 | Names | The CLI commands are `receipts get`, `receipts review propose`, `ledger posting-status` and `ledger query`. The MCP tool names stay | AGT-05, [design](design.md#agent-commands-in-the-cli) |
 | S4 | An Agent cannot make a Proposed Correction for a Receipt that Needs Review but has no successful Extraction, such as a Duplicate, until the core requirements define this ([design](design.md#only-while-the-receipt-needs-review)) | AGT-09 |
 
-### Tevel's positions, pending whole-team approval
+### Provisional: Tevel's positions, Aviel's confirmation missing
 
-Roni ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318)) and Shay ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8234082029)) approved W1 to W4 on 2026-12-30, Roni's approval of W2 including the risk that printed personal data reaches the Agent's model provider. Shay asks that W3 is recorded in ADR 16 before the work in M3 starts (task 1.4). W1 to W4 stay open until Aviel answers too.
+Roni ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8232941318)) and Shay ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-8234082029)) approved W1 to W4 on 2026-12-30, Roni's approval of W2 including the risk that printed personal data reaches the Agent's model provider. Shay asks that W3 is recorded in ADR 16 before the work in M3 starts (task 1.4). **Aviel has not answered.** Tevel reports that the available members (Roni, Shay and Tevel) agreed on 2026-12-30 to go on without waiting, because of the M2 deadline. W1 to W4 are therefore provisional: they are used here as written, their Open decision lines stay, and they change if Aviel disagrees. Nothing is implemented before M3.
 
 | ID | Position | Requirements |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Roni ([PR #28](https://github.com/tevel-schlez/ReceiptLens/pull/28#issuecomment-
 
 ### Target dates
 
-2026-12-30 was Tevel's proposed target for the decisions that complete M2 and F3. W1 to W4 still need Aviel's answer before the merge. For W4, the decision is to leave the application API to M3. The implementation of the MCP server and of the application API, and the choice of the API's owner, belong to M3 and have no date. S3 has no date either: it waits for ADR 12 question 3.
+2026-12-30 was Tevel's proposed target for the decisions that complete M2 and F3. W1 to W4 are provisional and still need Aviel's confirmation, before the implementation in M3 starts. For W4, the decision is to leave the application API to M3. The implementation of the MCP server and of the application API, and the choice of the API's owner, belong to M3 and have no date. S3 has no date either: it waits for ADR 12 question 3.
 
 ## Capabilities
 
