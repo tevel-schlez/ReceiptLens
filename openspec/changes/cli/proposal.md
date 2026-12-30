@@ -39,7 +39,7 @@ Roni Ostrovsky decided these on 2026-12-28 for F3 (#20). The [design](design.md)
 | Change | Owner | CLI part |
 | --- | --- | --- |
 | `cli` (this change) | Roni Ostrovsky | The shell (CLI-01 to CLI-07, CLI-12, CLI-14 to CLI-16) and the brief's three commands (CLI-08 to CLI-11, CLI-13) |
-| `agent-tools` | Tevel Schlezinger | The Agent commands in MCP and in the CLI: reading a Receipt, making a Proposed Correction with preview, `post_to_ledger` and `query_ledger`. Their CLI form follows the shell of this change, each needs a GUI equivalent (CLI-14), and each that changes something needs `--dry-run` (CLI-16) |
+| `agent-tools` | Tevel Schlezinger | The Agent Tools in MCP and the Agent commands in the CLI: reading a Receipt, making a Proposed Correction with preview, `post_to_ledger` and `query_ledger`. The Agent commands follow the shell of this change, each needs a GUI equivalent (CLI-14), and each that changes something needs `--dry-run` (CLI-16) |
 
 **Decided** (Tevel, 2026-12-28, PR #23): a Reviewer can also run the Agent commands with a Personal CLI Token, under the same limits as an Agent. They can make a Proposed Correction or run `post_to_ledger`, but neither bypasses the Posting Policy or applies a Correction. The recorded actor is that of the token (CLI-15). Confirming, rejecting and applying a Correction stay in the GUI (REV-07). The contracts of these commands are defined in `agent-tools`.
 
