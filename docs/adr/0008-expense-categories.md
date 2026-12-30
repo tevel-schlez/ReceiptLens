@@ -57,6 +57,23 @@ There is no system category: a Receipt without a valid category Needs Review (AP
 - The categorizer sees line amounts. A misread line amount can change the category, but never a posted number.
 - If the data is mostly food, SROIE or our own photos are needed, reported separately.
 
+## Open points
+
+The specs do not settle these points. The third column is **Roni's opinion of 2026-12-30, pending the team's decision**. The categorizer in `services/ai/` follows it, except where the table says otherwise, and changes if the team decides differently. No requirement has been changed.
+
+| # | Question | Roni's opinion |
+| --- | --- | --- |
+| 1 | Who applies the rule for a mixed Receipt (CAT-06)? `docs/verifiability.md` expects a deterministic tie-breaker, but the model's only output is the category (CAT-04). | The model. The prompt states the rule and the order of the list. Tests with a stub model cannot show that a real model adds up correctly. |
+| 2 | What if neither the Merchant name nor any item description is known (CAT-03)? This is always so with the Baseline. | No model call and no category, so the Receipt Needs Review with `no_category`. A category would be a guess. |
+| 3 | Which Line Items are sent, and in what form (CAT-04)? | All except Voided Line Items. Line amounts are normalised to the smallest unit, without the currency, because all lines of a Receipt have the same one. A missing value is sent as its state, never as 0. |
+| 4 | Which failures lead to another try (CAT-05)? | Those that permit a Retry in the [Retry and Fallback Policy](../retry-fallback-policy.md) §3 (Proposed). Any other error, such as a rejected API key, ends the tries at once, as in EXT-04 and REP-13. There is no fallback model. |
+| 5 | Is there a wait before another try? | Yes, after a timeout or a rate limit. Not decided: how long it is, whether it grows, and whether a waiting time that the provider asks for is followed. In the code it is one fixed, required setting. |
+| 6 | Which temperature is used? | The one in `eval/contract.yaml`, 0.0. Changes are tested later. |
+| 7 | What if no model call can be made, for example because the API key is missing? | A technical error is raised, as in the extractor. It is not a try and not a missing category. |
+| 8 | What is the value of the list version, and where is it defined (CAT-07)? | `CATEGORY_LIST_VERSION = "v1"` in `services/core/src/receiptlens_core/expense_category.py`, next to the list, so that both change together and the Ledger can use it. **Not in the code yet:** the version is a required setting of the categorizer. |
+| 9 | What does the categorizer return besides the category and the list version? | A record of every call, also a failed one: failure, model, prompt version, raw output, tokens, cost and latency. Unknown values stay unknown, never 0 (EXT-10). |
+| 10 | When does it get an OpenTelemetry span ([#20](https://github.com/tevel-schlez/ReceiptLens/issues/20))? | After [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) is merged, with its telemetry module. **Not in the code yet.** |
+
 ## If the team decides differently
 
 Changing the list affects the labelling rubric and evaluation only, as long as it happens before labelling starts.
