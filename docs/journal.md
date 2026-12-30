@@ -57,7 +57,7 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 | --- | --- |
 | Date | 2026-12-29 to 2026-12-30 |
 | Start | 23:06 (2026-12-29) |
-| End | 11:26 (with breaks, the longest from 00:50 to 08:48) |
+| End | 11:59 (with breaks, the longest from 00:50 to 08:48) |
 | Members | Shay Hahiashvili (Shayhha) (absent: Roni Ostrovsky, Tevel Schlezinger, Aviel Pertsovsky — individual session with Claude Code) |
 | Type | PR review and individual work session, with Claude Code |
 
@@ -91,8 +91,11 @@ On 30 December:
   - No saved result or reported number changes. The saved Baseline runs contain no date text.
 - [x] Fixed the `risky` comparison in `decide_posting`, test first (`fcc726a`).
 - [x] Recorded in ADR 6 and the documents that refer to it that the group approved its settings (`c2e9737`).
-- [x] The 1154 tests of PR 2 pass, and strict pyright reports 0 errors.
-- [ ] Last update of PR 2 — not done: it needs PR #23 in `main`. Tevel approved PR #23 at 10:59, and it is not merged yet.
+- [x] Prepared the last update of PR 2, after Tevel approved PR #23 at 10:59 and Roni merged it at 11:47:
+  - Merged `main` into the branch (`2cc387c`). Three files had conflicts, and both sides were kept. PR #27 already uses E21 to E24 in the improvement log, so our E21 and E22 are now E25 and E26.
+  - Closed the places in the specs, the design documents and the glossary that still showed Shay's decisions in ADR 6 as not confirmed (`25590f5`). The marks of all other decisions stay.
+  - Updated the glossary entry *Dataset Split*, the handover line in [m2-ownership.md](m2-ownership.md), and the old lines in the README and the [datasheet](../eval/datasheet.md) (`3aec7d9`). The glossary and the domain model now name Roni as their owner (`231e85f`).
+- [x] After the merge, all 1191 tests pass, strict pyright reports 0 errors, and the strict OpenSpec validation passes for the three changes. In a trial merge with PR #27 at `273f008`, only the improvement log and the journal have conflicts, and all 1518 tests pass.
 
 #### Blockers / Decisions
 
@@ -103,13 +106,14 @@ On 30 December:
   - A Field with an equal value keeps the text of the First Extraction.
   - Every repair that fits no other classification is `risky`.
 - Decision (Shay): in `decide_posting`, only `non_posted_field` and `two_rules` pass, as AP-8 says. Any other value, also an unknown one, sends the Receipt to Needs Review.
-- Blocker: PR 2 waits for the merge of PR #23.
 
 #### Next
 
 | Task | Owner | Target date |
 | --- | --- | --- |
-| Last update of PR 2, then its reviews and its merge | Shay Hahiashvili | After the merge of PR #23 |
+| Push this update of PR 2 and answer Tevel's review | Shay Hahiashvili | 2026-12-30 |
+| Merge PR 2 after its reviews | Shay Hahiashvili | 2026-12-30 |
+| Export this session into `history/` | Shay Hahiashvili | 2026-12-30 |
 | Check PR #27 again after the change to REP-08 | Shay Hahiashvili | Not set |
 
 ### 2026-12-29 — Attempt to close PR #23: merge of `main` and the open questions (#20)
