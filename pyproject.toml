@@ -2,7 +2,7 @@
 members = ["services/core", "services/ai"]
 
 [dependency-groups]
-dev = ["pyright==1.1.414", "pytest==9.2.0", "receiptlens-core", "receiptlens-ai"]
+dev = ["opentelemetry-sdk==1.46.2", "pyright==1.1.414", "pytest==9.2.0", "receiptlens-core", "receiptlens-ai"]
 
 [tool.uv.sources]
 receiptlens-core = { workspace = true }

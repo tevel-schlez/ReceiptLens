@@ -33,6 +33,26 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 
 ## Entries
 
+### E32 — A check script reported old failures as new
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent wrote a script that runs the tests in parallel and then lists the failures from the log files. It read the files with a pattern that also matched two logs of an earlier run. The list showed five failed tests, although every part of the current run had passed.
+- **Class**: `tool` — the check itself was wrong, not the code that it checked.
+- **Evidence**: the script was a temporary file and is not in the repository. The session export of 2026-12-30 shows both runs.
+- **What we did about it**: the agent compared the list with the result line of every part, found the old files, and limited the pattern to the parts of the current run.
+- **Did it work?**: yes. The next full run lists no failure and agrees with the result line of every part.
+
+### E31 — A test that did not prove what its name says
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent wrote a test for "an accepted repair starts a new round" (REP-06). In its scenario, the same trigger would have been named next with or without a new round, so the test would also pass if the rule was broken. The agent found this when it read its own tests again.
+- **Class**: `bug` — a gap in a test, as in E20.
+- **Evidence**: `test_rep_06_an_accepted_repair_starts_a_new_round` in [test_repair_rules.py](../services/ai/tests/test_repair_rules.py). The first version was never committed.
+- **What we did about it**: a new scenario, in which a trigger that failed in the first round has to be named again before a later one.
+- **Did it work?**: yes. With the new round removed from a copy of the code, the test fails. The same check was done for three other rules (currency, amount with quantity, image metadata), and tests fail for each of them.
+
 ### E27 — Five gaps found in the review of PR 2, and a `risky` repair that could pass
 
 - **Date**: 2026-12-30 (the code is from 2026-12-25)
@@ -69,6 +89,50 @@ Classify every entry as exactly one of these (taxonomy from the course W3 lab):
 - **Evidence**: [Tevel's review](https://github.com/tevel-schlez/ReceiptLens/pull/21#pullrequestreview-6529760350), and the entry of 2026-12-28 on it in the [journal](journal.md#2026-12-28--tevels-review-of-pr-1-its-four-fixes-and-the-review-of-pr-22-17)
 - **What we did about it**: all four were reproduced and then fixed, test first, with one commit per finding (57857d6, 4640e50, b1a6caa and 34097a0).
 - **Did it work?**: yes. Tevel [confirmed](https://github.com/tevel-schlez/ReceiptLens/pull/21#issuecomment-8149863306) that all four are resolved. No reported number changes: all 600 open receipts are JPEG, both open splits are complete, and the saved Baseline runs hold no blank text.
+
+### E24 — A private access instead of a question about scope
+
+- **Date**: 2026-12-30
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: Tevel limited the corrections to `pipeline.py` and its tests, and asked the agent to stop and ask if another production file had to change. The wait for a free worker belongs to `vlm_extractor.py`, which owns the worker limit. The agent did not ask. It used the private `_WORKERS` from `pipeline.py` and suppressed the Pyright error that reports such an access.
+- **Class**: `spec` — the agent read "must change" as "cannot work without a change", and guessed that a workaround was preferred to a question.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-30 on the Evaluation Harness integration (#18). The private access was never committed.
+- **How it was found**: the agent named it in its report as a choice to check, and Tevel asked for a public function instead.
+- **What we did about it**: `vlm_extractor.py` now has the public function `wait_for_worker()`. The private access and the suppression were removed.
+- **Did it work?**: yes. The behaviour is the same, and a test shows that waiting keeps the worker limit. Lesson: if staying in scope needs a suppressed check or a private name, stop and ask.
+
+### E23 — A review recommendation that could record an unconfirmed model
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: In its review of the telemetry code, the agent recommended recording the answering model from the `response_model` value in the DSPy history. It did not say that DSPy's OpenAI and Anthropic code fills in the requested model when the provider names none. Applied as written, the recommendation would have recorded a guess as the provider's answer.
+- **Class**: `context` — the agent had tested only a response that names its model, and had not read how DSPy fills the value.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 on OpenTelemetry and Model Call Provenance (#18), finding m2. The defect was never in the code.
+- **How it was found**: the agent read the DSPy provider code before applying the correction.
+- **What we did about it**: a name equal to the requested one is recorded only if the provider's own data contains it. Otherwise the attribute is left out.
+- **Did it work?**: yes. Tests cover a dated name, the same name and a missing name. Lesson: before recording a value from a library as a fact, check what the library puts there when the source gives nothing.
+
+### E22 — A worker could be released twice
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: The agent added code that releases a worker when its thread fails to start. It caught every exception, including an interrupt that arrives after the thread has started. The thread also releases the worker when it ends, so the worker would be released twice, and more workers than the limit could run.
+- **Class**: `bug` — an ordinary defect in the error handling.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 on the Retry and Fallback implementation (#18). The defect was never committed.
+- **How it was found**: Tevel asked to handle thread-start failures and to release the worker. The agent then read how Python starts a thread and saw the case. It was not observed in a run.
+- **What we did about it**: the code now releases the worker only for an exception that proves that the thread did not start.
+- **Did it work?**: tests show that a thread that cannot start releases its worker once. No test covers the interrupt itself. Lesson: when two places can release the same resource, state which one owns it in each case.
+
+### E21 — The shared worker limit could be raised while workers were active
+
+- **Date**: 2026-12-29
+- **Author**: Tevel Schlezinger (Claude Code session, #18)
+- **What happened**: Tevel asked for one worker limit shared by all executions. The agent's first version accepted a new limit at any time, so an execution could raise the limit while workers were active and start more. The agent also wrote a test that expected the limit to be changeable at that time.
+- **Class**: `bug` — a defect in the code: the request said that the limit is shared, and the code left a way around it.
+- **Evidence**: [journal.md](journal.md), entry of 2026-12-29 on the Retry and Fallback implementation (#18). The defect was never committed.
+- **How it was found**: Tevel asked to verify that the configuration cannot bypass the limit while workers are active.
+- **What we did about it**: a different limit is now refused while any worker is outstanding, including one left after a timeout. The wrong test was replaced.
+- **Did it work?**: yes. In a test with 8 threads that also try to raise the limit, no more than 2 workers were active. Lesson: for every limit, also test the ways to change it, not only the ways to use it.
 
 ### E20 — A moved test checked less than the original
 

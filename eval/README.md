@@ -51,6 +51,8 @@ The fetched split must hold every receipt that the [manifest](../data/manifests/
 | `scores.jsonl` | The total of every receipt beside its label |
 | `run.json` | Total Exact Match for all receipts and for the held-out ones, the settings, the Git SHA, the dataset hashes, latency, the total cost and the mean cost per Receipt. A folder without it is an unfinished run |
 
+The VLM pipeline also writes an audit file with every model call. Set its path to `audit.jsonl` in the run folder: `metrics.py` then uses the repair of every Receipt for the Auto-post figures, and it refuses an audit file of other Receipts.
+
 ## Add a metric
 
 Put it in its own file, not in `harness.py`. `saved_outputs(run_folder)` loads the outputs of a run without the extractor and without labels. `gold_labels(raw_dir, split)` gives the labels of an open split.

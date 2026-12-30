@@ -51,6 +51,74 @@ Add one entry at the end of each work session, including meetings, pairing sessi
 </details>
 
 ## Official Journal
+
+### 2026-12-30 — Posting integration, the approved repair rules and privacy safeguards (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 12:42 |
+| End | 13:00 |
+| Members | Tevel Schlezinger (individual session with Claude Code) |
+| Type | Implementation and documentation |
+
+#### Planned
+
+State at the start: branch `18-m2-posting-integration` at `80ea57c`, which holds the local commits of
+`18-m2-vlm-evaluation` and `main` at `bc3c25f`. Roni's spec commit `7201a42` is only on the remote branch.
+
+- Bring Roni's commit into this branch without a force-push and without a change to `18-m2-vlm-evaluation`.
+- Implement the approved repair rules (REP-06, REP-08, REP-14 to REP-16).
+- Connect the pipeline to the receipt checks, the Posting Policy and the metrics.
+- Remove image metadata before a model call (EXT-08), and refuse providers that ADR 14 does not list (EXT-09).
+- Record the sampling parameters and the context of every model call.
+- Update ADR 3, 11, 12 and 17, the decomposition and the ADR index.
+- Verification plan: offline tests only, then `pytest`, `pyright`, strict OpenSpec validation, `uv lock --check`
+  and `git diff --check`. No live model call and no sealed data. No experiment is run, so no prediction is needed.
+
+#### Achieved
+
+- [x] Merged Roni's spec commit `7201a42` into this branch, without a conflict and without a change to `18-m2-vlm-evaluation`.
+- [x] Repair Loop: the approved rules of REP-06, REP-08 and REP-14 to REP-16. Values are compared after normalisation, equal values keep the text of the First Extraction, nothing is applied from a call with another currency, and every applied repair that passes the needed rules gets a classification. The proposed versions of these rules are removed.
+- [x] The result of the pipeline now goes through the receipt checks and the Posting Policy of the core, with the core's types for the repair. `decide` returns a Decision Record and posts nothing.
+- [x] `metrics.py` reads the repair of every Receipt from the audit file of a run. All four experiment configurations run offline with the harness and the metrics.
+- [x] EXT-08: the image is encoded again without its metadata before a call. The stored image does not change.
+- [x] EXT-09: a model that ADR 14 does not list is refused at start-up, and a call can only go to the recorded address. The list is empty, because no provider is selected.
+- [x] The prompt and the sampling parameters of a call are kept in its provenance. The configuration has to state the temperature.
+- [x] ADR 3, ADR 12 (question 9) and ADR 17 (questions 2 to 5) now record what the whole team approved. ADR 11 stores one image per Receipt, as ING-10 and ADR 14 require. The ADR index, the shared context and the `cli` and `web-gui` designs follow ADR 16.
+- [x] Updated [m2-decomposition.md](m2-decomposition.md), the [Retry and Fallback Policy](retry-fallback-policy.md) (still Proposed) and the README.
+- [x] Checks, all offline: 1637 tests pass and 2 are skipped (1516 passed before the changes), strict pyright reports 0 errors, and the strict OpenSpec validation, `uv lock --check` and `git diff --check` pass.
+- [ ] Categorizer — not integrated: [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) has open team questions and is not to be merged yet.
+- [ ] First run with a live model — not done: no provider, key or budget (ADR 9). No experiment was run, so no prediction was needed.
+- [x] Session export: [posting-integration-tevel.md](../history/posting-integration-tevel.md). It starts in the middle of the session, after the implementation, and long outputs are shortened.
+
+#### Blockers / Decisions
+
+- Decision (whole team, 2026-12-30): the four proposals of ADR 17, question 3, and the seven refinements of REP-08. Tevel, Shay and Aviel approved them in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23), and Roni in the group chat.
+- Decision (suggested by the agent, approved by Tevel, confirmed by Roni): a unit price that changes together with a quantity is `several_fields`, the stricter reading. Roni had asked about it in [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) and added the case to REP-08 (`5957b0a`).
+- Decision (suggested by the agent, approved by Tevel, agreed by Roni, now in REP-01): no repair call is made when the core finds no currency for the First Extraction, because REP-16 would not let any value be applied. A receipt without a Currency Marker has the Default Currency and is repaired as usual.
+- No recommendation of the agent was overruled in this session.
+- Failures of the agent: [E31 and E32](improvement-log.md). E28 to E30 are used on the branch `18-m2-agent-tools-spec`.
+- Limitation: encoding the image again was tested with generated images only, because the dataset is not on this computer. Its effect on the extraction is not measured.
+- Limitation: a discount that is written with another sign counts as another value.
+- Blocker: ADR 9, with the terms of the provider in ADR 14, blocks every live run. ADR 10 needs those runs.
+- Blocker: `19-m2-contract-freeze` adds another ADR with number 18.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Review [PR #27](https://github.com/tevel-schlez/ReceiptLens/pull/27) again (Roni approved it on 2026-12-30) | Shay Hahiashvili | Not set |
+| Decide ADR 9, record the terms in ADR 14, arrange the key and the budget | Whole team | Not set |
+| Approve or reject ADR 18 and the Retry and Fallback Policy | Whole team | Not set |
+| Decide what a Retry changes after a schema failure | Whole team | Not set |
+| Give one of the two ADRs with number 18 another number | Tevel Schlezinger, Aviel Pertsovsky | Not set |
+| Write a prediction, then run the four configurations on `dev` | Tevel Schlezinger | After ADR 9 |
+| Update the rows of ADR 17 and ADR 5 in `verifiability.md`, and add REP-14 to REP-16 | Aviel Pertsovsky | Not set |
+
+#### Personal reflection
+
+
 ### 2026-12-30 — Approvals on PR #23, the review of PR #27, and the fixes from Tevel's review of PR 2 (#17)
 
 | Field | Value |
@@ -116,6 +184,184 @@ On 30 December:
 | Check PR #27 again after the change to REP-08 | Shay Hahiashvili | Not set |
 | Decide what to do with Tevel's two comments about date formats | Shay Hahiashvili | Not set |
 
+### 2026-12-30 — AI Decomposition and ADR 18 (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-30 |
+| Start | 00:36 |
+| End | 01:36 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Documentation |
+
+#### Planned
+
+- Write the decomposition, the contracts and the degradation table of the AI component
+  ([#18](https://github.com/tevel-schlez/ReceiptLens/issues/18)).
+- Write an ADR for the decomposition.
+
+#### Achieved
+
+- [x] [m2-decomposition.md](m2-decomposition.md): a diagram with deterministic and
+  LLM/VLM steps, the contracts of Extraction and Repair Attempt, validation at each
+  boundary, the degradation table, and what is not finished. Categorization is not
+  built, so its section only points to the requirements.
+- [x] [ADR 18](adr/0018-ai-decomposition.md), with status Proposed, and its row in the
+  [ADR index](adr/README.md).
+- [x] The [Retry and Fallback Policy](retry-fallback-policy.md) no longer lists the
+  Evaluation Harness integration as deferred, because it is implemented.
+- [x] Tevel reviewed the drafts of Claude Code in two rounds before any file was
+  written. The corrections include all four repair configurations in the diagram,
+  the missing grounding check as a known limitation, and `CallNotStarted` separate
+  from `ExtractorFailure`.
+- [x] Verification: relative links and heading anchors resolve, the requirement IDs
+  exist (REP-13 only in [PR #23](https://github.com/tevel-schlez/ReceiptLens/pull/23)),
+  and the diagram renders with Mermaid 13.0.0 in Chrome. At `2a3cf68`, 684 pytest
+  tests passed and Pyright reported zero errors. No code was changed.
+- [ ] Glossary entry for Degraded Mode — not done: a definition is proposed, but the
+  owner of the glossary is not clear. [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20)
+  names Roni, and `.github/CODEOWNERS` names Shay.
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Tevel's positions in ADR 18 are one complete Extraction call, a VLM that
+  gets the image without a mandatory OCR step, and separate categorization. ADR 18
+  stays Proposed until the whole team approves it.
+- Decision: Arithmetic Validation is not described as proof of grounding.
+- Open: A Retry after a schema failure sends the same request again. This does not
+  clearly meet the M2 requirement that a Retry changes something. Sampling
+  parameters are neither set nor recorded.
+- Blocker: Provider and model selection remain open under
+  [ADR 9](adr/0009-provider-and-model.md). No live model calls were made.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Approve or reject ADR 18 | Whole team | TODO |
+| Decide what a Retry after a schema failure changes | Whole team | TODO |
+| Confirm the glossary owner and decide on Degraded Mode | Roni and Shay | TODO |
+
+Commit: [`3c0b038`](https://github.com/tevel-schlez/ReceiptLens/commit/3c0b03817f2e72bc9b16beab543071eeeb6eed4d)
+
+Session export: [documentation-tevel.md](../history/documentation-tevel.md)
+
+### 2026-12-30 — Evaluation Harness Integration (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 to 2026-12-30 |
+| Start | 23:20 |
+| End | 00:24 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Implementation |
+
+#### Planned
+
+- Integrate the AI extraction component with the Evaluation Harness.
+- Connect First Extraction, Retry and Fallback, validation and Repair Loop.
+- Preserve provenance and aggregate model call usage.
+- Ensure no gold labels are passed to the model.
+- Verify integration using offline tests.
+
+#### Achieved
+
+- [x] An extraction pipeline that the Evaluation Harness can run without any change
+  to the harness. It connects the First Extraction with Retry and Fallback,
+  Arithmetic Validation and the Repair Loop. The public Extractor interface is unchanged.
+- [x] Total tokens, cost and latency per Receipt, including failed calls and waiting
+  time. If one call does not report its usage or cost, that total is unknown, never 0.
+- [x] No gold label reaches the model. A test runs the harness and looks for the
+  label in the model request.
+- [x] An audit file with one record per Receipt: every try and repair call with its
+  output, triggers, Rule Results, applied changes with the values before and after,
+  the repair source and classification, and the configuration. An existing file is
+  never overwritten.
+- [x] All four repair configurations can be selected: repair off, Repair Attempts
+  only, Blind Extractions only, and both.
+- [x] Code review by Claude Code of the first version: 0 Blocking, 3 Major and
+  6 Minor findings. Tevel approved the corrections, except the deferred Minor 2,
+  and Claude Code applied them:
+  - One call that could not start ended the whole evaluation run. The pipeline now
+    waits for a free worker before each Receipt, within a configured time (M1).
+  - The audit had no Rule Results, no values of the changes, and no record of a
+    permitted call that did not start (M2).
+  - Regression tests were missing for applied and failed repairs, the audit, known
+    cost, Blind Extractions and repair after Fallback (M3).
+  - The audit path is checked before the first model call (Minor 1).
+  - Configurations whose Blind Extractions cannot reach `min_occurrences`, and a
+    switching threshold without both repair steps, are rejected (Minor 3 and 4).
+  - The extractor version in `run.json` ends with a hash of the configuration, so
+    that the experiment configurations can be told apart (Minor 5).
+  - A redundant condition was removed, and the imports were organised (Minor 6).
+- [x] The original failure of M1 was replayed through the harness with a local fake
+  server. Without waiting, the run stopped after 1 of 3 Receipts. With a wait of
+  5 seconds, all 3 finished.
+- [x] One agent error recorded in the [improvement log](improvement-log.md) (E24).
+- [x] Verification: 652 pytest tests passed in one run, Pyright reported zero
+  errors, and strict OpenSpec validation and `git diff --check` passed.
+
+No live model calls were made. The component is in
+[pipeline.py](../services/ai/src/receiptlens_ai/pipeline.py). The wait for a worker is in
+[vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py).
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Repair calls use the model that produced the successful First
+  Extraction. This is not a fallback during repair, which stays open
+  ([ADR 17](adr/0017-shared-extractor-interface.md#open-questions), question 6).
+- Decision: Waiting for a worker before a Receipt has its own time limit, outside
+  the execution time budget of the First Extraction. It is not a try, and it counts
+  in the total latency. If no worker is free in time, the run stops with a technical error.
+- Decision: The switching threshold is experimental and has no default value.
+  [ADR 10](adr/0010-repair-limit.md) stays open.
+- Decision: A Repair Limit of 0 with only Blind Extractions enabled stays valid,
+  because 0 turns repair off (REP-02).
+- Decision: The wait for a worker is a public function of the extractor module.
+  Claude Code had used the private worker limit from the pipeline.
+- Blocker: Provider and model selection remain open under
+  [ADR 9](adr/0009-provider-and-model.md).
+- Known limitation (privacy): The audit file and `predictions.jsonl` store the error
+  messages of the provider as received. They are not filtered, so they could contain
+  credentials or receipt text. This needs a follow-up before live evaluation.
+- Known limitation: An unexpected programming error loses the audit record of that
+  Receipt, including calls that were already paid for (Minor 2, deferred).
+- Known limitation: A stopped run cannot be resumed. If it stops during its first
+  Receipt, an empty audit file can remain, and the next run needs a new path.
+- Known limitation: The configuration hash does not cover the code version or a
+  provider address set in the environment. `run.json` records the Git SHA separately.
+- Known limitation: Repair calls have no hard deadline and do not use the worker
+  limit. With a time limit of 0.5 seconds, a slowly arriving answer took 4 seconds.
+- Known limitation: The rejection of an audit folder without write permission has no test.
+- Deferred: Posting Policy integration, logging of the full assembled context, the
+  additional metrics of the evaluation team, and production telemetry and retention.
+
+#### Reflection
+- I learned how to integrate independent components while preserving their existing interfaces and policies.
+- I understood the importance of recording every model call, including failures, for reliable evaluation.
+- The code review highlighted the importance of validating configurations and handling resource limitations before running experiments.
+- Offline testing allowed me to verify the complete pipeline without selecting a provider or spending money on model calls.
+- The main remaining challenge is evaluating the pipeline on real receipts and choosing configuration values based on measured results.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Filter or leave out provider error messages in the saved files, before live evaluation (privacy) | Not assigned | Not set |
+| Decide the provider, model and fallback (ADR 9) | Whole team | Not set |
+| Decide whether repair calls also need a hard deadline | Whole team | Not set |
+| List the Receipts seen during development (`SEEN`) before tuning on `dev`, so that the held-out result is known | Not assigned | Not set |
+| Run the four repair configurations on `dev`, then decide the Repair Limit and the switching threshold (ADR 10) | Whole team | Not set |
+| Integrate the Posting Policy | Not assigned | Not set |
+
+Commit: [`38e308d`](https://github.com/tevel-schlez/ReceiptLens/commit/38e308d1bd57174cd8b5f9e0d5b1455f6dad993d)
+
+Session export: [evaluation-harness-tevel.md](../history/evaluation-harness-tevel.md)
+
 ### 2026-12-29 — Attempt to close PR #23: merge of `main` and the open questions (#20)
 
 | Field | Value |
@@ -165,6 +411,229 @@ Still open:
 | In PR #26, after PR #23 is merged: close the ADR 6 points in ADR 6, the specs, the core-flow proposal and design, and the glossary | Shay Hahiashvili | After the merge of PR #23 |
 | Add REP-13 to [verifiability.md](verifiability.md), and update its row for ADR 17 | Aviel Pertsovsky | Not set |
 | Record the decisions in ADR 12 (question 9), ADR 17, ADR 3 and their rows in the ADR index | Tevel Schlezinger | Not set |
+
+### 2026-12-29 — OpenTelemetry and Model Call Provenance (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 22:21 |
+| End | 23:16 |
+| Members | Tevel Schlezinger (individual session) |
+| Type | Implementation |
+
+#### Planned
+
+- Add an OpenTelemetry span for every model call.
+- Record model identity, token usage, cost and latency.
+- Preserve provenance for successful and failed calls.
+- Preserve the existing Extractor interface and repair behaviour.
+- Test the implementation offline.
+
+#### Achieved
+
+- [x] A span for every operation of the model, with the requested model, the
+  answering model, tokens, cost and latency. An unknown value is left out, never 0.
+- [x] An outer span for every extraction call of the F:irst Extraction, the Blind
+  Extractions and the Repair Attempts, with its type, index, model role and outcome.
+- [x] Provenance for successful and failed calls: tokens, cost, raw output and
+  prompt version (EXT-07, REP-10). Storing it is not part of this session.
+- [x] Trace context is passed to the worker threads of the First Extraction.
+- [x] Code review by Claude Code of the first version: 0 Blocking, 2 Major and
+  5 Minor findings. Tevel approved all of them, M1 with a different solution,
+  and Claude Code applied the corrections:
+  - A setup failure was traced as a model call, although no request was sent.
+    It now has its own span name and does not count as a call or a try (M1).
+  - The raw output and the prompt version were never recorded (M2).
+  - Spans did not show the outcome or the type of the call (m1).
+  - The model that answered was not recorded (m2).
+  - Regression tests were missing (m3).
+  - The OpenTelemetry SDK was a runtime dependency, although only the tests use
+    it. It is now a dev dependency, and both packages are pinned (m4).
+  - Lost comments were restored, and a worker is released even if the trace
+    context cannot be attached (m5).
+- [x] Offline regression tests, using a local fake server and a stubbed price:
+  setup failures, timeouts and late answers, missing usage, concurrent calls,
+  the real Repair Loop, and the absence of receipt text and credentials in spans.
+- [x] Retry, Fallback and Repair behaviour is unchanged. Claude Code removed the
+  tracing from the new code and compared the rest with commit `6d26177`. In
+  `repair.py` only imports differ. In `retry_fallback.py` the setup-failure
+  classification was moved in, and the check for a late answer moved into the
+  span, with the same condition and result.
+- [x] One agent error recorded in the [improvement log](improvement-log.md) (E23).
+- [x] Verification: 616 pytest tests passed in one run, Pyright reported zero
+  errors, and strict OpenSpec validation passed. `uv lock --check` and
+  `git diff --check` passed. The workspace installs with and without the dev
+  dependencies.
+
+No live model calls were made. The component is in
+[telemetry.py](../services/ai/src/receiptlens_ai/telemetry.py) and
+[vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py).
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Keep the span active during the operation, and rename it if the setup
+  failed. Claude Code had proposed creating the span after the call. The active
+  span keeps the trace context for anything that runs inside the call.
+- Decision: A started call means that no setup failure is known. It does not
+  prove that a request was sent.
+- Decision: The prompt version is a SHA-256 hash of the instructions and the
+  input and output fields of the Signature, without any receipt data.
+- Decision: Raw output is kept in the provenance only. Prompts, images, raw output
+  and error messages are never put in a span.
+- Decision: Record the type and outcome of each call now, instead of deferring it
+  to the Evaluation Harness as Claude Code had recommended.
+- Blocker: Provider and model selection remain open under
+  [ADR 9](adr/0009-provider-and-model.md).
+- Known limitation: A missing backend or model id fails before the operation
+  begins. Only the outer span shows it, as not started.
+- Known limitation: Direct `extract()` and `repair()` calls have no outer span, so
+  their type and validated outcome are not traced.
+- Known limitation: An unexpected local error inside DSPy counts as a started call.
+- Known limitation: The span of a hanging call is exported only when the call ends,
+  and is lost if the process stops first. The outer span still shows the timeout.
+- Known limitation: The prompt version does not cover the text that the DSPy
+  adapter adds. A DSPy or Pydantic upgrade can change it.
+- Known limitation: The attribute names differ from
+  [verifiability.md](verifiability.md) §7.3, for example for latency.
+- Known limitation: The global history of DSPy keeps requests, including receipt
+  images, in memory. This was already so before this session.
+- Deferred: Verification of real provider prices, tracer configuration and export,
+  cumulative token and cost aggregation, and Evaluation Harness integration.
+
+#### Reflection
+#### Reflection
+
+- I learned the importance of distinguishing a successful model call from a successful extraction.
+- I chose to keep the span active during execution while distinguishing setup failures from actual model calls.
+- I chose to record the original model output and use a hash to identify the prompt version for reproducibility.
+- The review helped improve the reliability of telemetry, especially when handling concurrent calls, failures and timeouts.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Decide the provider, model and fallback (ADR 9), then verify the real prices | Whole team | Not set |
+| Configure the tracer and choose where spans are exported | Not assigned | Not set |
+| Aggregate tokens and cost, and connect the Evaluation Harness | Not assigned | Not set |
+| Align the attribute names of the spans and `verifiability.md` §7.3 | Not assigned | Not set |
+| Decide how long raw output is kept, and limit the DSPy history (privacy) | Not assigned | Not set |
+
+Commit: [`7ce7236`](https://github.com/tevel-schlez/ReceiptLens/commit/7ce7236e22c7e5d6812d8d16b3b5bb1e905ac19f)
+
+Session export: [opentelemetry-tracing-tevel.md](../history/opentelemetry-tracing-tevel.md)
+
+### 2026-12-29 — Retry and Fallback Implementation (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 21:15 |
+| End | 22:15 |
+| Members | Tevel Schlezinger — Individual work session |
+| Type | Implementation |
+
+#### Planned
+
+- Implement the Retry and Fallback component according to
+  [retry-fallback-policy.md](retry-fallback-policy.md).
+- Implement configuration parameters and configuration validation.
+- Classify model failures and determine Retry and Fallback eligibility.
+- Implement bounded retries and exponential backoff.
+- Implement irreversible switching to a configured fallback model.
+- Enforce shared extraction try and execution time limits.
+- Preserve the single-call Extractor interface and keep Retry and
+  Fallback separate from the Repair Loop.
+- Record successful and failed extraction tries.
+- Add offline unit and integration tests using stubbed model outputs.
+- Verify that existing functionality remains unchanged.
+
+#### Achieved
+
+- [x] Configuration and validation, including rejection of a fallback
+  that is the same as the primary model.
+- [x] Failure classification.
+- [x] Retry mechanism.
+- [x] Backoff policy, including provider-requested waiting periods.
+- [x] Fallback mechanism with an irreversible switch.
+- [x] Execution time and extraction try limits, with a hard deadline
+  for each call of the First Extraction.
+- [x] Extraction try records. Calls that never started are not counted.
+- [x] Offline unit and integration tests, using stubs and a local fake server.
+- [x] Code review by Claude Code: 2 Blocking, 4 Major and 4 Minor findings.
+  Claude Code applied the corrections that Tevel approved:
+  - A model call can no longer start after its deadline (B1).
+  - A setup failure of the fallback no longer loses the last actual
+    failure or the try records (B2).
+  - A late failure keeps its classification, and a late success is discarded (M1).
+  - `ContextWindowExceededError` permits the fallback (M2, partly approved).
+  - Outstanding workers are limited for the whole process (M3).
+  - Regression tests were added for the findings (M4), and the four Minor
+    findings were corrected.
+- [x] Follow-up corrections: malformed model names, threads that cannot start,
+  and changes of the worker limit while workers are active.
+- [x] The [policy](retry-fallback-policy.md) was updated with the four changes
+  that Tevel approved. It is still proposed.
+- [x] Two agent errors recorded in the [improvement log](improvement-log.md) (E21, E22).
+- [x] Verification: 554 pytest tests passed, Pyright reported zero errors,
+  and strict OpenSpec validation passed.
+
+No live model calls were made. The component is in
+[retry_fallback.py](../services/ai/src/receiptlens_ai/retry_fallback.py) and
+[vlm_extractor.py](../services/ai/src/receiptlens_ai/vlm_extractor.py).
+
+#### Blockers / Decisions
+
+No whole-team decision was made in this session. The decisions are Tevel's:
+
+- Decision: Implement the existing proposed Retry and Fallback
+  Policy. The approved corrections later refined it.
+- Decision: Keep the conservative fallback classification. An unknown
+  restriction does not permit the fallback, even with a different provider.
+  Claude Code had recommended permitting it for a different provider.
+  Provider-specific classification is deferred to [ADR 9](adr/0009-provider-and-model.md).
+- Decision: Use one configurable worker limit, shared by all First
+  Extractions in the process. It must be set explicitly, and it cannot
+  change while workers are outstanding. Multiprocessing was excluded.
+- Decision: Waiting for a worker counts toward the time limit of the call
+  and toward the execution time budget.
+- Blocker: The policy is still pending whole-team approval.
+- Blocker: Provider and model selection remain open under ADR 9.
+- Blocker: Final numerical configuration values, including the worker
+  limit, require Dev experiments.
+- Known limitation: A call that starts just before its deadline can reach
+  the network just after it, and counts as a try.
+- Known limitation: A provider that sends data very slowly keeps its worker
+  occupied until the connection ends.
+- Known limitation: Direct `extract()` and `repair()` calls, including
+  Blind Extractions, still limit inactivity rather than the entire model call.
+- Deferred: OpenTelemetry, token and cost aggregation, Evaluation Harness
+  integration, and keeping the try budget across Delivery Attempts.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Approve or reject the Retry and Fallback Policy, including the early end and the last-failure rule of EXT-04 | Whole team | Not set |
+| Review the early end and the last-failure rule of EXT-04 | Roni Ostrovsky | Not set |
+| Decide the provider, model and fallback (ADR 9), then the provider-specific classification | Whole team | Not set |
+| Choose the configuration values and the worker limit with Dev experiments | Tevel Schlezinger | Not set |
+| Set the worker limit at startup when the component is integrated | Tevel Schlezinger | Not set |
+| Decide whether repair calls also need a hard deadline | Whole team | Not set |
+| Add OpenTelemetry spans, tokens and cost for every model call | Tevel Schlezinger | Not set |
+
+#### Reflection
+
+- I learned that passing tests does not necessarily guarantee correctness, especially when dealing with concurrency and time limits.
+- I chose to keep the conservative fallback policy because provider-specific restrictions are still unknown.
+- I preferred a shared worker limit over multiprocessing to keep the implementation simpler while controlling resource usage.
+- The code review helped identify missing edge cases and improve the reliability of the implementation.
+
+Commit: [`3da30b4`](https://github.com/tevel-schlez/ReceiptLens/commit/3da30b4470db05e85d09e0da98a7f85c2196bca8)
+
+Session export: [retry-fallback-implementation-tevel.md](../history/retry-fallback-implementation-tevel.md)
 
 ### 2026-12-29 — Fixes after Shay's review of PR #24 (#18)
 
@@ -233,6 +702,89 @@ No whole-team decision was made in this session. The decisions are Tevel's:
 | Shorten REP-12 and EXT-04 | Whoever merges second, PR #23 or PR #24 | Not set |
 | Bring these fixes into the branch `18-m2-vlm-evaluation`, which changes the same extractor and test file | Tevel Schlezinger | Not set |
 
+### 2026-12-29 — AI Extraction Integration and Repair Loop (#18)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Start | 18:18 |
+| End | 20:26 |
+| Members | Tevel Schlezinger — Individual work session |
+| Type | Implementation |
+
+#### Planned
+
+- Complete the integration between the VLM Extractor and the deterministic core.
+- Use `complete()`, `normalise()` and `validate_arithmetic()` without duplicating the existing core logic.
+- Test the complete extraction and arithmetic validation flow using a Stub LM.
+- Implement the Repair Trigger selection according to the existing requirements and decisions.
+- Begin implementing the bounded Repair Loop.
+- Add offline tests for the implemented functionality.
+- Verify that pytest and Pyright pass.
+
+#### Achieved
+
+- [x] Integration with the deterministic core using `complete()`,
+  `normalise()` and `validate_arithmetic()`.
+- [x] Arithmetic validation integration tests using stubbed model outputs.
+- [x] Deterministic Repair Trigger selection.
+- [x] Bounded Repair Loop implementation with a shared in-memory Repair Limit.
+- [x] Blind Extractions, Candidate Value collection and unique single-Field repair selection.
+- [x] Repair Attempts with typed triggers, acceptance checks and failure handling.
+- [x] Deterministic change detection, Repair Classification and Repair Source.
+- [x] Configuration support for all four repair experiment arms.
+- [x] Code review, evaluation of findings and implementation of approved corrections.
+- [x] Regression tests for the reviewed defects.
+- [x] Verification: 432 pytest tests passed, Pyright reported zero errors,
+  and strict OpenSpec validation passed.
+
+No live model calls were made.
+
+#### Blockers / Decisions
+
+- Decision: A failing Line Rule prevents arithmetic eligibility,
+  in accordance with POL-06.
+- Decision: A not_applicable Total Rule does not start repair
+  and does not consume the Repair Limit.
+- Decision: Unreadable amounts belonging to Voided Line Items
+  do not generate dedicated Unreadable Field triggers.
+- Decision: Unexpected model errors are returned as typed
+  extraction failures. Configuration errors are not hidden.
+- Decision: Candidate Values are collected only for Fields
+  relevant to arithmetic validation.
+- Decision: Preserve raw printed text comparisons for Candidate
+  Values and Repair Classification. Normalised comparisons
+  were considered but not adopted.
+- Proposed position, pending team approval: Extend existing
+  repair classifications to accommodate complex successful
+  repairs safely, with human review when evidence is insufficient.
+- Proposed position, pending team approval: Repairs that discover
+  additional Line Items should be eligible for human review,
+  rather than automatic posting.
+- Blocker: Unclassified successful repairs and repairs that add
+  Line Items remain rejected until the classification and
+  acceptance policies are agreed upon.
+- Blocker: Trigger rotation and the proposed repair acceptance
+  policy remain pending whole-team approval.
+- Blocker: Repair Limit persistence, telemetry, Posting Policy
+  integration and Evaluation Harness integration are incomplete.
+
+#### Next
+
+| Task | Owner | Target date |
+| --- | --- | --- |
+| Implement Retry and Fallback orchestration | Tevel Schlezinger | TODO |
+| Add OpenTelemetry to model calls | Tevel Schlezinger | TODO |
+| Decide remaining repair classification and acceptance questions | Whole team | TODO |
+| Integrate the Repair Loop with the Evaluation Harness | Tevel and Aviel | TODO |
+| Align repair results with the Posting Policy | Tevel and Shay | TODO |
+
+#### Personal Reflection
+- I implemented the Repair Loop incrementally, testing each component before integrating it into the complete workflow.
+- The code review demonstrated that passing all tests does not necessarily guarantee compliance with every requirement, especially when integration scenarios are missing.
+- I preferred conservative repair decisions to increasing Auto-post Coverage at the risk of introducing incorrect financial information.
+- I decided to preserve raw-text comparisons rather than use normalised values for Repair Classification.
+- I deferred changes requiring group approval instead of introducing new architectural decisions independently.
 
 ### 2026-12-29 - Implementing AI Extraction Task With DSPy
 
