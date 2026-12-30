@@ -99,7 +99,7 @@ At about 13:31 it became active again on this branch: it pulled Roni's commit `5
 - [ ] Compiled program, hook experiment and `test` run — not done: they need a live model. The harness also cannot open `test_official` yet.
 - [ ] The experiment — not run: it waits for the approvals in [ADR 9](adr/0009-provider-and-model.md#approvals-needed-before-the-experiment).
 - [ ] Prediction — not written: a member writes it before the run. The template is in the experiment plan.
-- [ ] Session export into `history/` — not done: the file did not exist yet at the push. Tevel exports the session and links it here.
+- [x] Session export: [2026-12-30-tevel-m2-experiment-tools.md](../history/2026-12-30-tevel-m2-experiment-tools.md). It starts in the middle of the session, after the model research, and long outputs are shortened.
 
 #### Blockers / Decisions
 
@@ -125,7 +125,6 @@ At about 13:31 it became active again on this branch: it pulled Roni's commit `5
 | Decide what a Retry changes after a schema failure, and approve ADR 19 and the Retry and Fallback Policy | Whole team | Before the `m2` tag |
 | Let the harness open `test_official` once | Shay Hahiashvili, Aviel Pertsovsky | Before the `test` run |
 | Review the PR of `18-m2-experiment-tools` | Aviel Pertsovsky, Shay Hahiashvili, Roni Ostrovsky | Before the `m2` tag |
-| Export this session into `history/` and link it | Tevel Schlezinger | Before the `m2` tag |
 | Hold the handover talk and record it in the [handover](m2-aviel-handover.md) | Tevel Schlezinger, Aviel Pertsovsky | Before the first run |
 | Write the prediction, then run the smoke test and the experiment | Aviel Pertsovsky | After the approvals |
 | Record the decision in ADR 9 | Whole team | After the run |
