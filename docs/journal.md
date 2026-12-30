@@ -105,7 +105,7 @@ On 30 December:
   - A repair or a Blind Extraction that gives another currency than the First Extraction is not applied.
   - A Field with an equal value keeps the text of the First Extraction.
   - Every repair that fits no other classification is `risky`.
-- Decision (Shay): in `decide_posting`, only `non_posted_field` and `two_rules` pass, as AP-8 says. Any other value, also an unknown one, sends the Receipt to Needs Review.
+- Decision (suggested by Claude, approved by Shay): in `decide_posting`, only `non_posted_field` and `two_rules` pass, as AP-8 says. Any other value, also an unknown one, sends the Receipt to Needs Review.
 
 #### Next
 
