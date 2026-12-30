@@ -8,14 +8,13 @@ Issue [#18](https://github.com/tevel-schlez/ReceiptLens/issues/18). Structure: [
 | --- | --- |
 | **Implemented** | In `services/`, with offline tests that use a stub model or a local fake server |
 | **Proposed** | Waiting for team approval, even if code for it exists |
-| **Not connected** | Built by another member on an open PR, and not integrated here |
 | **Not built** | No implementation yet |
 
 No live model has been called. No provider or model is selected ([ADR 9](adr/0009-provider-and-model.md)), and the Repair Limit is not decided ([ADR 10](adr/0010-repair-limit.md)).
 
 ## 1. Steps
 
-**(D)** is deterministic and **(L)** calls an LLM or VLM. Dashed arrows are not integrated yet. Until the categorizer is, the Posting Policy gets the category from its caller.
+**(D)** is deterministic and **(L)** calls an LLM or VLM. The categorizer runs if the configuration has one. The Posting Policy gets the category from its caller.
 
 ```mermaid
 flowchart TD
@@ -46,9 +45,9 @@ flowchart TD
   TR -->|"no trigger"| CLS
   MORE -->|"no, or stopped"| CLS
   CLS --> OK["Extracted"]
-  OK -.-> CAT["(L3) Categorization"]
-  CAT -.-> PP["(D) Receipt checks and<br/>Posting Policy"]
-  OK --> PP
+  OK --> CAT["(L3) Categorization"]
+  CAT --> PP["(D) Receipt checks and<br/>Posting Policy"]
+  OK -->|"no categorizer configured"| PP
   FAIL --> PP
   E1 -->|"no model call could start"| TECH["Technical error, no result:<br/>CallNotStarted, or the setup<br/>error of a repair call"]
   BE -->|"setup failure"| TECH
@@ -69,7 +68,7 @@ The numbers 1 to 4 are the four repair configurations. "Stopped" means that the 
 | Normalisation, Arithmetic Validation | D | [arithmetic.py](../services/core/src/receiptlens_core/arithmetic.py) | Implemented (core: Shay, #17) |
 | Repair Loop | D, calls L1 and L2 | [repair.py](../services/ai/src/receiptlens_ai/repair.py) | Implemented (§6) |
 | Repair Attempt | L2 | [signatures.py](../services/ai/src/receiptlens_ai/signatures.py) | Implemented |
-| Categorization | L3 | [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29), open. Here only the closed list, [expense_category.py](../services/core/src/receiptlens_core/expense_category.py) | Not connected: the PR has open team questions. Owner: Roni, [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20) |
+| Categorization | L3 | [categorizer.py](../services/ai/src/receiptlens_ai/categorizer.py), with the closed list in [expense_category.py](../services/core/src/receiptlens_core/expense_category.py) | Implemented and connected to the evaluation pipeline. The [open points of ADR 8](adr/0008-expense-categories.md#open-points) are pending the team's decision. Owner: Roni, [#20](https://github.com/tevel-schlez/ReceiptLens/issues/20) |
 | Receipt checks, Posting Policy | D | [receipt_checks.py](../services/core/src/receiptlens_core/receipt_checks.py), [posting_policy.py](../services/core/src/receiptlens_core/posting_policy.py), called by `VLMExtractionPipeline.decide` | Implemented (core: Shay, #17) and connected. It returns a Decision Record and posts nothing |
 | Worker, persistence, Ledger | D | None | Not built ([ADR 11](adr/0011-asynchronous-receipt-processing.md), [ADR 12](adr/0012-event-sourced-ledger.md)) |
 
@@ -120,9 +119,9 @@ A step is separate where its **evidence** or its **verification** changes.
 - **Candidate Values** must have been returned by a configured number of Extractions and are never calculated (REP-04). Several Extractions can still make the same mistake.
 - **Labels** measure correctness offline, with Total Exact Match and Field-level F1, but not for a new Receipt.
 
-### L3: Categorization (not connected, owner: Roni)
+### L3: Categorization (owner: Roni)
 
-The Signature is Roni's, in [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29), and can still change, so this document does not describe it. When it is integrated, it needs the provider check, the fixed endpoint and the telemetry of the other calls (EXT-09). The requirements are CAT-01 to CAT-07 in [expense-categorization](../openspec/changes/receiptlens-core-flow/specs/expense-categorization/spec.md):
+The Signature is `CategorizationSignature` in [categorizer.py](../services/ai/src/receiptlens_ai/categorizer.py). It can still change with the [open points of ADR 8](adr/0008-expense-categories.md#open-points), so this document does not describe it. It uses the provider check, the fixed endpoint and the traced model call of the other steps (EXT-09). The requirements are CAT-01 to CAT-08 in [expense-categorization](../openspec/changes/receiptlens-core-flow/specs/expense-categorization/spec.md):
 
 - **Input:** item descriptions with line amounts, and the Merchant name if known (CAT-04).
 - **Vocabulary:** exactly one category from the closed list (CAT-01, CAT-02).
@@ -162,7 +161,7 @@ The Signature is Roni's, in [PR #29](https://github.com/tevel-schlez/ReceiptLens
 | L1 or L2 → Repair Loop | The same schema and arithmetic checks, the same currency (REP-16), then the conditions for applying a repair (REP-05, REP-15) | The repair is not applied; the current result stays |
 | Component → caller | `validate_raw` again on the final result | A defect in our code: technical error |
 | Result → Posting Policy | Receipt checks: currency, separators, Plausible Range, date | A Review Reason |
-| L3 → Posting Policy | Closed category list | `no_category`. L3 is not connected |
+| L3 → Posting Policy | Closed category list | `no_category` |
 
 The core imports no LLM library, and a test enforces it. Arithmetic Validation never calls a model.
 
@@ -170,7 +169,7 @@ The core imports no LLM library, and a test enforces it. Arithmetic Validation n
 
 The type `ExtractorOutput = Extracted | ExtractorFailure` makes every caller handle both cases. *Which* path led to an `Extracted` is not in that type: it is in `PipelineResult` and in the audit file.
 
-A Retry that succeeds gives the same result as *Full*; only the tries show it. The last column is what the Posting Policy decides. Tests run it on the result of the whole component, with a local fake server, for *Full*, *Repaired*, *Not repaired*, *Repair call failed*, *Invalid output* and *Extraction failed*. They give it a category, because the categorizer is not connected. The other consequences are tested in the core only.
+A Retry that succeeds gives the same result as *Full*; only the tries show it. The last column is what the Posting Policy decides. Tests run it on the result of the whole component, with a local fake server, for *Full*, *Repaired*, *Not repaired*, *Repair call failed*, *Invalid output* and *Extraction failed*. They give it a category. A run with the categorizer is tested separately, for *Full*, *No category* and *Invalid output*. The other consequences are tested in the core only.
 
 | Mode | Trigger | What is produced | Consequence for the Receipt |
 | --- | --- | --- | --- |
@@ -184,7 +183,7 @@ A Retry that succeeds gives the same result as *Full*; only the tries show it. T
 | **Invalid output** | The last failure of the First Extraction is a schema failure | `ExtractorFailure("schema_invalid")` | Needs Review, `schema_invalid` |
 | **Extraction failed** | The last failure is an error or a timeout | `ExtractorFailure("error")` or `("timeout")` | Needs Review, `extraction_failed` |
 | **Call not started** | No call of the First Extraction could start (setup failure, no free worker), or a repair call has a setup failure | A technical error, not a result: `CallNotStarted`, or the setup error itself for a repair call | The evaluation run stops. Not built: a failed Delivery Attempt, then `processing_failed` |
-| **No category** (L3 not connected) | No valid category after the configured tries | No Expense Category | Needs Review, `no_category` |
+| **No category** | No valid category after the configured tries | No Expense Category | Needs Review, `no_category` |
 
 ## 6. Repair Loop: what is decided
 
@@ -211,10 +210,10 @@ A Retry that succeeds gives the same result as *Full*; only the tries show it. T
 | What a Retry changes after a schema failure, and the temperature | Whole team |
 | Approval of the Retry and Fallback Policy and of ADR 18 | Whole team |
 | Freeze the evaluation contract: it is `0.1-draft`, and the tag `m2-contract` does not exist | Aviel (#19) |
-| Settle the open questions of [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29), then integrate the categorizer | Roni, with the team; integration is not assigned |
+| Settle the open questions of [PR #29](https://github.com/tevel-schlez/ReceiptLens/pull/29) | Roni, with the team |
 | Hard deadline for repair calls | Not assigned |
 | Stored results, and a Repair Limit that survives a restart (REP-11) | Not assigned |
 
 ## 9. Tests
 
-All tests run offline. The modes of §5 are covered in [test_vlm_extractor_server.py](../services/ai/tests/test_vlm_extractor_server.py) (whole component, up to the Posting Policy), [test_repair_rules.py](../services/ai/tests/test_repair_rules.py) and [test_vlm_extractor.py](../services/ai/tests/test_vlm_extractor.py) (repair), and [test_retry_fallback.py](../services/ai/tests/test_retry_fallback.py) (First Extraction). [test_privacy.py](../services/ai/tests/test_privacy.py) covers EXT-08 and EXT-09. The deterministic core has its own tests in [services/core/tests](../services/core/tests). The categorizer itself, the worker and *Call not started* as a failed Delivery Attempt are not covered, because they are not built here.
+All tests run offline. The modes of §5 are covered in [test_vlm_extractor_server.py](../services/ai/tests/test_vlm_extractor_server.py) (whole component, up to the Posting Policy), [test_repair_rules.py](../services/ai/tests/test_repair_rules.py) and [test_vlm_extractor.py](../services/ai/tests/test_vlm_extractor.py) (repair), and [test_retry_fallback.py](../services/ai/tests/test_retry_fallback.py) (First Extraction). [test_privacy.py](../services/ai/tests/test_privacy.py) covers EXT-08 and EXT-09. The deterministic core has its own tests in [services/core/tests](../services/core/tests). [test_categorizer.py](../services/ai/tests/test_categorizer.py) covers the categorizer. The worker and *Call not started* as a failed Delivery Attempt are not covered, because they are not built.
