@@ -245,6 +245,7 @@ The same 20 photos cannot check version 2. It needs new ones.
 - Photo 88 prints `TOTAL` before tax and calls the final amount `Netto`. The Baseline returns the first.
 - Photo 193 labels its total `Qty: 8 Amount:`, which no rule covers. `AMOUNT` is not a label because photo 203 uses it for the tax.
 - CORD blurs the header and has no date labels. The date rules are tested only on made-up text and cannot be scored on CORD.
+- The tax can be returned as the total. When a total label has no amount on its line, the next line is read if it has no word of three letters, and `NOT_THE_TOTAL` is not applied to it. `TOTAL`, then `PB1 4.500`, then `GRAND 49.500` gives `4.500`. This was found in Tevel's review of PR #26 (2026-12-30). A fix needs a new version of the rules and a new run, so it is only recorded here.
 
 ## Photos used
 

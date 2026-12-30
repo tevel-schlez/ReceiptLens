@@ -57,6 +57,12 @@ Put it in its own file, not in `harness.py`. `saved_outputs(run_folder)` loads t
 
 [metrics.py](metrics.py) works this way. It takes the same options as `harness.py`, runs it, and saves overall coverage, field-level F1 and the Auto-post figures as `metrics.json` in the run folder.
 
+## Compare two runs
+
+[compare.py](compare.py) compares two saved runs receipt by receipt.
+
+**Known limitation** (Tevel's review of PR #26, 2026-12-30): overall coverage and Total Exact Match use the saved outcomes, which each run scored with the amount parser of its time. Field-level F1 is calculated again with the current parser. If the parser changed between the two runs, a gain in the first two can come from the parser alone. Before you report such a gain, score the saved outputs of the older run with both parsers. For [versions 1 and 2 of the Baseline](baseline/README.md#comparison-with-version-1) this gave the same 100 results.
+
 ## Sealed splits
 
 `test_official` and `test_extended` are refused by every function of the harness that reads the dataset. Read the dataset only through these functions, never by opening its files yourself.
