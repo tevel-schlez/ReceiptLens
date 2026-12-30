@@ -450,10 +450,10 @@ All four arms run on the **exact same receipts**, with the **exact same pinned m
 | --- | --- | --- |
 | **Arm 0 — Repair Off** | `Repair Limit = 0` | Unrepaired VLM control; isolates what `First Extraction` achieves alone |
 | **Arm 1 — Repair Attempts Only** | `Repair Limit = L`, `Blind Extraction = off`, `Repair Attempt = on` | Measures the **exact P1 brief `Repair Loop`** (feedback-guided re-prompting naming the violated rule) |
-| **Arm 2 — Blind Extractions Only** *(conditional on ADR 3)* | `Repair Limit = L`, `Blind Extraction = on`, `Repair Attempt = off` | Tests whether unguided re-reads + unique `Candidate Value` search recover errors without any risk of rule-fitting |
-| **Arm 3 — Combined** *(conditional on ADR 3)* | `Repair Limit = L`, `Blind Extraction = on`, `Repair Attempt = on` (shared limit $L$) | Tests whether trying `Blind Extraction`s before `Repair Attempt`s improves precision-cost trade-off under the same budget $L$ |
+| **Arm 2 — Blind Extractions Only** | `Repair Limit = L`, `Blind Extraction = on`, `Repair Attempt = off` | Tests whether unguided re-reads + unique `Candidate Value` search recover errors without any risk of rule-fitting |
+| **Arm 3 — Combined** | `Repair Limit = L`, `Blind Extraction = on`, `Repair Attempt = on` (shared limit $L$) | Tests whether trying `Blind Extraction`s before `Repair Attempt`s improves precision-cost trade-off under the same budget $L$ |
 
-If the team rejects `Blind Extraction` in `ADR 3`, the hook experiment cleanly reduces to **Arm 0 vs. Arm 1** with zero changes to the statistical protocol below.
+`ADR 3` (Accepted 2026-12-26) adopts `Blind Extraction` as a configurable step, so all four arms are part of the hook experiment (each arm can still be toggled independently via `REP-02`).
 
 ### 7.2 Paired Statistical Analysis & Failure Dissection
 
@@ -532,15 +532,18 @@ A naive point-estimate gate on a small CI slice (~30 receipts) is a flaky test (
 
 ### 8.3 Thresholds-as-Code Contract ([eval/contract.yaml](../eval/contract.yaml))
 
-The draft M1 evaluation contract is committed in [eval/contract.yaml](../eval/contract.yaml) (referencing [data/manifests/cord_v2_splits.json](../data/manifests/cord_v2_splits.json), `manifest_sha256 = ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062`, `splits_sha256 = 1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f`) and will be frozen to `1.0.0` under `CODEOWNERS` before M2 one-shot `test` scoring. See [ADR 7](adr/0007-dataset-split-and-thresholds.md) for the full rationale.
+The frozen M2 evaluation contract is committed in [eval/contract.yaml](../eval/contract.yaml) (`version: "1.0.0"`, tag `m2-contract`), paired with [eval/claims.md](../eval/claims.md) (`C-01`–`C-10`), [eval/contract-changes.md](../eval/contract-changes.md), and [ADR 18](adr/0018-threshold-derivation.md) (referencing [data/manifests/cord_v2_splits.json](../data/manifests/cord_v2_splits.json), LF-normalised `manifest_sha256 = 11fb8a5f886d9fe94eb64d2401fa227787f313102ff5f8340c142628df5a0869`, `splits_sha256 = 1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f`). See [ADR 7](adr/0007-dataset-split-and-thresholds.md) for the split policy and [ADR 18](adr/0018-threshold-derivation.md) for threshold derivation.
 
 ```yaml
 # Excerpt from eval/contract.yaml (see full file in repository root)
-version: "0.1-draft"
+version: "1.0.0"
+status: "frozen"
 adr: "docs/adr/0007-dataset-split-and-thresholds.md"
+threshold_derivation_adr: "docs/adr/0018-threshold-derivation.md"
+claims: "eval/claims.md"
 dataset:
   manifest: "data/manifests/cord_v2_splits.json"
-  manifest_sha256: "ec780597ae93aa7c1b16141a81643bfdb40fb5782c373cbe23684e4496943062"
+  manifest_sha256: "11fb8a5f886d9fe94eb64d2401fa227787f313102ff5f8340c142628df5a0869"
   splits_sha256: "1ab7996de6565ef1bf213a3bce55e03c2e4510640321c7646d7309a82e5bef7f"
 metrics:
   auto_post_precision:
@@ -581,7 +584,7 @@ metrics:
 
 | Item | Status | Impact on Verification | Owner / Needed Action |
 | --- | --- | --- | --- |
-| **`ADR 7` (Dataset split manifest, checksummed fetch script & draft thresholds)** | **Accepted** (2026-12-26; updated 2026-12-29 in [0007-dataset-split-and-thresholds.md](adr/0007-dataset-split-and-thresholds.md)) | Primary gate set to `test_official` (`n = 100`, staff approved), `auto_post_coverage.must = 0.52`, optimizer slice `100` from `dev_train`; `test_extended` (`300`) reserved/unused; M2 online `payload_sha256` pinning still open | Pin `dev` / `ci_slice` checksums; freeze `eval/contract.yaml` |
+| **`ADR 7` (Dataset split manifest, checksummed fetch script & thresholds)** | **Accepted** (2026-12-26; updated 2026-12-29; frozen in `eval/contract.yaml` v1.0.0 / [ADR 18](adr/0018-threshold-derivation.md)) | Primary gate set to `test_official` (`n = 100`, staff approved), `auto_post_coverage.must = 0.52`, optimizer slice `100` from `dev_train` (`eval/optimizer_slice.json`), `test_extended` (`300`) reserved/unused | Ready for tag `m2-contract` |
 | **`ADR 3` (`Blind Extraction` & `REP-06` target withholding)** | **Accepted** (2026-12-26) | Arms 2 & 3 active in §7 and `REP-03`–`REP-05` acceptance tests active | Implement in M2 (#18) |
 | **`ADR 4` (`Undated` postings vs. `posted_at`)** | **Accepted** (2026-12-26) | `LED-11` tests assert separate `Undated` count (no `posted_at` fallback) | Implement in M2 |
 | **`ADR 5` (`Reviewer` authentication mechanism)** | **Accepted** (2026-12-26) | Confirm/reject/correction stay GUI-only (`REV-07`); Personal CLI Token note will be added once PR #23 merges | Whole team / PR #23 |
